@@ -4,7 +4,8 @@ import {
   AlertTriangle, CalendarClock, Boxes, Search, Grid3x3, List, ChevronDown, Camera, Image as ImageIcon,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { useVendors, useStockLogs } from '@/hooks/useData';
+import { useVendors, useStockLogs, usePOs } from '@/hooks/useData';
+import { purchaseHistory } from '@/lib/kirana';
 import { useCatalog, useDebounced, searchProducts } from '@/hooks/useCatalog';
 import { VirtualList } from '@/components/ui/Virtual';
 import { db, uid, addStockLog, logActivity } from '@/db/db';
@@ -253,6 +254,8 @@ function ProductEditor({ product, onClose, onSave, vendors, modules, terms }: an
   const [imageModalOpen, setImageModalOpen] = useState(false);
   const s = useSettings();
   const { profile } = useShop();
+  const allPOs = usePOs() || [];
+  const purch = f?.id ? purchaseHistory(allPOs as any, f.id) : null;
 
   useMemo(() => setF(product), [product]);
   if (!f) return null;
@@ -375,6 +378,16 @@ function ProductEditor({ product, onClose, onSave, vendors, modules, terms }: an
             <Field label="Days supply (refill)"><Input inputMode="numeric" value={f.daysSupply ?? ''} onChange={(e) => up('daysSupply', +e.target.value || undefined)} placeholder="30" /></Field>
           </>}
           <Field label="Rack / shelf"><Input value={f.rack ?? ''} onChange={(e) => up('rack', e.target.value)} /></Field>
+          {purch && (
+            <div className="sm:col-span-2 rounded-xl border border-line bg-surface2/40 p-3 text-[11px] text-ink2">
+              <p className="font-bold text-ink">Supplier rate memory</p>
+              <p className="mt-0.5">
+                Last bought: <b className="text-ink">{money(purch.lastCost, s.currency)}</b> from {purch.lastVendor} · {dt(purch.lastTs)} ({purch.lastPoNo})
+                {purch.cheapestCost < purch.lastCost && <> · sabse sasta kabhi: <b className="text-ok">{money(purch.cheapestCost, s.currency)}</b> from {purch.cheapestVendor}</>}
+                {' '}· kul {purch.times} baar kharida
+              </p>
+            </div>
+          )}
           <div className="space-y-2 sm:col-span-2 pt-2 border-t border-line">
             <Toggle checked={f.active} onChange={(v) => up('active', v)} label="Active in POS" hint="Visible on terminal billing screen" />
             <Toggle checked={f.trackStock} onChange={(v) => up('trackStock', v)} label="Track stock" hint="Deduct quantity automatically on each sale" />

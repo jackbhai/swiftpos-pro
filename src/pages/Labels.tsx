@@ -9,6 +9,8 @@ import { useSettings, useShop } from '@/store/settings';
 import { code128SVG, qrCodeSvg } from '@/lib/barcode';
 import { printHTML } from '@/lib/receipt';
 import { money, cx, dt } from '@/lib/format';
+import { pluForProduct, buildWeighCode } from '@/lib/kirana';
+import { isLooseUnit } from '@/lib/weight';
 import { toast } from '@/store/ui';
 import { clickSound, successSound, buzz } from '@/lib/sound';
 import type { Product } from '@/db/types';
@@ -412,8 +414,41 @@ export default function Labels() {
     toast('Label document downloaded! Open in browser to save as PDF or Print.');
   };
 
+  // Loose / weighed items (kirana atta-cheeni, mithai): shelf labels whose
+  // barcode is a weigh-scale PLU code — scan at the counter and the POS
+  // asks for the weight (or reads it from the code when pre-weighed).
+  const looseItems = (products as Product[]).filter((p) => p.active && isLooseUnit(p.unit));
+  const printPluLabels = () => {
+    if (!looseItems.length) return toast('Koi loose (kg/litre) item nahi hai', 'err');
+    const cell = (p: Product) => {
+      const code = buildWeighCode(pluForProduct(p));
+      return `<div style="border:1px dashed #999;padding:8px;text-align:center;page-break-inside:avoid">
+        <div style="font-weight:700;font-size:13px">${p.name}</div>
+        <div style="font-size:12px">${money(p.price, s.currency)} / ${p.unit}</div>
+        ${code128SVG(code, { height: 34, scale: 1.2, showText: true, fontSize: 10 })}
+        <div style="font-size:9px;color:#555">PLU ${pluForProduct(p)} · counter par wazan hoga</div>
+      </div>`;
+    };
+    printHTML(`<html><head><meta charset="utf-8"><title>PLU labels</title></head><body style="font-family:system-ui,Arial">
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${looseItems.map(cell).join('')}</div></body></html>`, 1);
+    toast(`${looseItems.length} PLU labels print ho rahe hain`);
+  };
+
   return (
     <div className="space-y-4">
+      {looseItems.length > 0 && (
+        <Card>
+          <SectionTitle title="Loose item PLU labels" sub="Khule samaan (kg / litre) ke shelf label — barcode me PLU code hai; counter par scan karte hi wazan poochhega"
+            right={<button className="btn-primary text-xs" onClick={printPluLabels}><Printer size={14} /> Print PLU labels ({looseItems.length})</button>} />
+          <div className="flex flex-wrap gap-1.5">
+            {looseItems.slice(0, 24).map((p) => (
+              <span key={p.id} className="chip text-[11px]">{p.name} · PLU {pluForProduct(p)} · {money(p.price, s.currency)}/{p.unit}</span>
+            ))}
+            {looseItems.length > 24 && <span className="text-[11px] text-ink3">+{looseItems.length - 24} more</span>}
+          </div>
+        </Card>
+      )}
+
       {/* Top Header Card */}
       <Card className="space-y-3">
         <SectionTitle

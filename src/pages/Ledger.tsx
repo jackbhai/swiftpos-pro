@@ -66,6 +66,12 @@ export default function Ledger() {
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold text-ink">{c.name}</p>
                 <p className="truncate text-[11px] text-ink3">{c.phone}{c.lastVisit ? ' · last visit ' + dOnly(c.lastVisit) : ''}{c.creditLimit ? ' · limit ' + money(c.creditLimit, s.currency) : ''}</p>
+                {!!c.creditLimit && (
+                  <div className="mt-1.5 h-1.5 w-44 max-w-full overflow-hidden rounded-full bg-surface2">
+                    <div className={cx('h-full rounded-full', c.credit > c.creditLimit ? 'bg-bad' : c.credit / c.creditLimit > 0.75 ? 'bg-warn' : 'bg-ok')}
+                      style={{ width: `${Math.min(100, Math.max(0, (c.credit / c.creditLimit) * 100))}%` }} />
+                  </div>
+                )}
               </div>
               {c.creditLimit && c.credit > c.creditLimit && <Badge tone="bad">over limit</Badge>}
               <span className={cx('font-mono text-sm font-bold', c.credit > 0 ? 'text-bad' : 'text-ok')}>{money(Math.abs(c.credit), s.currency)}</span>

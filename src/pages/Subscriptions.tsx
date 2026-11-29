@@ -9,7 +9,9 @@ import { Card, Stat, Modal, Field, Input, Select, Textarea, Empty, Badge, Tabs, 
 import { useSettings } from '@/store/settings';
 import { useCart } from '@/store/cart';
 import { toast, toastUndo } from '@/store/ui';
-import { waLink } from '@/lib/receipt';
+import { waLink, printHTML } from '@/lib/receipt';
+import { downloadCSV } from '@/lib/csv';
+import { rationIndent } from '@/lib/kirana';
 import type { Subscription, CartLine } from '@/db/types';
 
 const addPeriod = (iso: string, every: Subscription['every']) => {
@@ -36,6 +38,17 @@ export default function Subscriptions() {
 
   const mrr = active.reduce((t: number, x: Subscription) =>
     t + x.amount * (x.every === 'day' ? 30 : x.every === 'week' ? 4.33 : 1), 0);
+
+  // Kirana: this month's combined ration indent across monthly plans.
+  const indent = useMemo(() => rationIndent(subs as Subscription[]), [subs]);
+  const printIndent = () => printHTML(`<html><head><meta charset="utf-8"><title>Ration indent</title><style>
+    body{font-family:system-ui,Arial;padding:24px;color:#111}table{width:100%;border-collapse:collapse;font-size:12px;margin-top:10px}
+    td,th{border:1px solid #ccc;padding:6px}.r{text-align:right}.muted{color:#666;font-size:11px}</style></head><body>
+    <h2 style="margin:0">${s.shopName} — Monthly Ration Indent</h2>
+    <p class=muted>${indent.plans} monthly plans · ${new Date().toLocaleDateString('en-IN')}</p>
+    <table><thead><tr><th>Item</th><th class=r>Total qty</th><th class=r>Customers</th><th class=r>Est. value</th></tr></thead><tbody>
+    ${indent.lines.map((l) => `<tr><td>${l.name}</td><td class=r>${l.totalQty} ${l.unit}</td><td class=r>${l.customers}</td><td class=r>${l.estValue.toFixed(2)}</td></tr>`).join('')}
+    </tbody></table><p style="text-align:right;font-weight:700">Total: ${(s.currency || '₹')}${indent.totalValue.toFixed(2)}</p></body></html>`);
 
   const list = tab === 'due' ? due : tab === 'active' ? active : paused;
 
@@ -107,6 +120,27 @@ export default function Subscriptions() {
             );
           })}
         </div>
+      )}
+
+      {indent.lines.length > 0 && (
+        <Card>
+          <SectionTitle title="Monthly ration indent" sub={`${indent.plans} monthly plans ki mili-juli kharid list — mandi / distributor order ke liye`}
+            right={<div className="flex gap-2">
+              <button className="btn-soft px-2 py-1 text-xs" onClick={() => downloadCSV('ration-indent.csv', indent.lines.map((l) => ({ item: l.name, total_qty: l.totalQty, unit: l.unit, customers: l.customers, est_value: l.estValue })))}>CSV</button>
+              <button className="btn-primary px-2 py-1 text-xs" onClick={printIndent}>Print indent</button>
+            </div>} />
+          <div className="divide-y divide-line">
+            {indent.lines.slice(0, 40).map((l) => (
+              <div key={l.productId} className="flex items-center gap-2 py-1.5 text-xs">
+                <span className="min-w-0 flex-1 truncate font-semibold text-ink">{l.name}</span>
+                <span className="text-ink3">{l.customers} customers</span>
+                <span className="font-mono font-bold text-ink">{l.totalQty} {l.unit}</span>
+                <span className="w-20 text-right font-mono text-ink2">{money(l.estValue, s.currency)}</span>
+              </div>
+            ))}
+          </div>
+          <p className="mt-2 text-right text-xs font-bold text-ink">Total est. {money(indent.totalValue, s.currency)}</p>
+        </Card>
       )}
 
       {editor && <PlanEditor plan={editor} customers={customers} onClose={() => setEditor(null)} />}
