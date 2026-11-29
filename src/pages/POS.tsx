@@ -689,7 +689,7 @@ export default function POS() {
             <span className="text-[10px] font-extrabold uppercase tracking-widest text-ink3">Total Payable</span>
             <p className="text-[11px] text-ink2">{totals.qty} items</p>
           </div>
-          <span className="font-mono text-2xl font-extrabold text-brand drop-shadow-sm">
+          <span className="font-mono text-3xl font-extrabold tracking-tight text-brand drop-shadow-sm">
             {money(totals.total, s.currency)}
           </span>
         </div>

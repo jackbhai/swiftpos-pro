@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Search, Inbox, Loader2 } from 'lucide-react';
 import { cx } from '@/lib/format';
@@ -6,6 +6,35 @@ import { cx } from '@/lib/format';
 export const Card: React.FC<React.HTMLAttributes<HTMLDivElement> & { pad?: boolean }> = ({ className, pad = true, ...p }) => (
   <div {...p} className={cx('card', pad && 'p-4', className)} />
 );
+
+/** Phase H — skeleton loader (spinner ki jagah, data pages ke liye). */
+export const Skeleton: React.FC<{ rows?: number; className?: string }> = ({ rows = 3, className }) => (
+  <div className={cx('space-y-2', className)} aria-hidden>
+    {Array.from({ length: rows }).map((_, i) => <div key={i} className="skeleton h-14 w-full" />)}
+  </div>
+);
+
+/** Phase H — animated number counter (Dashboard hero). Reduced-motion par seedha final value. */
+export const CountUp: React.FC<{ value: number; format: (n: number) => string; duration?: number }> = ({ value, format, duration = 700 }) => {
+  const [display, setDisplay] = useState(value);
+  const prev = useRef(value);
+  useEffect(() => {
+    const from = prev.current;
+    prev.current = value;
+    if (from === value) { setDisplay(value); return; }
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { setDisplay(value); return; }
+    let raf = 0; const t0 = performance.now();
+    const step = (t: number) => {
+      const p = Math.min(1, (t - t0) / duration);
+      const eased = 1 - Math.pow(1 - p, 3);
+      setDisplay(Math.round(from + (value - from) * eased));
+      if (p < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [value, duration]);
+  return <>{format(display)}</>;
+};
 
 export const SectionTitle: React.FC<{ title: string; sub?: string; right?: React.ReactNode }> = ({ title, sub, right }) => (
   <div className="mb-3 flex items-end justify-between gap-3">

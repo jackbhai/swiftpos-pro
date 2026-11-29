@@ -12,7 +12,7 @@ import { useSales, useCustomers, useExpenses, useOrders, useSubscriptions, useTa
 import { money, moneyShort, num, rangeFor, ago, cx } from '@/lib/format';
 import { stockState, expiryBuckets } from '@/lib/calc';
 import { salesInRange, dailySeries, paymentMix as paymentMixOf, hourlyTotals, topProducts as topProductsOf } from '@/lib/analytics';
-import { Card, Stat, SectionTitle, Tabs, Badge, Empty } from '@/components/ui';
+import { Card, Stat, SectionTitle, Tabs, Badge, Empty, CountUp } from '@/components/ui';
 import { useCatalog } from '@/hooks/useCatalog';
 import { useSettings, useShop } from '@/store/settings';
 import { screenAllowed } from '@/lib/systems';
@@ -176,7 +176,7 @@ export default function Dashboard() {
       <div className={cx('card flex flex-wrap items-center gap-x-6 gap-y-2 p-4', munafa >= 0 ? 'ring-1 ring-ok/40' : 'ring-1 ring-bad/40')}>
         <div>
           <p className="text-[10px] font-bold uppercase tracking-wider text-ink3">Aaj ka Munafa</p>
-          <p className={cx('text-3xl font-extrabold', munafa >= 0 ? 'text-ok' : 'text-bad')}>{money(munafa, s.currency)}</p>
+          <p className={cx('text-3xl font-extrabold', munafa >= 0 ? 'text-ok' : 'text-bad')}><CountUp value={Math.round(munafa)} format={(n) => money(n, s.currency)} /></p>
         </div>
         <div className="flex gap-5 text-xs">
           <span><span className="block text-ink3">Aaj ki bikri</span><b className="text-sm text-ink">{money(todayRevenue, s.currency)}</b> · {todaySales.length} bills</span>

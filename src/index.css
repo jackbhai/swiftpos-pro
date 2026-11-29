@@ -142,6 +142,53 @@ html[data-density="cozy"] { font-size: 15px; }
   .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 }
 
+/* ── Phase H — ULTRA polish: focus rings, skeleton, page motion, live pulse.
+   Sirf transform/opacity animate hota hai; prefers-reduced-motion par sab band. */
+:focus-visible {
+  outline: 2px solid rgb(var(--brand) / 0.8);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+@keyframes swiftpos-shimmer {
+  0% { background-position: -400px 0; }
+  100% { background-position: 400px 0; }
+}
+.skeleton {
+  border-radius: 12px;
+  background: linear-gradient(90deg, rgb(var(--surface2)) 25%, rgb(var(--surface3, var(--surface2))) 50%, rgb(var(--surface2)) 75%);
+  background-size: 800px 100%;
+  animation: swiftpos-shimmer 1.4s infinite linear;
+}
+
+@keyframes swiftpos-pagein {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.page-in { animation: swiftpos-pagein 200ms ease-out; }
+
+@keyframes swiftpos-livepulse {
+  0% { box-shadow: 0 0 0 0 rgb(16 185 129 / 0.55); }
+  70% { box-shadow: 0 0 0 7px rgb(16 185 129 / 0); }
+  100% { box-shadow: 0 0 0 0 rgb(16 185 129 / 0); }
+}
+.live-dot {
+  display: inline-block; width: 8px; height: 8px; border-radius: 9999px;
+  background: #10b981; animation: swiftpos-livepulse 1.8s infinite;
+}
+
+@keyframes swiftpos-neworder {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.025); }
+  100% { transform: scale(1); }
+}
+.new-order-pop { animation: swiftpos-neworder 450ms ease-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton, .page-in, .live-dot, .new-order-pop { animation: none !important; }
+  *, *::before, *::after { transition-duration: 0.01ms !important; }
+}
+
 /* Safe Area Inset Classes */
 .safe-t { padding-top: max(env(safe-area-inset-top), 0px); }
 .safe-b { padding-bottom: max(env(safe-area-inset-bottom), 0px); }

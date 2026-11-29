@@ -53,8 +53,8 @@ function FeedBadge() {
   const err = useLive((s) => s.feedError);
   if (err) return <Badge tone="bad"><RefreshCw size={10} /> Feed error — dobara koshish ho rahi hai</Badge>;
   return mode === 'realtime'
-    ? <Badge tone="ok"><Wifi size={10} /> LIVE · realtime</Badge>
-    : <Badge tone="brand"><RefreshCw size={10} /> LIVE · har 3 sec refresh</Badge>;
+    ? <Badge tone="ok"><span className="live-dot" /> LIVE · realtime</Badge>
+    : <Badge tone="brand"><span className="live-dot" /> LIVE · har 3 sec refresh</Badge>;
 }
 
 function FullBtn() {

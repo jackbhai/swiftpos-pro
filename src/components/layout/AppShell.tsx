@@ -405,7 +405,7 @@ export default function AppShell() {
 
         {/* Main Content Viewport */}
         <main className="no-scrollbar flex-1 overflow-y-auto bg-black">
-          <div className="mx-auto w-full max-w-[1680px] p-2.5 pb-28 sm:p-4 lg:pb-24">
+          <div key={loc.pathname} className="page-in mx-auto w-full max-w-[1680px] p-2.5 pb-28 sm:p-4 lg:pb-24">
             {routeAllowed(loc.pathname, system.screens, settings.showAllScreens) && roleAllowed ? (
               <Outlet />
             ) : !roleAllowed ? (
