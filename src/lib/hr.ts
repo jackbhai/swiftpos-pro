@@ -47,17 +47,16 @@ export function emiSettlement(entries: WorkerLedgerEntry[], staffId: string, sta
 }
 
 /** Staff ke kul outstanding advances: bina-EMI advances (poori rashi)
- *  + EMI advances ka bacha hua hissa − ab tak ke payouts (jo pehle
- *  advances ke khilaf hi adjust hote hain — workerPeriodStats ki
- *  commission-due ginati bhi yahi karti hai). */
+ *  + EMI advances ka bacha hua hissa. Payouts yahan NAHI ghat-te —
+ *  payout commission ke khilaf adjust hota hai, isliye F&F me
+ *  commissionDue = kul commission − payouts lekar dono ko alag
+ *  ghatana hi sahi hisaab hai (double-count nahi hota). */
 export function advancesOutstanding(entries: WorkerLedgerEntry[], staffId: string): number {
   const adv = entries.filter((e) => e.workerId === staffId && e.type === 'advance');
   const plain = adv.filter((e) => !(e.emiMonthly ?? 0)).reduce((t, e) => t + e.amount, 0);
   const emiLeft = adv.filter((e) => (e.emiMonthly ?? 0) > 0)
     .reduce((t, e) => t + (e.emiRemaining ?? e.amount), 0);
-  const payouts = entries.filter((e) => e.workerId === staffId && e.type === 'payout')
-    .reduce((t, e) => t + e.amount, 0);
-  return r2(Math.max(0, plain + emiLeft - payouts));
+  return r2(plain + emiLeft);
 }
 
 /* ── Full & Final ───────────────────────────────────────────────── */

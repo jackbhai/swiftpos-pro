@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Store, ArrowLeftRight, Plus, Trash2, CheckCircle2, Truck, Printer, MapPin } from 'lucide-react';
-import { useBranches, useTransfers } from '@/hooks/useData';
+import { useBranches, useTransfers, useSales } from '@/hooks/useData';
+import { downloadCSV } from '@/lib/csv';
 import { useCatalog, useDebounced, searchProducts } from '@/hooks/useCatalog';
 import { db, uid, logActivity, addStockLog } from '@/db/db';
 import { money, num, dt, cx } from '@/lib/format';
@@ -14,8 +15,39 @@ import type { Branch, Transfer } from '@/db/types';
 export default function Branches() {
   const branches = useBranches() || [];
   const transfers = useTransfers() || [];
+  const sales = useSales() || [];
   const s = useSettings();
-  const [tab, setTab] = useState<'branches' | 'transfers'>('branches');
+  const [tab, setTab] = useState<'branches' | 'transfers' | 'commissary' | 'royalty'>('branches');
+
+  // Commissary: main (default) branch = central kitchen. Wahan se
+  // nikle transfers + har branch ki khapat (received transfers).
+  const mainBranch = (branches as Branch[]).find((b) => b.isDefault) ?? (branches as Branch[])[0];
+  const commissary = useMemo(() => {
+    const byDest = new Map<string, { name: string; transfers: number; qty: number; value: number; received: number }>();
+    for (const t of transfers as Transfer[]) {
+      if (!mainBranch || t.fromBranch !== mainBranch.id) continue;
+      const r = byDest.get(t.toBranch) ?? { name: t.toName, transfers: 0, qty: 0, value: 0, received: 0 };
+      r.transfers += 1; r.qty += t.items.reduce((a, i) => a + i.qty, 0); r.value += t.value;
+      if (t.status === 'received') r.received += 1;
+      byDest.set(t.toBranch, r);
+    }
+    return [...byDest.values()];
+  }, [transfers, mainBranch]);
+
+  // Franchise royalty: har branch ki bikri × royalty % (Settings).
+  const royalty = useMemo(() => {
+    const byBranch = new Map<string, { name: string; sales: number; bills: number }>();
+    for (const x of sales as any[]) {
+      if (x.status === 'void') continue;
+      const key = x.branchId || '__main';
+      const name = x.branchId ? (x.branchName || (branches as Branch[]).find((b) => b.id === x.branchId)?.name || 'Branch') : 'Main / purani sales';
+      const r = byBranch.get(key) ?? { name, sales: 0, bills: 0 };
+      r.sales += x.total; r.bills += 1;
+      byBranch.set(key, r);
+    }
+    return [...byBranch.values()].map((r) => ({ ...r, royalty: +(r.sales * (s.royaltyPct || 0) / 100).toFixed(2) }));
+  }, [sales, branches, s.royaltyPct]);
+  const royaltyTotal = royalty.reduce((t, r) => t + r.royalty, 0);
   const [editor, setEditor] = useState<Branch | null>(null);
   const [tEditor, setTEditor] = useState<Transfer | null>(null);
 
@@ -63,7 +95,19 @@ export default function Branches() {
         <Tabs active={tab} onChange={(t) => setTab(t as any)} tabs={[
           { id: 'branches', label: 'Branches', count: branches.length },
           { id: 'transfers', label: 'Transfers', count: transfers.length },
+          { id: 'commissary', label: 'Commissary' },
+          { id: 'royalty', label: 'Royalty' },
         ]} />
+        {branches.length > 0 && (
+          <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3">
+            <span className="text-[11px] font-bold uppercase tracking-wide text-ink3">Is device ki branch</span>
+            <Select className="w-56" value={s.currentBranchId} onChange={(e) => { useSettings.setState({ currentBranchId: e.target.value }); toast('Is device ki branch set — nayi sales par yahi stamp lagega'); }}>
+              <option value="">Main / set nahi</option>
+              {(branches as Branch[]).map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+            </Select>
+            <span className="text-[11px] text-ink3">Har device apni branch chune — royalty aur branch report isi stamp se banti hai.</span>
+          </div>
+        )}
       </Card>
 
       {tab === 'branches' && (branches.length === 0 ? (
@@ -111,6 +155,55 @@ export default function Branches() {
           ))}
         </Card>
       ))}
+
+      {tab === 'commissary' && (
+        <Card pad={false}>
+          <div className="p-3">
+            <SectionTitle title="Commissary — central kitchen" sub={mainBranch
+              ? `${mainBranch.name} (main branch) me production (Recipes → Produce) karke branches ko transfer karein. Neeche har branch ki khapat hai.`
+              : 'Pehle ek branch ko Main mark karein — wahi central kitchen banegi.'} />
+          </div>
+          {commissary.length === 0
+            ? <Empty title="Main branch se abhi koi transfer nahi" sub="Recipes se produce karke Transfers tab se branch ko bhejein — khapat yahan dikhegi." />
+            : (
+              <table className="w-full text-xs">
+                <thead><tr><th className="th">Branch</th><th className="th text-right">Transfers</th><th className="th text-right">Received</th><th className="th text-right">Qty bheja</th><th className="th text-right">Value (khapat)</th></tr></thead>
+                <tbody className="divide-y divide-line">
+                  {commissary.map((r, i) => (
+                    <tr key={i}><td className="td font-semibold text-ink">{r.name}</td>
+                      <td className="td text-right">{r.transfers}</td><td className="td text-right">{r.received}</td>
+                      <td className="td text-right">{num(r.qty)}</td><td className="td text-right font-mono">{money(r.value, s.currency)}</td></tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+        </Card>
+      )}
+
+      {tab === 'royalty' && (
+        <Card pad={false}>
+          <div className="flex flex-wrap items-center justify-between gap-2 p-3">
+            <SectionTitle title="Franchise royalty" sub={s.royaltyPct > 0
+              ? `Har branch ki bikri ka ${s.royaltyPct}% royalty (Settings → Business se badal sakte hain)`
+              : 'Royalty % abhi 0 hai — Settings → Business me royalty % set karein, report apne aap banegi'} />
+            <button className="btn-ghost px-2 py-1 text-xs" onClick={() => downloadCSV('royalty.csv', royalty.map((r) => ({ branch: r.name, bills: r.bills, sales: +r.sales.toFixed(2), royalty_pct: s.royaltyPct, royalty_due: r.royalty })))}>CSV</button>
+          </div>
+          <table className="w-full text-xs">
+            <thead><tr><th className="th">Branch</th><th className="th text-right">Bills</th><th className="th text-right">Sales</th><th className="th text-right">Royalty due</th></tr></thead>
+            <tbody className="divide-y divide-line">
+              {royalty.map((r, i) => (
+                <tr key={i}><td className="td font-semibold text-ink">{r.name}</td>
+                  <td className="td text-right">{r.bills}</td>
+                  <td className="td text-right font-mono">{money(r.sales, s.currency)}</td>
+                  <td className="td text-right font-mono font-bold text-brand">{money(r.royalty, s.currency)}</td></tr>
+              ))}
+              <tr><td className="td font-bold text-ink">Total</td><td className="td" /><td className="td" />
+                <td className="td text-right font-mono font-bold text-ink">{money(royaltyTotal, s.currency)}</td></tr>
+            </tbody>
+          </table>
+          <p className="px-3 pb-3 text-[11px] text-ink3">Branch stamp nayi sales par "Is device ki branch" chunne se lagta hai; usse pehle ki sales "Main / purani" me ginengi.</p>
+        </Card>
+      )}
 
       {editor && <BranchEditor branch={editor} onClose={() => setEditor(null)} />}
       {tEditor && <TransferEditor transfer={tEditor} branches={branches} onClose={() => setTEditor(null)} />}

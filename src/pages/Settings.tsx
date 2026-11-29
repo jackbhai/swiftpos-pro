@@ -314,6 +314,20 @@ function PosTab() {
           </Field>
         </div>
         <Toggle checked={s.reviewAskEnabled} onChange={(v) => s.set({ reviewAskEnabled: v })} label="Bill ke baad review mangne ka sujhav dikhayein" hint="Off (default) = kabhi nahi · On = appointment/sale complete par WhatsApp review link bhejne ka button sujhata hai" />
+        <Toggle checked={s.selfieAttendance} onChange={(v) => s.set({ selfieAttendance: v })} label="Selfie attendance" hint="Off (default) · On = punch in/out par camera selfie lagegi, photo attendance record ke saath rahegi" />
+        <Toggle checked={s.geoFenceEnabled} onChange={(v) => s.set({ geoFenceEnabled: v })} label="Geo-fence note (attendance)" hint="Off (default) · On = punch par dukaan se doori note hogi; radius se bahar sirf flag/warning" />
+        <Toggle checked={s.geoBlockOutside} onChange={(v) => s.set({ geoBlockOutside: v })} label="Bahar se punch BLOCK karein" hint="Freedom First — Off (default) · On = geo radius se bahar punch rukega (geo-fence bhi ON chahiye)" />
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Field label="Dukaan latitude" hint="Maps se dukaan ki location">
+            <Input inputMode="decimal" value={s.shopLat || ''} onChange={(e) => s.set({ shopLat: +e.target.value || 0 })} placeholder="28.6219" />
+          </Field>
+          <Field label="Dukaan longitude">
+            <Input inputMode="decimal" value={s.shopLng || ''} onChange={(e) => s.set({ shopLng: +e.target.value || 0 })} placeholder="77.0550" />
+          </Field>
+          <Field label="Geo radius (meter)">
+            <Input inputMode="numeric" value={s.geoRadiusM} onChange={(e) => s.set({ geoRadiusM: Math.max(20, +e.target.value || 200) })} />
+          </Field>
+        </div>
       </div>
     </Card>
   );

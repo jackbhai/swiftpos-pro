@@ -1,14 +1,16 @@
 import { useMemo, useState } from 'react';
-import { CalendarClock, LogIn, LogOut, Download, IndianRupee, UserCheck, Percent } from 'lucide-react';
-import { useStaff, useAttendance, usePayroll, useSales } from '@/hooks/useData';
+import { CalendarClock, LogIn, LogOut, Download, IndianRupee, UserCheck, Percent, Camera, FileText, Landmark } from 'lucide-react';
+import { useStaff, useAttendance, usePayroll, useSales, useWorkerLedger, useLeaveRequests } from '@/hooks/useData';
 import { db, uid, logActivity } from '@/db/db';
 import { money, num, tOnly, cx } from '@/lib/format';
-import { downloadCSV } from '@/lib/csv';
+import { downloadCSV, download } from '@/lib/csv';
 import { Card, Stat, Modal, Field, Input, Select, Empty, Badge, Tabs, SectionTitle } from '@/components/ui';
 import { useSettings } from '@/store/settings';
 import { toast } from '@/store/ui';
 import { printHTML } from '@/lib/receipt';
-import type { Attendance as Att, PayrollRule, Staff, Sale } from '@/db/types';
+import { distanceMeters, geoGate } from '@/lib/freedom';
+import { emiDueForMonth, emiSettlement, pfEcrText, esiSummaryRows, bankFileRows, leaveAttendanceRows } from '@/lib/hr';
+import type { Attendance as Att, LeaveRequest, PayrollRule, Staff, Sale } from '@/db/types';
 
 const today = () => new Date().toISOString().slice(0, 10);
 const monthOf = (d: string) => d.slice(0, 7);
@@ -19,33 +21,99 @@ export default function Attendance() {
   const rows = useAttendance() || [];
   const rules = usePayroll() || [];
   const sales = useSales() || [];
+  const ledger = useWorkerLedger() || [];
+  const leaveReqs = useLeaveRequests() || [];
   const s = useSettings();
 
-  const [tab, setTab] = useState<'today' | 'month' | 'payroll'>('today');
+  const [tab, setTab] = useState<'today' | 'month' | 'payroll' | 'leave'>('today');
   const [month, setMonth] = useState(today().slice(0, 7));
   const [ruleFor, setRuleFor] = useState<Staff | null>(null);
+  const [selfieFor, setSelfieFor] = useState<{ st: Staff; dir: 'in' | 'out' } | null>(null);
+  const [leaveForm, setLeaveForm] = useState({ staffId: '', from: today(), to: today(), type: 'casual' as LeaveRequest['type'], note: '' });
 
   const day = today();
   const todayRows = rows.filter((r: Att) => r.date === day);
   const monthRows = rows.filter((r: Att) => monthOf(r.date) === month);
 
+  /** Geo-fence: dukaan se doori (meter). Location na mile to null —
+   *  punch kabhi location ki wajah se nahi rukta (sirf malik ke
+   *  geoBlockOutside toggle par, woh bhi jab location pakki mile). */
+  const geoNow = (): Promise<number | null> => new Promise((res) => {
+    if (!s.geoFenceEnabled || !s.shopLat || !navigator.geolocation) return res(null);
+    const timer = setTimeout(() => res(null), 3500);
+    navigator.geolocation.getCurrentPosition(
+      (p) => { clearTimeout(timer); res(Math.round(distanceMeters(s.shopLat, s.shopLng, p.coords.latitude, p.coords.longitude))); },
+      () => { clearTimeout(timer); res(null); },
+      { timeout: 3000, maximumAge: 60000 },
+    );
+  });
+
   const punch = async (st: Staff, dir: 'in' | 'out') => {
+    // Selfie ON ho to pehle camera — selfie ke bina punch nahi
+    // (ye malik ka chuna hua niyam hai, default OFF).
+    if (s.selfieAttendance) { setSelfieFor({ st, dir }); return; }
+    await doPunch(st, dir);
+  };
+
+  const doPunch = async (st: Staff, dir: 'in' | 'out', photo?: string) => {
     const existing = rows.find((r: Att) => r.staffId === st.id && r.date === day);
     const now = Date.now();
+    const dist = await geoNow();
+    const gate = geoGate(dist, s.geoFenceEnabled, s.geoBlockOutside, s.geoRadiusM);
+    if (gate === 'block') return toast(`${st.name} dukaan se ${dist}m door hai — bahar se punch Settings toggle ki wajah se block hai`, 'err');
+    const geoPatch = dir === 'in'
+      ? { geoInM: dist ?? undefined, geoFlag: gate === 'flag' || (existing?.geoFlag ?? false) }
+      : { geoOutM: dist ?? undefined, geoFlag: gate === 'flag' || (existing?.geoFlag ?? false) };
     if (dir === 'in') {
       if (existing?.inTs) return toast('Already punched in', 'info');
       const rec: Att = existing
-        ? { ...existing, inTs: now, status: 'present' }
-        : { id: uid('at_'), staffId: st.id, staffName: st.name, date: day, inTs: now, minutes: 0, status: 'present' };
+        ? { ...existing, inTs: now, status: 'present', photoIn: photo ?? existing.photoIn, ...geoPatch }
+        : { id: uid('at_'), staffId: st.id, staffName: st.name, date: day, inTs: now, minutes: 0, status: 'present', photoIn: photo, ...geoPatch };
       await db.attendance.put(rec);
-      toast(`${st.name} punched in`);
+      toast(`${st.name} punched in${gate === 'flag' ? ` · ⚠ dukaan se ${dist}m door` : ''}`);
     } else {
       if (!existing?.inTs) return toast('Punch in first', 'err');
       const minutes = Math.max(0, Math.round((now - existing.inTs) / 60000));
-      await db.attendance.put({ ...existing, outTs: now, minutes, status: minutes < 240 ? 'half' : 'present' });
-      toast(`${st.name} punched out · ${(minutes / 60).toFixed(1)} h`);
+      await db.attendance.put({ ...existing, outTs: now, minutes, status: minutes < 240 ? 'half' : 'present', photoOut: photo ?? existing.photoOut, ...geoPatch });
+      toast(`${st.name} punched out · ${(minutes / 60).toFixed(1)} h${gate === 'flag' ? ` · ⚠ ${dist}m door` : ''}`);
     }
     await logActivity('attendance', `${st.name} punch ${dir}`);
+  };
+
+  const onSelfie = async (file: File) => {
+    if (!selfieFor) return;
+    const dataUrl = await new Promise<string>((res, rej) => {
+      const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = rej; r.readAsDataURL(file);
+    });
+    // Chhoti si thumbnail (320px) — photo attendance record ke saath
+    // rehti hai, malik Staff/Attendance me dekh sakta hai.
+    const small = await new Promise<string>((res) => {
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement('canvas');
+        const scale = Math.min(1, 320 / img.width);
+        c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+        c.getContext('2d')?.drawImage(img, 0, 0, c.width, c.height);
+        res(c.toDataURL('image/jpeg', 0.7));
+      };
+      img.onerror = () => res(dataUrl);
+      img.src = dataUrl;
+    });
+    const { st, dir } = selfieFor;
+    setSelfieFor(null);
+    await doPunch(st, dir, small);
+  };
+
+  const decideLeave = async (lr: LeaveRequest, ok: boolean) => {
+    await db.leaveRequests.update(lr.id, { status: ok ? 'approved' : 'rejected', decidedAt: Date.now() });
+    if (ok) {
+      const attRows = leaveAttendanceRows(lr);
+      for (const r of attRows) {
+        const existing = rows.find((x: Att) => x.staffId === lr.staffId && x.date === r.date);
+        await db.attendance.put({ ...r, id: existing?.id || uid('at_') });
+      }
+      toast(`${lr.staffName} ki chhutti approve — attendance me leave lag gaya`);
+    } else toast(`${lr.staffName} ki chhutti reject`);
   };
 
   const mark = async (st: Staff, status: Att['status']) => {
@@ -65,8 +133,44 @@ export default function Attendance() {
     const days = new Date(+month.slice(0, 4), +month.slice(5, 7), 0).getDate();
     const base = rule?.monthlySalary ? (rule.monthlySalary / days) * (present + half * 0.5) : (rule?.hourlyRate || 0) * hours;
     const commission = monthSales * ((rule?.commissionPct ?? st.commissionPct ?? 0) / 100);
-    return { st, rule, present, half, leave, hours, monthSales, base, commission, net: base + commission };
-  }), [staff, rules, monthRows, sales, month]);
+    // Advance EMI katauti — is mahine ki due kisht (ledger se).
+    const emi = emiDueForMonth(ledger as any, st.id, month);
+    return { st, rule, present, half, leave, hours, monthSales, base, commission, emi, net: base + commission - emi };
+  }), [staff, rules, monthRows, sales, month, ledger]);
+
+  const settleEmi = async (p: any) => {
+    const { updates, entry } = emiSettlement(ledger as any, p.st.id, p.st.name, month);
+    if (!entry) return toast('Is mahine koi EMI due nahi', 'info');
+    for (const u of updates) await db.workerLedger.update(u.id, { emiRemaining: u.emiRemaining });
+    await db.workerLedger.add({ ...entry, id: uid('wl_'), ts: Date.now() });
+    await logActivity('payroll', `${p.st.name} EMI katauti ${month}: ₹${entry.amount}`);
+    toast(`${p.st.name} ki EMI ₹${entry.amount} kat gayi`);
+  };
+
+  const exportEcr = () => {
+    const { text, warnings } = pfEcrText(payroll.map((p) => ({
+      staff: p.st, present: p.present, half: p.half, leave: p.leave,
+      daysInMonth: new Date(+month.slice(0, 4), +month.slice(5, 7), 0).getDate(), grossWages: p.base + p.commission,
+    })));
+    if (!text) return toast('ECR ke liye kisi staff ka UAN nahi hai — Staff page me UAN bharein', 'err');
+    download(`pf-ecr-${month}.txt`, text);
+    toast(warnings.length ? `ECR bana · ⚠ ${warnings.length} staff ke statutory ID missing (file me nahi gaye)` : 'PF ECR file download ho gayi');
+  };
+  const exportEsi = () => {
+    const { rows: rws, warnings } = esiSummaryRows(payroll.map((p) => ({
+      staff: p.st, present: p.present, half: p.half, leave: p.leave,
+      daysInMonth: new Date(+month.slice(0, 4), +month.slice(5, 7), 0).getDate(), grossWages: p.base + p.commission,
+    })));
+    if (!rws.length) return toast('ESI ke liye kisi staff ka ESI no. nahi hai — Staff page me bharein', 'err');
+    downloadCSV(`esi-${month}.csv`, rws as any);
+    toast(warnings.length ? `ESI summary bana · ⚠ ${warnings.length} warning` : 'ESI summary download ho gayi');
+  };
+  const exportBank = () => {
+    const { rows: rws, warnings } = bankFileRows(payroll.map((p) => ({ staff: p.st, amount: Math.max(0, Math.round(p.net)) })));
+    if (!rws.length) return toast('Bank file ke liye kisi staff ka account/IFSC nahi hai — Staff page me bharein', 'err');
+    downloadCSV(`bank-payroll-${month}.csv`, rws as any);
+    toast(warnings.length ? `Bank file bani · ⚠ ${warnings.length} staff chhoota (account/IFSC missing)` : 'Bank disbursement file download ho gayi');
+  };
 
   const payrollTotal = payroll.reduce((t, p) => t + p.net, 0);
 
@@ -82,6 +186,7 @@ export default function Attendance() {
       <tr><td>Sales handled</td><td class=r>${p.monthSales.toFixed(2)}</td></tr>
       <tr><td>Basic / earned salary</td><td class=r>${p.base.toFixed(2)}</td></tr>
       <tr><td>Commission</td><td class=r>${p.commission.toFixed(2)}</td></tr>
+      ${p.emi ? `<tr><td>Advance EMI katauti</td><td class=r>− ${p.emi.toFixed(2)}</td></tr>` : ''}
       <tr><td><b>Net payable</b></td><td class=r><b>${p.net.toFixed(2)}</b></td></tr>
     </table>
     <p class=muted>Signature: ______________________</p></body></html>`);
@@ -105,6 +210,7 @@ export default function Attendance() {
           </div>} />
         <Tabs active={tab} onChange={(t) => setTab(t as any)} tabs={[
           { id: 'today', label: 'Today' }, { id: 'month', label: 'Month sheet' }, { id: 'payroll', label: 'Payroll' },
+          { id: 'leave', label: 'Leave', count: (leaveReqs as LeaveRequest[]).filter((l) => l.status === 'pending').length },
         ]} />
       </Card>
 
@@ -124,7 +230,15 @@ export default function Attendance() {
                 </div>
                 <p className="mt-2 text-[11px] text-ink3">
                   In: {r?.inTs ? tOnly(r.inTs) : '—'} · Out: {r?.outTs ? tOnly(r.outTs) : '—'} · {(  (r?.minutes || 0) / 60).toFixed(1)} h
+                  {r?.geoFlag && <span className="ml-1 font-bold text-warn">⚠ dukaan se door punch</span>}
+                  {(r?.geoInM != null || r?.geoOutM != null) && <span> · 📍 {r?.geoInM ?? r?.geoOutM}m</span>}
                 </p>
+                {(r?.photoIn || r?.photoOut) && (
+                  <div className="mt-1.5 flex gap-1.5">
+                    {r?.photoIn && <img src={r.photoIn} alt="punch-in selfie" className="h-12 w-12 rounded-lg border border-line object-cover" />}
+                    {r?.photoOut && <img src={r.photoOut} alt="punch-out selfie" className="h-12 w-12 rounded-lg border border-line object-cover" />}
+                  </div>
+                )}
                 <div className="mt-2 flex gap-1.5">
                   <button className="btn-primary flex-1 px-2 py-1.5 text-xs" onClick={() => punch(st, 'in')}><LogIn size={13} /> In</button>
                   <button className="btn-soft flex-1 px-2 py-1.5 text-xs" onClick={() => punch(st, 'out')}><LogOut size={13} /> Out</button>
@@ -153,12 +267,17 @@ export default function Attendance() {
 
       {tab === 'payroll' && (
         <Card pad={false}>
-          <div className="flex items-center justify-between p-3">
-            <SectionTitle title={`Payroll · ${month}`} sub="Attendance + commission se auto-calculated" />
-            <button className="btn-ghost px-2 py-1 text-xs" onClick={() => downloadCSV(`payroll-${month}.csv`, payroll.map((p) => ({
-              staff: p.st.name, role: p.st.role, present: p.present, half: p.half, hours: +p.hours.toFixed(1),
-              sales: +p.monthSales.toFixed(2), salary: +p.base.toFixed(2), commission: +p.commission.toFixed(2), net: +p.net.toFixed(2),
-            })))}><Download size={13} /> CSV</button>
+          <div className="flex flex-wrap items-center justify-between gap-2 p-3">
+            <SectionTitle title={`Payroll · ${month}`} sub="Attendance + commission − advance EMI se auto-calculated" />
+            <div className="flex flex-wrap gap-1.5">
+              <button className="btn-ghost px-2 py-1 text-xs" onClick={exportEcr}><FileText size={13} /> PF ECR</button>
+              <button className="btn-ghost px-2 py-1 text-xs" onClick={exportEsi}><FileText size={13} /> ESI</button>
+              <button className="btn-ghost px-2 py-1 text-xs" onClick={exportBank}><Landmark size={13} /> Bank file</button>
+              <button className="btn-ghost px-2 py-1 text-xs" onClick={() => downloadCSV(`payroll-${month}.csv`, payroll.map((p) => ({
+                staff: p.st.name, role: p.st.role, present: p.present, half: p.half, hours: +p.hours.toFixed(1),
+                sales: +p.monthSales.toFixed(2), salary: +p.base.toFixed(2), commission: +p.commission.toFixed(2), emi_deduction: p.emi, net: +p.net.toFixed(2),
+              })))}><Download size={13} /> CSV</button>
+            </div>
           </div>
           {payroll.map((p) => (
             <div key={p.st.id} className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2.5 text-xs last:border-0">
@@ -166,6 +285,7 @@ export default function Attendance() {
               <span className="text-ink3">{p.present}d{p.half ? ` +${p.half}½` : ''} · {p.hours.toFixed(1)}h</span>
               <span className="font-mono text-ink3">sales {money(p.monthSales, s.currency)}</span>
               <span className="font-mono text-ink2">+{money(p.commission, s.currency)}</span>
+              {p.emi > 0 && <button className="btn-soft px-2 py-1 text-[11px]" title="Is mahine ki advance EMI kaato" onClick={() => settleEmi(p)}>EMI −{money(p.emi, s.currency)} kaato</button>}
               <span className="w-24 text-right font-mono font-bold text-ink">{money(p.net, s.currency)}</span>
               <button className="btn-soft px-2 py-1 text-[11px]" onClick={() => payslip(p)}>Payslip</button>
               <button className="btn-ghost px-2 py-1 text-[11px]" onClick={() => setRuleFor(p.st)}>Rules</button>
@@ -175,6 +295,63 @@ export default function Attendance() {
             <span>Total payable</span><span className="font-mono">{money(payrollTotal, s.currency)}</span>
           </div>
         </Card>
+      )}
+
+      {tab === 'leave' && (
+        <div className="space-y-3">
+          <Card>
+            <SectionTitle title="Chhutti ki arzi" sub="Staff ki leave request — approve karte hi attendance me leave lag jata hai (payroll me LOP apne aap)" />
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+              <Select value={leaveForm.staffId} onChange={(e) => setLeaveForm({ ...leaveForm, staffId: e.target.value })}>
+                <option value="">Staff chunein…</option>
+                {staff.map((st: Staff) => <option key={st.id} value={st.id}>{st.name}</option>)}
+              </Select>
+              <Input type="date" value={leaveForm.from} onChange={(e) => setLeaveForm({ ...leaveForm, from: e.target.value })} />
+              <Input type="date" value={leaveForm.to} onChange={(e) => setLeaveForm({ ...leaveForm, to: e.target.value })} />
+              <Select value={leaveForm.type} onChange={(e) => setLeaveForm({ ...leaveForm, type: e.target.value as any })}>
+                <option value="casual">Casual</option><option value="sick">Sick</option><option value="earned">Earned</option><option value="unpaid">Unpaid</option>
+              </Select>
+              <button className="btn-primary" onClick={async () => {
+                const st = staff.find((x: Staff) => x.id === leaveForm.staffId);
+                if (!st) return toast('Staff chunein', 'err');
+                if (leaveForm.to < leaveForm.from) return toast('To date From se pehle hai', 'err');
+                await db.leaveRequests.add({ id: uid('lr_'), staffId: st.id, staffName: st.name, from: leaveForm.from, to: leaveForm.to, type: leaveForm.type, note: leaveForm.note || undefined, status: 'pending', createdAt: Date.now() });
+                setLeaveForm({ ...leaveForm, note: '' });
+                toast('Leave request lag gayi — neeche se approve/reject karein');
+              }}>Request lagao</button>
+            </div>
+            <Input className="mt-2" value={leaveForm.note} onChange={(e) => setLeaveForm({ ...leaveForm, note: e.target.value })} placeholder="Note (optional) — wajah" />
+          </Card>
+          <Card pad={false}>
+            {(leaveReqs as LeaveRequest[]).length === 0 && <Empty title="Koi leave request nahi" />}
+            {(leaveReqs as LeaveRequest[]).map((lr) => (
+              <div key={lr.id} className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2.5 text-xs last:border-0">
+                <span className="min-w-0 flex-1 truncate font-semibold text-ink">{lr.staffName} · {lr.from} → {lr.to}</span>
+                <Badge tone="muted">{lr.type}</Badge>
+                {lr.note && <span className="max-w-40 truncate text-ink3">{lr.note}</span>}
+                <Badge tone={lr.status === 'approved' ? 'ok' : lr.status === 'rejected' ? 'bad' : 'warn'}>{lr.status}</Badge>
+                {lr.status === 'pending' && (
+                  <>
+                    <button className="btn-primary px-2 py-1 text-[11px]" onClick={() => decideLeave(lr, true)}>Approve</button>
+                    <button className="btn-ghost px-2 py-1 text-[11px]" onClick={() => decideLeave(lr, false)}>Reject</button>
+                  </>
+                )}
+              </div>
+            ))}
+          </Card>
+        </div>
+      )}
+
+      {selfieFor && (
+        <Modal open onClose={() => setSelfieFor(null)} title={`Selfie punch · ${selfieFor.st.name}`}
+          footer={<button className="btn-ghost w-full" onClick={() => setSelfieFor(null)}>Cancel</button>}>
+          <p className="mb-3 text-xs text-ink3">Selfie attendance ON hai — punch {selfieFor.dir === 'in' ? 'IN' : 'OUT'} ke liye camera se photo lein. Photo attendance record ke saath rahegi.</p>
+          <label className="btn-primary w-full cursor-pointer justify-center py-3">
+            <Camera size={16} /> Camera kholo
+            <input type="file" accept="image/*" capture="user" className="hidden"
+              onChange={(e) => { const f = e.target.files?.[0]; if (f) onSelfie(f); e.target.value = ''; }} />
+          </label>
+        </Modal>
       )}
 
       {ruleFor && <RuleModal st={ruleFor} rule={rules.find((r: PayrollRule) => r.staffId === ruleFor.id)} onClose={() => setRuleFor(null)} />}

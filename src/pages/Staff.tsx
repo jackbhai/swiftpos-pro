@@ -11,6 +11,8 @@ import {
   workerServiceOn, workerTerm, workerPeriodStats, salaryEarnedForMonth,
   attendanceSummary, recordWorkerEntry, markWorkerPaid,
 } from '@/lib/workers';
+import { fnfStatement } from '@/lib/hr';
+import { printHTML } from '@/lib/receipt';
 import type { PayrollRule, Shift, Staff, WorkerLedgerEntry } from '@/db/types';
 
 const monthKeyOf = (ts: number) => new Date(ts).toISOString().slice(0, 7);
@@ -210,6 +212,8 @@ function StaffForm({ staff, rule, workerOn, term, onClose }: {
     shiftIn: staff?.shiftIn ?? '', shiftOut: staff?.shiftOut ?? '',
     joinedAt: staff?.joinedAt ?? '', notes: staff?.notes ?? '',
     monthlySalary: String(rule?.monthlySalary ?? 0),
+    uan: staff?.uan ?? '', esiNo: staff?.esiNo ?? '',
+    bankAccount: staff?.bankAccount ?? '', bankIfsc: staff?.bankIfsc ?? '',
     active: staff?.active ?? true,
   });
   const up = (k: string, v: any) => setF((x) => ({ ...x, [k]: v }));
@@ -222,6 +226,9 @@ function StaffForm({ staff, rule, workerOn, term, onClose }: {
       phone: f.phone || undefined, skill: f.skill || undefined,
       shiftIn: f.shiftIn || undefined, shiftOut: f.shiftOut || undefined,
       joinedAt: f.joinedAt || undefined, notes: f.notes || undefined,
+      uan: f.uan || undefined, esiNo: f.esiNo || undefined,
+      bankAccount: f.bankAccount || undefined, bankIfsc: f.bankIfsc || undefined,
+      fnfAt: staff?.fnfAt, fnfNote: staff?.fnfNote,
     };
     await db.staff.put(rec);
     // Salary + commission rule lives in the payroll table (Attendance uses it too).
@@ -252,6 +259,15 @@ function StaffForm({ staff, rule, workerOn, term, onClose }: {
           <Field label="Notes" className="sm:col-span-2"><Input value={f.notes} onChange={(e) => up('notes', e.target.value)} /></Field>
         </>)}
         {!workerOn && <Field label="Commission %"><Input inputMode="decimal" value={f.commissionPct} onChange={(e) => up('commissionPct', e.target.value)} /></Field>}
+        <div className="sm:col-span-2">
+          <p className="label">Statutory & bank — PF ECR / ESI / bank file ke liye (na ho to export me warning aayegi, rok nahi)</p>
+          <div className="mt-1 grid gap-3 sm:grid-cols-2">
+            <Field label="UAN (PF)"><Input value={f.uan} onChange={(e) => up('uan', e.target.value)} placeholder="100xxxxxxxxx" /></Field>
+            <Field label="ESI number"><Input value={f.esiNo} onChange={(e) => up('esiNo', e.target.value)} /></Field>
+            <Field label="Bank account no."><Input value={f.bankAccount} onChange={(e) => up('bankAccount', e.target.value)} /></Field>
+            <Field label="Bank IFSC"><Input value={f.bankIfsc} onChange={(e) => up('bankIfsc', e.target.value)} placeholder="SBIN0001234" /></Field>
+          </div>
+        </div>
         <label className="flex items-center gap-2 text-xs font-bold text-ink2">
           <input type="checkbox" className="h-4 w-4 accent-cyan-400" checked={f.active} onChange={(e) => up('active', e.target.checked)} />
           Active (POS worker list me dikhega)
@@ -270,7 +286,23 @@ function WorkerDetail({ worker, ledger, attendance, rule, term, onClose }: {
   const [fromD, setFromD] = useState(todayStr.slice(0, 7) + '-01');
   const [toD, setToD] = useState(todayStr);
   const [advAmt, setAdvAmt] = useState('');
+  const [advEmi, setAdvEmi] = useState('');
   const [advOpen, setAdvOpen] = useState(false);
+  const [fnfOpen, setFnfOpen] = useState(false);
+
+  const printFnf = (fnf: ReturnType<typeof fnfStatement>) => printHTML(`<html><head><meta charset="utf-8"><title>Full & Final</title><style>
+    body{font-family:system-ui,Arial;padding:24px;color:#111;max-width:620px;margin:auto}
+    table{width:100%;border-collapse:collapse;font-size:13px;margin-top:12px}td{border:1px solid #ddd;padding:7px}.r{text-align:right}
+    .muted{color:#666;font-size:11px}</style></head><body>
+    <h2 style="margin:0">${s.shopName || 'Shop'} — Full &amp; Final Statement</h2>
+    <p class=muted>${worker.name} (${worker.role}) · ${fnf.monthKey} · ${dt(Date.now())}</p>
+    <table>
+      <tr><td>Salary due (is mahine tak earned)</td><td class=r>${fnf.salaryDue.toFixed(2)}</td></tr>
+      <tr><td>Commission due (kul commission − payouts)</td><td class=r>${fnf.commissionDue.toFixed(2)}</td></tr>
+      <tr><td>Advances outstanding (plain + EMI bacha)</td><td class=r>− ${fnf.advancesDue.toFixed(2)}</td></tr>
+      <tr><td><b>Net payable</b></td><td class=r><b>${fnf.netPayable.toFixed(2)}</b></td></tr>
+    </table>
+    <p class=muted>Received by: ______________________ · Date: ____________</p></body></html>`);
 
   const from = preset === 'today' ? new Date(todayStr + 'T00:00:00').getTime()
     : preset === 'month' ? new Date(todayStr.slice(0, 7) + '-01T00:00:00').getTime()
@@ -284,13 +316,25 @@ function WorkerDetail({ worker, ledger, attendance, rule, term, onClose }: {
   const stats = workerPeriodStats(ledger, worker.id, from, to);
   const att = attendanceSummary(attendance, worker.id, fromStr, toStr);
   const salary = salaryEarnedForMonth(rule, attendance, worker.id, toStr.slice(0, 7));
+  // Full & Final: kul commission − kul payouts = commission position;
+  // advances (plain + EMI bacha) fnfStatement khud ghatata hai.
+  const fnf = useMemo(() => {
+    const mine = ledger.filter((e) => e.workerId === worker.id);
+    const commAll = mine.filter((e) => e.type === 'commission').reduce((t, e) => t + e.amount, 0);
+    const payoutsAll = mine.filter((e) => e.type === 'payout').reduce((t, e) => t + e.amount, 0);
+    return fnfStatement({
+      staff: worker, monthKey: toStr.slice(0, 7), salaryDue: salary,
+      commissionDue: +(commAll - payoutsAll).toFixed(2), entries: ledger,
+    });
+  }, [ledger, worker, salary, toStr]);
   const history = ledger.filter((e) => e.workerId === worker.id && e.type === 'commission' && e.ts >= from && e.ts <= to);
 
   return (
     <Modal open onClose={onClose} title={`${worker.name} — ${term} detail`} wide
       footer={
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <button className="btn-soft flex-1" onClick={() => setAdvOpen(true)}><Wallet size={14} className="mr-1 inline" />Advance do</button>
+          <button className="btn-ghost flex-1" onClick={() => setFnfOpen(true)}>Full &amp; Final</button>
           <button
             className="btn-primary flex-1" disabled={stats.commissionDue <= 0}
             onClick={async () => {
@@ -349,16 +393,45 @@ function WorkerDetail({ worker, ledger, attendance, rule, term, onClose }: {
       {advOpen && (
         <div className="mt-4 rounded-xl border border-warn/40 bg-warn/10 p-3">
           <p className="text-xs font-bold text-ink">Advance — {worker.name}</p>
-          <div className="mt-2 flex gap-2">
-            <Input inputMode="decimal" value={advAmt} onChange={(e) => setAdvAmt(e.target.value)} placeholder="Amount ₹" autoFocus />
+          <div className="mt-2 flex flex-wrap gap-2">
+            <Input inputMode="decimal" value={advAmt} onChange={(e) => setAdvAmt(e.target.value)} placeholder="Amount ₹" autoFocus className="w-32" />
+            <Input inputMode="decimal" value={advEmi} onChange={(e) => setAdvEmi(e.target.value)} placeholder="EMI ₹/mahina (optional)" className="w-44" />
             <button className="btn-primary px-4" onClick={async () => {
               const amt = +advAmt || 0;
+              const emi = +advEmi || 0;
               if (!(amt > 0)) return toast('Amount sahi likhein', 'err');
-              await recordWorkerEntry({ workerId: worker.id, workerName: worker.name, type: 'advance', amount: amt, note: 'Advance diya' });
-              toast(`${money(amt, s.currency)} advance record ho gaya`);
-              setAdvOpen(false); setAdvAmt('');
+              await recordWorkerEntry({
+                workerId: worker.id, workerName: worker.name, type: 'advance', amount: amt,
+                note: emi > 0 ? `Advance diya · EMI ${money(emi, s.currency)}/mahina` : 'Advance diya',
+                emiMonthly: emi > 0 ? emi : undefined, emiRemaining: emi > 0 ? amt : undefined,
+              });
+              toast(emi > 0 ? `${money(amt, s.currency)} advance · EMI ${money(emi, s.currency)}/mahina payroll se kategi` : `${money(amt, s.currency)} advance record ho gaya`);
+              setAdvOpen(false); setAdvAmt(''); setAdvEmi('');
             }}>Record</button>
             <button className="btn-ghost px-3" onClick={() => setAdvOpen(false)}>Cancel</button>
+          </div>
+          <p className="mt-1.5 text-[11px] text-ink3">EMI bharoge to har mahine Payroll se utni rashi apne aap kategi, jab tak advance khatm na ho.</p>
+        </div>
+      )}
+
+      {fnfOpen && (
+        <div className="mt-4 rounded-xl border border-bad/40 bg-bad/5 p-3">
+          <p className="text-xs font-bold text-ink">Full &amp; Final — {worker.name}</p>
+          <div className="mt-2 space-y-1 text-xs">
+            <div className="flex justify-between"><span className="text-ink3">Salary due</span><span className="font-mono text-ink">{money(fnf.salaryDue, s.currency)}</span></div>
+            <div className="flex justify-between"><span className="text-ink3">Commission due</span><span className="font-mono text-ink">{money(fnf.commissionDue, s.currency)}</span></div>
+            <div className="flex justify-between"><span className="text-ink3">Advances outstanding</span><span className="font-mono text-bad">−{money(fnf.advancesDue, s.currency)}</span></div>
+            <div className="flex justify-between border-t border-line pt-1 font-bold"><span className="text-ink">Net payable</span><span className="font-mono text-brand">{money(fnf.netPayable, s.currency)}</span></div>
+          </div>
+          <div className="mt-2 flex gap-2">
+            <button className="btn-soft flex-1" onClick={() => printFnf(fnf)}>Statement print</button>
+            <button className="btn-primary flex-1" onClick={async () => {
+              await db.staff.update(worker.id, { active: false, fnfAt: Date.now(), fnfNote: `F&F ${fnf.monthKey}: net ${money(fnf.netPayable, s.currency)}` });
+              await logActivity('staff', `${worker.name} Full & Final · net ${money(fnf.netPayable, s.currency)}`);
+              toast(`${worker.name} ka F&F ho gaya — staff inactive mark ho gaya`);
+              setFnfOpen(false); onClose();
+            }}>F&amp;F pakka karo (inactive)</button>
+            <button className="btn-ghost px-3" onClick={() => setFnfOpen(false)}>Cancel</button>
           </div>
         </div>
       )}

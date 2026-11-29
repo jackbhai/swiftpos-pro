@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Printer, Share2, Download, MessageCircle, Copy, FileText, ChefHat, Eye, Image as ImageIcon, Loader2, Bluetooth, CloudUpload } from 'lucide-react';
+import { Printer, Share2, Download, MessageCircle, Copy, FileText, ChefHat, Eye, Image as ImageIcon, Loader2, Bluetooth, CloudUpload, Star } from 'lucide-react';
+import { waLink } from '@/lib/receipt';
+import { reviewMessage } from '@/lib/salon';
 import { useHardware, btPrintText } from '@/lib/hardware';
 import { useUnlocked } from '@/lib/integrations';
 import { printNodePrint } from '@/lib/integrationsActions';
@@ -83,6 +85,9 @@ export default function ReceiptModal({ sale, onClose, initialTemplate, autoPrevi
         <button className="btn-soft" onClick={() => setShowPreview((v) => !v)}><Eye size={15} /> {showPreview ? 'Hide' : 'Preview'}</button>
         <button className="btn-soft" onClick={async () => download(`${sale.invoiceNo}.html`, await renderReceipt(sale, s, tplId), 'text/html')}><Download size={15} /> Save HTML</button>
         <button className="btn-primary" onClick={() => setShareOpen(true)}><MessageCircle size={15} /> WhatsApp</button>
+        {s.reviewAskEnabled && s.googleReviewLink && (sale as any).customerPhone && (
+          <button className="btn-soft" onClick={() => window.open(waLink((sale as any).customerPhone, reviewMessage(sale.customerName || 'Customer', s.shopName, s.googleReviewLink)), '_blank')}><Star size={15} /> Review mango</button>
+        )}
         {hw.printerReady && <button className="btn-soft" onClick={async () => { const r = await btPrintText(text); toast(r.message, r.ok ? 'ok' : 'err'); }}><Bluetooth size={15} /> Bluetooth Print ({hw.printerName})</button>}
         {pnOn && <button className="btn-soft" onClick={async () => { const r = await printNodePrint(`Bill ${sale.invoiceNo}`, text); toast(r.message, r.ok ? 'ok' : 'err'); }}><CloudUpload size={15} /> Cloud Print</button>}
         <button className="btn-soft" disabled={imgBusy === 'dl'} onClick={async () => {

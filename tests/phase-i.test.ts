@@ -261,13 +261,13 @@ describe('HR Phase I', () => {
     expect(updates).toEqual([{ id: 'a1', emiRemaining: 0 }, { id: 'a2', emiRemaining: 3500 }]);
   });
 
-  it('advancesOutstanding = plain + EMI-remaining − payouts, floored at 0', () => {
+  it('advancesOutstanding = plain + EMI-remaining (payouts commission se adjust hote hain, yahan nahi)', () => {
     const entries = [
       entry({ amount: 3000 }),
       entry({ amount: 10000, emiMonthly: 2000, emiRemaining: 4000 }),
       entry({ type: 'payout', amount: 2500 }),
     ];
-    expect(advancesOutstanding(entries, 'w1')).toBe(4500);
+    expect(advancesOutstanding(entries, 'w1')).toBe(7000);
   });
 
   it('F&F = salary + commission − advances', () => {
