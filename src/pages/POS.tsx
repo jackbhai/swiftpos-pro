@@ -30,6 +30,12 @@ import { needsWeightPopup, weightPresets } from '@/lib/weight';
 import { loadModeCatalog, modeCatalogItems, modeTag } from '@/lib/modeCatalog';
 import { itemKind, systemHasServices, defaultKindTab } from '@/lib/itemKind';
 import { workerServiceOn, workerTerm } from '@/lib/workers';
+import { fefoPick, findSubstitutes } from '@/lib/pharmacy';
+import { usePackageAccounts } from '@/hooks/useData';
+import { packageBalance, usableAccounts } from '@/lib/packages';
+import { creditCheck, productForWeighCode } from '@/lib/kirana';
+import { convertToProductUnit } from '@/lib/weight';
+import { creditPortionOf } from '@/lib/sale';
 import type { Product, Sale } from '@/db/types';
 
 const CHANNELS = [
@@ -44,6 +50,7 @@ export default function POS() {
   const holds = useHolds() || [];
   const coupons = useCoupons() || [];
   const customers = useCustomers() || [];
+  const pkgAccounts = usePackageAccounts() || [];
   const staffList = useStaff() || [];
   const cart = useCart();
   const s = useSettings();
@@ -66,6 +73,7 @@ export default function POS() {
   const [holdOpen, setHoldOpen] = useState(false);
   const [discOpen, setDiscOpen] = useState(false);
   const [noteOpen, setNoteOpen] = useState(false);
+  const [exchOpen, setExchOpen] = useState(false);
   const [chargeOpen, setChargeOpen] = useState(false);
   const [lineEdit, setLineEdit] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<Sale | null>(null);
@@ -129,6 +137,7 @@ export default function POS() {
     deliveryCharge: cart.deliveryCharge || (cart.channel === 'delivery' ? s.deliveryCharge : 0),
     packagingCharge: cart.packagingCharge || (cart.channel !== 'counter' ? s.packagingCharge : 0),
     tip: cart.tip,
+    exchangeValue: cart.exchange?.value ?? 0,
   });
 
   const customer = customers.find((c: any) => c.id === cart.customerId);
@@ -150,11 +159,23 @@ export default function POS() {
       if (f.scope !== 'line') continue;
       if (f.key === 'batch' && p.batch) meta.batch = p.batch;
       if (f.key === 'expiry' && p.expiry) meta.expiry = p.expiry;
+      if (f.key === 'daysSupply' && p.daysSupply) meta.daysSupply = String(p.daysSupply);
     }
     return Object.keys(meta).length ? meta : undefined;
   };
 
-  const addProduct = (p: Product) => {
+  const addProduct = (input: Product) => {
+    let p = input;
+    // Pharmacy FEFO: when the same medicine sits in several batch rows,
+    // bill from the batch that expires first — never a later batch while
+    // an earlier one is still on the shelf.
+    if (system.id === 'pharmacy') {
+      const f = fefoPick(products as Product[], input);
+      if (f.isBatchPick) {
+        p = f.pick;
+        toast(`FEFO batch: ${p.batch ?? ''} · expiry ${p.expiry ?? '—'} (pehle expire hone wala batch)`);
+      }
+    }
     // Fashion/retail: size-colour variant quick-pick before the item lands.
     if (p.variants?.length && (system.caps.includes('variants') || profile.modules.variants)) {
       setVariantFor(p);
@@ -196,6 +217,22 @@ export default function POS() {
   };
 
   const onScan = (code: string) => {
+    // Weigh-scale PLU label (kirana loose items): "21 + PLU + weight".
+    // A real weight in the code bills directly; 00000 means weigh now.
+    const w = productForWeighCode(products as Product[], code);
+    if (w) {
+      beep();
+      if (w.weightGrams > 0) {
+        const qty = convertToProductUnit(w.weightGrams, 'g', w.product.unit);
+        cart.add(w.product, qty, undefined, lineMetaFor(w.product));
+        session.pushRecent(w.product.id);
+        toast(`Added: ${w.product.name} · ${w.weightGrams}g`);
+      } else {
+        setWeigh(w.product);
+        toast(`${w.product.name} — counter par wazan daaliye`);
+      }
+      return;
+    }
     const p = products.find((x: Product) => x.barcode === code || x.sku === code);
     if (p) {
       const askWeight = needsWeightPopup(system.id, profile.id, p.unit);
@@ -241,7 +278,29 @@ export default function POS() {
     setPayOpen(true);
   };
 
+  /** Cheapest same-salt alternative for a pharmacy cart line (E1). */
+  const bestSub = (l: (typeof cart.lines)[number]) => {
+    if (system.id !== 'pharmacy') return null;
+    const prod = (products as Product[]).find((p) => p.id === l.productId);
+    if (!prod) return null;
+    const cheaper = findSubstitutes(products as Product[], prod).filter((x) => x.saving > 0);
+    return cheaper.length ? cheaper[0] : null;
+  };
+
   const pay = async (mode: any, tendered?: number, splits?: any) => {
+    // Khata guard (E2): a credit sale that crosses the customer's limit
+    // warns by default, and blocks when the owner turned blocking on.
+    const cp = creditPortionOf(mode, totals.total, splits);
+    if (cp > 0 && customer) {
+      const chk = creditCheck(customer, cp);
+      if (chk.exceeds) {
+        if (s.creditLimitBlock) {
+          errorSound(); buzz('warning');
+          return toast(`Khata limit cross: total udhaar ${money(chk.projected, s.currency)} > limit ${money(chk.limit, s.currency)}`, 'err');
+        }
+        toast(`⚠ Khata limit cross hoga — udhaar ${money(chk.projected, s.currency)} / limit ${money(chk.limit, s.currency)}`);
+      }
+    }
     try {
       const sale = await finalizeSale({ payMode: mode, tendered, splits });
       setPayOpen(false);
@@ -330,6 +389,12 @@ export default function POS() {
                 {customer.points} pts
               </span>
             )}
+            {customer?.creditLimit ? (
+              <span className={cx('shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-extrabold',
+                customer.credit >= customer.creditLimit ? 'bg-bad/20 text-bad' : 'bg-surface2 text-ink2')}>
+                Khata {money(customer.credit, s.currency)}/{money(customer.creditLimit, s.currency)}
+              </span>
+            ) : null}
           </button>
           <button
             onClick={() => { clickSound(); setHoldOpen(true); }}
@@ -462,6 +527,54 @@ export default function POS() {
                   </button>
                 </div>
 
+                {/* Pharmacy: 1-tap swap to the cheapest same-salt brand. */}
+                {bestSub(l) && (
+                  <div className="mt-2 flex items-center gap-2 border-t border-line/50 pt-2">
+                    <span className="min-w-0 flex-1 truncate text-[11px] font-semibold text-ink2">
+                      Same salt sasta: <b className="text-ink">{bestSub(l)!.product.name}</b> · {money(bestSub(l)!.product.price, s.currency)} · margin {bestSub(l)!.marginPct}%
+                    </span>
+                    <button
+                      className="btn-primary shrink-0 px-2 py-1 text-[11px]"
+                      onClick={() => {
+                        const sub = bestSub(l)!;
+                        cart.swapLineProduct(l.id, sub.product, lineMetaFor(sub.product));
+                        toast(`Substitute laga: ${sub.product.name} — bachat ${money(sub.saving, s.currency)}`);
+                        clickSound();
+                      }}
+                    >
+                      Swap · −{money(bestSub(l)!.saving, s.currency)}
+                    </button>
+                  </div>
+                )}
+
+                {/* Salon packages: redeem a prepaid visit against this
+                    service line (₹0 line, account draws down at billing). */}
+                {l.kind === 'service' && cart.customerId && (
+                  l.meta?.packageAccountId ? (
+                    <div className="mt-2 flex items-center gap-2 border-t border-line/50 pt-2">
+                      <span className="flex-1 text-[11px] font-bold text-ok">🎟 Package visit — ye session prepaid hai (₹0)</span>
+                      <button className="btn-ghost px-2 py-1 text-[11px]" onClick={() => {
+                        cart.setPrice(l.id, l.basePrice);
+                        cart.setLineMeta(l.id, 'packageAccountId', '');
+                      }}>Undo</button>
+                    </div>
+                  ) : packageBalance(pkgAccounts as any, cart.customerId, l.productId) > 0 ? (
+                    <div className="mt-2 flex items-center gap-2 border-t border-line/50 pt-2">
+                      <span className="flex-1 text-[11px] font-semibold text-ink2">
+                        🎟 Package: {packageBalance(pkgAccounts as any, cart.customerId, l.productId)} visits bache hain
+                      </span>
+                      <button className="btn-primary px-2 py-1 text-[11px]" onClick={() => {
+                        const acc = usableAccounts(pkgAccounts as any, cart.customerId, l.productId)[0];
+                        if (!acc) return;
+                        cart.setPrice(l.id, 0);
+                        cart.setLineMeta(l.id, 'packageAccountId', acc.id);
+                        toast(`Package visit laga — ${acc.packageName}`);
+                        clickSound();
+                      }}>Package use karo</button>
+                    </div>
+                  ) : null
+                )}
+
                 {/* Worker picker — service lines only, and only when the
                     worker-service module is on for this shop. Unassigned is
                     allowed but stays visibly flagged. */}
@@ -507,6 +620,9 @@ export default function POS() {
           <button className="chip" onClick={() => { clickSound(); setNoteOpen(true); }}>
             <StickyNote size={12} className="mr-1 inline text-brand" />Note
           </button>
+          <button className={cx('chip', cart.exchange && 'chip-on')} onClick={() => { clickSound(); setExchOpen(true); }}>
+            <Tag size={12} className="mr-1 inline text-brand" />Exchange{cart.exchange ? ` · ${money(cart.exchange.value, s.currency)}` : ''}
+          </button>
           <button className="chip" onClick={doHold}>
             <Pause size={12} className="mr-1 inline text-brand" />Hold
           </button>
@@ -538,6 +654,13 @@ export default function POS() {
             <Row
               label={cart.coupon ? `Coupon ${cart.coupon.code}` : 'Points redeemed'}
               value={'−' + money(totals.couponValue, s.currency)}
+              tone="ok"
+            />
+          )}
+          {totals.exchange > 0 && (
+            <Row
+              label={`Exchange${cart.exchange?.description ? ' · ' + cart.exchange.description : ' (old item)'}`}
+              value={'−' + money(totals.exchange, s.currency)}
               tone="ok"
             />
           )}
@@ -812,6 +935,8 @@ export default function POS() {
         />
       </Modal>
 
+      <ExchangeModal open={exchOpen} onClose={() => setExchOpen(false)} />
+
       <Modal
         open={chargeOpen}
         onClose={() => setChargeOpen(false)}
@@ -918,6 +1043,39 @@ export default function POS() {
         )}
       </Modal>
     </div>
+  );
+}
+
+/** Exchange / buyback against the current bill (old phone, old jewellery,
+ *  returns-desk credit…): the value is deducted from the payable total
+ *  and recorded on the sale. */
+function ExchangeModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const cart = useCart();
+  const s = useSettings();
+  const [desc, setDesc] = useState('');
+  const [val, setVal] = useState('');
+  useEffect(() => {
+    if (open) { setDesc(cart.exchange?.description ?? ''); setVal(cart.exchange ? String(cart.exchange.value) : ''); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open ]);
+  return (
+    <Modal open={open} onClose={onClose} title="Exchange / Buyback — purana item"
+      footer={<div className="flex gap-2">
+        {cart.exchange && <button className="btn-danger flex-1" onClick={() => { cart.setExchange(null); onClose(); }}>Remove</button>}
+        <button className="btn-primary flex-1" onClick={() => {
+          const v = parseFloat(val) || 0;
+          if (!(v > 0)) return toast('Exchange value daaliye', 'err');
+          cart.setExchange({ description: desc.trim() || 'Old item', value: v });
+          toast(`Exchange laga — ${money(v, s.currency)} kam hoga`);
+          onClose();
+        }}>Apply</button>
+      </div>}>
+      <div className="grid gap-3">
+        <Field label="Purana item (description)"><Input value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="Old phone — Redmi Note 10, IMEI …" autoFocus /></Field>
+        <Field label="Exchange value (₹)"><Input inputMode="decimal" value={val} onChange={(e) => setVal(e.target.value)} placeholder="3000" /></Field>
+        <p className="text-[11px] text-ink3">Ye value bill ke total se kat jayegi aur bill par "Exchange" line me record hogi. Purana item stock me nahi judega — use alag se Inventory me add kijiye.</p>
+      </div>
+    </Modal>
   );
 }
 

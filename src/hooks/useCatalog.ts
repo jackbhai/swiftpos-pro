@@ -18,7 +18,7 @@ export function useCatalog() {
     const stamp = products.length + ':' + products.reduce((m, p) => Math.max(m, p.updatedAt || 0), 0);
     if (cache.stamp === stamp) return cache.list;
     const list = products.map((p) => {
-      const key = searchKey(`${p.name} ${p.brand ?? ''} ${p.sku} ${p.barcode ?? ''} ${p.category}`);
+      const key = searchKey(`${p.name} ${p.brand ?? ''} ${p.sku} ${p.barcode ?? ''} ${p.category} ${p.salt ?? ''} ${(p.tags ?? []).join(' ')}`);
       return Object.assign(Object.create(Object.getPrototypeOf(p) || Object.prototype), p, {
         _key: key, _tokens: key.split(' '),
       }) as IndexedProduct;

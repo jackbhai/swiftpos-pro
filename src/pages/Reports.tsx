@@ -3,7 +3,7 @@ import {
   BarChart, Bar, LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend,
 } from 'recharts';
 import { Download, FileText, TrendingUp, Percent, Users, Package } from 'lucide-react';
-import { useSales, useCustomers, useExpenses, useStaff } from '@/hooks/useData';
+import { useSales, useCustomers, useExpenses, useStaff, useVendors } from '@/hooks/useData';
 import { money, moneyShort, num, rangeFor, dt, pct } from '@/lib/format';
 import { downloadCSV } from '@/lib/csv';
 import { Card, Stat, Tabs, SectionTitle, Empty, Badge } from '@/components/ui';
@@ -11,12 +11,16 @@ import { useCatalog } from '@/hooks/useCatalog';
 import { useSettings } from '@/store/settings';
 import { expiryBuckets, stockState } from '@/lib/calc';
 import { salesInRange, dailySeries, topProducts as topProductsOf, customerStats } from '@/lib/analytics';
+import { doctorSales, expiryReturnList } from '@/lib/pharmacy';
+import { channelProfit } from '@/lib/foodcost';
+import { printHTML } from '@/lib/receipt';
 import { ABCReport, MixReport, BasketReport, ForecastReport } from '@/components/reports/Advanced';
 
 const TABS = [
   { id: 'sales', label: 'Sales' }, { id: 'products', label: 'Products' }, { id: 'gst', label: 'GST' },
   { id: 'profit', label: 'Profit & loss' }, { id: 'customers', label: 'Customers' },
   { id: 'stock', label: 'Stock health' }, { id: 'staff', label: 'Staff' },
+  { id: 'doctors', label: 'Doctors' }, { id: 'channels', label: 'Channels' },
   { id: 'abc', label: 'ABC analysis' }, { id: 'mix', label: 'Demand mix' },
   { id: 'basket', label: 'Basket affinity' }, { id: 'forecast', label: 'Forecast' },
 ];
@@ -25,6 +29,7 @@ export default function Reports() {
   const sales = useSales() || [];
   const { products } = useCatalog();
   const customers = useCustomers() || [];
+  const vendors = useVendors() || [];
   const expenses = useExpenses() || [];
   const staff = useStaff() || [];
   const s = useSettings();
@@ -78,6 +83,23 @@ export default function Reports() {
       .sort((a: any, b: any) => b.dynSpend - a.dynSpend).slice(0, 25);
   }, [customers, list]);
   const expB = useMemo(() => expiryBuckets(products as any, s.expiryAlertDays), [products, s.expiryAlertDays]);
+  // Phase E — pharmacy doctor-wise sales + distributor expiry returns,
+  // and per-channel profitability with platform commissions.
+  const doctorStats = useMemo(() => doctorSales(list as any), [list]);
+  const expiryGroups = useMemo(() => expiryReturnList(products as any, vendors as any, s.expiryAlertDays), [products, vendors, s.expiryAlertDays]);
+  const channelRows = useMemo(() => channelProfit(list as any, { delivery: s.deliveryCommissionPct, online: s.onlineCommissionPct }), [list, s.deliveryCommissionPct, s.onlineCommissionPct]);
+  const visibleTabs = TABS.filter((t) => t.id !== 'doctors' || doctorStats.length > 0);
+
+  const printReturnMemo = (g: (typeof expiryGroups)[number]) => printHTML(`<html><head><meta charset="utf-8"><title>Expiry return memo</title><style>
+    body{font-family:system-ui,Arial;padding:24px;color:#111}table{width:100%;border-collapse:collapse;font-size:12px;margin-top:10px}
+    td,th{border:1px solid #ccc;padding:6px}.r{text-align:right}.muted{color:#666;font-size:11px}</style></head><body>
+    <h2 style="margin:0">${s.shopName} — Expiry Return Memo</h2>
+    <p class=muted>Distributor: <b>${g.vendorName}</b> · ${new Date().toLocaleDateString('en-IN')} · near-expiry (≤ ${s.expiryAlertDays} din) + expired stock</p>
+    <table><thead><tr><th>Item</th><th>Batch</th><th>Expiry</th><th class=r>Qty</th><th class=r>Rate</th><th class=r>Value</th></tr></thead><tbody>
+    ${g.items.map(({ product: p, qty, value }) => `<tr><td>${p.name}</td><td>${p.batch ?? ''}</td><td>${p.expiry ?? ''}</td><td class=r>${qty}</td><td class=r>${p.cost.toFixed(2)}</td><td class=r>${value.toFixed(2)}</td></tr>`).join('')}
+    </tbody></table>
+    <p style="text-align:right;font-weight:700">Total credit expected: ${(s.currency || '₹')}${g.totalValue.toFixed(2)}</p>
+    <p class=muted>Received by distributor: ______________ · Sign: ______________</p></body></html>`);
   const dead = useMemo(() => {
     const sold = new Set<string>();
     list.forEach((x: any) => x.lines.forEach((l: any) => sold.add(l.productId)));
@@ -101,7 +123,7 @@ export default function Reports() {
           { id: 'month', label: 'Month' }, { id: 'year', label: 'Year' }, { id: 'all', label: 'All' }]} />
       </Card>
 
-      <Card pad={false} className="p-3"><Tabs active={tab} onChange={setTab} tabs={TABS} /></Card>
+      <Card pad={false} className="p-3"><Tabs active={tab} onChange={setTab} tabs={visibleTabs} /></Card>
 
       {tab === 'sales' && (
         <>
@@ -204,7 +226,49 @@ export default function Reports() {
             <Table head={['Product', 'Stock', 'Cost', 'Locked value']} rows={dead.slice(0, 50).map((p: any) => [
               p.name, `${p.stock} ${p.unit}`, money(p.cost, s.currency), money(p.stock * p.cost, s.currency)])} />
           </Card>
+          {expiryGroups.length > 0 && (
+            <Card>
+              <SectionTitle title="Distributor expiry returns" sub="Near-expiry + expired stock, distributor-wise — return memo print karke credit note lijiye" />
+              <div className="space-y-2">
+                {expiryGroups.map((g) => (
+                  <div key={g.vendorId || 'none'} className="flex flex-wrap items-center gap-2 rounded-xl border border-line px-3 py-2">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold text-ink">{g.vendorName}</p>
+                      <p className="text-[11px] text-ink3">{g.items.length} items · {num(g.totalQty)} units · {g.items.slice(0, 3).map((i) => i.product.name).join(', ')}{g.items.length > 3 ? '…' : ''}</p>
+                    </div>
+                    <span className="font-mono text-sm font-bold text-bad">{money(g.totalValue, s.currency)}</span>
+                    <button className="btn-soft px-2 py-1 text-xs" onClick={() => downloadCSV(`expiry-return-${g.vendorName.replace(/\W+/g, '-')}.csv`, g.items.map(({ product: p, qty, value }) => ({ item: p.name, batch: p.batch ?? '', expiry: p.expiry ?? '', qty, cost: p.cost, value })))}>CSV</button>
+                    <button className="btn-primary px-2 py-1 text-xs" onClick={() => printReturnMemo(g)}>Print memo</button>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          )}
         </>
+      )}
+
+      {tab === 'doctors' && (
+        <Card pad={false}>
+          <div className="flex items-center justify-between p-3">
+            <SectionTitle title="Doctor-wise sales" sub="Kis doctor ke prescription se kitni sale — pharmacy" />
+            <button className="btn-ghost px-2 py-1 text-xs" onClick={() => downloadCSV('doctor-sales.csv', doctorStats.map((d) => ({ doctor: d.doctor, bills: d.bills, revenue: +d.revenue.toFixed(2) })))}><Download size={13} /> CSV</button>
+          </div>
+          <Table head={['Doctor', 'Bills', 'Revenue', 'Avg bill']} rows={doctorStats.map((d) => [
+            d.doctor, num(d.bills), money(d.revenue, s.currency), money(d.bills ? d.revenue / d.bills : 0, s.currency)])} />
+        </Card>
+      )}
+
+      {tab === 'channels' && (
+        <Card pad={false}>
+          <div className="p-3">
+            <SectionTitle title="Channel profitability" sub={`Delivery par ~${s.deliveryCommissionPct}% aur online par ~${s.onlineCommissionPct}% platform commission katne ke baad ka asal net (Settings → POS me badal sakte hain)`} />
+          </div>
+          <Table head={['Channel', 'Bills', 'Revenue', 'Gross profit', 'Commission', 'Net']}
+            rows={channelRows.map((r) => [
+              r.channel === 'counter' ? 'Counter' : r.channel === 'takeaway' ? 'Takeaway' : r.channel === 'delivery' ? `Delivery (${r.commissionPct}%)` : `Online (${r.commissionPct}%)`,
+              num(r.bills), money(r.revenue, s.currency), money(r.grossProfit, s.currency),
+              r.commission ? '−' + money(r.commission, s.currency) : '—', money(r.net, s.currency)])} />
+        </Card>
       )}
 
       {tab === 'abc' && <ABCReport sales={list} products={products} />}

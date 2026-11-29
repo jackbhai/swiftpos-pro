@@ -116,6 +116,7 @@ export function mapProduct(row: any, o: ImportOptions, i: number, format?: ShopC
     gst: numOf(pick(row, ['gst', 'tax', 'tax_rate', 'gst_rate', 'vat']), o.defaultGst),
     hsn: pick(row, ['hsn', 'hsn_code', 'sac']) ? String(pick(row, ['hsn', 'hsn_code', 'sac'])) : undefined,
     brand: pick(row, ['brand_name', 'brand', 'manufacturer', 'company', 'mfr', 'publisher', 'vehicle_make']) ? String(pick(row, ['brand_name', 'brand', 'manufacturer', 'company', 'mfr', 'publisher', 'vehicle_make'])).trim() : undefined,
+    salt: pick(row, ['salt', 'composition', 'generic_name', 'generic']) ? String(pick(row, ['salt', 'composition', 'generic_name', 'generic'])).trim() : undefined,
     batch: pick(row, ['batch', 'batch_no', 'lot']) ? String(pick(row, ['batch', 'batch_no', 'lot'])) : undefined,
     expiry: pick(row, ['expiry', 'expiry_date', 'exp', 'best_before']) ? String(pick(row, ['expiry', 'expiry_date', 'exp', 'best_before'])).slice(0, 10) : undefined,
     rack: pick(row, ['rack', 'shelf', 'location', 'bin']) ? String(pick(row, ['rack', 'shelf', 'location', 'bin'])) : undefined,

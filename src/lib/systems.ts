@@ -100,6 +100,7 @@ export const SYSTEMS: BusinessSystem[] = [
       { key: 'patientAge', label: 'Patient age', type: 'number', scope: 'bill' },
       { key: 'batch', label: 'Batch', type: 'text', scope: 'line', printOnBill: true },
       { key: 'expiry', label: 'Expiry', type: 'date', scope: 'line', printOnBill: true },
+      { key: 'daysSupply', label: 'Days supply', type: 'number', scope: 'line', hint: 'Refill reminder ke liye — kitne din chalegi' },
     ],
     defaults: {
       defaultGst: 12, posLayout: 'list', expiryAlertDays: 90, showHsn: true, taxInclusive: true,

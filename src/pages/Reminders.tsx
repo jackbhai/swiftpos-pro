@@ -8,6 +8,10 @@ import { Card, Stat, Field, Input, Select, Textarea, SectionTitle, Empty, Badge,
 import { useSettings } from '@/store/settings';
 import { toast } from '@/store/ui';
 import { waLink } from '@/lib/receipt';
+import { refillReminders, refillMessage } from '@/lib/pharmacy';
+import { serviceDueList, serviceDueMessage } from '@/lib/jobs';
+import { useServiceJobs } from '@/hooks/useData';
+import { useShop } from '@/store/settings';
 import type { Customer, Sale } from '@/db/types';
 
 type Seg = 'dues' | 'lapsed' | 'birthday' | 'top' | 'all';
@@ -25,7 +29,15 @@ export default function Reminders() {
   const customers = useCustomers() || [];
   const sales = useSales() || [];
   const { products } = useCatalog();
+  const jobs = useServiceJobs() || [];
   const s = useSettings();
+  const { system } = useShop();
+
+  // Phase E — auto-derived reminder streams (no separate store: they are
+  // computed from sales / delivered jobs, so they can never go stale).
+  const refills = useMemo(() => refillReminders(sales as any, products as any)
+    .map((r) => ({ ...r, phone: customers.find((c: any) => c.id === r.customerId)?.phone ?? '' })), [sales, products, customers]);
+  const serviceDues = useMemo(() => (system.id === 'garage' ? serviceDueList(jobs as any, s.serviceDueDays) : []), [jobs, system.id, s.serviceDueDays]);
 
   const [seg, setSeg] = useState<Seg>('dues');
   const [minDue, setMinDue] = useState('1');
@@ -158,6 +170,50 @@ export default function Reminders() {
             );
           })}
           {list.length > 300 && <p className="p-3 text-center text-[11px] text-ink3">Showing first 300 of {num(list.length)} — export CSV for the full list.</p>}
+        </Card>
+      )}
+
+      {refills.length > 0 && (
+        <Card>
+          <SectionTitle title="Medicine refill due" sub="Aakhiri sale + days-supply se auto — dawai khatm hone se pehle yaad dilaiye" />
+          <div className="divide-y divide-line">
+            {refills.slice(0, 50).map((r) => (
+              <div key={r.customerId + r.productId} className="flex items-center gap-2 py-2">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold text-ink">{r.customerName} · {r.productName}</p>
+                  <p className="truncate text-[11px] text-ink3">
+                    Last {dOnly(r.lastSaleTs)} · {r.daysSupply} din ki supply · due {dOnly(r.dueTs)}
+                    {r.overdueDays > 0 && <span className="font-bold text-bad"> · {r.overdueDays} din overdue</span>}
+                  </p>
+                </div>
+                {r.phone
+                  ? <button className="btn-soft px-2 py-1 text-xs" onClick={() => window.open(waLink(r.phone, refillMessage(r, s.shopName)), '_blank')}><MessageCircle size={13} /> WhatsApp</button>
+                  : <Badge tone="muted">no phone</Badge>}
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+
+      {serviceDues.length > 0 && (
+        <Card>
+          <SectionTitle title="Service due (garage)" sub="Delivered jobs ki agli service due — customer ko bulaiye" />
+          <div className="divide-y divide-line">
+            {serviceDues.slice(0, 50).map((d) => (
+              <div key={d.job.id} className="flex items-center gap-2 py-2">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold text-ink">{d.job.customerName} · {d.job.item}</p>
+                  <p className="truncate text-[11px] text-ink3">
+                    {d.job.jobNo} · delivered {d.job.deliveredAt ? dOnly(d.job.deliveredAt) : ''} · due {dOnly(d.dueTs)}
+                    {d.overdueDays > 0 && <span className="font-bold text-bad"> · {d.overdueDays} din overdue</span>}
+                  </p>
+                </div>
+                {d.job.phone
+                  ? <button className="btn-soft px-2 py-1 text-xs" onClick={() => window.open(waLink(d.job.phone!, serviceDueMessage(d, s.shopName)), '_blank')}><MessageCircle size={13} /> WhatsApp</button>
+                  : <Badge tone="muted">no phone</Badge>}
+              </div>
+            ))}
+          </div>
         </Card>
       )}
 

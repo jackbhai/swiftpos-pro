@@ -371,6 +371,8 @@ function ProductEditor({ product, onClose, onSave, vendors, modules, terms }: an
           {modules.batchExpiry && <>
             <Field label="Batch no."><Input value={f.batch ?? ''} onChange={(e) => up('batch', e.target.value)} /></Field>
             <Field label="Expiry date"><Input type="date" value={f.expiry ?? ''} onChange={(e) => up('expiry', e.target.value)} /></Field>
+            <Field label="Salt / composition"><Input value={f.salt ?? ''} onChange={(e) => up('salt', e.target.value)} placeholder="Paracetamol, Amoxicillin…" /></Field>
+            <Field label="Days supply (refill)"><Input inputMode="numeric" value={f.daysSupply ?? ''} onChange={(e) => up('daysSupply', +e.target.value || undefined)} placeholder="30" /></Field>
           </>}
           <Field label="Rack / shelf"><Input value={f.rack ?? ''} onChange={(e) => up('rack', e.target.value)} /></Field>
           <div className="space-y-2 sm:col-span-2 pt-2 border-t border-line">

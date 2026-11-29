@@ -119,7 +119,7 @@ const pharmacy: ShopCatalogFormat = {
     { medicine_name: 'Amoxicillin 500mg Caps', salt: 'Amoxicillin', brand_name: 'GSK', category: 'Capsules', unit: 'strip', mrp: 78, rate: 72, cost: 51, stock: 40, batch: 'AX441', expiry: '2026-12-31', hsn: '3004', gst: 12, schedule: 'H', barcode: '8901234567001' },
   ],
   exportRow: (p) => ({
-    medicine_name: p.name, salt: p.tags?.find((t) => t && !/schedule|otc|h1/i.test(t)) ?? '',
+    medicine_name: p.name, salt: p.salt ?? p.tags?.find((t) => t && !/schedule|otc|h1/i.test(t)) ?? '',
     brand_name: p.brand ?? '', category: p.category, unit: p.unit,
     mrp: p.mrp ?? '', rate: p.price, cost: p.cost, stock: p.stock,
     batch: p.batch ?? '', expiry: p.expiry ?? '', hsn: p.hsn ?? '', gst: p.gst,
@@ -511,7 +511,8 @@ export function enrichProductFromFormat(p: Product, row: any, format?: ShopCatal
   const add = (t?: string) => { const s = String(t ?? '').trim(); if (s && !tags.includes(s)) tags.push(s); };
 
   if (format.id === 'pharmacy') {
-    add(pick(['salt', 'composition', 'generic']));
+    const salt = pick(['salt', 'composition', 'generic']);
+    if (salt) { p.salt = String(salt).trim(); add(salt); }
     add(pick(['schedule', 'schedule_h']));
   }
   if (format.id === 'restaurant' || format.id === 'cafe') {
