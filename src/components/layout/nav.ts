@@ -68,3 +68,19 @@ export function visibleNav(screens: string[], showAll: boolean) {
   const allow = new Set([...screens, '/systems', '/settings', '/help', '/features', '/cloud', '/diagnostics', '/legal', '/']);
   return NAV.filter((n) => allow.has(n.path));
 }
+
+/** Routes that stay reachable in every system (shell, help, system switcher). */
+export const ALWAYS_ALLOWED = ['/systems', '/settings', '/help', '/features', '/cloud', '/diagnostics', '/legal', '/', '/welcome'];
+
+/**
+ * Router-level whitelist: a module outside the active system's screens is
+ * not just hidden from the menu — opening its URL directly shows the
+ * "not in this system" state instead of the module. Unknown paths fall
+ * through to the router's own catch-all.
+ */
+export function routeAllowed(pathname: string, screens: string[], showAll: boolean): boolean {
+  if (showAll) return true;
+  if (ALWAYS_ALLOWED.includes(pathname)) return true;
+  if (!NAV.some((n) => n.path === pathname)) return true;
+  return screens.includes(pathname);
+}

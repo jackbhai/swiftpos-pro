@@ -14,7 +14,8 @@ import { stockState, expiryBuckets } from '@/lib/calc';
 import { salesInRange, dailySeries, paymentMix as paymentMixOf, hourlyTotals, topProducts as topProductsOf } from '@/lib/analytics';
 import { Card, Stat, SectionTitle, Tabs, Badge, Empty } from '@/components/ui';
 import { useCatalog } from '@/hooks/useCatalog';
-import { useSettings } from '@/store/settings';
+import { useSettings, useShop } from '@/store/settings';
+import { screenAllowed } from '@/lib/systems';
 
 const PIE = ['#00e5ff', '#7c3aed', '#10b981', '#f59e0b', '#ef4444', '#a3e635'];
 
@@ -24,6 +25,7 @@ export default function Dashboard() {
   const customers = useCustomers() || [];
   const expenses = useExpenses() || [];
   const s = useSettings();
+  const { system } = useShop();
   const liveOrderList = useOrders() || [];
   const subs = useSubscriptions() || [];
   const [period, setPeriod] = useState<'today' | '7d' | '30d' | '90d'>('7d');
@@ -97,7 +99,7 @@ export default function Dashboard() {
         <Card>
           <SectionTitle title="Aaj ka focus" sub="Mahine ka target aur aaj ke kaam" />
           <div className="grid gap-3 lg:grid-cols-2">
-            {monthTarget && (
+            {monthTarget && screenAllowed(system, '/targets') && (
               <Link to="/targets" className="rounded-xl border border-line p-3 hover:border-brand/40">
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-ink3">Monthly revenue target</span>
@@ -130,21 +132,25 @@ export default function Dashboard() {
       )}
 
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+        {screenAllowed(system, '/orders') && (
         <Link to="/orders" className={cx('card card-hover flex items-center gap-2 p-3', liveOrders.length && 'ring-1 ring-brand/40')}>
           <span className="rounded-lg bg-brand/10 p-2 text-brand"><Zap size={15} /></span>
           <span className="min-w-0"><span className="block text-sm font-bold text-ink">{num(liveOrders.length)} live orders</span>
           <span className="block text-[11px] text-ink3">kitchen & delivery board</span></span>
         </Link>
+        )}
         <Link to="/ledger" className={cx('card card-hover flex items-center gap-2 p-3', totalDues > 0 && 'ring-1 ring-bad/40')}>
           <span className="rounded-lg bg-bad/10 p-2 text-bad"><IndianRupee size={15} /></span>
           <span className="min-w-0"><span className="block text-sm font-bold text-ink">{moneyShort(totalDues, s.currency)} udhaar</span>
           <span className="block text-[11px] text-ink3">collect from khata</span></span>
         </Link>
+        {screenAllowed(system, '/subscriptions') && (
         <Link to="/subscriptions" className={cx('card card-hover flex items-center gap-2 p-3', dueSubs.length && 'ring-1 ring-warn/40')}>
           <span className="rounded-lg bg-warn/10 p-2 text-warn"><CalendarClock size={15} /></span>
           <span className="min-w-0"><span className="block text-sm font-bold text-ink">{num(dueSubs.length)} repeat orders due</span>
           <span className="block text-[11px] text-ink3">bill in one tap</span></span>
         </Link>
+        )}
         <Link to="/inventory" className={cx('card card-hover flex items-center gap-2 p-3', outCount > 0 && 'ring-1 ring-warn/40')}>
           <span className="rounded-lg bg-warn/10 p-2 text-warn"><PackageX size={15} /></span>
           <span className="min-w-0"><span className="block text-sm font-bold text-ink">{num(outCount)} out of stock</span>

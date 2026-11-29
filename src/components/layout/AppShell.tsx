@@ -4,7 +4,7 @@ import {
   Menu, Search, Calculator as CalcIcon, Sun, Moon, Wifi, WifiOff, Bell, X, ShoppingCart, Lock,
   Download, RefreshCw, Cloud, CloudOff, Volume2, VolumeX, Sparkles, Smartphone, Layers, CheckCircle2,
 } from 'lucide-react';
-import { NAV, BOTTOM_NAV, visibleNav } from './nav';
+import { NAV, BOTTOM_NAV, visibleNav, routeAllowed } from './nav';
 import { useUI } from '@/store/ui';
 import { useSettings, useShop, applyTheme } from '@/store/settings';
 import { useCloud } from '@/store/cloud';
@@ -345,7 +345,11 @@ export default function AppShell() {
         {/* Main Content Viewport */}
         <main className="no-scrollbar flex-1 overflow-y-auto bg-black">
           <div className="mx-auto w-full max-w-[1680px] p-2.5 pb-28 sm:p-4 lg:pb-24">
-            <Outlet />
+            {routeAllowed(loc.pathname, system.screens, settings.showAllScreens) ? (
+              <Outlet />
+            ) : (
+              <NotInSystem path={loc.pathname} systemShort={system.short} systemEmoji={system.emoji} />
+            )}
           </div>
         </main>
 
@@ -428,6 +432,34 @@ function Brand({ onOpenSystemModal }: { onOpenSystemModal: () => void }) {
             <span className="text-[9px] text-ink3">⇄</span>
           </button>
         </div>
+      </div>
+    </div>
+  );
+}
+
+/** Friendly block shown when a URL belongs to a module the active business
+ *  system does not use (e.g. /tables opened while in Salon mode). */
+function NotInSystem({ path, systemShort, systemEmoji }: { path: string; systemShort: string; systemEmoji: string }) {
+  const nav = useNavigate();
+  const item = NAV.find((n) => n.path === path);
+  return (
+    <div className="grid min-h-[50vh] place-items-center">
+      <div className="w-full max-w-md rounded-3xl border border-line bg-surface p-6 text-center shadow-card">
+        <p className="text-4xl">{systemEmoji}</p>
+        <h2 className="mt-3 text-lg font-extrabold text-ink">
+          {item?.label ?? 'Ye module'} {systemShort} system me nahi hai
+        </h2>
+        <p className="mt-2 text-sm leading-relaxed text-ink2">
+          Har business system sirf wahi modules rakhta hai jo us trade ke roz ke kaam ke hain.
+          Ye screen is system ke liye band hai — data kahin gaya nahi hai.
+        </p>
+        <div className="mt-5 flex flex-wrap justify-center gap-2">
+          <button className="btn-primary px-4 py-2 text-sm" onClick={() => nav('/')}>Dashboard</button>
+          <button className="btn-soft px-4 py-2 text-sm" onClick={() => nav('/systems')}>Business System badlein</button>
+        </div>
+        <p className="mt-3 text-[11px] text-ink3">
+          Sab screens dekhni hain to Business System page par “Show every screen” on kar dein.
+        </p>
       </div>
     </div>
   );

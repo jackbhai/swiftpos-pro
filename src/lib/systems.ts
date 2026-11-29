@@ -36,14 +36,26 @@ export interface BusinessSystem {
   highlights: string[];          // what makes it a *complete* system
 }
 
-const COMMON = [
-  '/', '/pos', '/inventory', '/sales', '/returns', '/customers', '/vendors',
-  '/purchases', '/autopo', '/expenses', '/ledger', '/reports', '/tax', '/dayclose',
-  '/insights', '/simulator', '/targets', '/tasks', '/staff', '/attendance',
-  '/activity', '/backup', '/cleanup', '/settings', '/features', '/help', '/cloud',
-  '/labels', '/stocktake', '/offers', '/loyalty', '/pricing', '/writeoff',
-  '/campaigns', '/feedback', '/reminders', '/quotes', '/display', '/branches',
+/**
+ * Screen composition: every system gets CORE, plus only the module packs its
+ * trade genuinely uses daily. A screen that is not in a system's list is
+ * hidden from navigation AND blocked at the router (see routeAllowed in
+ * components/layout/nav.ts) — a salon never sees the kitchen, a kirana
+ * never sees the restaurant floor.
+ */
+const CORE = [
+  '/', '/pos', '/inventory', '/sales', '/returns', '/customers', '/ledger',
+  '/reports', '/tax', '/dayclose', '/expenses', '/settings', '/backup',
+  '/activity', '/help', '/features', '/cloud', '/cleanup',
 ];
+/** Horizontal tools every trade uses: analytics companion, to-dos, staff/HR. */
+const HORIZON = ['/insights', '/tasks', '/staff', '/attendance'];
+/** Dining floor + kitchen: restaurants and cafes only. */
+const KITCHEN = ['/tables', '/orders', '/menu', '/recipes'];
+/** Production side of the kitchen pack (order board, menu, recipes — no floor). */
+const PRODUCTION = ['/orders', '/menu', '/recipes'];
+/** Supply chain for stock-heavy trades. */
+const SUPPLY = ['/vendors', '/purchases', '/autopo'];
 
 export const SYSTEMS: BusinessSystem[] = [
   {
@@ -51,7 +63,7 @@ export const SYSTEMS: BusinessSystem[] = [
     blurb: 'Table floor, KOT to kitchen, courses, modifiers, delivery channels, recipe costing.',
     accent: 'amber',
     caps: ['tables', 'kot', 'token', 'courses', 'modifiers', 'delivery', 'variants', 'recipes', 'production', 'loyalty'],
-    screens: [...COMMON, '/tables', '/orders', '/menu', '/recipes', '/subscriptions'],
+    screens: [...CORE, ...HORIZON, ...KITCHEN, '/display', '/offers', '/loyalty', '/campaigns', '/feedback', '/targets'],
     home: ['/pos', '/tables', '/orders', '/menu'],
     capture: [
       { key: 'tableNo', label: 'Table / Token', type: 'text', scope: 'bill', printOnBill: true, hint: 'Dine-in table ya token number' },
@@ -80,7 +92,7 @@ export const SYSTEMS: BusinessSystem[] = [
     blurb: 'Batch + expiry, Rx capture, schedule-H register, salt search, substitutes, distributor returns.',
     accent: 'mint',
     caps: ['batchExpiry', 'prescription', 'scheduleH', 'saltSearch', 'substitutes', 'mrpMode', 'subscriptions', 'loyalty'],
-    screens: [...COMMON, '/subscriptions', '/service'],
+    screens: [...CORE, ...HORIZON, '/subscriptions', ...SUPPLY, '/labels', '/writeoff', '/stocktake', '/branches', '/offers', '/loyalty', '/reminders'],
     home: ['/pos', '/inventory', '/writeoff', '/autopo'],
     capture: [
       { key: 'doctor', label: 'Doctor name', type: 'text', scope: 'bill', printOnBill: true, hint: 'Prescribing doctor' },
@@ -108,7 +120,7 @@ export const SYSTEMS: BusinessSystem[] = [
     blurb: 'Barcode speed billing, loose weight, monthly khata, home delivery, repeat baskets.',
     accent: 'cyan',
     caps: ['weighScale', 'looseItems', 'batchExpiry', 'mrpMode', 'delivery', 'subscriptions', 'loyalty'],
-    screens: [...COMMON, '/orders', '/subscriptions', '/menu'],
+    screens: [...CORE, ...HORIZON, '/subscriptions', ...SUPPLY, '/labels', '/writeoff', '/stocktake', '/branches', '/pricing', '/display', '/offers', '/loyalty', '/campaigns', '/reminders'],
     home: ['/pos', '/inventory', '/ledger', '/autopo'],
     capture: [
       { key: 'delivery', label: 'Home delivery', type: 'select', scope: 'bill', options: ['No', 'Yes — today', 'Yes — tomorrow'] },
@@ -131,7 +143,7 @@ export const SYSTEMS: BusinessSystem[] = [
     blurb: 'Size-colour matrix, barcode tags, exchange window, seasonal pricing, wholesale rates.',
     accent: 'rose',
     caps: ['variants', 'sizeColor', 'mrpMode', 'memberships', 'loyalty'],
-    screens: [...COMMON, '/menu'],
+    screens: [...CORE, ...HORIZON, ...SUPPLY, '/labels', '/stocktake', '/branches', '/pricing', '/display', '/offers', '/loyalty', '/campaigns', '/feedback', '/simulator', '/targets'],
     home: ['/pos', '/inventory', '/labels', '/pricing'],
     capture: [
       { key: 'size', label: 'Size', type: 'select', scope: 'line', options: ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'Free'] },
@@ -154,7 +166,7 @@ export const SYSTEMS: BusinessSystem[] = [
     blurb: 'IMEI & serial tracking, warranty register, EMI bills, repair job cards, AMC.',
     accent: 'violet',
     caps: ['serialNumbers', 'warranty', 'amc', 'jobCards', 'variants', 'loyalty'],
-    screens: [...COMMON, '/service', '/appointments'],
+    screens: [...CORE, ...HORIZON, '/service', '/appointments', ...SUPPLY, '/stocktake', '/pricing', '/offers', '/loyalty', '/quotes', '/simulator'],
     home: ['/pos', '/service', '/inventory', '/ledger'],
     capture: [
       { key: 'imei', label: 'IMEI / Serial no.', type: 'text', scope: 'line', printOnBill: true, required: true },
@@ -177,7 +189,7 @@ export const SYSTEMS: BusinessSystem[] = [
     blurb: 'Appointments, stylist commission, service packages, memberships, client history.',
     accent: 'violet',
     caps: ['appointments', 'stylists', 'memberships', 'packages', 'variants', 'loyalty'],
-    screens: [...COMMON, '/appointments', '/service', '/subscriptions', '/menu'],
+    screens: [...CORE, ...HORIZON, '/appointments', '/service', '/subscriptions', '/purchases', '/offers', '/loyalty', '/campaigns', '/feedback', '/reminders', '/targets'],
     home: ['/appointments', '/pos', '/customers', '/loyalty'],
     capture: [
       { key: 'stylist', label: 'Stylist / therapist', type: 'text', scope: 'line', printOnBill: true, required: true },
@@ -200,7 +212,7 @@ export const SYSTEMS: BusinessSystem[] = [
     blurb: 'Bulk units, cut-length billing, contractor rates, site delivery, credit khata.',
     accent: 'amber',
     caps: ['weighScale', 'looseItems', 'variants', 'warranty', 'delivery', 'labour'],
-    screens: [...COMMON, '/orders'],
+    screens: [...CORE, ...HORIZON, ...SUPPLY, '/stocktake', '/pricing', '/quotes', '/reminders'],
     home: ['/pos', '/quotes', '/ledger', '/pricing'],
     capture: [
       { key: 'site', label: 'Site / project', type: 'text', scope: 'bill', printOnBill: true },
@@ -214,7 +226,7 @@ export const SYSTEMS: BusinessSystem[] = [
       'Bulk units: bag, quintal, ton, running feet, cut lengths',
       'Site and vehicle details printed on delivery challans',
       'Heavy credit khata with ageing and statement WhatsApp',
-      'Quotation → order → delivery → invoice flow',
+      'Quotation → delivery challan → invoice flow',
       'Labour / freight charge lines on any bill',
     ],
   },
@@ -223,7 +235,7 @@ export const SYSTEMS: BusinessSystem[] = [
     blurb: 'Cakes, pastries and breads — per-kg cakes, custom messages, production batches.',
     accent: 'rose',
     caps: ['weighScale', 'looseItems', 'batchExpiry', 'recipes', 'production', 'delivery', 'variants', 'loyalty'],
-    screens: [...COMMON, '/orders', '/recipes', '/menu', '/subscriptions'],
+    screens: [...CORE, ...HORIZON, ...PRODUCTION, ...SUPPLY, '/labels', '/writeoff', '/stocktake', '/display', '/offers', '/loyalty', '/campaigns', '/feedback'],
     home: ['/pos', '/orders', '/recipes', '/menu'],
     capture: [
       { key: 'orderFor', label: 'Order for (date/time)', type: 'date', scope: 'bill', printOnBill: true },
@@ -246,7 +258,7 @@ export const SYSTEMS: BusinessSystem[] = [
     blurb: 'Per-kg mithai billing, 250g / 500g / 750g / 1kg packs, festival boxes, short shelf-life.',
     accent: 'rose',
     caps: ['weighScale', 'looseItems', 'batchExpiry', 'recipes', 'production', 'delivery', 'variants', 'loyalty'],
-    screens: [...COMMON, '/orders', '/recipes', '/menu', '/subscriptions'],
+    screens: [...CORE, ...HORIZON, ...PRODUCTION, ...SUPPLY, '/labels', '/writeoff', '/stocktake', '/display', '/offers', '/loyalty', '/campaigns', '/feedback'],
     home: ['/pos', '/orders', '/recipes', '/menu'],
     capture: [
       { key: 'orderFor', label: 'Pickup / delivery date', type: 'date', scope: 'bill', printOnBill: true },
@@ -269,7 +281,7 @@ export const SYSTEMS: BusinessSystem[] = [
     blurb: 'Token counter service, size variants, add-on modifiers, combo deals, quick settle.',
     accent: 'lime',
     caps: ['token', 'kot', 'modifiers', 'variants', 'delivery', 'recipes', 'loyalty', 'tables'],
-    screens: [...COMMON, '/orders', '/tables', '/menu', '/recipes'],
+    screens: [...CORE, ...HORIZON, ...KITCHEN, '/display', '/offers', '/loyalty', '/campaigns', '/feedback', '/targets'],
     home: ['/pos', '/orders', '/menu', '/display'],
     capture: [
       { key: 'token', label: 'Token no.', type: 'number', scope: 'bill', printOnBill: true },
@@ -292,7 +304,7 @@ export const SYSTEMS: BusinessSystem[] = [
     blurb: 'Vehicle history, job cards, labour + parts billing, estimates, service reminders.',
     accent: 'cyan',
     caps: ['vehicle', 'jobCards', 'labour', 'warranty', 'amc', 'appointments', 'serialNumbers'],
-    screens: [...COMMON, '/service', '/appointments', '/orders'],
+    screens: [...CORE, ...HORIZON, '/service', '/appointments', '/quotes', '/reminders'],
     home: ['/service', '/pos', '/quotes', '/appointments'],
     capture: [
       { key: 'vehicleNo', label: 'Vehicle number', type: 'text', scope: 'bill', printOnBill: true, required: true },
