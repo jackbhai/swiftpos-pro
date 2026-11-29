@@ -256,6 +256,10 @@ function ProductEditor({ product, onClose, onSave, vendors, modules, terms }: an
   const { profile } = useShop();
   const allPOs = usePOs() || [];
   const purch = f?.id ? purchaseHistory(allPOs as any, f.id) : null;
+  const { products: catalogAll } = useCatalog();
+  const { system, caps } = useShop();
+  const serviceOptions = (catalogAll as Product[]).filter((p) => p.active && (p.kind === 'service' || p.unit === 'service'));
+  const stockOptions = (catalogAll as Product[]).filter((p) => p.active && p.kind !== 'service' && p.unit !== 'service');
 
   useMemo(() => setF(product), [product]);
   if (!f) return null;
@@ -344,6 +348,39 @@ function ProductEditor({ product, onClose, onSave, vendors, modules, terms }: an
             <>
               <Field label="Duration (minutes)"><Input inputMode="numeric" value={f.durationMin ?? ''} onChange={(e) => up('durationMin', +e.target.value || undefined)} placeholder="30" /></Field>
               <Field label="Staff commission %"><Input inputMode="decimal" value={f.commissionPct ?? ''} onChange={(e) => up('commissionPct', +e.target.value || undefined)} placeholder="40" /></Field>
+              {system.id === 'garage' && (
+                <Field label="Next service due (days)"><Input inputMode="numeric" value={f.serviceDueDays ?? ''} onChange={(e) => up('serviceDueDays', +e.target.value || undefined)} placeholder="90" /></Field>
+              )}
+              <div className="sm:col-span-2 rounded-xl border border-line p-3">
+                <div className="mb-2 flex items-center justify-between">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-ink3">Service me lagne wala samaan (consumables) — bill hote hi stock katega</p>
+                  <button type="button" className="btn-soft px-2 py-1 text-[11px]" onClick={() => up('consumables', [...(f.consumables ?? []), { productId: '', qty: 1 }])}>+ Add</button>
+                </div>
+                {(f.consumables ?? []).length === 0 && <p className="text-[11px] text-ink3">Kuch nahi set — jaise ek facial me 20 ml serum, hair spa me oil.</p>}
+                {(f.consumables ?? []).map((c, i) => (
+                  <div key={i} className="mb-1.5 flex items-center gap-2">
+                    <Select className="h-8 min-w-0 flex-1 text-xs" value={c.productId}
+                      onChange={(e) => up('consumables', (f.consumables ?? []).map((x, j) => (j === i ? { ...x, productId: e.target.value } : x)))}>
+                      <option value="">Product chunein…</option>
+                      {stockOptions.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.unit})</option>)}
+                    </Select>
+                    <Input className="h-8 w-20 text-center font-mono text-xs" inputMode="decimal" value={c.qty}
+                      onChange={(e) => up('consumables', (f.consumables ?? []).map((x, j) => (j === i ? { ...x, qty: +e.target.value || 0 } : x)))} />
+                    <button type="button" className="rounded-lg p-1 text-ink3 hover:text-bad" onClick={() => up('consumables', (f.consumables ?? []).filter((_, j) => j !== i))}><Trash2 size={13} /></button>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+          {caps('packages') && (
+            <>
+              <Field label="Package visits (0 = package nahi)"><Input inputMode="numeric" value={f.packageVisits ?? ''} onChange={(e) => up('packageVisits', +e.target.value || undefined)} placeholder="10" /></Field>
+              <Field label="Package kis service ke liye hai">
+                <Select value={f.packageServiceId ?? ''} onChange={(e) => up('packageServiceId', e.target.value || undefined)}>
+                  <option value="">— Yahi item (agar service hai) —</option>
+                  {serviceOptions.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                </Select>
+              </Field>
             </>
           )}
           <Field label="SKU"><Input value={f.sku} onChange={(e) => up('sku', e.target.value)} /></Field>

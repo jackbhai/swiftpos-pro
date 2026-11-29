@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { UserPlus, Download, MessageCircle, Pencil, Trash2, Crown, Gift, Wallet } from 'lucide-react';
-import { useCustomers, useSales } from '@/hooks/useData';
+import { useCustomers, useSales, usePackageAccounts } from '@/hooks/useData';
 import { db, uid } from '@/db/db';
 import { money, moneyShort, num, initials, ago, cx, dt } from '@/lib/format';
 import { downloadCSV } from '@/lib/csv';
@@ -21,6 +21,7 @@ const tier = (spend: number) => spend >= 25000 ? { label: 'Platinum', tone: 'bra
 export default function Customers() {
   const customers = useCustomers() || [];
   const sales = useSales() || [];
+  const pkgAccounts = usePackageAccounts() || [];
   const [shareSale, setShareSale] = useState<any>(null);
   const s = useSettings();
   const { terms } = useShop();
@@ -120,6 +121,11 @@ export default function Customers() {
         {detail && (() => {
           const hist = sales.filter((x: any) => x.customerId === detail.id && x.status !== 'void');
           const lifetime = hist.reduce((t: number, x: any) => t + x.total, 0);
+          const myPkgs = (pkgAccounts as any[]).filter((a) => a.customerId === detail.id);
+          const styleHist = hist.flatMap((x: any) => (x.lines ?? [])
+            .filter((l: any) => l.kind === 'service')
+            .map((l: any) => ({ ts: x.ts, invoiceNo: x.invoiceNo, name: l.name, worker: l.workerName, note: l.note, pkg: !!l.meta?.packageAccountId })))
+            .sort((a: any, b: any) => b.ts - a.ts).slice(0, 12);
           return (
             <div className="space-y-3">
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -128,6 +134,35 @@ export default function Customers() {
                 <Mini label="Avg" value={money(hist.length ? lifetime / hist.length : 0, s.currency)} />
                 <Mini label="Points" value={String(detail.points)} />
               </div>
+              {myPkgs.length > 0 && (
+                <div className="rounded-xl border border-brand/30 bg-brand/5 p-3">
+                  <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-brand">Service packages</p>
+                  <div className="space-y-1">
+                    {myPkgs.map((a: any) => (
+                      <div key={a.id} className="flex items-center gap-2 text-xs">
+                        <span className="min-w-0 flex-1 truncate text-ink">{a.packageName} → {a.serviceName}</span>
+                        <span className={cx('font-mono font-bold', a.usedVisits >= a.totalVisits ? 'text-ink3' : 'text-ok')}>
+                          {a.totalVisits - a.usedVisits}/{a.totalVisits} visits bache
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {styleHist.length > 0 && (
+                <div>
+                  <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-ink3">Style / service history</p>
+                  <div className="space-y-1">
+                    {styleHist.map((h: any, i: number) => (
+                      <div key={i} className="flex items-center gap-2 rounded-lg border border-line px-2.5 py-1.5 text-xs">
+                        <span className="min-w-0 flex-1 truncate text-ink">{h.name}{h.note ? <span className="text-ink3"> · “{h.note}”</span> : ''}</span>
+                        {h.pkg && <Badge tone="ok">package</Badge>}
+                        <span className="shrink-0 text-ink3">{h.worker ? 'by ' + h.worker + ' · ' : ''}{dt(h.ts)}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
               <div className="flex gap-2">
                 <button className="btn-soft flex-1" onClick={async () => { await db.customers.update(detail.id, { points: detail.points + 50 }); toast('+50 points'); }}>+50 pts</button>
                 <button className="btn-soft flex-1" onClick={async () => { await db.customers.update(detail.id, { credit: 0 }); toast('Credit cleared'); setDetail(null); }}>Settle credit</button>
