@@ -5,8 +5,41 @@ import type {
   LedgerEntry, Order, Attendance, PayrollRule, Recipe, Subscription,
   Branch, Transfer, ServiceJob, Appointment, PriceList, GiftCard, WriteOff, Target, Task,
   Feedback, SyncState, SyncLog, DeviceRec, WorkerLedgerEntry, PackageAccount,
-  Resource, WaitlistEntry, CustomerNote, LeaveRequest,
+  Resource, WaitlistEntry, CustomerNote, LeaveRequest, Tombstone,
 } from './types';
+
+/** Cloud sync me jaane wali tables — ek hi canonical list. Sync engine
+ *  (lib/cloud/engine) yahi SYNC_TABLES naam se re-export karta hai, aur
+ *  neeche ke delete-hooks bhi sirf inhi tables par lagte hain. */
+export const SYNC_TABLE_NAMES = [
+  'products', 'sales', 'customers', 'vendors', 'purchaseOrders', 'expenses', 'stockLogs',
+  'coupons', 'staff', 'shifts', 'restaurantTables', 'quotes', 'ledger', 'orders',
+  'attendance', 'recipes', 'subscriptions', 'branches', 'transfers', 'serviceJobs',
+  'appointments', 'priceLists', 'giftCards', 'writeOffs', 'targets', 'tasks', 'feedback',
+] as const;
+
+/* ---------------------------------------------------------- tombstones
+ * Syncable table se local delete hote hi ek tombstone queue hota hai
+ * (deleting hook). Queue microtask/setTimeout par flush hokar `tombstones`
+ * table me jaati hai — hook ke andar transaction ke bahar ki table me
+ * seedha likhna Dexie me surakshit nahi, isliye ye deferred rasta hai.
+ * Engine push se pehle flushPendingTombstones() bula kar pakka karta hai
+ * ki koi tombstone queue me na reh jaye. */
+const pendingTombstones: Tombstone[] = [];
+let tombFlushTimer: any = null;
+let tombDb: SwiftDB | null = null;
+
+export async function flushPendingTombstones(): Promise<void> {
+  if (!pendingTombstones.length || !tombDb) return;
+  const batch = pendingTombstones.splice(0, pendingTombstones.length);
+  try { await tombDb.tombstones.bulkPut(batch); } catch { /* agla sync phir koshish karega — batch wapas queue me */ pendingTombstones.unshift(...batch); }
+}
+function queueTombstone(table: string, rowId: string) {
+  pendingTombstones.push({ id: `${table}:${rowId}`, table, rowId, updatedAt: Date.now() });
+  if (!tombFlushTimer) {
+    tombFlushTimer = setTimeout(() => { tombFlushTimer = null; flushPendingTombstones().catch(() => {}); }, 0);
+  }
+}
 
 export class SwiftDB extends Dexie {
   products!: DexTable<Product, string>;
@@ -50,6 +83,12 @@ export class SwiftDB extends Dexie {
   waitlist!: DexTable<WaitlistEntry, string>;
   customerNotes!: DexTable<CustomerNote, string>;
   leaveRequests!: DexTable<LeaveRequest, string>;
+  tombstones!: DexTable<Tombstone, string>;
+
+  /** true ho to deleting-hooks tombstone NAHI banate — cloud se aaya
+   *  tombstone apply karte waqt engine ise set karta hai, warna delete
+   *  ping-pong ki tarah devices ke beech ghumta rahega. */
+  suppressTombstones = false;
 
   constructor() {
     super('swiftpos-pro-v7');
@@ -139,6 +178,26 @@ export class SwiftDB extends Dexie {
       customerNotes: 'id, customerId, ts',
       leaveRequests: 'id, staffId, status, createdAt',
     });
+
+    // v12: delete tombstones — syncable tables ke delete dusri devices tak
+    // pahunchane ke liye. Purely additive, koi purana data nahi badalta.
+    this.version(12).stores({
+      tombstones: 'id, table, updatedAt',
+    });
+
+    // Syncable tables par deleting hook: local delete → tombstone queue.
+    // Note: table.clear() par ye hook nahi chalta (Dexie ka bartav) —
+    // clear sirf seed/reset jaise poora-saaf wale raaston par hota hai,
+    // wahan full re-sync hi sahi ilaaj hai.
+    tombDb = this;
+    for (const name of SYNC_TABLE_NAMES) {
+      const tbl: any = (this as any)[name];
+      if (!tbl || typeof tbl.hook !== 'function') continue;
+      tbl.hook('deleting', (primKey: any) => {
+        if (this.suppressTombstones || primKey == null) return;
+        queueTombstone(name, String(primKey));
+      });
+    }
   }
 }
 

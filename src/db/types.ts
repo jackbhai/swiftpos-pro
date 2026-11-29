@@ -495,6 +495,17 @@ export interface LiveOrder {
 export interface SyncState {
   table: string; lastPush: number; lastPull: number;
   pushed: number; pulled: number; failed: number; lastError?: string;
+  /** cursorV=2 ka matlab: lastPull SERVER cursor hai. Iske bina wale purane
+   *  installs ka lastPull client-ghadi (Date.now) se bana tha — engine use
+   *  ek baar 0 par reset karke dobara pull karta hai (merge idempotent). */
+  cursorV?: number;
+}
+
+/** Delete ka tombstone: syncable table se record delete ho to ye chhota sa
+ *  nishan reh jata hai, taaki delete dusri devices tak bhi pahunche. Push
+ *  hote hi saaf ho jata hai. id = "<table>:<rowId>". */
+export interface Tombstone {
+  id: string; table: string; rowId: string; updatedAt: number;
 }
 export interface SyncLog {
   id: ID; ts: number; level: 'info' | 'warn' | 'error' | 'fix';

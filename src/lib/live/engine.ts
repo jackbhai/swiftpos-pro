@@ -69,18 +69,28 @@ let sinceCursor = 0;
 async function pollOnce(): Promise<void> {
   const ad = adapter();
   if (!ad) return;
-  const res = await ad.pull(useCloud.getState().cfg, LIVE_TABLE, sinceCursor);
-  if (!res.ok) {
-    useLive.setState({ feedError: res.error || 'pull failed' });
-    return;
-  }
-  useLive.setState({ feedError: '' });
-  const store = useLive.getState();
-  for (const row of res.rows) {
-    if (!row?.id || !String(row.id).startsWith('lo_')) continue;
-    const cur = store.orders.find((o) => o.id === row.id);
-    if (!cur || (row.updatedAt || 0) >= (cur.updatedAt || 0)) store.upsertOrder(row as LiveOrder);
-    if ((row.updatedAt || 0) > sinceCursor) sinceCursor = row.updatedAt || 0;
+  // Pagination + SERVER cursor: adapter cursor de to wahi aage ka since
+  // hai (server apni ghadi se stamp karta hai — device ki ghadi aage ho
+  // to purane rowTime-cursor se orders miss ho jate the). Cursor na mile
+  // to purana bartav: rows ka sabse bada updatedAt.
+  for (let page = 0; page < 100; page++) {
+    const res = await ad.pull(useCloud.getState().cfg, LIVE_TABLE, sinceCursor);
+    if (!res.ok) {
+      useLive.setState({ feedError: res.error || 'pull failed' });
+      return;
+    }
+    useLive.setState({ feedError: '' });
+    const store = useLive.getState();
+    let maxRowTime = sinceCursor;
+    for (const row of res.rows) {
+      if ((row?.updatedAt || 0) > maxRowTime) maxRowTime = row.updatedAt || 0;
+      if (!row?.id || !String(row.id).startsWith('lo_')) continue;
+      const cur = store.orders.find((o) => o.id === row.id);
+      if (!cur || (row.updatedAt || 0) >= (cur.updatedAt || 0)) store.upsertOrder(row as LiveOrder);
+    }
+    const prev = sinceCursor;
+    sinceCursor = typeof res.cursor === 'number' && res.cursor > sinceCursor ? res.cursor : maxRowTime;
+    if (!res.hasMore || !res.rows.length || sinceCursor <= prev) break;
   }
 }
 
