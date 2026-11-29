@@ -41,15 +41,34 @@ try { PACK_VERSION = fs.readFileSync(path.join(__dirname, '..', 'VERSION'), 'utf
 
 /* ------------------------------------------------------------------ store */
 fs.mkdirSync(DATA_DIR, { recursive: true });
-let data = {};
-try { data = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')); } catch { data = {}; }
+const BACKUP_KEEP = 3;
+// Corrupt main file (power-cut par aadhi likhi) ho to backup se uthao —
+// data chup-chaap {} karke asli file overwrite KARNA SABSE BADA NUKSAN HAI.
+function loadData() {
+  const candidates = [DATA_FILE];
+  for (let i = 1; i <= BACKUP_KEEP; i++) candidates.push(`${DATA_FILE}.bak${i}`);
+  for (const f of candidates) {
+    try { const d = JSON.parse(fs.readFileSync(f, 'utf8')); if (f !== DATA_FILE) console.error(`⚠ main data file kharab thi — backup se restore kiya: ${f}`); return d; } catch { /* agla candidate */ }
+  }
+  return {};
+}
+let data = loadData();
+// Server ka apna monotonic timestamp: client ki ghadi par bharosa nahi.
+// Offline device der se sync kare to bhi entry kisi ke cursor se peeche nahi rahegi.
+let lastTs = 0;
+for (const tbl of Object.values(data)) for (const r of Object.values(tbl || {})) if (r && r.updated_at > lastTs) lastTs = r.updated_at;
+const serverTs = () => { const now = Date.now(); lastTs = now > lastTs ? now : lastTs + 1; return lastTs; };
 let saveTimer = null;
-const save = () => {
-  clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => {
-    try { fs.writeFileSync(DATA_FILE, JSON.stringify(data)); } catch (e) { console.error('data save failed:', e.message); }
-  }, 150);
+const saveNow = () => {
+  try {
+    const tmp = `${DATA_FILE}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(data));
+    for (let i = BACKUP_KEEP; i >= 2; i--) { try { fs.renameSync(`${DATA_FILE}.bak${i - 1}`, `${DATA_FILE}.bak${i}`); } catch { /* nahi hai to koi baat nahi */ } }
+    try { if (fs.existsSync(DATA_FILE)) fs.copyFileSync(DATA_FILE, `${DATA_FILE}.bak1`); } catch { /* backup best-effort */ }
+    fs.renameSync(tmp, DATA_FILE); // atomic replace — power-cut par ya purani file, ya poori nayi; aadhi kabhi nahi
+  } catch (e) { console.error('data save failed:', e.message); }
 };
+const save = () => { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 150); };
 const store = {
   upsert(table, rows, device) {
     const tbl = (data[table] = data[table] || {});
@@ -58,7 +77,7 @@ const store = {
       if (!row || row.id == null) continue;
       tbl[`${table}:${row.id}`] = {
         id: `${table}:${row.id}`, table_name: table, row_id: String(row.id),
-        data: row, updated_at: row.updatedAt || row.ts || Date.now(),
+        data: row, updated_at: serverTs(),
         device_id: device || '', deleted: !!row._deleted,
       };
       n++;
@@ -105,7 +124,9 @@ const MIME = {
   '.md': 'text/markdown; charset=utf-8', '.txt': 'text/plain; charset=utf-8',
 };
 function serveStatic(req, res, pathname) {
-  let rel = decodeURIComponent(pathname).replace(/^\/+/, '');
+  let rel;
+  try { rel = decodeURIComponent(pathname).replace(/^\/+/, ''); }
+  catch { res.writeHead(400); return res.end('bad path'); } // '/%' jaisi galat URL par crash nahi — 400
   if (!rel) rel = 'index.html';
   let file = path.normalize(path.join(APP_DIR, rel));
   if (!file.startsWith(APP_DIR)) { res.writeHead(403); return res.end('forbidden'); }
@@ -136,7 +157,9 @@ const lanUrls = () => {
 };
 const json = (res, code, body) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(body)); };
 
+const MAX_BODY = 5 * 1024 * 1024; // 5 MB — bill sync ke liye bahut; bada body = seedha 413
 const server = http.createServer((req, res) => {
+ try {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
@@ -167,8 +190,15 @@ ${lanUrls().map((u) => `<p><a style="color:#6ee7ff" href="${u}">${u}</a></p>`).j
     if (table === 'ping') return json(res, 200, { ok: true, app: 'swiftpos', version: PACK_VERSION });
     if (req.method === 'POST') {
       let body = '';
-      req.on('data', (c) => { body += c; });
+      let bytes = 0;
+      let rejected = false;
+      req.on('data', (c) => {
+        bytes += c.length;
+        if (bytes > MAX_BODY) { rejected = true; json(res, 413, { error: 'body too large (max 5 MB)' }); req.destroy(); return; }
+        body += c;
+      });
       req.on('end', () => {
+        if (rejected) return;
         try {
           const parsed = JSON.parse(body || '{}');
           const count = store.upsert(table, parsed.rows || [], parsed.device);
@@ -183,7 +213,12 @@ ${lanUrls().map((u) => `<p><a style="color:#6ee7ff" href="${u}">${u}</a></p>`).j
 
   if (req.method === 'GET' || req.method === 'HEAD') return serveStatic(req, res, pathname);
   res.writeHead(405); res.end();
+ } catch (e) { // ek kharab request poora server kabhi na giraye
+   console.error('request error:', e && e.message);
+   try { if (!res.headersSent) res.writeHead(500); res.end('server error'); } catch { /* socket gaya to gaya */ }
+ }
 });
+process.on('uncaughtException', (e) => { console.error('uncaught (server chalu hai):', e && e.message); });
 
 server.listen(PORT, '0.0.0.0', () => {
   console.log('──────────────────────────────────────────────────');
