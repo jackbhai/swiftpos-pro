@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CalendarDays, Plus, Clock, MessageCircle, ShoppingCart, Trash2, UserCheck, CheckCircle2 } from 'lucide-react';
-import { useAppointments, useCustomers, useStaff } from '@/hooks/useData';
+import { CalendarDays, Plus, Clock, MessageCircle, ShoppingCart, Trash2, UserCheck, CheckCircle2, Armchair, ListPlus, Star } from 'lucide-react';
+import { useAppointments, useCustomers, useStaff, useResources, useWaitlist } from '@/hooks/useData';
 import { db, uid, logActivity } from '@/db/db';
 import { money, num, tOnly, dOnly, cx } from '@/lib/format';
 import { Card, Stat, Modal, Field, Input, Select, Textarea, Empty, Badge, Tabs, SectionTitle } from '@/components/ui';
@@ -11,7 +11,10 @@ import { toast, toastUndo } from '@/store/ui';
 import { waLink } from '@/lib/receipt';
 import { toggleOn } from '@/lib/integrations';
 import { gcalPushEvent } from '@/lib/integrationsActions';
-import type { Appointment } from '@/db/types';
+import { appointmentConflicts } from '@/lib/salon';
+import { conflictGate } from '@/lib/freedom';
+import { reviewMessage } from '@/lib/salon';
+import type { Appointment, Resource, WaitlistEntry } from '@/db/types';
 
 const TONE: any = { booked: 'warn', confirmed: 'brand', arrived: 'ok', done: 'muted', 'no-show': 'bad', cancelled: 'bad' };
 const HOURS = Array.from({ length: 15 }, (_, i) => i + 8); // 8am – 10pm
@@ -21,12 +24,17 @@ export default function Appointments() {
   const appts = useAppointments() || [];
   const customers = useCustomers() || [];
   const staff = useStaff() || [];
+  const resources = useResources() || [];
+  const waitlist = useWaitlist() || [];
   const s = useSettings();
   const nav = useNavigate();
 
   const [day, setDay] = useState(new Date().toISOString().slice(0, 10));
   const [tab, setTab] = useState<'day' | 'upcoming' | 'all'>('day');
   const [editor, setEditor] = useState<Appointment | null>(null);
+  const [resOpen, setResOpen] = useState(false);
+  const [waitOpen, setWaitOpen] = useState(false);
+  const [offerFor, setOfferFor] = useState<Appointment | null>(null);
 
   const dayStart = new Date(day + 'T00:00:00').getTime();
   const dayEnd = dayStart + 86399999;
@@ -38,8 +46,20 @@ export default function Appointments() {
   const noShowRate = appts.length ? (appts.filter((a: Appointment) => a.status === 'no-show').length / appts.length) * 100 : 0;
 
   const setStatus = async (a: Appointment, status: Appointment['status']) => {
-    await db.appointments.update(a.id, { status });
-    toast(`${a.customerName} → ${status}`);
+    const patch: Partial<Appointment> = { status };
+    // No-show protection: liya hua deposit no-show par zabt (forfeit).
+    if (status === 'no-show' && a.depositState === 'taken') {
+      patch.depositState = 'forfeited';
+      toast(`${a.customerName} no-show — deposit ${money(a.deposit ?? 0, s.currency)} forfeit`, 'err');
+    } else {
+      toast(`${a.customerName} → ${status}`);
+    }
+    await db.appointments.update(a.id, patch);
+    // Slot khali hua → waitlist walon ko offer ka mauka.
+    if (status === 'cancelled') {
+      const waiting = (waitlist as WaitlistEntry[]).filter((w) => w.status === 'waiting');
+      if (waiting.length) setOfferFor(a);
+    }
   };
 
   const bill = (a: Appointment) => {
@@ -66,8 +86,10 @@ export default function Appointments() {
 
       <Card>
         <SectionTitle title="Appointments & bookings" sub="Salon, clinic, tailor, tuition — slot-wise schedule with reminders"
-          right={<div className="flex gap-2">
+          right={<div className="flex flex-wrap gap-2">
             <Input type="date" value={day} onChange={(e) => setDay(e.target.value)} className="h-9" />
+            <button className="btn-soft" onClick={() => setResOpen(true)}><Armchair size={15} /> Resources ({resources.length})</button>
+            <button className="btn-soft" onClick={() => setWaitOpen(true)}><ListPlus size={15} /> Waitlist ({(waitlist as WaitlistEntry[]).filter((w) => w.status === 'waiting').length})</button>
             <button className="btn-primary" onClick={() => setEditor(blank(day))}><Plus size={15} /> Book slot</button>
           </div>} />
         <Tabs active={tab} onChange={(t) => setTab(t as any)} tabs={[
@@ -95,7 +117,14 @@ export default function Appointments() {
                       <p className="truncate text-[10px] text-ink3">{a.durationMin} min{a.staffName ? ' · ' + a.staffName : ''}{a.phone ? ' · ' + a.phone : ''}</p>
                     </div>
                     <Badge tone={TONE[a.status]}>{a.status}</Badge>
+                    {a.resourceName && <Badge tone="muted">{a.resourceName}</Badge>}
+                    {a.depositState === 'taken' && <Badge tone="warn">deposit {money(a.deposit ?? 0, s.currency)}</Badge>}
+                    {a.depositState === 'forfeited' && <Badge tone="bad">deposit forfeit</Badge>}
                     <span className="font-mono text-xs text-ink">{money(a.price, s.currency)}</span>
+                    {s.reviewAskEnabled && s.googleReviewLink && a.status === 'done' && a.phone && (
+                      <button className="btn-soft px-2 py-1 text-[11px]" title="Review mango (WhatsApp)"
+                        onClick={() => window.open(waLink(a.phone!, reviewMessage(a.customerName, s.shopName, s.googleReviewLink)), '_blank')}><Star size={12} /></button>
+                    )}
                     <button className="btn-soft px-2 py-1 text-[11px]" onClick={() => setStatus(a, 'arrived')}><UserCheck size={12} /></button>
                     <button className="btn-soft px-2 py-1 text-[11px]" onClick={() => bill(a)}><ShoppingCart size={12} /></button>
                     {a.phone && <button className="btn-soft px-2 py-1 text-[11px]" onClick={() => window.open(waLink(a.phone!, `Namaste ${a.customerName}, aapka ${a.service} appointment ${dOnly(a.ts)} ${tOnly(a.ts)} par confirm hai — ${s.shopName}`), '_blank')}><MessageCircle size={12} /></button>}
@@ -127,8 +156,108 @@ export default function Appointments() {
         </Card>
       )}
 
-      {editor && <ApptEditor appt={editor} customers={customers} staff={staff} onClose={() => setEditor(null)} />}
+      {offerFor && (
+        <Card className="border-warn/40 bg-warn/5">
+          <SectionTitle title="Slot khali hua — waitlist ko offer karein?"
+            sub={`${offerFor.service} · ${dOnly(offerFor.ts)} ${tOnly(offerFor.ts)} — pehle aao pehle pao`}
+            right={<button className="btn-ghost px-2 py-1 text-[11px]" onClick={() => setOfferFor(null)}>Band karo</button>} />
+          <div className="space-y-1.5">
+            {(waitlist as WaitlistEntry[]).filter((w) => w.status === 'waiting').slice(0, 6).map((w) => (
+              <div key={w.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-line px-3 py-2 text-xs">
+                <span className="min-w-0 flex-1 truncate font-semibold text-ink">{w.customerName} · {w.service}</span>
+                <span className="text-ink3">{w.phone ?? ''}</span>
+                {w.phone && <button className="btn-primary px-2 py-1 text-[11px]" onClick={async () => {
+                  window.open(waLink(w.phone!, `Namaste ${w.customerName}, ${s.shopName} me ${offerFor.service} ka slot ${dOnly(offerFor.ts)} ${tOnly(offerFor.ts)} par khali hua hai. Chahiye to turant reply karein — pehle aao, pehle pao!`), '_blank');
+                  await db.waitlist.update(w.id, { status: 'offered', offeredSlotTs: offerFor.ts });
+                  toast(`${w.customerName} ko offer bheja`);
+                }}><MessageCircle size={12} /> Offer bhejo</button>}
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+
+      {editor && <ApptEditor appt={editor} customers={customers} staff={staff} resources={resources} allAppts={appts} onClose={() => setEditor(null)} />}
+      {resOpen && <ResourcesModal resources={resources} onClose={() => setResOpen(false)} />}
+      {waitOpen && <WaitlistModal entries={waitlist} staff={staff} onClose={() => setWaitOpen(false)} />}
     </div>
+  );
+}
+
+function ResourcesModal({ resources, onClose }: { resources: Resource[]; onClose: () => void }) {
+  const [name, setName] = useState('');
+  const [kind, setKind] = useState<Resource['kind']>('chair');
+  const add = async () => {
+    if (!name.trim()) return toast('Resource ka naam likhein', 'err');
+    await db.resources.add({ id: uid('rs_'), name: name.trim(), kind, active: true, createdAt: Date.now() });
+    setName(''); toast('Resource jod diya');
+  };
+  return (
+    <Modal open onClose={onClose} title="Resources — chair / room / bay"
+      footer={<button className="btn-ghost w-full" onClick={onClose}>Band karo</button>}>
+      <p className="mb-3 text-[11px] text-ink3">Booking staff ke saath resource bhi pakadti hai — ek chair par ek samay par ek hi booking. Takrao par warning milegi (block sirf Settings toggle par).</p>
+      <div className="flex gap-2">
+        <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Chair 1 / Spa Room / Bay 2" className="flex-1" />
+        <Select value={kind} onChange={(e) => setKind(e.target.value as any)} className="w-28">
+          <option value="chair">Chair</option><option value="room">Room</option><option value="bay">Bay</option><option value="table">Table</option><option value="other">Other</option>
+        </Select>
+        <button className="btn-primary px-3" onClick={add}><Plus size={15} /></button>
+      </div>
+      <div className="mt-3 space-y-1.5">
+        {resources.length === 0 && <Empty title="Abhi koi resource nahi" />}
+        {resources.map((r) => (
+          <div key={r.id} className="flex items-center gap-2 rounded-xl border border-line px-3 py-2 text-xs">
+            <span className="flex-1 font-semibold text-ink">{r.name}</span>
+            <Badge tone="muted">{r.kind}</Badge>
+            <button className="btn-ghost px-2 py-1 text-[11px]" onClick={async () => { await db.resources.update(r.id, { active: !r.active }); }}>{r.active ? 'Band' : 'Chalu'}</button>
+            <button className="text-ink3 hover:text-bad" onClick={async () => { await db.resources.delete(r.id); toast('Resource hataya'); }}><Trash2 size={13} /></button>
+          </div>
+        ))}
+      </div>
+    </Modal>
+  );
+}
+
+function WaitlistModal({ entries, staff, onClose }: { entries: WaitlistEntry[]; staff: any[]; onClose: () => void }) {
+  const s = useSettings();
+  const [f, setF] = useState({ customerName: '', phone: '', service: '', staffId: '', wantDate: '' });
+  const add = async () => {
+    if (!f.customerName.trim() || !f.service.trim()) return toast('Naam aur service likhein', 'err');
+    const st = staff.find((x: any) => x.id === f.staffId);
+    await db.waitlist.add({
+      id: uid('wl_'), createdAt: Date.now(), customerName: f.customerName.trim(), phone: f.phone || undefined,
+      service: f.service.trim(), staffId: st?.id, staffName: st?.name, wantDate: f.wantDate || undefined, status: 'waiting',
+    });
+    setF({ customerName: '', phone: '', service: '', staffId: '', wantDate: '' });
+    toast('Waitlist me jod diya');
+  };
+  return (
+    <Modal open onClose={onClose} title="Waitlist" wide footer={<button className="btn-ghost w-full" onClick={onClose}>Band karo</button>}>
+      <div className="grid gap-2 sm:grid-cols-2">
+        <Input value={f.customerName} onChange={(e) => setF({ ...f, customerName: e.target.value })} placeholder="Customer naam" />
+        <Input value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} placeholder="Phone (WhatsApp)" inputMode="tel" />
+        <Input value={f.service} onChange={(e) => setF({ ...f, service: e.target.value })} placeholder="Service" />
+        <div className="flex gap-2">
+          <Select value={f.staffId} onChange={(e) => setF({ ...f, staffId: e.target.value })} className="flex-1">
+            <option value="">Koi bhi staff</option>{staff.map((st: any) => <option key={st.id} value={st.id}>{st.name}</option>)}
+          </Select>
+          <Input type="date" value={f.wantDate} onChange={(e) => setF({ ...f, wantDate: e.target.value })} className="w-36" />
+        </div>
+      </div>
+      <button className="btn-primary mt-2 w-full" onClick={add}><Plus size={15} /> Waitlist me jodo</button>
+      <div className="mt-3 space-y-1.5">
+        {entries.length === 0 && <Empty title="Waitlist khali hai" />}
+        {entries.map((w) => (
+          <div key={w.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-line px-3 py-2 text-xs">
+            <span className="min-w-0 flex-1 truncate font-semibold text-ink">{w.customerName} · {w.service}</span>
+            <span className="text-ink3">{w.wantDate ?? ''}{w.staffName ? ' · ' + w.staffName : ''}</span>
+            <Badge tone={w.status === 'waiting' ? 'warn' : w.status === 'offered' ? 'brand' : w.status === 'booked' ? 'ok' : 'muted'}>{w.status}</Badge>
+            {w.status === 'waiting' && w.phone && <button className="btn-soft px-2 py-1 text-[11px]" onClick={() => window.open(waLink(w.phone!, `Namaste ${w.customerName}, ${s.shopName} se — aap waitlist me hain, slot milte hi hum pehle aapko batayenge.`), '_blank')}><MessageCircle size={12} /></button>}
+            {w.status !== 'dropped' && <button className="btn-ghost px-2 py-1 text-[11px]" onClick={async () => { await db.waitlist.update(w.id, { status: 'dropped' }); }}>Hatao</button>}
+          </div>
+        ))}
+      </div>
+    </Modal>
   );
 }
 
@@ -137,7 +266,8 @@ const blank = (day: string, hour = 10): Appointment => ({
   customerName: '', service: '', price: 0, status: 'booked', createdAt: Date.now(),
 });
 
-function ApptEditor({ appt, customers, staff, onClose }: { appt: Appointment; customers: any[]; staff: any[]; onClose: () => void }) {
+function ApptEditor({ appt, customers, staff, resources, allAppts, onClose }: { appt: Appointment; customers: any[]; staff: any[]; resources: Resource[]; allAppts: Appointment[]; onClose: () => void }) {
+  const s = useSettings();
   const [f, setF] = useState<Appointment>(appt);
   const d = new Date(f.ts);
   const dateStr = d.toISOString().slice(0, 10);
@@ -146,6 +276,16 @@ function ApptEditor({ appt, customers, staff, onClose }: { appt: Appointment; cu
   const save = async () => {
     if (!f.customerName.trim()) return toast('Customer name required', 'err');
     if (!f.service.trim()) return toast('Service required', 'err');
+    // Resource-aware check: staff + resource dono ka takrao. Freedom
+    // First — warning hi milegi; rok sirf malik ke toggle par.
+    const conflicts = appointmentConflicts(allAppts, f);
+    if (conflicts.length) {
+      const what = conflicts.map((c) => `${c.kind === 'staff' ? 'Staff' : 'Resource'} ${c.withName} us samay ${c.service} me busy hai`).join(' · ');
+      if (conflictGate(true, s.blockResourceConflict) === 'block') {
+        return toast(`Double booking roki gayi: ${what} (Settings me conflict-block ON hai)`, 'err');
+      }
+      toast(`⚠ Takrao: ${what} — phir bhi booking ho gayi`);
+    }
     const rec = { ...f, id: f.id || uid('ap_') };
     await db.appointments.put(rec);
     await logActivity('appointment', `${rec.customerName} · ${rec.service} · ${dOnly(rec.ts)}`);
@@ -182,6 +322,24 @@ function ApptEditor({ appt, customers, staff, onClose }: { appt: Appointment; cu
         <Field label="Status">
           <Select value={f.status} onChange={(e) => setF({ ...f, status: e.target.value as any })}>
             {['booked', 'confirmed', 'arrived', 'done', 'no-show', 'cancelled'].map((x) => <option key={x} value={x}>{x}</option>)}
+          </Select>
+        </Field>
+        <Field label="Resource (chair / room / bay)">
+          <Select value={f.resourceId || ''} onChange={(e) => { const r = resources.find((x) => x.id === e.target.value); setF({ ...f, resourceId: r?.id, resourceName: r?.name }); }}>
+            <option value="">Koi nahi</option>
+            {resources.filter((r) => r.active).map((r) => <option key={r.id} value={r.id}>{r.name} ({r.kind})</option>)}
+          </Select>
+        </Field>
+        <Field label="Deposit / advance (₹)" hint="No-show protection — sirf chaaho to lo, zabardasti nahi">
+          <Input inputMode="decimal" value={f.deposit ?? ''} placeholder="0"
+            onChange={(e) => { const v = +e.target.value || 0; setF({ ...f, deposit: v || undefined, depositState: v > 0 ? (f.depositState === 'none' || !f.depositState ? 'taken' : f.depositState) : 'none' }); }} />
+        </Field>
+        <Field label="Deposit state">
+          <Select value={f.depositState ?? 'none'} onChange={(e) => setF({ ...f, depositState: e.target.value as any })}>
+            <option value="none">Koi deposit nahi</option>
+            <option value="taken">Liya hua</option>
+            <option value="adjusted">Bill me adjust</option>
+            <option value="forfeited">Forfeit (no-show)</option>
           </Select>
         </Field>
       </div>

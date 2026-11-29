@@ -3,7 +3,9 @@ import {
   BarChart, Bar, LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend,
 } from 'recharts';
 import { Download, FileText, TrendingUp, Percent, Users, Package } from 'lucide-react';
-import { useSales, useCustomers, useExpenses, useStaff, useVendors } from '@/hooks/useData';
+import { useSales, useCustomers, useExpenses, useStaff, useVendors, useRecipes, useStockLogList, useWriteOffList } from '@/hooks/useData';
+import { varianceReport } from '@/lib/variance';
+import { h1Register, isScheduledDrug } from '@/lib/pharmacy';
 import { money, moneyShort, num, rangeFor, dt, pct } from '@/lib/format';
 import { downloadCSV } from '@/lib/csv';
 import { Card, Stat, Tabs, SectionTitle, Empty, Badge } from '@/components/ui';
@@ -21,6 +23,7 @@ const TABS = [
   { id: 'profit', label: 'Profit & loss' }, { id: 'customers', label: 'Customers' },
   { id: 'stock', label: 'Stock health' }, { id: 'staff', label: 'Staff' },
   { id: 'doctors', label: 'Doctors' }, { id: 'channels', label: 'Channels' },
+  { id: 'variance', label: 'Variance' }, { id: 'h1', label: 'H1 register' },
   { id: 'abc', label: 'ABC analysis' }, { id: 'mix', label: 'Demand mix' },
   { id: 'basket', label: 'Basket affinity' }, { id: 'forecast', label: 'Forecast' },
 ];
@@ -32,6 +35,9 @@ export default function Reports() {
   const vendors = useVendors() || [];
   const expenses = useExpenses() || [];
   const staff = useStaff() || [];
+  const recipes = useRecipes() || [];
+  const stockLogs = useStockLogList() || [];
+  const writeOffs = useWriteOffList() || [];
   const s = useSettings();
   const [tab, setTab] = useState('sales');
   const [period, setPeriod] = useState<'7d' | '30d' | '90d' | 'month' | 'year' | 'all'>('30d');
@@ -88,7 +94,19 @@ export default function Reports() {
   const doctorStats = useMemo(() => doctorSales(list as any), [list]);
   const expiryGroups = useMemo(() => expiryReturnList(products as any, vendors as any, s.expiryAlertDays), [products, vendors, s.expiryAlertDays]);
   const channelRows = useMemo(() => channelProfit(list as any, { delivery: s.deliveryCommissionPct, online: s.onlineCommissionPct }), [list, s.deliveryCommissionPct, s.onlineCommissionPct]);
-  const visibleTabs = TABS.filter((t) => t.id !== 'doctors' || doctorStats.length > 0);
+  // Phase I — theoretical vs actual variance + Schedule H1 register.
+  const varianceRows = useMemo(() => varianceReport(
+    recipes as any, list as any,
+    (stockLogs as any[]).filter((l) => l.ts >= from && l.ts <= to),
+    (writeOffs as any[]).filter((w) => w.ts >= from && w.ts <= to),
+    products as any, from, to, s.varianceThresholdPct || 20,
+  ), [recipes, list, stockLogs, writeOffs, products, from, to, s.varianceThresholdPct]);
+  const h1Rows = useMemo(() => h1Register(list as any, products as any), [list, products]);
+  const showH1 = s.systemId === 'pharmacy' || products.some((p: any) => isScheduledDrug(p)) || h1Rows.length > 0;
+  const visibleTabs = TABS.filter((t) =>
+    (t.id !== 'doctors' || doctorStats.length > 0) &&
+    (t.id !== 'variance' || recipes.length > 0) &&
+    (t.id !== 'h1' || showH1));
 
   const printReturnMemo = (g: (typeof expiryGroups)[number]) => printHTML(`<html><head><meta charset="utf-8"><title>Expiry return memo</title><style>
     body{font-family:system-ui,Arial;padding:24px;color:#111}table{width:100%;border-collapse:collapse;font-size:12px;margin-top:10px}
@@ -255,6 +273,39 @@ export default function Reports() {
           </div>
           <Table head={['Doctor', 'Bills', 'Revenue', 'Avg bill']} rows={doctorStats.map((d) => [
             d.doctor, num(d.bills), money(d.revenue, s.currency), money(d.bills ? d.revenue / d.bills : 0, s.currency)])} />
+        </Card>
+      )}
+
+      {tab === 'variance' && (
+        <Card pad={false}>
+          <div className="flex flex-wrap items-center justify-between gap-2 p-3">
+            <SectionTitle title="Variance report — recipe vs asal khapat" sub={`Theoretical (recipe × biki hui dishes) vs actual (production + wastage) · flag > ${s.varianceThresholdPct}% (Settings se badal sakte hain)`} />
+            <button className="btn-ghost px-2 py-1 text-xs" onClick={() => downloadCSV('variance.csv', varianceRows.map((r) => ({ ingredient: r.name, unit: r.unit, theoretical: r.theoretical, actual: r.actual, variance_pct: r.variancePct, cost_impact: r.costImpact })))}><Download size={13} /> CSV</button>
+          </div>
+          {varianceRows.length === 0
+            ? <Empty title="Is period me production data nahi" sub="Recipes se production karein — phir theoretical vs actual yahan dikhega." />
+            : <Table head={['Ingredient', 'Theoretical', 'Actual', 'Variance', 'Cost impact', 'Flag']} rows={varianceRows.map((r) => [
+                `${r.name} (${r.unit})`, num(r.theoretical), num(r.actual),
+                `${r.variancePct > 0 ? '+' : ''}${num(r.variancePct)}%`, money(r.costImpact, s.currency),
+                r.over ? '⚠ Zyada khapat' : '✓ Normal',
+              ])} />}
+        </Card>
+      )}
+
+      {tab === 'h1' && (
+        <Card pad={false}>
+          <div className="flex flex-wrap items-center justify-between gap-2 p-3">
+            <SectionTitle title="Schedule H / H1 register" sub="Kanuni register — har scheduled dawa ki sale, doctor, patient aur Rx ke saath. Print karke file karein." />
+            <div className="flex gap-2">
+              <button className="btn-ghost px-2 py-1 text-xs" onClick={() => downloadCSV('h1-register.csv', h1Rows.map((r) => ({ date: dt(r.ts), invoice: r.invoiceNo, drug: r.productName, schedule: r.schedule, batch: r.batch, qty: r.qty, doctor: r.doctor, patient: r.patient, rx: r.rxNo })))}><Download size={13} /> CSV</button>
+              <button className="btn-ghost px-2 py-1 text-xs" onClick={() => printHTML(`<html><head><meta charset="utf-8"><title>H1 Register</title><style>body{font-family:system-ui,Arial;padding:24px;color:#111}table{width:100%;border-collapse:collapse;font-size:11px;margin-top:10px}td,th{border:1px solid #999;padding:5px}.r{text-align:right}</style></head><body><h2>${s.shopName} — Schedule H/H1 Register</h2><p>${dt(from)} → ${dt(to)}</p><table><tr><th>Date</th><th>Invoice</th><th>Drug</th><th>Sch</th><th>Batch</th><th class="r">Qty</th><th>Doctor</th><th>Patient</th><th>Rx no.</th></tr>${h1Rows.map((r) => `<tr><td>${dt(r.ts)}</td><td>${r.invoiceNo}</td><td>${r.productName}</td><td>${r.schedule}</td><td>${r.batch}</td><td class="r">${r.qty}</td><td>${r.doctor}</td><td>${r.patient}</td><td>${r.rxNo}</td></tr>`).join('')}</table></body></html>`)}><FileText size={13} /> Print register</button>
+            </div>
+          </div>
+          {h1Rows.length === 0
+            ? <Empty title="Is period me koi H/H1 sale nahi" sub="Schedule H/H1 tag wali dawa bikegi to register apne aap banega." />
+            : <Table head={['Date', 'Invoice', 'Drug', 'Sch', 'Batch', 'Qty', 'Doctor', 'Patient', 'Rx']} rows={h1Rows.map((r) => [
+                dt(r.ts), r.invoiceNo, r.productName, r.schedule, r.batch || '—', num(r.qty), r.doctor || '—', r.patient || '—', r.rxNo || '—',
+              ])} />}
         </Card>
       )}
 

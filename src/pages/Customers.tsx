@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { UserPlus, Download, MessageCircle, Pencil, Trash2, Crown, Gift, Wallet } from 'lucide-react';
-import { useCustomers, useSales, usePackageAccounts } from '@/hooks/useData';
+import { useCustomers, useSales, usePackageAccounts, useCustomerNotes } from '@/hooks/useData';
+import { freezeResult, packageFrozen, transferPackage, packageDunning } from '@/lib/salon';
 import { db, uid } from '@/db/db';
 import { money, moneyShort, num, initials, ago, cx, dt } from '@/lib/format';
 import { downloadCSV } from '@/lib/csv';
@@ -22,6 +23,8 @@ export default function Customers() {
   const customers = useCustomers() || [];
   const sales = useSales() || [];
   const pkgAccounts = usePackageAccounts() || [];
+  const custNotes = useCustomerNotes() || [];
+  const dunning = useMemo(() => packageDunning(pkgAccounts as any, sales as any), [pkgAccounts, sales]);
   const [shareSale, setShareSale] = useState<any>(null);
   const s = useSettings();
   const { terms } = useShop();
@@ -78,6 +81,23 @@ export default function Customers() {
           { id: 'due', label: 'Credit due' }, { id: 'points', label: 'Has points' }, { id: 'lapsed', label: 'Lapsed 30d+' },
         ]} />
       </Card>
+
+      {dunning.length > 0 && (
+        <Card className="border-warn/40 bg-warn/5">
+          <p className="text-xs font-bold text-ink">📦 Package due reminders — visits bachi hain, customer 30+ din se nahi aaya</p>
+          <div className="mt-2 space-y-1.5">
+            {dunning.slice(0, 8).map(({ account: a, daysSince, remaining }: any) => {
+              const c = customers.find((x: any) => x.id === a.customerId);
+              return (
+                <div key={a.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-line px-3 py-2 text-xs">
+                  <span className="min-w-0 flex-1 truncate text-ink"><b>{a.customerName}</b> · {a.packageName} — {remaining} visits bache · {daysSince} din se gayab</span>
+                  {c?.phone && <button className="btn-soft px-2 py-1 text-[11px]" onClick={() => window.open(waLink(c.phone, `Namaste ${a.customerName}, ${s.shopName} se — aapke package me ${remaining} visits bachi hain! Slot book karne ke liye reply karein, hum aapka intezaar kar rahe hain.`), '_blank')}><MessageCircle size={12} /> Yaad dilao</button>}
+                </div>
+              );
+            })}
+          </div>
+        </Card>
+      )}
 
       {list.length === 0 ? <Empty title={`No ${terms.customers.toLowerCase()} yet`} /> : (
         <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
@@ -139,11 +159,31 @@ export default function Customers() {
                   <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-brand">Service packages</p>
                   <div className="space-y-1">
                     {myPkgs.map((a: any) => (
-                      <div key={a.id} className="flex items-center gap-2 text-xs">
-                        <span className="min-w-0 flex-1 truncate text-ink">{a.packageName} → {a.serviceName}</span>
-                        <span className={cx('font-mono font-bold', a.usedVisits >= a.totalVisits ? 'text-ink3' : 'text-ok')}>
-                          {a.totalVisits - a.usedVisits}/{a.totalVisits} visits bache
-                        </span>
+                      <div key={a.id} className="flex flex-wrap items-center gap-2 text-xs">
+                        <span className="min-w-0 flex-1 truncate text-ink">{a.packageName} → {a.serviceName}{a.transferredFrom ? ` · ${a.transferredFrom} se transfer` : ''}</span>
+                        {packageFrozen(a)
+                          ? <Badge tone="warn">frozen · {new Date(a.frozenUntil).toLocaleDateString('en-IN')} tak</Badge>
+                          : <span className={cx('font-mono font-bold', a.usedVisits >= a.totalVisits ? 'text-ink3' : 'text-ok')}>
+                              {a.totalVisits - a.usedVisits}/{a.totalVisits} visits bache
+                            </span>}
+                        {a.usedVisits < a.totalVisits && !packageFrozen(a) && (
+                          <button className="btn-ghost px-2 py-0.5 text-[11px]" onClick={async () => {
+                            await db.packageAccounts.update(a.id, freezeResult(a, 15));
+                            toast('Package 15 din ke liye freeze — validity aage badh gayi');
+                          }}>Freeze 15d</button>
+                        )}
+                        {a.usedVisits < a.totalVisits && (
+                          <button className="btn-ghost px-2 py-0.5 text-[11px]" onClick={async () => {
+                            const name = window.prompt('Package kis customer ko transfer karein? Unka exact naam likhein:');
+                            if (!name) return;
+                            const target = customers.find((x: any) => x.name.toLowerCase() === name.trim().toLowerCase());
+                            if (!target) return toast('Is naam ka customer nahi mila', 'err');
+                            const { closeOld, createNew } = transferPackage(a, { id: target.id, name: target.name }, uid('pk_'));
+                            await db.packageAccounts.update(a.id, { usedVisits: closeOld.usedVisits });
+                            await db.packageAccounts.add(createNew as any);
+                            toast(`Package ${target.name} ko transfer ho gaya (${createNew.totalVisits} visits)`);
+                          }}>Transfer</button>
+                        )}
                       </div>
                     ))}
                   </div>
@@ -163,6 +203,7 @@ export default function Customers() {
                   </div>
                 </div>
               )}
+              <FormulaNotes customerId={detail.id} notes={(custNotes as any[]).filter((n) => n.customerId === detail.id)} />
               <div className="flex gap-2">
                 <button className="btn-soft flex-1" onClick={async () => { await db.customers.update(detail.id, { points: detail.points + 50 }); toast('+50 points'); }}>+50 pts</button>
                 <button className="btn-soft flex-1" onClick={async () => { await db.customers.update(detail.id, { credit: 0 }); toast('Credit cleared'); setDetail(null); }}>Settle credit</button>
@@ -201,6 +242,41 @@ export default function Customers() {
 const Mini = ({ label, value }: any) => (
   <div className="rounded-lg border border-line bg-surface2/50 px-2 py-1.5"><p className="text-[10px] uppercase tracking-wider text-ink3">{label}</p><p className="truncate text-xs font-bold text-ink">{value}</p></div>
 );
+
+/** Client profile par colour formula / notes — tareekh ke saath,
+ *  taaki agla worker wahi formula dohra sake (Zenoti-style profile). */
+function FormulaNotes({ customerId, notes }: { customerId: string; notes: any[] }) {
+  const [text, setText] = useState('');
+  const [kind, setKind] = useState<'formula' | 'note'>('formula');
+  const add = async () => {
+    if (!text.trim()) return toast('Pehle formula/note likhein', 'err');
+    await db.customerNotes.add({ id: uid('cn_'), customerId, ts: Date.now(), kind, text: text.trim() });
+    setText(''); toast('Profile par note jud gaya');
+  };
+  return (
+    <div>
+      <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-ink3">Colour formula / profile notes</p>
+      <div className="flex gap-2">
+        <select className="input w-28 py-1.5 text-xs" value={kind} onChange={(e) => setKind(e.target.value as any)}>
+          <option value="formula">🎨 Formula</option><option value="note">📝 Note</option>
+        </select>
+        <Input value={text} onChange={(e) => setText(e.target.value)} placeholder="e.g. 6.1 + 7.0 mix, 30 vol, 35 min" className="flex-1" />
+        <button className="btn-primary px-3 text-xs" onClick={add}>Jodo</button>
+      </div>
+      <div className="mt-2 space-y-1">
+        {notes.slice(0, 10).map((n: any) => (
+          <div key={n.id} className="flex items-center gap-2 rounded-lg border border-line px-2.5 py-1.5 text-xs">
+            <span>{n.kind === 'formula' ? '🎨' : '📝'}</span>
+            <span className="min-w-0 flex-1 text-ink">{n.text}</span>
+            <span className="shrink-0 text-ink3">{dt(n.ts)}</span>
+            <button className="text-ink3 hover:text-bad" onClick={async () => { await db.customerNotes.delete(n.id); }}><Trash2 size={12} /></button>
+          </div>
+        ))}
+        {notes.length === 0 && <p className="text-[11px] text-ink3">Abhi koi formula note nahi — pehla formula yahan likhein, agli visit par yahi khulega.</p>}
+      </div>
+    </div>
+  );
+}
 
 function CustomerEditor({ customer, onClose, onSave }: any) {
   const [f, setF] = useState<Customer | null>(customer);
