@@ -65,6 +65,7 @@ export default function POS() {
   const [lineEdit, setLineEdit] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<Sale | null>(null);
   const [weigh, setWeigh] = useState<Product | null>(null);
+  const [variantFor, setVariantFor] = useState<Product | null>(null);
   const [showAllItems, setShowAllItems] = useState(false);
   const [catalogPromptOff, setCatalogPromptOff] = useState(false);
   const hasServices = systemHasServices(system.id);
@@ -135,7 +136,26 @@ export default function POS() {
   }, []);
   const cols = vw >= 1536 ? 5 : vw >= 1280 ? 4 : vw >= 768 ? 4 : s.gridCols;
 
+  /** Line-scope capture values that live on the product itself — pharmacy
+   *  batch/expiry are prefilled onto the bill line so they print on the bill
+   *  and can be corrected per line in the Line Editor. */
+  const lineMetaFor = (p: Product) => {
+    const meta: Record<string, string> = {};
+    for (const f of system.capture) {
+      if (f.scope !== 'line') continue;
+      if (f.key === 'batch' && p.batch) meta.batch = p.batch;
+      if (f.key === 'expiry' && p.expiry) meta.expiry = p.expiry;
+    }
+    return Object.keys(meta).length ? meta : undefined;
+  };
+
   const addProduct = (p: Product) => {
+    // Fashion/retail: size-colour variant quick-pick before the item lands.
+    if (p.variants?.length && (system.caps.includes('variants') || profile.modules.variants)) {
+      setVariantFor(p);
+      clickSound();
+      return;
+    }
     if (!s.negativeStock && p.trackStock && p.stock <= 0) {
       errorSound();
       buzz('warning');
@@ -146,7 +166,7 @@ export default function POS() {
       clickSound();
       return;
     }
-    cart.add(p);
+    cart.add(p, 1, undefined, lineMetaFor(p));
     session.pushRecent(p.id);
     clickSound();
     buzz('light');
@@ -154,12 +174,20 @@ export default function POS() {
 
   const confirmWeight = (qty: number) => {
     if (!weigh || !(qty > 0)) return;
-    cart.add(weigh, qty);
+    cart.add(weigh, qty, undefined, lineMetaFor(weigh));
     session.pushRecent(weigh.id);
     clickSound();
     buzz('light');
     toast(`Added ${weigh.name}`);
     setWeigh(null);
+  };
+
+  const confirmVariant = (p: Product, variantName: string) => {
+    cart.add(p, 1, variantName, lineMetaFor(p));
+    session.pushRecent(p.id);
+    clickSound();
+    buzz('light');
+    setVariantFor(null);
   };
 
   const onScan = (code: string) => {
@@ -719,7 +747,14 @@ export default function POS() {
       <CustomerPicker open={custOpen} onClose={() => setCustOpen(false)} />
       <Scanner open={scanOpen} onClose={() => setScanOpen(false)} onScan={onScan} />
       <WeightPicker product={weigh} onClose={() => setWeigh(null)} onConfirm={confirmWeight} />
-      <LineEditor lineId={lineEdit} onClose={() => setLineEdit(null)} kitchenNote={modules.kitchenNote} />
+      <VariantPicker product={variantFor} onClose={() => setVariantFor(null)} onPick={confirmVariant} />
+      <LineEditor
+        lineId={lineEdit}
+        onClose={() => setLineEdit(null)}
+        kitchenNote={modules.kitchenNote}
+        capture={system.capture}
+        noteLabel={system.id === 'garage' ? 'Job / vehicle note' : system.id === 'salon' ? 'Service note' : 'Line note'}
+      />
       <DiscountModal
         open={discOpen}
         onClose={() => setDiscOpen(false)}
@@ -863,20 +898,68 @@ function Row({ label, value, tone }: { label: string; value: string; tone?: 'ok'
   );
 }
 
+/** Size / colour variant quick-pick for fashion & retail billing. */
+function VariantPicker({
+  product,
+  onClose,
+  onPick,
+}: {
+  product: Product | null;
+  onClose: () => void;
+  onPick: (p: Product, variantName: string) => void;
+}) {
+  const s = useSettings();
+  if (!product) return null;
+  return (
+    <Modal open={!!product} onClose={onClose} title={`${product.name} — size / variant chunein`}>
+      <div className="grid grid-cols-2 gap-2">
+        {(product.variants ?? []).map((v) => {
+          const out = product.trackStock && v.stock <= 0;
+          return (
+            <button
+              key={v.name}
+              disabled={out}
+              onClick={() => onPick(product, v.name)}
+              className={cx(
+                'rounded-2xl border px-3 py-3 text-left transition active:scale-[.98]',
+                out ? 'border-line bg-surface2/30 opacity-50' : 'border-line bg-surface2/50 hover:border-brand/50',
+              )}
+            >
+              <p className="text-sm font-extrabold text-ink">{v.name}</p>
+              <p className="text-[11px] text-ink3">
+                {money(v.price, s.currency)}{product.trackStock ? ` · stock ${v.stock}` : ''}
+                {out ? ' · out of stock' : ''}
+              </p>
+            </button>
+          );
+        })}
+      </div>
+    </Modal>
+  );
+}
+
 function LineEditor({
   lineId,
   onClose,
   kitchenNote,
+  capture,
+  noteLabel,
 }: {
   lineId: string | null;
   onClose: () => void;
   kitchenNote: boolean;
+  capture: import('@/lib/systems').CaptureField[];
+  noteLabel: string;
 }) {
   const cart = useCart();
   const s = useSettings();
   const line = cart.lines.find((l) => l.id === lineId);
   if (!line) return null;
   const presets = weightPresets(line.unit);
+  // Per-line capture fields of the active system (pharmacy batch/expiry,
+  // salon stylist/duration, garage labour, retail size/colour…). The RMS
+  // 'cooking' field is the kitchen note below, so it is not duplicated here.
+  const lineFields = capture.filter((f) => f.scope === 'line' && f.key !== 'cooking');
 
   return (
     <Modal
@@ -943,15 +1026,36 @@ function LineEditor({
         </Field>
       </div>
 
-      {kitchenNote && (
-        <Field label="Kitchen / Cooking Note" className="mt-3">
-          <Input
-            value={line.note ?? ''}
-            onChange={(e) => cart.setLineNote(line.id, e.target.value)}
-            placeholder="Less spicy, no onion, extra cheese…"
-          />
-        </Field>
+      {lineFields.length > 0 && (
+        <div className="mt-3 grid grid-cols-2 gap-3 border-t border-line/60 pt-3">
+          {lineFields.map((f) => (
+            <Field key={f.key} label={f.label}>
+              {f.type === 'select' ? (
+                <Select value={line.meta?.[f.key] ?? ''} onChange={(e) => cart.setLineMeta(line.id, f.key, e.target.value)}>
+                  <option value="">Select…</option>
+                  {(f.options || []).map((o) => <option key={o} value={o}>{o}</option>)}
+                </Select>
+              ) : (
+                <Input
+                  type={f.type === 'date' ? 'date' : 'text'}
+                  inputMode={f.type === 'number' ? 'decimal' : undefined}
+                  value={line.meta?.[f.key] ?? ''}
+                  placeholder={f.hint}
+                  onChange={(e) => cart.setLineMeta(line.id, f.key, e.target.value)}
+                />
+              )}
+            </Field>
+          ))}
+        </div>
       )}
+
+      <Field label={kitchenNote ? 'Kitchen / Cooking Note' : noteLabel} className="mt-3">
+        <Input
+          value={line.note ?? ''}
+          onChange={(e) => cart.setLineNote(line.id, e.target.value)}
+          placeholder={kitchenNote ? 'Less spicy, no onion, extra cheese…' : 'Is line ke liye khaas note…'}
+        />
+      </Field>
 
       <div className="mt-4 rounded-2xl border border-brand/30 bg-brand/10 p-3 text-center">
         <p className="text-[10px] font-extrabold uppercase tracking-wider text-ink3">Line Total</p>
