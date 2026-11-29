@@ -4,13 +4,16 @@ import { HashRouter } from 'react-router-dom';
 import App from './App';
 import './index.css';
 import { seedIfEmpty } from './db/seed';
+import { migrateStoredPins } from './lib/pin';
 import { applyTheme, useSettings } from './store/settings';
 import { initPWA } from './lib/pwa';
 import ErrorBoundary from './components/layout/ErrorBoundary';
 import { logSync } from './lib/cloud/doctor';
 
 applyTheme(useSettings.getState());
-seedIfEmpty().catch(console.error);
+seedIfEmpty()
+  .then(() => migrateStoredPins())
+  .catch(console.error);
 initPWA();
 
 /* production telemetry stays local: every crash is written to the on-device log */

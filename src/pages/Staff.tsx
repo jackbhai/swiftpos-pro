@@ -12,6 +12,7 @@ import {
   attendanceSummary, recordWorkerEntry, markWorkerPaid,
 } from '@/lib/workers';
 import { fnfStatement } from '@/lib/hr';
+import { hashPin, isHashedPin } from '@/lib/pin';
 import { printHTML } from '@/lib/receipt';
 import type { PayrollRule, Shift, Staff, WorkerLedgerEntry } from '@/db/types';
 
@@ -206,7 +207,9 @@ function StaffForm({ staff, rule, workerOn, term, onClose }: {
   staff: Staff | null; rule?: PayrollRule; workerOn: boolean; term: string; onClose: () => void;
 }) {
   const [f, setF] = useState({
-    name: staff?.name ?? '', pin: staff?.pin ?? '', role: staff?.role ?? 'cashier',
+    // PIN ab hash me rehta hai — form me purana PIN dikh hi nahi sakta.
+    // Khali rakha to purana PIN (hash) jaisa hai waisa rahega.
+    name: staff?.name ?? '', pin: '', role: staff?.role ?? 'cashier',
     commissionPct: String(staff?.commissionPct ?? rule?.commissionPct ?? 0),
     phone: staff?.phone ?? '', skill: staff?.skill ?? '',
     shiftIn: staff?.shiftIn ?? '', shiftOut: staff?.shiftOut ?? '',
@@ -219,9 +222,19 @@ function StaffForm({ staff, rule, workerOn, term, onClose }: {
   const up = (k: string, v: any) => setF((x) => ({ ...x, [k]: v }));
 
   const save = async () => {
-    if (!f.name.trim() || f.pin.length < 4) return toast('Name and 4-digit PIN required', 'err');
+    if (!f.name.trim()) return toast('Name required', 'err');
+    if (!staff && f.pin.length < 4) return toast('Naye staff ke liye 4–6 digit PIN required', 'err');
+    if (staff && f.pin && f.pin.length < 4) return toast('PIN kam se kam 4 digit ka rakho', 'err');
+    const recId = staff?.id ?? uid('st_');
+    // Naya PIN likha to hash bankar jayega; purana plain pada ho to use
+    // bhi isi save par hash me badal do (value pata hai, login nahi chahiye).
+    const pinStored = f.pin
+      ? hashPin(f.pin, recId)
+      : staff
+        ? (isHashedPin(staff.pin) ? staff.pin : hashPin(staff.pin, recId))
+        : '';
     const rec: Staff = {
-      id: staff?.id ?? uid('st_'), name: f.name.trim(), pin: f.pin, role: f.role as Staff['role'],
+      id: recId, name: f.name.trim(), pin: pinStored, role: f.role as Staff['role'],
       active: f.active, commissionPct: +f.commissionPct || 0, createdAt: staff?.createdAt ?? Date.now(),
       phone: f.phone || undefined, skill: f.skill || undefined,
       shiftIn: f.shiftIn || undefined, shiftOut: f.shiftOut || undefined,
@@ -246,7 +259,7 @@ function StaffForm({ staff, rule, workerOn, term, onClose }: {
       footer={<button className="btn-primary w-full" onClick={save}>{staff ? 'Save profile' : 'Add'}</button>}>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Name"><Input value={f.name} onChange={(e) => up('name', e.target.value)} autoFocus /></Field>
-        <Field label="4-digit PIN"><Input inputMode="numeric" maxLength={4} value={f.pin} onChange={(e) => up('pin', e.target.value)} /></Field>
+        <Field label={staff ? 'PIN badlo (4–6 digit)' : 'PIN (4–6 digit)'} hint={staff ? 'Khali chhodo = purana PIN rahega. PIN surakshit hash me save hota hai.' : 'PIN surakshit hash me save hota hai'}><Input inputMode="numeric" maxLength={6} value={f.pin} onChange={(e) => up('pin', e.target.value.replace(/\D/g, ''))} placeholder={staff ? '••••' : ''} /></Field>
         <Field label="Login role" hint={f.role === 'owner' ? 'Sab kuch — settings, reports, integrations, refund.' : f.role === 'manager' ? 'Reports + billing; integrations nahi; discount 50% tak.' : 'Sirf billing screens; refund nahi; discount 10% tak.'}><Select value={f.role} onChange={(e) => up('role', e.target.value)}><option value="cashier">Cashier</option><option value="manager">Manager</option><option value="owner">Owner</option></Select></Field>
         <Field label="Phone"><Input inputMode="tel" value={f.phone} onChange={(e) => up('phone', e.target.value)} /></Field>
         {workerOn && (<>

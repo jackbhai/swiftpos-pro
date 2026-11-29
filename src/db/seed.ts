@@ -1,4 +1,5 @@
 import { db, uid } from './db';
+import { hashPin } from '@/lib/pin';
 import type { Product, Customer, Vendor, Coupon, Staff, Sale, Expense, Table, LedgerEntry, Order } from './types';
 
 const CAT: Record<string, string> = {
@@ -105,11 +106,15 @@ export async function seedIfEmpty(force = false) {
     { id: uid('cp_'), code: 'BIG15', type: 'percent', value: 15, minBill: 1500, maxDiscount: 400, used: 0, active: true },
   ];
 
+  // Default PINs (Owner 1234 / Manager 2222 / Cashier 1111) sirf hash
+  // bankar store hote hain — plain kabhi disk par nahi. Ye mashhoor
+  // defaults hain, isliye malik ko pehle login ke baad naya PIN rakhna
+  // lazmi hai (LockScreen) — staff ke liye Staff page se badal sakte hain.
   const staff: Staff[] = [
     { id: uid('st_'), name: 'Owner', pin: '1234', role: 'owner', active: true, createdAt: now },
     { id: uid('st_'), name: 'Manager', pin: '2222', role: 'manager', active: true, commissionPct: 1, createdAt: now },
     { id: uid('st_'), name: 'Cashier 1', pin: '1111', role: 'cashier', active: true, commissionPct: 0.5, createdAt: now },
-  ];
+  ].map((m) => ({ ...m, pin: hashPin(m.pin, m.id) })) as Staff[];
 
   const tables: Table[] = Array.from({ length: 8 }, (_, i) => ({
     id: uid('t_'), name: `T${i + 1}`, area: i < 4 ? 'Indoor' : 'Terrace', seats: 2 + (i % 3) * 2, status: 'free' as const,

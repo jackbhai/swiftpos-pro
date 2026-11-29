@@ -9,6 +9,7 @@ import { toast } from '@/store/ui';
 import { cx, money } from '@/lib/format';
 import { ShopTypeTab, JsonTab, BackupTab } from './settings/DataTabs';
 import { useHardware, connectBtPrinter, connectSerialScale, disconnectSerialScale, btSupported } from '@/lib/hardware';
+import { hashPin, APP_LOCK_SALT } from '@/lib/pin';
 import PaymentsTab from './settings/PaymentsTab';
 import TemplatesTab from './settings/TemplatesTab';
 import IntegrationsTab from './settings/IntegrationsTab';
@@ -392,13 +393,41 @@ function MessagingTab() {
 }
 
 /* ── SECURITY ──────────────────────────────────────────── */
+/** App-lock PIN ab hash me store hota hai — isliye field purana PIN
+ *  dikha hi nahi sakti. Naya PIN likh kar bahar click karte hi hash
+ *  bankar save hota hai; PIN hatana ho to alag button hai. */
+function AppLockPinField() {
+  const s = useSettings();
+  const [draft, setDraft] = useState('');
+  const isSet = !!s.appLockPin;
+  const commit = () => {
+    const v = draft.replace(/\D/g, '');
+    if (!v) { setDraft(''); return; }
+    if (v.length < 4) { toast('PIN kam se kam 4 digit ka rakho', 'err'); setDraft(''); return; }
+    s.set({ appLockPin: hashPin(v, APP_LOCK_SALT) });
+    setDraft('');
+    toast('App lock PIN set ho gaya (surakshit hash me save hai)');
+  };
+  return (
+    <Field label="App lock PIN" hint={isSet ? 'PIN set hai — naya likhne se badal jayega' : 'Blank = disabled'}>
+      <div className="flex gap-2">
+        <Input inputMode="numeric" maxLength={6} value={draft} placeholder={isSet ? '••••••' : '4–6 digit'}
+          onChange={(e) => setDraft(e.target.value.replace(/\D/g, ''))} onBlur={commit} />
+        {isSet && !draft && (
+          <button type="button" className="btn-soft shrink-0 px-2 text-[11px]" onClick={() => { s.set({ appLockPin: '' }); toast('App lock PIN hata diya'); }}>Band karo</button>
+        )}
+      </div>
+    </Field>
+  );
+}
+
 function SecurityTab() {
   const s = useSettings();
   return (
     <Card className="space-y-3">
       <SectionTitle title="Access control" right={<ShieldCheck size={16} className="text-ink3" />} />
       <div className="grid gap-3 sm:grid-cols-3">
-        <Field label="App lock PIN" hint="Blank = disabled"><Input inputMode="numeric" maxLength={6} value={s.appLockPin} onChange={(e) => s.set({ appLockPin: e.target.value.replace(/\D/g, '') })} /></Field>
+        <AppLockPinField />
         <Field label="Auto-lock after (minutes, 0 = never)"><Input inputMode="numeric" value={s.autoLockMinutes} onChange={(e) => s.set({ autoLockMinutes: +e.target.value || 0 })} /></Field>
         <Field label="Max discount a cashier can give (%)"><Input inputMode="decimal" value={s.restrictDiscountPct} onChange={(e) => s.set({ restrictDiscountPct: +e.target.value || 0 })} /></Field>
       </div>

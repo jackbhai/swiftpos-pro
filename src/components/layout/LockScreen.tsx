@@ -1,15 +1,31 @@
-import { useEffect, useState } from 'react';
-import { Lock, Delete } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Lock, Delete, Check, ShieldAlert } from 'lucide-react';
 import { useSettings } from '@/store/settings';
 import { useUI } from '@/store/ui';
 import { cx } from '@/lib/format';
 import { errorSound, successSound, buzz } from '@/lib/sound';
+import { verifyPin, isDefaultPin, hashPin, APP_LOCK_SALT } from '@/lib/pin';
+
+const MAX_FAILS = 5;
+const COOLDOWN_SEC = 30;
+const COOLDOWN_KEY = 'swiftpos-lock-cooldown-till';
 
 export default function LockScreen() {
   const s = useSettings();
   const { locked, setLocked } = useUI();
   const [pin, setPin] = useState('');
   const [shake, setShake] = useState(false);
+  const [fails, setFails] = useState(0);
+  const [cooldownTill, setCooldownTill] = useState<number>(() => {
+    try { return Number(localStorage.getItem(COOLDOWN_KEY) || 0); } catch { return 0; }
+  });
+  const [nowTick, setNowTick] = useState(Date.now());
+  const [mustChange, setMustChange] = useState(false);
+  const [newPin, setNewPin] = useState('');
+  const [newPin2, setNewPin2] = useState('');
+  const [changeErr, setChangeErr] = useState('');
+  const pinRef = useRef('');
+  pinRef.current = pin;
 
   /* auto-lock on idle */
   useEffect(() => {
@@ -21,36 +37,113 @@ export default function LockScreen() {
     return () => { clearTimeout(t); ['mousemove', 'keydown', 'touchstart', 'click'].forEach((e) => window.removeEventListener(e, reset)); };
   }, [s.appLockPin, s.autoLockMinutes]);
 
-  useEffect(() => { if (locked) setPin(''); }, [locked]);
+  useEffect(() => { if (locked) { setPin(''); setMustChange(false); setNewPin(''); setNewPin2(''); setChangeErr(''); } }, [locked]);
+
+  /* cooldown countdown */
+  const cooling = cooldownTill > nowTick;
+  useEffect(() => {
+    if (!cooling) return;
+    const t = setInterval(() => setNowTick(Date.now()), 500);
+    return () => clearInterval(t);
+  }, [cooling]);
+  const cooldownLeft = Math.max(0, Math.ceil((cooldownTill - nowTick) / 1000));
 
   if (!locked || !s.appLockPin) return null;
 
-  const press = (d: string) => {
-    const next = (pin + d).slice(0, 6);
-    setPin(next);
-    if (next.length >= s.appLockPin.length) {
-      if (next === s.appLockPin) { successSound(); buzz(15); setLocked(false); }
-      else { errorSound(); buzz([20, 60, 20]); setShake(true); setTimeout(() => { setShake(false); setPin(''); }, 400); }
+  const startCooldown = () => {
+    const till = Date.now() + COOLDOWN_SEC * 1000;
+    setCooldownTill(till);
+    setNowTick(Date.now());
+    try { localStorage.setItem(COOLDOWN_KEY, String(till)); } catch { /* private mode */ }
+  };
+
+  const tryUnlock = (entered: string) => {
+    if (cooling || entered.length < 4) return;
+    const res = verifyPin(entered, s.appLockPin);
+    if (res.ok) {
+      successSound(); buzz(15);
+      setFails(0);
+      // Purana plain PIN tha to chup-chaap hash me migrate kar do.
+      if (res.legacy) s.set({ appLockPin: hashPin(entered, APP_LOCK_SALT) });
+      // Default PIN (1234 jaisa) abhi bhi laga hai to naya rakhna lazmi
+      // hai — bina skip ke ek screen. Dukaan ka kaam iske baad turant
+      // khul jata hai, ye sirf login ke baad ka ek kadam hai.
+      if (isDefaultPin(s.appLockPin)) { setMustChange(true); setPin(''); return; }
+      setLocked(false);
+    } else {
+      errorSound(); buzz([20, 60, 20]); setShake(true);
+      const nf = fails + 1;
+      if (nf >= MAX_FAILS) { setFails(0); startCooldown(); }
+      else setFails(nf);
+      setTimeout(() => { setShake(false); setPin(''); }, 400);
     }
   };
+
+  const press = (d: string) => {
+    if (cooling || mustChange) return;
+    const next = (pin + d).slice(0, 6);
+    setPin(next);
+    if (next.length === 6) tryUnlock(next); // 6 digit par khud jaanch lo
+  };
+
+  const saveNewPin = () => {
+    const v = newPin.replace(/\D/g, '');
+    if (v.length < 4) return setChangeErr('PIN kam se kam 4 digit ka rakho');
+    if (['1234', '2222', '1111'].includes(v)) return setChangeErr('Ye mashhoor default PIN hai — koi apna alag PIN rakho');
+    if (v !== newPin2.replace(/\D/g, '')) return setChangeErr('Dono PIN ek jaise nahi hain');
+    s.set({ appLockPin: hashPin(v, APP_LOCK_SALT) });
+    successSound(); buzz(15);
+    setMustChange(false);
+    setLocked(false);
+  };
+
+  if (mustChange) {
+    return (
+      <div className="fixed inset-0 z-[200] grid place-items-center bg-black/95 backdrop-blur-xl">
+        <div className="w-full max-w-xs px-6 text-center">
+          <div className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-2xl bg-warn/15 text-warn shadow-glow"><ShieldAlert size={24} /></div>
+          <p className="text-lg font-extrabold text-ink">Default PIN badlo</p>
+          <p className="mb-5 text-xs text-ink3">Aap abhi mashhoor default PIN (jaise 1234) use kar rahe ho — koi bhi guess kar sakta hai. Ek baar apna naya PIN rakh lo, phir dukaan khul jayegi. Ye skip nahi hota.</p>
+          <div className="space-y-2 text-left">
+            <input inputMode="numeric" maxLength={6} value={newPin} autoFocus
+              onChange={(e) => setNewPin(e.target.value.replace(/\D/g, ''))}
+              placeholder="Naya PIN (4–6 digit)" className="w-full rounded-xl border border-line bg-surface px-3 py-3 text-center text-lg font-bold tracking-[0.4em] text-ink" />
+            <input inputMode="numeric" maxLength={6} value={newPin2}
+              onChange={(e) => setNewPin2(e.target.value.replace(/\D/g, ''))}
+              onKeyDown={(e) => { if (e.key === 'Enter') saveNewPin(); }}
+              placeholder="Wahi PIN dobara" className="w-full rounded-xl border border-line bg-surface px-3 py-3 text-center text-lg font-bold tracking-[0.4em] text-ink" />
+            {changeErr && <p className="text-center text-xs font-semibold text-bad">{changeErr}</p>}
+            <button onClick={saveNewPin} className="btn-primary w-full py-3">Naya PIN save karke aage badho</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="fixed inset-0 z-[200] grid place-items-center bg-black/95 backdrop-blur-xl">
       <div className={cx('w-full max-w-xs px-6 text-center', shake && 'animate-pulse')}>
         <div className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-2xl bg-brand/15 text-brand shadow-glow"><Lock size={24} /></div>
         <p className="text-lg font-extrabold text-ink">{s.shopName}</p>
-        <p className="mb-5 text-xs text-ink3">Enter your PIN to unlock</p>
+        <p className="mb-1 text-xs text-ink3">Enter your PIN to unlock</p>
+        {cooling ? (
+          <p className="mb-4 text-xs font-bold text-bad">Bahut galat koshish ho gayi — {cooldownLeft}s ruk kar phir try karo</p>
+        ) : fails > 0 ? (
+          <p className="mb-4 text-xs font-semibold text-warn">Galat PIN — {MAX_FAILS - fails} koshish bachi, phir {COOLDOWN_SEC}s ka cooldown lagega</p>
+        ) : (
+          <p className="mb-4 text-xs text-ink3">4–6 digit PIN, phir ✓ dabao (6 digit par khud khul jayega)</p>
+        )}
         <div className="mb-6 flex justify-center gap-2.5">
-          {Array.from({ length: Math.max(4, s.appLockPin.length) }).map((_, i) => (
+          {Array.from({ length: Math.max(4, pin.length) }).map((_, i) => (
             <span key={i} className={cx('h-3 w-3 rounded-full border', i < pin.length ? 'border-brand bg-brand' : 'border-line')} />
           ))}
         </div>
         <div className="grid grid-cols-3 gap-3">
           {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((d) => (
-            <button key={d} onClick={() => press(d)} className="rounded-2xl border border-line bg-surface py-4 text-xl font-bold text-ink active:scale-95">{d}</button>
+            <button key={d} disabled={cooling} onClick={() => press(d)} className="rounded-2xl border border-line bg-surface py-4 text-xl font-bold text-ink active:scale-95 disabled:opacity-40">{d}</button>
           ))}
-          <span />
-          <button onClick={() => press('0')} className="rounded-2xl border border-line bg-surface py-4 text-xl font-bold text-ink active:scale-95">0</button>
+          <button disabled={cooling || pin.length < 4} onClick={() => tryUnlock(pinRef.current)} className="grid place-items-center rounded-2xl border border-brand/50 bg-brand/15 text-brand active:scale-95 disabled:opacity-40" title="Unlock"><Check size={20} /></button>
+          <button disabled={cooling} onClick={() => press('0')} className="rounded-2xl border border-line bg-surface py-4 text-xl font-bold text-ink active:scale-95 disabled:opacity-40">0</button>
           <button onClick={() => setPin((p) => p.slice(0, -1))} className="grid place-items-center rounded-2xl border border-line bg-surface text-ink2 active:scale-95"><Delete size={20} /></button>
         </div>
       </div>

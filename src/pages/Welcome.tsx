@@ -8,6 +8,7 @@ import { useSettings } from '@/store/settings';
 import { db } from '@/db/db';
 import { importText, defaultImportOptions } from '@/lib/importer';
 import { seedIfEmpty } from '@/db/seed';
+import { hashPin, APP_LOCK_SALT } from '@/lib/pin';
 import { Card, Input, Field, Badge, Select, Toggle, Spinner } from '@/components/ui';
 import { toast } from '@/store/ui';
 import { cx } from '@/lib/format';
@@ -52,7 +53,7 @@ export default function Welcome() {
     s.set({
       shopName: shop.shopName || 'My Shop', phone: shop.phone, address: shop.address,
       gstin: shop.gstin, currency: shop.currency, invoicePrefix,
-      requirePin: lock && pin.length >= 4, appLockPin: lock ? pin : '',
+      requirePin: lock && pin.length >= 4, appLockPin: lock ? hashPin(pin, APP_LOCK_SALT) : '',
       onboarded: true, onboardedAt: Date.now(),
     } as any);
     if (upi.vpa) s.addUpi({ label: 'Primary UPI', vpa: upi.vpa, payeeName: upi.payeeName || shop.shopName, active: true, isDefault: true } as any);
