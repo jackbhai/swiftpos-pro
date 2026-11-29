@@ -5,6 +5,7 @@ import type {
   LedgerEntry, Order, Attendance, PayrollRule, Recipe, Subscription,
   Branch, Transfer, ServiceJob, Appointment, PriceList, GiftCard, WriteOff, Target, Task,
   Feedback, SyncState, SyncLog, DeviceRec, WorkerLedgerEntry, PackageAccount,
+  Resource, WaitlistEntry, CustomerNote, LeaveRequest,
 } from './types';
 
 export class SwiftDB extends Dexie {
@@ -45,6 +46,10 @@ export class SwiftDB extends Dexie {
   devices!: DexTable<DeviceRec, string>;
   workerLedger!: DexTable<WorkerLedgerEntry, string>;
   packageAccounts!: DexTable<PackageAccount, string>;
+  resources!: DexTable<Resource, string>;
+  waitlist!: DexTable<WaitlistEntry, string>;
+  customerNotes!: DexTable<CustomerNote, string>;
+  leaveRequests!: DexTable<LeaveRequest, string>;
 
   constructor() {
     super('swiftpos-pro-v7');
@@ -123,6 +128,16 @@ export class SwiftDB extends Dexie {
     // so no other table needs a migration.
     this.version(10).stores({
       packageAccounts: 'id, customerId, serviceId, ts',
+    });
+
+    // v11 (Phase I): bookable resources (chair/room/bay), salon waitlist,
+    // client formula notes, staff leave requests. Purely additive —
+    // saare Phase-I record fields optional + unindexed hain.
+    this.version(11).stores({
+      resources: 'id, name, kind, active',
+      waitlist: 'id, createdAt, status',
+      customerNotes: 'id, customerId, ts',
+      leaveRequests: 'id, staffId, status, createdAt',
     });
   }
 }

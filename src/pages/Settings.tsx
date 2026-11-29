@@ -301,6 +301,19 @@ function PosTab() {
           </Field>
         </div>
         <Toggle checked={s.creditLimitBlock} onChange={(v) => s.set({ creditLimitBlock: v })} label="Khata limit par bill rokein" hint="Off = sirf warning · On = limit se upar khata bill block" />
+        <Toggle checked={s.requireRxForScheduleH} onChange={(v) => s.set({ requireRxForScheduleH: v })} label="Pharmacy: Schedule-H/H1 par Rx zaroori karein" hint="Freedom First — Off (default) = sirf badge/sujhav, bill hamesha banta hai · On = doctor + patient bina H/H1 bill nahi banega" />
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Field label="Variance red-flag % (restaurant)" hint="Recipe ke hisaab se itni zyada khapat = laal nishan">
+            <Input inputMode="decimal" value={s.varianceThresholdPct} onChange={(e) => s.set({ varianceThresholdPct: Math.min(90, Math.max(1, +e.target.value || 20)) })} />
+          </Field>
+          <Field label="Franchise royalty % (branch sales par)" hint="Royalty report ke liye — 0 = band">
+            <Input inputMode="decimal" value={s.royaltyPct} onChange={(e) => s.set({ royaltyPct: Math.min(50, Math.max(0, +e.target.value || 0)) })} />
+          </Field>
+          <Field label="Google review link" hint="Review funnel WhatsApp ke liye">
+            <Input value={s.googleReviewLink} onChange={(e) => s.set({ googleReviewLink: e.target.value })} placeholder="https://g.page/…" />
+          </Field>
+        </div>
+        <Toggle checked={s.reviewAskEnabled} onChange={(v) => s.set({ reviewAskEnabled: v })} label="Bill ke baad review mangne ka sujhav dikhayein" hint="Off (default) = kabhi nahi · On = appointment/sale complete par WhatsApp review link bhejne ka button sujhata hai" />
       </div>
     </Card>
   );
@@ -318,7 +331,7 @@ function InventoryTab() {
         <Field label="Label columns per sheet"><Input inputMode="numeric" value={s.labelColumns} onChange={(e) => s.set({ labelColumns: Math.min(6, Math.max(1, +e.target.value || 3)) })} /></Field>
       </div>
       <Toggle checked={s.lowStockAlert} onChange={(v) => s.set({ lowStockAlert: v })} label="Low stock alerts" />
-      <Toggle checked={s.negativeStock} onChange={(v) => s.set({ negativeStock: v })} label="Allow selling out-of-stock items" />
+      <Toggle checked={s.negativeStock} onChange={(v) => s.set({ negativeStock: v })} label="Allow selling out-of-stock items" hint="Freedom First — On (default) = stock khatam ho to sirf warning, bill banta rahega · Off = out-of-stock item add hi nahi hoga" />
       <Toggle checked={s.autoReorder} onChange={(v) => s.set({ autoReorder: v })} label="Suggest purchase orders automatically" />
       <Toggle checked={s.labelShowMrp} onChange={(v) => s.set({ labelShowMrp: v })} label="Show MRP on price labels" />
       <Toggle checked={s.labelShowName} onChange={(v) => s.set({ labelShowName: v })} label="Show product name on labels" />

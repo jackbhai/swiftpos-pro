@@ -97,6 +97,21 @@ export interface Settings {
   onlineCommissionPct: number;        // estimated platform commission on online-channel sales (default 25)
   serviceDueDays: number;             // garage: default days after delivery when next service is due (default 90)
 
+  /* Phase I — Freedom First: har pabandi OPT-IN hai, default band.
+   * Ye toggles malik khud chahe to on kare; software apne aap kabhi
+   * bill nahi rokta — sirf warning deta hai. */
+  requireRxForScheduleH: boolean;   // pharmacy: ON = H/H1 line par doctor+patient bina bill nahi; OFF = sirf badge (default)
+  blockResourceConflict: boolean;   // salon: ON = staff/resource double-booking block; OFF = warning (default)
+  reviewAskEnabled: boolean;        // ON = bill ke baad "Review mango" WhatsApp sujhav
+  googleReviewLink: string;         // dukaan ka Google review link
+  royaltyPct: number;               // franchise: branch sales par royalty % (report ke liye)
+  varianceThresholdPct: number;     // restaurant: isse zyada recipe variance red flag
+  selfieAttendance: boolean;        // ON = punch par camera selfie attendance ke saath
+  geoFenceEnabled: boolean;         // ON = punch par dukaan se doori note (flag only)
+  geoBlockOutside: boolean;         // ON = ghare se bahar punch block (geoFence ke upar malik ki pabandi)
+  shopLat: number; shopLng: number; geoRadiusM: number;
+  currentBranchId: string;          // ye device kis branch par hai — sale par stamp hota hai
+
   /* security */
   requirePin: boolean; appLockPin: string; autoLockMinutes: number;
   hideCostPrices: boolean; restrictRefunds: boolean; restrictDiscountPct: number;
@@ -165,7 +180,10 @@ export const defaultSettings: Settings = {
   autoPrint: false, autoPrintKot: false, openDrawer: false, printLogo: true,
   printBarcodeOnBill: true, printQrOnBill: true, duplicateLabel: 'CUSTOMER COPY',
 
-  lowStockAlert: true, expiryAlertDays: 30, negativeStock: false,
+  lowStockAlert: true, expiryAlertDays: 30,
+  // Freedom First (Phase I audit): default TRUE = out-of-stock bikne do,
+  // sirf warning do. Malik Settings se band kare tabhi POS rokega.
+  negativeStock: true,
   autoReorder: false, reorderMultiplier: 2, barcodePrefix: '890',
   labelColumns: 3, labelShowMrp: true, labelShowName: true,
 
@@ -179,6 +197,12 @@ export const defaultSettings: Settings = {
   workerServiceEnabled: null, workerProductCommission: false, workerNameOnBill: true,
   creditLimitBlock: false, foodCostThresholdPct: 35,
   deliveryCommissionPct: 20, onlineCommissionPct: 25, serviceDueDays: 90,
+
+  requireRxForScheduleH: false, blockResourceConflict: false,
+  reviewAskEnabled: false, googleReviewLink: '', royaltyPct: 0,
+  varianceThresholdPct: 20,
+  selfieAttendance: false, geoFenceEnabled: false, geoBlockOutside: false,
+  shopLat: 0, shopLng: 0, geoRadiusM: 200, currentBranchId: '',
 
   requirePin: false, appLockPin: '', autoLockMinutes: 0,
   hideCostPrices: false, restrictRefunds: false, restrictDiscountPct: 100,

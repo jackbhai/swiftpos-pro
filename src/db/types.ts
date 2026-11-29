@@ -131,6 +131,11 @@ export interface Sale {
   payLink?: { provider: string; id: string; url: string; status: 'created' | 'paid' | 'expired'; ts: number };
   /** Phase G: GSP se bana e-invoice IRN (sirf B2B par). */
   irn?: string;
+  /** Phase I: kis branch par bill kata (Settings me chuna hua current
+   *  branch) — franchise royalty report isi par tikti hai. Purani sales
+   *  par ye nahi hai, wo "Main / purani" bucket me jati hain. */
+  branchId?: ID;
+  branchName?: string;
   shiftId?: ID;
   channel?: 'counter' | 'delivery' | 'takeaway' | 'online';
   meta?: Record<string, any>;   // system-specific capture (table, Rx, IMEI, vehicle…)
@@ -160,6 +165,10 @@ export interface Customer {
 export interface Vendor {
   id: ID; name: string; phone?: string; email?: string; gstin?: string;
   address?: string; payable: number; notes?: string; createdAt: number;
+  /** Pharmacy: drug licence (20B/21B) — receiving from an expired-licence
+   *  distributor only WARNS (Freedom First), kabhi block nahi karta. */
+  licenceNo?: string;
+  licenceValidTill?: string;   // ISO date
 }
 
 export interface POItem { productId: ID; name: string; qty: number; cost: number; received: number }
@@ -192,6 +201,15 @@ export interface Coupon {
 export interface Staff {
   id: ID; name: string; pin: string; role: 'owner' | 'manager' | 'cashier';
   active: boolean; commissionPct?: number; createdAt: number;
+  /* Phase I — statutory / bank details (PF ECR, ESI, bank disbursement
+   *  file ke liye; khali hon to export me warning list banti hai). */
+  uan?: string;              // PF Universal Account Number
+  esiNo?: string;            // ESI insurance number
+  bankAccount?: string;
+  bankIfsc?: string;
+  /** Phase I — Full & Final settlement kab hua (staff exit). */
+  fnfAt?: number;
+  fnfNote?: string;
   /* Worker-service profile (Phase D) — the same record powers login staff
    * and service workers (stylist / mechanic / technician). */
   phone?: string;
@@ -216,6 +234,11 @@ export interface WorkerLedgerEntry {
   pct?: number;                      // commission % applied
   period?: string;                   // YYYY-MM the entry settles (payouts)
   note?: string;
+  /** Phase I — advance par EMI schedule: har mahine kitna katega aur
+   *  kul kitna katna baki hai. Sirf 'advance' entries par lagta hai;
+   *  payroll settle hone par emiRemaining ghat-ta hai. */
+  emiMonthly?: number;
+  emiRemaining?: number;
 }
 
 export interface Shift {
@@ -264,6 +287,16 @@ export interface Attendance {
   id: ID; staffId: ID; staffName: string; date: string;   // YYYY-MM-DD
   inTs?: number; outTs?: number; minutes: number; status: 'present' | 'half' | 'absent' | 'leave';
   note?: string;
+  /** Phase I — selfie attendance (opt-in): punch par camera photo
+   *  (chhoti data-URL), malik Month sheet me dekh sakta hai. */
+  photoIn?: string;
+  photoOut?: string;
+  /** Phase I — geo-fence (opt-in): punch ki dukaan se doori (metre) aur
+   *  flag. Bahar hona sirf FLAG hota hai; block sirf malik ke alag
+   *  toggle par. */
+  geoInM?: number;
+  geoOutM?: number;
+  geoFlag?: 'inside' | 'outside';
 }
 
 export interface PayrollRule {
@@ -288,6 +321,12 @@ export interface PackageAccount {
   totalVisits: number; usedVisits: number;
   saleId?: ID; invoiceNo?: string; ts: number;
   expiresAt?: number;
+  /** Phase I — membership freeze: is date tak package ruka hua hai
+   *  (validity utne din aage badh jati hai). */
+  frozenUntil?: number;
+  frozenDays?: number;
+  /** Phase I — package kisi aur customer se transfer hokar aaya hai. */
+  transferredFrom?: string;
 }
 
 export interface Subscription {
@@ -323,6 +362,52 @@ export interface Appointment {
   id: ID; ts: number; durationMin: number; customerId?: ID; customerName: string; phone?: string;
   service: string; staffId?: ID; staffName?: string; price: number;
   status: 'booked' | 'confirmed' | 'arrived' | 'done' | 'no-show' | 'cancelled'; note?: string; createdAt: number;
+  /** Phase I — resource-aware booking: chair / room / bay jo is slot
+   *  ke liye pakda gaya. Staff ke saath-saath iska bhi takrao dekha
+   *  jata hai (warning; block sirf malik ke toggle par). */
+  resourceId?: ID;
+  resourceName?: string;
+  /** Phase I — no-show protection (opt-in): booking par liya gaya
+   *  advance/deposit aur uski haalat. Default: koi deposit nahi. */
+  deposit?: number;
+  depositState?: 'none' | 'taken' | 'adjusted' | 'forfeited';
+}
+
+/** Phase I — bookable resources: salon chair, spa room, garage bay,
+ *  clinic cabin… Appointment staff ke saath inhe bhi pakadta hai. */
+export interface Resource {
+  id: ID; name: string; kind: 'chair' | 'room' | 'bay' | 'table' | 'other';
+  active: boolean; createdAt: number;
+}
+
+/** Phase I — salon waitlist: slot khali ho to intezaar wale customer
+ *  ko 1-tap WhatsApp par offer jata hai. */
+export interface WaitlistEntry {
+  id: ID; createdAt: number; customerName: string; phone?: string;
+  service: string; staffId?: ID; staffName?: string; note?: string;
+  wantDate?: string;             // YYYY-MM-DD (preferred day)
+  status: 'waiting' | 'offered' | 'booked' | 'dropped';
+  offeredSlotTs?: number;
+}
+
+/** Phase I — client profile par structured notes: colour formula,
+ *  allergy, pasand — tareekh + kis worker ne likha, ke saath. */
+export interface CustomerNote {
+  id: ID; customerId: ID; ts: number;
+  kind: 'formula' | 'note';
+  text: string; workerName?: string;
+}
+
+/** Phase I — staff leave ki arzi: malik approve/reject karta hai;
+ *  approved leave attendance me 'leave' bankar payroll LOP me
+ *  apne aap gin jati hai. */
+export interface LeaveRequest {
+  id: ID; staffId: ID; staffName: string;
+  from: string; to: string;                 // ISO dates (inclusive)
+  type: 'casual' | 'sick' | 'paid' | 'unpaid';
+  note?: string;
+  status: 'pending' | 'approved' | 'rejected';
+  createdAt: number; decidedAt?: number;
 }
 
 export interface PriceList {

@@ -104,7 +104,7 @@ export const SYSTEMS: BusinessSystem[] = [
     ],
     defaults: {
       defaultGst: 12, posLayout: 'list', expiryAlertDays: 90, showHsn: true, taxInclusive: true,
-      negativeStock: false, printPaper: '80mm', termsText: 'Drugs sold once are not returnable. Keep out of reach of children.',
+      printPaper: '80mm', termsText: 'Drugs sold once are not returnable. Keep out of reach of children.',
     },
     workflow: ['Patient + doctor entry', 'Salt/brand se search', 'Batch & expiry pick', 'Schedule-H flag', 'Bill + Rx number print', 'Expiry register update'],
     highlights: [

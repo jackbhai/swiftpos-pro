@@ -94,6 +94,7 @@ export async function finalizeSale(opts: {
     exchange: cart.exchange && cart.exchange.value > 0
       ? { description: cart.exchange.description, value: t.exchange } : undefined,
     shiftId: session.shiftId, channel: cart.channel,
+    branchId: s.currentBranchId || undefined,
     meta: (() => {
       const m = { ...useBillMeta.getState().values, ...(cart.tableId ? { tableId: cart.tableId } : {}) };
       return Object.keys(m).length ? m : undefined;

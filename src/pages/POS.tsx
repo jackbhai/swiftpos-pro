@@ -31,7 +31,8 @@ import { needsWeightPopup, weightPresets } from '@/lib/weight';
 import { loadModeCatalog, modeCatalogItems, modeTag } from '@/lib/modeCatalog';
 import { itemKind, systemHasServices, defaultKindTab } from '@/lib/itemKind';
 import { workerServiceOn, workerTerm } from '@/lib/workers';
-import { fefoPick, findSubstitutes } from '@/lib/pharmacy';
+import { fefoPick, findSubstitutes, scheduleOf, rxGate } from '@/lib/pharmacy';
+import { stockGate } from '@/lib/freedom';
 import LiveChips from '@/components/LiveChips';
 import { usePackageAccounts } from '@/hooks/useData';
 import { packageBalance, usableAccounts } from '@/lib/packages';
@@ -184,10 +185,18 @@ export default function POS() {
       clickSound();
       return;
     }
-    if (!s.negativeStock && p.trackStock && p.stock <= 0) {
+    // Freedom First: stock khatam hone par DEFAULT me sirf warning —
+    // bill banta rahega. Rok sirf tab, jab malik ne Settings me
+    // "Allow selling out-of-stock items" khud band kiya ho.
+    const gate = stockGate(p, s.negativeStock);
+    if (gate === 'block') {
       errorSound();
       buzz('warning');
       return toast(`${p.name} is out of stock`, 'err');
+    }
+    if (gate === 'warn') {
+      toast(`⚠ ${p.name} — stock khatam hai, phir bhi add ho gaya (stock minus me jayega)`);
+      buzz('warning');
     }
     if (needsWeightPopup(system.id, profile.id, p.unit)) {
       setWeigh(p);
@@ -290,6 +299,20 @@ export default function POS() {
   };
 
   const pay = async (mode: any, tendered?: number, splits?: any) => {
+    // Pharmacy Schedule-H/H1 (Phase I): DEFAULT me koi rok nahi — sirf
+    // badge. Malik ne Settings me "Rx zaroori" ON kiya ho tabhi doctor +
+    // patient bina bill rukta hai.
+    if (system.id === 'pharmacy') {
+      const byId = new Map((products as Product[]).map((p) => [p.id, p]));
+      const gate = rxGate(cart.lines as any, byId, billMeta.values, !!cart.customerId, s.requireRxForScheduleH);
+      if (gate.blocked) {
+        errorSound(); buzz('warning');
+        return toast(`Schedule-H/H1 dawai par ${gate.missing.join(' + ')} zaroori hai (Settings me Rx rule ON hai)`, 'err');
+      }
+      if (gate.h1Count > 0 && gate.missing.length) {
+        toast(`ℹ Schedule-H/H1 dawai — ${gate.missing.join(' + ')} khali hai (sirf sujhav, bill ban raha hai)`);
+      }
+    }
     // Khata guard (E2): a credit sale that crosses the customer's limit
     // warns by default, and blocks when the owner turned blocking on.
     const cp = creditPortionOf(mode, totals.total, splits);
@@ -453,7 +476,9 @@ export default function POS() {
                     onClick={() => { clickSound(); setLineEdit(l.id); }}
                     className="min-w-0 flex-1 text-left"
                   >
-                    <p className="truncate text-sm font-bold text-ink">{l.name}</p>
+                    <p className="truncate text-sm font-bold text-ink">{l.name}
+                      {system.id === 'pharmacy' && (() => { const sch = scheduleOf((products as Product[]).find((p) => p.id === l.productId) ?? ({} as any)); return sch ? <span className="ml-1.5 rounded bg-warn/20 px-1 py-0.5 align-middle text-[9px] font-extrabold text-warn">Sch {sch}</span> : null; })()}
+                    </p>
                     <p className="text-[11px] text-ink3 font-medium">
                       {money(l.price, s.currency)} × {l.qty} {l.unit || 'pcs'}
                       {l.discount > 0 && (

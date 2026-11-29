@@ -157,3 +157,85 @@ export function refillMessage(r: RefillDue, shopName: string): string {
   const when = r.overdueDays > 0 ? `${r.overdueDays} din pehle khatm ho gayi hogi` : 'jald hi khatm hone wali hai';
   return `Namaste ${r.customerName}, ${shopName} se reminder: aapki ${r.productName} ${when}. Refill chahiye to reply kar dijiye, hum ready rakh denge. Dhanyavaad!`;
 }
+
+/* ── Phase I — Schedule-H/H1, Rx gate (opt-in), H1 register, licence ── */
+
+/** Product ka drug schedule — tags me rehta hai ('H', 'H1', 'Schedule X',
+ *  'OTC'…). Khali string = koi schedule flag nahi. */
+export function scheduleOf(p: Pick<Product, 'tags'>): string {
+  for (const t of p.tags ?? []) {
+    const m = String(t).trim().match(/^(?:schedule\s*)?(h1|h|x|otc)$/i);
+    if (m) return m[1].toUpperCase();
+  }
+  return '';
+}
+
+/** Schedule-H/H1/X — jin par Rx register ki nazar rehti hai. */
+export const isScheduledDrug = (p: Pick<Product, 'tags'>) => ['H', 'H1', 'X'].includes(scheduleOf(p));
+
+export interface RxGate { h1Count: number; missing: string[]; blocked: boolean }
+
+/**
+ * Freedom First Rx gate. DEFAULT (ruleOn=false): kabhi block nahi —
+ * sirf `missing` sujhav ke liye. Malik ne Settings me rule ON kiya ho
+ * to H/H1 line par doctor + patient (customer) dono zaroori.
+ */
+export function rxGate(
+  lines: { productId: string }[],
+  productById: Map<string, Product>,
+  meta: Record<string, any> | undefined,
+  hasCustomer: boolean,
+  ruleOn: boolean,
+): RxGate {
+  const h1Count = lines.filter((l) => {
+    const p = productById.get(l.productId);
+    return p ? isScheduledDrug(p) : false;
+  }).length;
+  if (!h1Count) return { h1Count: 0, missing: [], blocked: false };
+  const missing: string[] = [];
+  if (!String(meta?.doctor ?? '').trim()) missing.push('Doctor');
+  if (!hasCustomer && !String(meta?.patient ?? '').trim()) missing.push('Patient');
+  return { h1Count, missing, blocked: ruleOn && missing.length > 0 };
+}
+
+export interface H1Row {
+  ts: number; invoiceNo: string; productName: string; schedule: string;
+  qty: number; batch?: string; doctor: string; patient: string; rxNo: string;
+}
+
+/** Schedule-H1 register — tamam H/H1/X bikri ka ek register, sale lines
+ *  se live banta hai (doctor/patient/Rx bill capture se aate hain).
+ *  Print karke file me rakhne layak format. */
+export function h1Register(sales: Sale[], products: Product[]): H1Row[] {
+  const byId = new Map(products.map((p) => [p.id, p]));
+  const out: H1Row[] = [];
+  for (const x of sales) {
+    if (x.status === 'void') continue;
+    for (const l of x.lines) {
+      const p = byId.get(l.productId);
+      if (!p) continue;
+      const sch = scheduleOf(p);
+      if (!['H', 'H1', 'X'].includes(sch)) continue;
+      out.push({
+        ts: x.ts, invoiceNo: x.invoiceNo, productName: l.name, schedule: sch,
+        qty: l.qty, batch: l.meta?.batch || p.batch,
+        doctor: String(x.meta?.doctor ?? ''), patient: x.customerName ?? String(x.meta?.patient ?? ''),
+        rxNo: String(x.meta?.rxNo ?? ''),
+      });
+    }
+  }
+  return out.sort((a, b) => b.ts - a.ts);
+}
+
+export type LicenceState = 'ok' | 'expiring' | 'expired' | 'unknown';
+
+/** Distributor ke drug licence ki haalat — hamesha sirf jaankari /
+ *  warning ke liye; receiving kabhi isse block nahi hoti. */
+export function licenceState(v: Pick<Vendor, 'licenceValidTill'>, now = Date.now()): LicenceState {
+  if (!v.licenceValidTill) return 'unknown';
+  const till = new Date(v.licenceValidTill + 'T23:59:59').getTime();
+  if (Number.isNaN(till)) return 'unknown';
+  if (till < now) return 'expired';
+  if (till - now <= 30 * 864e5) return 'expiring';
+  return 'ok';
+}
