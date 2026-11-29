@@ -65,7 +65,22 @@ export function validateConfig(provider: ProviderId, cfg: CloudConfig): { ok: bo
 }
 
 export interface PushResult { ok: boolean; count: number; error?: string; code?: string }
-export interface PullResult { ok: boolean; rows: any[]; error?: string; code?: string }
+/** Pull contract (pagination): adapter ek page (max ~500 rows) lautaata hai.
+ *  `cursor` = is page ki aakhri row ka SERVER-side updated_at — engine use hi
+ *  save karta hai, device ki ghadi (Date.now) kabhi cursor nahi banti.
+ *  `hasMore` true ho to engine cursor se aage dobara pull karta hai.
+ *  Jo provider cursor nahi de sakta, wo sirf rows lautaaye — engine tab
+ *  rows ke sabse bade rowTime ko cursor maan kar aage badhta hai. */
+export interface PullResult { ok: boolean; rows: any[]; cursor?: number; hasMore?: boolean; error?: string; code?: string }
+
+/** Page result banane ka ek sa helper: rows pehle se updated_at ascending
+ *  hone chahiye; aakhri ka at hi cursor hai. */
+const paged = (rows: any[], ats: number[], limit: number): PullResult => ({
+  ok: true,
+  rows,
+  cursor: ats.length ? ats[ats.length - 1] : undefined,
+  hasMore: rows.length >= limit,
+});
 
 export interface Adapter {
   id: ProviderId;
@@ -132,11 +147,18 @@ const firebase: Adapter = {
       const r = await fetch(url);
       if (!r.ok) { const j = await r.json().catch(() => ({})); return { ok: false, rows: [], error: j?.error?.message || `HTTP ${r.status}`, code: String(r.status) }; }
       const j = await r.json();
-      const rows = (j.documents || [])
+      const docs = j.documents || [];
+      const pairs = docs
         .map((d: any) => ({ row: fsParse(d.fields?.data), at: fsParse(d.fields?._syncedAt) || 0 }))
-        .filter((x: any) => x.row && x.at >= since)
-        .map((x: any) => x.row);
-      return { ok: true, rows };
+        .filter((x: any) => x.row && (since > 0 ? x.at > since : x.at >= since))
+        .sort((a: any, b: any) => a.at - b.at);
+      return {
+        ok: true, rows: pairs.map((x: any) => x.row),
+        cursor: pairs.length ? pairs[pairs.length - 1].at : undefined,
+        // Poora page (300 docs) aaya ho to shayad aur bhi hain — engine
+        // cursor se aage dobara mangega; cursor na badhe to engine ruk jayega.
+        hasMore: docs.length >= 300,
+      };
     } catch (e) { return { ok: false, rows: [], error: err(e), code: 'NETWORK' }; }
   },
 };
@@ -185,7 +207,7 @@ const supabase: Adapter = {
       const r = await fetch(u, { headers: { ...sbHeaders(cfg), Prefer: '' } });
       if (!r.ok) return { ok: false, rows: [], error: `HTTP ${r.status}`, code: r.status === 404 ? 'NO_TABLE' : String(r.status) };
       const j = await r.json();
-      return { ok: true, rows: (j || []).map((x: any) => x.data) };
+      return paged((j || []).map((x: any) => x.data), (j || []).map((x: any) => Number(x.updated_at) || 0), 500);
     } catch (e) { return { ok: false, rows: [], error: err(e), code: 'NETWORK' }; }
   },
 };
@@ -242,7 +264,13 @@ const rest: Adapter = {
       const r = await fetch(join(cfg.endpoint!, `${table}?since=${since}`), { headers: authH(cfg) });
       if (!r.ok) return { ok: false, rows: [], error: `HTTP ${r.status}`, code: String(r.status) };
       const j = await r.json();
-      return { ok: true, rows: Array.isArray(j) ? j : j.rows || [] };
+      // Naya bridge envelope: { rows, cursor, hasMore } — cursor SERVER ka hai.
+      if (!Array.isArray(j) && j && Array.isArray(j.rows)) {
+        return { ok: true, rows: j.rows, cursor: typeof j.cursor === 'number' ? j.cursor : undefined, hasMore: !!j.hasMore };
+      }
+      // Purana bridge sirf array deta hai — pagination nahi; engine fallback
+      // (rows ka max rowTime) se chalega, aur 500-wali seema wahi rahegi.
+      return { ok: true, rows: Array.isArray(j) ? j : [] };
     } catch (e) { return { ok: false, rows: [], error: err(e), code: 'NETWORK' }; }
   },
 };
@@ -298,7 +326,8 @@ const mongodb: Adapter = {
         filter: { table_name: table, updated_at: { $gt: since } },
         sort: { updated_at: 1 }, limit: 500,
       });
-      return { ok: true, rows: (j.documents || []).map((d: any) => d.data) };
+      const docs = j.documents || [];
+      return paged(docs.map((d: any) => d.data), docs.map((d: any) => Number(d.updated_at) || 0), 500);
     } catch (e) { return { ok: false, rows: [], error: err(e), code: 'NETWORK' }; }
   },
 };
@@ -350,10 +379,14 @@ const airtable: Adapter = {
       const r = await fetch(`${atBase(cfg)}?filterByFormula=${formula}&sort%5B0%5D%5Bfield%5D=updated_at&sort%5B0%5D%5Bdirection%5D=asc&pageSize=100`, { headers: atHeaders(cfg) });
       if (!r.ok) return { ok: false, rows: [], error: `HTTP ${r.status}`, code: String(r.status) };
       const j = await r.json();
-      const rows = (j.records || []).map((rec: any) => {
-        try { return JSON.parse(rec.fields?.data || 'null'); } catch { return null; }
-      }).filter(Boolean);
-      return { ok: true, rows };
+      const pairs = (j.records || []).map((rec: any) => {
+        try { return { row: JSON.parse(rec.fields?.data || 'null'), at: Number(rec.fields?.updated_at) || 0 }; } catch { return null; }
+      }).filter((x: any) => x && x.row);
+      return {
+        ok: true, rows: pairs.map((x: any) => x.row),
+        cursor: pairs.length ? Math.max(...pairs.map((x: any) => x.at)) : undefined,
+        hasMore: !!j.offset, // Airtable offset de to aur pages hain
+      };
     } catch (e) { return { ok: false, rows: [], error: err(e), code: 'NETWORK' }; }
   },
 };
@@ -407,7 +440,12 @@ const pocketbase: Adapter = {
       const r = await fetch(`${pbColl(cfg)}?filter=${filter}&sort=updated_at&perPage=500`, { headers: pbHeaders(cfg) });
       if (!r.ok) return { ok: false, rows: [], error: `HTTP ${r.status}`, code: String(r.status) };
       const j = await r.json();
-      return { ok: true, rows: (j.items || []).map((x: any) => x.data).filter(Boolean) };
+      const items = (j.items || []).filter((x: any) => x.data);
+      return {
+        ok: true, rows: items.map((x: any) => x.data),
+        cursor: items.length ? Number(items[items.length - 1].updated_at) || undefined : undefined,
+        hasMore: typeof j.totalPages === 'number' && typeof j.page === 'number' ? j.page < j.totalPages : items.length >= 500,
+      };
     } catch (e) { return { ok: false, rows: [], error: err(e), code: 'NETWORK' }; }
   },
 };
@@ -445,10 +483,15 @@ const turso: Adapter = {
   },
   async pull(cfg, table, since) {
     try {
-      const j = await tursoExec(cfg, [{ sql: `SELECT data FROM swiftpos_sync WHERE table_name = ? AND updated_at > ? ORDER BY updated_at ASC LIMIT 500`, args: [table, since] }]);
+      const j = await tursoExec(cfg, [{ sql: `SELECT data, updated_at FROM swiftpos_sync WHERE table_name = ? AND updated_at > ? ORDER BY updated_at ASC LIMIT 500`, args: [table, since] }]);
       const res = j.results?.[0]?.response?.result;
-      const rows = (res?.rows || []).map((r: any) => { try { return JSON.parse(r[0]?.value || 'null'); } catch { return null; } }).filter(Boolean);
-      return { ok: true, rows };
+      const raw = res?.rows || [];
+      const rows = raw.map((r: any) => { try { return JSON.parse(r[0]?.value || 'null'); } catch { return null; } }).filter(Boolean);
+      return {
+        ok: true, rows,
+        cursor: raw.length ? Number(raw[raw.length - 1][1]?.value) || undefined : undefined,
+        hasMore: raw.length >= 500,
+      };
     } catch (e) { return { ok: false, rows: [], error: err(e), code: 'NETWORK' }; }
   },
 };
@@ -483,8 +526,17 @@ const upstash: Adapter = {
       const keys: string[] = (await upstashCmd(cfg, ['SMEMBERS', `sp:idx:${table}`])) || [];
       if (!keys.length) return { ok: true, rows: [] };
       const vals: any[] = (await upstashCmd(cfg, ['MGET', ...keys.slice(0, 500)])) || [];
-      const rows = vals.map((v) => { try { const o = JSON.parse(v || 'null'); return o && o.at > since ? o.row : null; } catch { return null; } }).filter(Boolean);
-      return { ok: true, rows };
+      const pairs = vals.map((v) => { try { const o = JSON.parse(v || 'null'); return o && o.at > since ? o : null; } catch { return null; } })
+        .filter(Boolean)
+        .sort((a: any, b: any) => a.at - b.at)
+        .slice(0, 500);
+      return {
+        ok: true, rows: pairs.map((o: any) => o.row),
+        cursor: pairs.length ? pairs[pairs.length - 1].at : undefined,
+        // 500 se zyada keys hon to pehle 500 ke baad wale agle pull me
+        // (cursor se aage wale) aayenge.
+        hasMore: keys.length > 500,
+      };
     } catch (e) { return { ok: false, rows: [], error: err(e), code: 'NETWORK' }; }
   },
 };
@@ -531,8 +583,13 @@ const appwrite: Adapter = {
       const r = await fetch(`${awDocs(cfg)}?queries[]=${q1}&queries[]=${q2}&queries[]=${q3}&queries[]=${q4}`, { headers: awHeaders(cfg) });
       if (!r.ok) return { ok: false, rows: [], error: `HTTP ${r.status}`, code: String(r.status) };
       const j = await r.json();
-      const rows = (j.documents || []).map((d: any) => { try { return JSON.parse(d.data || 'null'); } catch { return null; } }).filter(Boolean);
-      return { ok: true, rows };
+      const docs = j.documents || [];
+      const rows = docs.map((d: any) => { try { return JSON.parse(d.data || 'null'); } catch { return null; } }).filter(Boolean);
+      return {
+        ok: true, rows,
+        cursor: docs.length ? Number(docs[docs.length - 1].updated_at) || undefined : undefined,
+        hasMore: docs.length >= 500,
+      };
     } catch (e) { return { ok: false, rows: [], error: err(e), code: 'NETWORK' }; }
   },
 };
@@ -575,8 +632,13 @@ const nocodb: Adapter = {
       const r = await fetch(`${ncRows(cfg)}?where=${where}&sort=updated_at&limit=500`, { headers: ncHeaders(cfg) });
       if (!r.ok) return { ok: false, rows: [], error: `HTTP ${r.status}`, code: String(r.status) };
       const j = await r.json();
-      const rows = (j.list || []).map((x: any) => { try { return JSON.parse(x.data || 'null'); } catch { return null; } }).filter(Boolean);
-      return { ok: true, rows };
+      const list = j.list || [];
+      const rows = list.map((x: any) => { try { return JSON.parse(x.data || 'null'); } catch { return null; } }).filter(Boolean);
+      return {
+        ok: true, rows,
+        cursor: list.length ? Number(list[list.length - 1].updated_at) || undefined : undefined,
+        hasMore: j.pageInfo ? !!j.pageInfo.isNextPage : list.length >= 500,
+      };
     } catch (e) { return { ok: false, rows: [], error: err(e), code: 'NETWORK' }; }
   },
 };
@@ -616,6 +678,7 @@ const baserow: Adapter = {
   async pull(cfg, table, since) {
     try {
       const rows: any[] = [];
+      const ats: number[] = [];
       let url: string | null = `${brRows(cfg)}?user_field_names=true&size=200`;
       while (url && rows.length < 500) {
         const r: Response = await fetch(url, { headers: brHeaders(cfg) });
@@ -623,12 +686,16 @@ const baserow: Adapter = {
         const j: any = await r.json();
         for (const x of j.results || []) {
           if (x.table_name === table && Number(x.updated_at) > since) {
-            try { const d = JSON.parse(x.data || 'null'); if (d) rows.push(d); } catch { /* skip */ }
+            try { const d = JSON.parse(x.data || 'null'); if (d) { rows.push(d); ats.push(Number(x.updated_at) || 0); } } catch { /* skip */ }
           }
         }
         url = j.next || null;
       }
-      return { ok: true, rows };
+      return {
+        ok: true, rows,
+        cursor: ats.length ? Math.max(...ats) : undefined,
+        hasMore: rows.length >= 500,
+      };
     } catch (e) { return { ok: false, rows: [], error: err(e), code: 'NETWORK' }; }
   },
 };
