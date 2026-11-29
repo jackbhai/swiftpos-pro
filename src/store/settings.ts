@@ -68,7 +68,7 @@ export interface Settings {
   printBarcodeOnBill: boolean; printQrOnBill: boolean; duplicateLabel: string;
 
   /* inventory & alerts */
-  lowStockAlert: boolean; expiryAlertDays: number; negativeStock: boolean;
+  lowStockAlert: boolean; expiryAlertDays: number;
   autoReorder: boolean; reorderMultiplier: number; barcodePrefix: string;
   labelColumns: number; labelShowMrp: boolean; labelShowName: boolean;
 
@@ -181,9 +181,10 @@ export const defaultSettings: Settings = {
   printBarcodeOnBill: true, printQrOnBill: true, duplicateLabel: 'CUSTOMER COPY',
 
   lowStockAlert: true, expiryAlertDays: 30,
-  // Freedom First (Phase I audit): default TRUE = out-of-stock bikne do,
-  // sirf warning do. Malik Settings se band kare tabhi POS rokega.
-  negativeStock: true,
+  // NOTE: purana `negativeStock` (warn-and-add) toggle malik ke seedhe
+  // hukum par HATA diya gaya — stock-tracked item out-of-stock ho to
+  // ab hamesha "Out of Stock" aayega, add nahi hoga. Purane saved
+  // settings me pada ye field ab kahin padha hi nahi jata.
   autoReorder: false, reorderMultiplier: 2, barcodePrefix: '890',
   labelColumns: 3, labelShowMrp: true, labelShowName: true,
 

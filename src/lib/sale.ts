@@ -104,6 +104,28 @@ export async function finalizeSale(opts: {
   const creditPortion = creditPortionOf(opts.payMode, t.total, opts.splits);
   const order = orderForSale(sale);
 
+  // OWNER RULE — stock ek physical limit hai: stock-tracked item
+  // available stock se zyada bill hi nahi banega. Cart add/setQty
+  // pehle hi rokte hain; ye held / persisted / dobara-load hue cart
+  // ke liye aakhri jaanch hai. Services aur untracked items par
+  // ye jaanch lagu nahi hoti (lineMovesStock hi faisla karta hai).
+  {
+    const prodRows = await db.products.bulkGet([...new Set(lines.map((l) => l.productId))]);
+    const byId = new Map(prodRows.filter(Boolean).map((p) => [p!.id, p!]));
+    const want = new Map<string, number>();
+    for (const l of lines) {
+      const p = byId.get(l.productId);
+      if (!p || !lineMovesStock(p)) continue;
+      want.set(p.id, +((want.get(p.id) ?? 0) + l.qty).toFixed(3));
+    }
+    for (const [pid, qty] of want) {
+      const p = byId.get(pid)!;
+      if (qty > p.stock) {
+        throw new Error(`${p.name} — Out of Stock (available: ${p.stock}, bill me: ${qty})`);
+      }
+    }
+  }
+
   // Worker-service commission: resolve worker / rule / per-service override
   // data up front (config-sized reads), entries are written with the sale.
   let commissionEntries: ReturnType<typeof buildCommissionEntries> = [];

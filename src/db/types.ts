@@ -86,6 +86,11 @@ export interface CartLine {
   durationMin?: number;
   /** Per-line capture values (pharmacy batch/expiry, salon stylist, garage labour…). */
   meta?: Record<string, string>;
+  /** Stock snapshot at add time (stock-tracked product lines only):
+   *  the cart caps quantity at stockCap — out-of-stock items can
+   *  never be billed beyond what the shelf actually holds. */
+  trackStock?: boolean;
+  stockCap?: number;
 }
 
 export type PayMode = 'cash' | 'upi' | 'card' | 'credit' | 'wallet' | 'split';

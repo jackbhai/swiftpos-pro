@@ -1,33 +1,58 @@
 import type { Product } from '@/db/types';
+import { isServiceItem } from './itemKind';
 
 /**
- * FREEDOM FIRST — NO ROK-TOK (Phase I audit).
+ * FREEDOM FIRST — NO ROK-TOK (Phase I audit), EK APVAAD KE SAATH.
  *
  * Is software ka usool: software malik ka naukar hai, master nahi.
- * Koi bhi pabandi (stock block, zabardasti capture, double-booking
- * block…) sirf ek OPT-IN Settings toggle ke peeche rehti hai, default
- * hamesha permissive. Default haalat me software sirf WARNING deta
- * hai — bill kabhi nahi rokta. Block tabhi, jab malik ne khud toggle
- * ON kiya ho.
+ * Koi bhi pabandi (zabardasti capture, double-booking block…) sirf ek
+ * OPT-IN Settings toggle ke peeche rehti hai, default hamesha
+ * permissive. Default haalat me software sirf WARNING deta hai —
+ * bill kabhi nahi rokta. Block tabhi, jab malik ne khud toggle ON
+ * kiya ho.
+ *
+ * APVAAD — STOCK (malik ka seedha hukum, Phase I ke baad): jo cheez
+ * dukaan me hai hi nahi, wo bill me nahi bikegi. Stock-tracked item
+ * ka stock khatam = "Out of Stock", add nahi hoga, aur cart ki
+ * quantity available stock se upar nahi jayegi. Ye rok-tok nahi,
+ * physical sach hai. Services aur untracked items isse bilkul
+ * alag — wo hamesha azaad bechte hain.
  *
  * Ye file un saare faislon ka ek hi ghar hai jo pehle jagah-jagah
  * bikhre hue the, taaki audit ek nazar me ho jaye.
  */
 
-export type StockGate = 'add' | 'warn' | 'block';
+/** Item stock-tracked hai? Services kabhi nahi (Phase A rule);
+ *  trackStock band ho to nahi. sale.ts ke lineMovesStock se ek hi usool. */
+export function stockTracked(
+  p: Pick<Product, 'kind' | 'unit' | 'trackStock'> & { type?: string },
+): boolean {
+  return p.trackStock !== false && !isServiceItem(p);
+}
+
+export type StockGate = 'add' | 'block';
 
 /**
  * POS par item add karne ka stock faisla:
- * - stock hai / item stock-tracked nahi → 'add' (chup-chaap add)
- * - stock khatam, malik ne bikne diya hai (default) → 'warn' (add + chetaavni)
- * - stock khatam, malik ne "Allow selling out-of-stock" BAND kiya → 'block'
+ * - item stock-tracked nahi (service / untracked) → 'add', hamesha
+ * - tracked aur (stock − cart me pehle se pada qty) > 0 → 'add'
+ * - tracked aur available ≤ 0 → 'block' — "Out of Stock" dikhega
  */
 export function stockGate(
-  p: Pick<Product, 'trackStock' | 'stock'>,
-  allowOutOfStock: boolean,
+  p: Pick<Product, 'kind' | 'unit' | 'trackStock' | 'stock'> & { type?: string },
+  inCartQty = 0,
 ): StockGate {
-  if (!p.trackStock || p.stock > 0) return 'add';
-  return allowOutOfStock ? 'warn' : 'block';
+  if (!stockTracked(p)) return 'add';
+  return p.stock - inCartQty > 0 ? 'add' : 'block';
+}
+
+/** Abhi aur kitna add ho sakta hai (untracked/service = Infinity). */
+export function stockAvailable(
+  p: Pick<Product, 'kind' | 'unit' | 'trackStock' | 'stock'> & { type?: string },
+  inCartQty = 0,
+): number {
+  if (!stockTracked(p)) return Infinity;
+  return +(p.stock - inCartQty).toFixed(3);
 }
 
 /** Appointment ka takrao faisla — hamesha warning, block sirf toggle par. */
