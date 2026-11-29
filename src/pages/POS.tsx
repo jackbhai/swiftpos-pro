@@ -27,6 +27,7 @@ import { useBillMeta } from '@/store/billMeta';
 import Scanner from '@/components/pos/Scanner';
 import WeightPicker from '@/components/pos/WeightPicker';
 import { needsWeightPopup, weightPresets } from '@/lib/weight';
+import { loadModeCatalog, modeCatalogItems, modeTag } from '@/lib/modeCatalog';
 import type { Product, Sale } from '@/db/types';
 
 const CHANNELS = [
@@ -63,20 +64,33 @@ export default function POS() {
   const [lineEdit, setLineEdit] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<Sale | null>(null);
   const [weigh, setWeigh] = useState<Product | null>(null);
+  const [showAllItems, setShowAllItems] = useState(false);
+  const [catalogPromptOff, setCatalogPromptOff] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
-  const dq = useDebounced(q, 100);
+  const dq = useDebounced(q, 130);
   const scanBuf = useRef({ text: '', t: 0 });
 
   useEffect(() => setLayout(s.posLayout), [s.posLayout]);
 
+  // Mode catalogue scoping is computed before the category bar (below).
+  const modeItems = useMemo(
+    () => products.filter((p) => p.active && p.tags?.includes(modeTag(system.id))),
+    [products, system.id],
+  );
+  const modeScoped = modeItems.length > 0 && !showAllItems;
+  const showCatalogPrompt = !catalogPromptOff && modeItems.length === 0 && products.length > 0
+    && modeCatalogItems(system.id).length > 0;
+
   const categories = useMemo(() => {
+    const src = modeScoped ? modeItems : products;
     const m = new Map<string, number>();
-    products.forEach((p: Product) => p.active && m.set(p.category, (m.get(p.category) || 0) + 1));
+    src.forEach((p: Product) => p.active && m.set(p.category, (m.get(p.category) || 0) + 1));
     return ['All', ...[...m.entries()].sort((a, b) => b[1] - a[1]).map(([k]) => k)];
-  }, [products]);
+  }, [products, modeScoped, modeItems]);
 
   const filtered = useMemo(() => {
     let list = products.filter((p) => p.active);
+    if (modeScoped) list = list.filter((p) => p.tags?.includes(modeTag(system.id)));
     if (favOnly) list = list.filter((p) => p.favorite);
     if (recentOnly && session.recentProductIds.length) {
       const recentSet = new Set(session.recentProductIds);
@@ -86,7 +100,7 @@ export default function POS() {
     if (!recentOnly && cat !== 'All') list = list.filter((p) => p.category === cat);
     if (dq.trim()) return searchProducts(list as any, dq, 400) as any[];
     return list;
-  }, [products, dq, cat, favOnly, recentOnly, session.recentProductIds]);
+  }, [products, dq, cat, favOnly, recentOnly, session.recentProductIds, modeScoped, system.id]);
 
   const totals = computeTotals(cart.lines, {
     billDiscount: cart.billDiscount,
@@ -294,6 +308,8 @@ export default function POS() {
         <div className="no-scrollbar flex gap-1.5 overflow-x-auto">
           {CHANNELS.map((c) => {
             const Icon = c.icon;
+            // In table-service modes the counter IS the dining room.
+            const label = c.id === 'counter' && modules.tables ? 'Dine-in' : c.label;
             return (
               <button
                 key={c.id}
@@ -301,7 +317,7 @@ export default function POS() {
                 className={cx('chip flex items-center gap-1.5 py-1 text-xs', cart.channel === c.id && 'chip-on')}
               >
                 <Icon size={13} />
-                <span>{c.label}</span>
+                <span>{label}</span>
               </button>
             );
           })}
@@ -498,7 +514,11 @@ export default function POS() {
               ref={searchRef}
               value={q}
               onChange={setQ}
-              placeholder={`Search ${terms.products.toLowerCase()}, barcode, SKU, brand, salt… (Press /)`}
+              placeholder={system.caps.includes('saltSearch')
+                ? `Search ${terms.products.toLowerCase()}, salt, brand, barcode… (Press /)`
+                : system.id === 'salon'
+                  ? 'Search services, packages, SKU… (Press /)'
+                  : `Search ${terms.products.toLowerCase()}, barcode, SKU, brand… (Press /)`}
             />
           </div>
           <button
@@ -516,6 +536,27 @@ export default function POS() {
             {layout === 'grid' ? <List size={18} /> : <Grid3x3 size={18} />}
           </button>
         </div>
+
+        {/* Mode catalogue prompt / scope bar */}
+        {showCatalogPrompt && (
+          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-brand/40 bg-brand/10 px-3 py-2 text-xs text-ink2">
+            <Sparkles size={14} className="shrink-0 text-brand" />
+            <span className="min-w-0 flex-1">Catalogue abhi pichle mode ke items dikha raha hai. <b className="text-ink">{system.short}</b> ke sample items load karein?</span>
+            <button className="btn-primary px-2.5 py-1.5 text-xs" onClick={async () => {
+              const n = await loadModeCatalog(system.id);
+              toast(n ? `${n} ${system.short} items loaded` : 'Items already present');
+            }}>Load {system.short} items</button>
+            <button className="btn-ghost px-2.5 py-1.5 text-xs" onClick={() => setCatalogPromptOff(true)}>Keep mine</button>
+          </div>
+        )}
+        {modeItems.length > 0 && (
+          <div className="flex items-center gap-2 text-[11px] text-ink3">
+            <span>{modeScoped ? `${system.short} catalogue (${modeItems.length} items)` : 'Showing all items'}</span>
+            <button className="chip py-0.5 text-[11px]" onClick={() => setShowAllItems(!showAllItems)}>
+              {modeScoped ? 'Show all items' : `Only ${system.short} items`}
+            </button>
+          </div>
+        )}
 
         {/* Categories Bar */}
         <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-0.5">

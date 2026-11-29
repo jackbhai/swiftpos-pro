@@ -103,9 +103,12 @@ export default function TemplatesTab() {
                 <Badge tone="muted">{t.custom ? 'custom' : 'built-in'}</Badge>
               </div>
               <p className="line-clamp-2 text-[11px] text-ink3">{t.desc}</p>
-              <div className="h-40 overflow-hidden rounded-lg border border-line bg-white">
-                <iframe title={t.id} srcDoc={html(t)} className="pointer-events-none h-[500px] w-full origin-top-left"
-                  style={{ transform: 'scale(0.55)', width: '182%', height: '290px' }} />
+              <div className="relative h-40 overflow-hidden rounded-lg border border-line bg-surface2">
+                {/* Dark skeleton while the preview renders — no white flash. */}
+                <div className="absolute inset-0 animate-pulse bg-surface2" aria-hidden />
+                <iframe title={t.id} srcDoc={html(t)} loading="lazy" onLoad={(e) => { e.currentTarget.style.opacity = '1'; }}
+                  className="pointer-events-none relative origin-top-left bg-white opacity-0 transition-opacity duration-200"
+                  style={{ transform: 'scale(0.55)', width: '182%', height: '291px' }} />
               </div>
               <div className="flex flex-wrap gap-1.5">
                 <button className="chip" onClick={() => setPreview(t)}><Eye size={11} className="mr-1 inline" />Preview</button>

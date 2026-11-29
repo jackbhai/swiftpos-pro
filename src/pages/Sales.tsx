@@ -3,6 +3,7 @@ import { Download, Printer, RotateCcw, Search, Eye, MessageCircle, Trash2 } from
 import { useSales } from '@/hooks/useData';
 import { VirtualList } from '@/components/ui/Virtual';
 import ShareBillModal from '@/components/pos/ShareBillModal';
+import ReceiptModal from '@/components/pos/ReceiptModal';
 import { db } from '@/db/db';
 import { money, moneyShort, dt, rangeFor, cx, num } from '@/lib/format';
 import { downloadCSV } from '@/lib/csv';
@@ -24,6 +25,7 @@ export default function SalesPage() {
   const [refund, setRefund] = useState<Sale | null>(null);
   const [limit, setLimit] = useState(40);
   const [share, setShare] = useState<Sale | null>(null);
+  const [receiptView, setReceiptView] = useState<{ sale: Sale; tpl: string } | null>(null);
 
   const [from, to] = rangeFor(period as any);
   const list = useMemo(() => sales.filter((x: Sale) => {
@@ -101,11 +103,15 @@ export default function SalesPage() {
       )}
 
       <ShareBillModal sale={share} onClose={() => setShare(null)} />
+      {/* Thermal / A4 from the invoice view opens the in-app receipt preview
+          first (Print / Download image / WhatsApp live there). */}
+      <ReceiptModal sale={receiptView?.sale ?? null} initialTemplate={receiptView?.tpl}
+        autoPreview doneLabel="Close" onClose={() => setReceiptView(null)} />
 
       <Modal open={!!view} onClose={() => setView(null)} title={view?.invoiceNo} wide
         footer={view && <div className="flex gap-2">
-          <button className="btn-soft flex-1" onClick={() => printHTML(receiptHTML(view, s, 'a4'))}><Printer size={15} /> A4</button>
-          <button className="btn-soft flex-1" onClick={() => printHTML(receiptHTML(view, s, '80mm'))}><Printer size={15} /> Thermal</button>
+          <button className="btn-soft flex-1" onClick={() => { setReceiptView({ sale: view, tpl: s.a4Template }); setView(null); }}><Printer size={15} /> A4</button>
+          <button className="btn-soft flex-1" onClick={() => { setReceiptView({ sale: view, tpl: s.defaultTemplate }); setView(null); }}><Printer size={15} /> Thermal</button>
         </div>}>
         {view && (
           <div className="space-y-3">

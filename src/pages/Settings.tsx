@@ -114,7 +114,7 @@ function StoreTab() {
         <Field label="Symbol position"><Select value={s.currencyPosition} onChange={(e) => s.set({ currencyPosition: e.target.value as any })}><option value="before">Before — ₹100</option><option value="after">After — 100₹</option></Select></Field>
         <Field label="Decimal places"><Select value={s.decimals} onChange={(e) => s.set({ decimals: +e.target.value as any })}>{[0, 1, 2].map((n) => <option key={n} value={n}>{n}</option>)}</Select></Field>
         <Field label="Date format"><Select value={s.dateFormat} onChange={(e) => s.set({ dateFormat: e.target.value as any })}>{['dd/mm/yyyy', 'mm/dd/yyyy', 'yyyy-mm-dd', 'dd MMM yyyy'].map((f) => <option key={f} value={f}>{f}</option>)}</Select></Field>
-        <Field label="Language"><Select value={s.language} onChange={(e) => s.set({ language: e.target.value as any })}><option value="en">English</option><option value="hi">हिन्दी (beta)</option></Select></Field>
+        <Field label="Language"><Select value={s.language} onChange={(e) => s.set({ language: e.target.value as any })}><option value="en">English</option><option value="hinglish">Hinglish</option><option value="hi">हिन्दी</option></Select></Field>
       </Card>
     </div>
   );

@@ -48,9 +48,36 @@ export async function autoSnapshot() {
   } catch { return false; }
 }
 
+export interface BackupValidation { ok: boolean; errors: string[]; version?: number }
+
+/**
+ * Pre-restore validation — runs BEFORE any table is touched, so a corrupt
+ * or foreign file can never wipe live data. Checks: parseable JSON, the
+ * SwiftPOS app tag, a numeric version, every known table present as an
+ * array, and every row carrying a string id.
+ */
+export function validateBackup(json: string): BackupValidation {
+  let data: any;
+  try { data = JSON.parse(json); } catch { return { ok: false, errors: ['File is not valid JSON'] }; }
+  const errors: string[] = [];
+  if (!data || typeof data !== 'object') errors.push('Backup root is not an object');
+  else {
+    if (data.app !== 'SwiftPOS Pro') errors.push('Not a SwiftPOS Pro backup (app tag mismatch)');
+    if (typeof data.version !== 'number') errors.push('Backup version missing');
+    for (const t of TABLES) {
+      if (data[t] === undefined) continue;
+      if (!Array.isArray(data[t])) { errors.push(`Table "${t}" is not an array`); continue; }
+      const bad = data[t].find((r: any) => !r || typeof r.id !== 'string');
+      if (bad) errors.push(`Table "${t}" has rows without a string id`);
+    }
+  }
+  return { ok: errors.length === 0, errors, version: data?.version };
+}
+
 export async function importBackup(json: string, merge = false) {
+  const v = validateBackup(json);
+  if (!v.ok) throw new Error('Invalid backup: ' + v.errors.join('; '));
   const data = JSON.parse(json);
-  if (!data || data.app !== 'SwiftPOS Pro') throw new Error('Not a SwiftPOS backup file');
   for (const t of TABLES) {
     const table = (db as any)[t];
     if (!table || !Array.isArray(data[t])) continue;

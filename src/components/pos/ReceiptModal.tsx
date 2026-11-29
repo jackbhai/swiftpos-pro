@@ -12,7 +12,14 @@ import UpiPay from './UpiPay';
 import { downloadSaleImage } from '@/lib/billImage';
 import ShareBillModal from './ShareBillModal';
 
-export default function ReceiptModal({ sale, onClose }: { sale: Sale | null; onClose: () => void }) {
+export default function ReceiptModal({ sale, onClose, initialTemplate, autoPreview = false, doneLabel = 'Done · New sale' }: {
+  sale: Sale | null; onClose: () => void;
+  /** Open with a specific template selected (e.g. A4 from the Sales invoice view). */
+  initialTemplate?: string;
+  /** Open the in-app receipt preview immediately instead of printing directly. */
+  autoPreview?: boolean;
+  doneLabel?: string;
+}) {
   const s = useSettings();
   const { modules } = useShop();
   const [templates, setTemplates] = useState<TemplateDef[]>([]);
@@ -23,7 +30,10 @@ export default function ReceiptModal({ sale, onClose }: { sale: Sale | null; onC
   const [shareOpen, setShareOpen] = useState(false);
 
   useEffect(() => { allTemplates().then(setTemplates); }, [sale]);
-  useEffect(() => { setTplId(s.defaultTemplate); }, [sale?.id]);
+  useEffect(() => {
+    setTplId(initialTemplate ?? s.defaultTemplate);
+    setShowPreview(autoPreview);
+  }, [sale?.id]);
   useEffect(() => {
     if (!sale || !showPreview) return;
     renderReceipt(sale, s, tplId).then(setPreview);
@@ -35,7 +45,7 @@ export default function ReceiptModal({ sale, onClose }: { sale: Sale | null; onC
 
   return (
     <Modal open={!!sale} onClose={onClose} title={`Invoice ${sale.invoiceNo}`} wide
-      footer={<button className="btn-primary w-full py-3" onClick={onClose}>Done · New sale</button>}>
+      footer={<button className="btn-primary w-full py-3" onClick={onClose}>{doneLabel}</button>}>
       <div className="rounded-2xl border border-ok/30 bg-ok/5 p-4 text-center">
         <p className="text-[11px] uppercase tracking-widest text-ink3">Paid · {sale.payMode.toUpperCase()}</p>
         <p className="font-mono text-3xl font-extrabold text-ok">{money(sale.total, s.currency)}</p>

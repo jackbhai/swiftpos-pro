@@ -40,7 +40,7 @@ export function ShopTypeTab() {
               <p className="mt-1 text-[11px] leading-snug text-ink3">{p.blurb}</p>
               <div className="mt-2 flex flex-wrap gap-1">
                 {Object.entries(p.modules).filter(([, v]) => v).slice(0, 4).map(([k]) => (
-                  <span key={k} className="rounded-md border border-line px-1.5 py-0.5 text-[9px] uppercase tracking-wide text-ink3">{k}</span>
+                  <span key={k} className="rounded-md border border-line px-1.5 py-0.5 text-[9px] font-semibold tracking-wide text-ink3">{MODULE_BADGE_LABELS[k] ?? MODULE_LABELS[k] ?? k}</span>
                 ))}
               </div>
             </button>
@@ -90,6 +90,12 @@ export function ShopTypeTab() {
   );
 }
 
+/** Short, human labels for the profile-card badges (never raw enum keys). */
+const MODULE_BADGE_LABELS: Record<string, string> = {
+  tables: 'Tables', batchExpiry: 'Batch & Expiry', prescription: 'Prescription',
+  serialNumbers: 'Serial Numbers', variants: 'Variants', kitchenNote: 'Kitchen Note',
+  appointments: 'Appointments', weighScale: 'Weigh Scale', warranty: 'Warranty', loyalty: 'Loyalty',
+};
 const MODULE_LABELS: Record<string, string> = {
   tables: 'Table service / floor plan', batchExpiry: 'Batch & expiry tracking',
   prescription: 'Prescription (Rx) capture', serialNumbers: 'Serial / IMEI capture',

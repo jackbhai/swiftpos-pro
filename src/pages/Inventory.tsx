@@ -9,7 +9,7 @@ import { useCatalog, useDebounced, searchProducts } from '@/hooks/useCatalog';
 import { VirtualList } from '@/components/ui/Virtual';
 import { db, uid, addStockLog, logActivity } from '@/db/db';
 import { money, moneyShort, num, cx, dt } from '@/lib/format';
-import { stockState, expiryState, fuzzyScore } from '@/lib/calc';
+import { stockState, expiryState, expiryBuckets, fuzzyScore } from '@/lib/calc';
 import { downloadCSV, download } from '@/lib/csv';
 import { exportCatalog } from '@/lib/shopFormats';
 import { Card, Stat, Modal, Field, Input, Select, Empty, SearchBar, Badge, Tabs, Toggle, ConfirmBtn } from '@/components/ui';
@@ -48,7 +48,7 @@ export default function Inventory() {
   const [scannerOpen, setScannerOpen] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkOpen, setBulkOpen] = useState(false);
-  const dq = useDebounced(q, 160);
+  const dq = useDebounced(q, 140);
 
   const handleInventoryScan = (code: string) => {
     const clean = code.trim();
@@ -64,13 +64,16 @@ export default function Inventory() {
     }
   };
 
+  // Shared expiry buckets — identical counts to Dashboard / Reports.
+  const expB = useMemo(() => expiryBuckets(products as any, s.expiryAlertDays), [products, s.expiryAlertDays]);
+
   const categories = useMemo(() => ['All', ...new Set(products.map((p: Product) => p.category))].slice(0, 60), [products]);
 
   const filtered = useMemo(() => {
     let list = [...products] as Product[];
     if (tab === 'low') list = list.filter((p) => stockState(p) === 'low');
     if (tab === 'out') list = list.filter((p) => stockState(p) === 'out');
-    if (tab === 'expiry') list = list.filter((p) => ['soon', 'expired'].includes(expiryState(p, s.expiryAlertDays) as string));
+    if (tab === 'expiry') { const ids = new Set(expB.attention.map((p) => p.id)); list = list.filter((p) => ids.has(p.id)); }
     if (tab === 'fav') list = list.filter((p) => p.favorite);
     if (tab === 'inactive') list = list.filter((p) => !p.active);
     if (cat !== 'All') list = list.filter((p) => p.category === cat);
@@ -88,7 +91,7 @@ export default function Inventory() {
       });
     }
     return list;
-  }, [products, dq, tab, cat, sort, asc, s.expiryAlertDays]);
+  }, [products, dq, tab, cat, sort, asc, expB]);
 
   const stockValue = products.reduce((t: number, p: Product) => t + p.cost * p.stock, 0);
   const retailValue = products.reduce((t: number, p: Product) => t + p.price * p.stock, 0);
@@ -141,7 +144,7 @@ export default function Inventory() {
             { id: 'all', label: 'All', count: products.length },
             { id: 'low', label: 'Low', count: lowCount },
             { id: 'out', label: 'Out', count: outCount },
-            { id: 'expiry', label: 'Expiring' },
+            { id: 'expiry', label: `Expiry (${expB.soon.length} soon · ${expB.expired.length} expired)`, count: expB.attention.length },
             { id: 'fav', label: 'Favourites' },
             { id: 'inactive', label: 'Inactive' },
           ]} />

@@ -10,13 +10,26 @@ const HI: Record<string, string> = {
   Today: 'आज', 'Low stock': 'कम स्टॉक', 'Out of stock': 'स्टॉक ख़त्म', Expenses_: 'ख़र्च',
 };
 
+/** Romanised Hindi — the way shopkeepers actually type and talk. */
+const HINGLISH: Record<string, string> = {
+  Dashboard: 'Dashboard', Billing: 'Billing', Inventory: 'Stock', Sales: 'Bikri', Customers: 'Grahak',
+  Vendors: 'Supplier', Purchases: 'Khareed', Expenses: 'Kharcha', Reports: 'Reports', Offers: 'Offers',
+  Labels: 'Labels', Tables: 'Tables', Staff: 'Staff', Activity: 'Activity', Settings: 'Settings', Help: 'Madad',
+  Returns: 'Wapsi', Quotes: 'Quotation', 'Day Close': 'Din Band', 'Stock Take': 'Stock Ginati', Reminders: 'Reminders',
+  Revenue: 'Kul Bikri', Profit: 'Munafa', Orders: 'Orders', Total: 'Kul', Subtotal: 'Subtotal',
+  Discount: 'Chhoot', Cash: 'Cash', Charge: 'Charge', Search: 'Dhoondho', Add: 'Jodo', Save: 'Save Karo', Print: 'Print Karo',
+  Today: 'Aaj', 'Low stock': 'Kam stock', 'Out of stock': 'Stock khatm', Expenses_: 'Kharcha',
+};
+
+const DICTS = { hi: HI, hinglish: HINGLISH } as const;
+
 export function t(key: string): string {
   const lang = useSettings.getState().language;
-  if (lang === 'hi') return HI[key] ?? key;
-  return key;
+  if (lang === 'en') return key;
+  return DICTS[lang]?.[key] ?? key;
 }
 
 export function useT() {
   const lang = useSettings((s) => s.language);
-  return (key: string) => (lang === 'hi' ? HI[key] ?? key : key);
+  return (key: string) => (lang === 'en' ? key : DICTS[lang]?.[key] ?? key);
 }
