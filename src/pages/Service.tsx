@@ -1,12 +1,14 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Wrench, Plus, Printer, MessageCircle, ShoppingCart, Clock, IndianRupee, ShieldCheck, Trash2 } from 'lucide-react';
-import { useServiceJobs, useCustomers, useStaff } from '@/hooks/useData';
+import { useServiceJobs, useCustomers, useStaff, useSales } from '@/hooks/useData';
+import { useCatalog } from '@/hooks/useCatalog';
 import { db, uid, logActivity } from '@/db/db';
 import { money, num, dt, dOnly, cx } from '@/lib/format';
 import { downloadCSV } from '@/lib/csv';
+import { JOB_STAGES, jobStage, jobWhatsApp, warrantyRegister } from '@/lib/jobs';
 import { Card, Stat, Modal, Field, Input, Select, Textarea, Empty, SearchBar, Badge, Tabs, SectionTitle } from '@/components/ui';
-import { useSettings } from '@/store/settings';
+import { useSettings, useShop } from '@/store/settings';
 import { useCart } from '@/store/cart';
 import { toast, toastUndo } from '@/store/ui';
 import { printHTML, waLink } from '@/lib/receipt';
@@ -20,11 +22,22 @@ export default function Service() {
   const jobs = useServiceJobs() || [];
   const customers = useCustomers() || [];
   const staff = useStaff() || [];
+  const sales = useSales() || [];
+  const { products } = useCatalog();
   const s = useSettings();
+  const { system } = useShop();
   const nav = useNavigate();
   const [tab, setTab] = useState<'open' | 'ready' | 'all'>('open');
   const [q, setQ] = useState('');
+  const [wq, setWq] = useState('');
   const [editor, setEditor] = useState<ServiceJob | null>(null);
+
+  // Electronics: every serialised unit ever sold, with warranty end date.
+  const warranty = useMemo(() => warrantyRegister(sales as any, products as any), [sales, products]);
+  const warrantyRows = useMemo(() => {
+    const t = wq.trim().toLowerCase();
+    return t ? warranty.filter((w) => w.serial.toLowerCase().includes(t) || w.productName.toLowerCase().includes(t) || w.customerName.toLowerCase().includes(t)) : warranty;
+  }, [warranty, wq]);
 
   const open = jobs.filter((j: ServiceJob) => !['delivered', 'returned'].includes(j.status));
   const ready = jobs.filter((j: ServiceJob) => j.status === 'ready');
@@ -116,6 +129,22 @@ export default function Service() {
                   <Badge tone={TONE[j.status]}>{j.status}</Badge>
                 </div>
                 <p className="mt-1 line-clamp-2 text-[11px] text-ink2">{j.issue}</p>
+                {/* Customer-facing pipeline: Received → In progress → Ready → Delivered */}
+                <div className="mt-2 flex items-center gap-1">
+                  {JOB_STAGES.map((label, i) => {
+                    const st = jobStage(j.status);
+                    const doneStage = st >= 0 && i <= st;
+                    return (
+                      <div key={label} className="flex flex-1 items-center gap-1 last:flex-none">
+                        <div className="flex flex-col items-center gap-0.5">
+                          <span className={cx('h-2.5 w-2.5 rounded-full border', doneStage ? 'border-brand bg-brand' : 'border-line bg-surface2')} />
+                          <span className={cx('whitespace-nowrap text-[8.5px] font-bold', doneStage ? 'text-brand' : 'text-ink3')}>{label}</span>
+                        </div>
+                        {i < JOB_STAGES.length - 1 && <span className={cx('mb-3 h-px flex-1', st > i ? 'bg-brand' : 'bg-line')} />}
+                      </div>
+                    );
+                  })}
+                </div>
                 <div className="mt-2 flex items-center justify-between text-[11px]">
                   <span className="text-ink3">{j.technician ? 'Tech: ' + j.technician : 'Unassigned'}{late ? ' · OVERDUE' : ''}</span>
                   <span className="font-mono font-bold text-brand">{money((j.finalAmount ?? j.estimate) - j.advance, s.currency)}</span>
@@ -123,7 +152,7 @@ export default function Service() {
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {!['delivered', 'returned'].includes(j.status) && <button className="btn-primary flex-1 px-2 py-1.5 text-xs" onClick={() => advance(j)}>Next stage</button>}
                   <button className="btn-soft px-2 py-1.5 text-xs" onClick={() => jobCard(j)}><Printer size={13} /></button>
-                  {j.phone && <button className="btn-soft px-2 py-1.5 text-xs" onClick={() => window.open(waLink(j.phone!, `Namaste ${j.customerName}, aapke ${j.item} (${j.jobNo}) ka status: ${j.status}. — ${s.shopName}`), '_blank')}><MessageCircle size={13} /></button>}
+                  {j.phone && <button className="btn-soft px-2 py-1.5 text-xs" title="WhatsApp status update" onClick={() => window.open(waLink(j.phone!, jobWhatsApp(j, s.shopName, s.currency)), '_blank')}><MessageCircle size={13} /></button>}
                   <button className="btn-soft px-2 py-1.5 text-xs" onClick={() => billJob(j)}><ShoppingCart size={13} /> Bill</button>
                   <button className="btn-ghost px-2 py-1.5 text-xs" onClick={() => setEditor(j)}>Edit</button>
                   <button className="btn-ghost px-2 py-1.5 text-xs" onClick={async () => {
@@ -135,6 +164,25 @@ export default function Service() {
             );
           })}
         </div>
+      )}
+
+      {system.id === 'electronics' && warranty.length > 0 && (
+        <Card>
+          <SectionTitle title="Warranty register" sub="Becha hua har serial — warranty kab tak hai, serial se khojiye" />
+          <SearchBar value={wq} onChange={setWq} placeholder="IMEI / serial / customer…" />
+          <div className="mt-2 divide-y divide-line">
+            {warrantyRows.slice(0, 60).map((w, i) => (
+              <div key={w.serial + i} className="flex items-center gap-2 py-2 text-xs">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-semibold text-ink">{w.productName} · <span className="font-mono">{w.serial}</span></p>
+                  <p className="truncate text-[11px] text-ink3">{w.customerName} · {w.invoiceNo} · sold {dOnly(w.saleTs)} · {w.months} months</p>
+                </div>
+                <Badge tone={w.inWarranty ? 'ok' : 'bad'}>{w.inWarranty ? 'Warranty till ' + dOnly(w.tillTs) : 'Expired ' + dOnly(w.tillTs)}</Badge>
+              </div>
+            ))}
+            {warrantyRows.length === 0 && <p className="py-3 text-center text-xs text-ink3">Is serial ka koi record nahi mila.</p>}
+          </div>
+        </Card>
       )}
 
       {editor && <JobEditor job={editor} customers={customers} staff={staff} onClose={() => setEditor(null)} />}
@@ -158,6 +206,7 @@ function JobEditor({ job, customers, staff, onClose }: { job: ServiceJob; custom
     if (!f.customerName.trim()) return toast('Customer name required', 'err');
     if (!f.item.trim()) return toast('Item required', 'err');
     const rec = { ...f, id: f.id || uid('sj_') };
+    if (rec.status === 'delivered' && !rec.deliveredAt) rec.deliveredAt = Date.now();
     await db.serviceJobs.put(rec);
     await logActivity('service', `Job ${rec.jobNo} · ${rec.item} · ${rec.status}`);
     toast('Job saved'); onClose();
@@ -193,6 +242,7 @@ function JobEditor({ job, customers, staff, onClose }: { job: ServiceJob; custom
         <Field label="Advance"><Input inputMode="decimal" value={f.advance} onChange={(e) => setF({ ...f, advance: +e.target.value || 0 })} /></Field>
         <Field label="Final amount"><Input inputMode="decimal" value={f.finalAmount ?? ''} onChange={(e) => setF({ ...f, finalAmount: e.target.value === '' ? undefined : +e.target.value })} /></Field>
         <Field label="Warranty (days)"><Input inputMode="numeric" value={f.warrantyDays ?? 0} onChange={(e) => setF({ ...f, warrantyDays: +e.target.value || 0 })} /></Field>
+        <Field label="Next service due (days)"><Input inputMode="numeric" value={f.dueDays ?? ''} onChange={(e) => setF({ ...f, dueDays: +e.target.value || undefined })} placeholder="90" /></Field>
       </div>
 
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
