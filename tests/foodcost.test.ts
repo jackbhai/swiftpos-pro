@@ -15,10 +15,11 @@ describe('food cost %', () => {
     expect(dishUnitCost(recipe(), byId)).toBe((300 + 100 + 20) / 2);
   });
   it('flags dishes above the threshold', () => {
-    const rows = dishFoodCosts([recipe()], byId, 35);
+    const arr = [...byId.values()];
+    const rows = dishFoodCosts([recipe()], arr, 35);
     expect(rows[0].foodCostPct).toBeCloseTo(52.5);
-    expect(rows[0].overThreshold).toBe(true);
-    expect(dishFoodCosts([recipe()], byId, 60)[0].overThreshold).toBe(false);
+    expect(rows[0].over).toBe(true);
+    expect(dishFoodCosts([recipe()], arr, 60)[0].over).toBe(false);
   });
 });
 
@@ -28,20 +29,20 @@ describe('channel profit', () => {
   } as unknown as Sale);
   it('deducts the configured commission only from delivery/online channels', () => {
     const rows = channelProfit([
-      sale('dine-in', 1000, 400),
+      sale('counter', 1000, 400),
       sale('delivery', 2000, 800),
       sale('online', 500, 200),
       sale('delivery', 999, 999, { status: 'void' }),
-    ], 20, 10);
-    const dine = rows.find((r) => r.channel === 'dine-in')!;
+    ], { delivery: 20, online: 10 });
+    const dine = rows.find((r) => r.channel === 'counter')!;
     const del = rows.find((r) => r.channel === 'delivery')!;
     const onl = rows.find((r) => r.channel === 'online')!;
-    expect(dine).toMatchObject({ revenue: 1000, commission: 0, netProfit: 400 });
-    expect(del).toMatchObject({ revenue: 2000, commission: 400, netProfit: 400 });
-    expect(onl).toMatchObject({ revenue: 500, commission: 50, netProfit: 150 });
+    expect(dine).toMatchObject({ revenue: 1000, commission: 0, net: 400 });
+    expect(del).toMatchObject({ revenue: 2000, commission: 400, net: 400 });
+    expect(onl).toMatchObject({ revenue: 500, commission: 50, net: 150 });
   });
   it('missing channel falls back to counter', () => {
-    const rows = channelProfit([sale(undefined as any, 100, 40)], 20, 10);
-    expect(rows[0].channel).toBe('counter');
+    const rows = channelProfit([sale(undefined as any, 100, 40)], { delivery: 20, online: 10 });
+    expect(rows.find((r) => r.channel === 'counter')!.revenue).toBe(100);
   });
 });
