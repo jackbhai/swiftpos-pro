@@ -1,14 +1,25 @@
 import { db } from '@/db/db';
 import { download } from './csv';
 import { useSettings } from '@/store/settings';
+import { INTEGRATIONS, stripSecrets } from '@/lib/integrations';
 
 const TABLES = ['products','sales','customers','vendors','purchaseOrders','expenses','stockLogs','activity','holds','coupons','staff','shifts','restaurantTables','reservations','templates','quotes','ledger','orders','attendance','payroll','recipes','subscriptions','branches','transfers','serviceJobs','appointments','priceLists','giftCards','writeOffs','targets','tasks', 'feedback', 'workerLedger', 'packageAccounts'] as const;
 
 async function collect() {
-  const data: any = { app: 'SwiftPOS Pro', version: 10, ts: Date.now(), settings: useSettings.getState() };
+  const state: any = useSettings.getState();
+  // Phase G suraksha: integration ki keys/tokens backup me BY-DEFAULT nahi
+  // jati. Sirf jab user Settings → Backup me khud opt-in kare (warning ke
+  // saath) tabhi asal keys jati hain.
+  const settings = state.includeSecretsInBackup
+    ? state
+    : { ...state, integrations: stripSecrets(INTEGRATIONS, state.integrations || {}) };
+  const data: any = { app: 'SwiftPOS Pro', version: 10, ts: Date.now(), settings };
   for (const t of TABLES) data[t] = await (db as any)[t].toArray();
   return data;
 }
+
+/** Sirf data (download nahi) — Drive auto-backup ke liye. */
+export async function exportBackupData() { return collect(); }
 
 export async function exportBackup() {
   const data = await collect();

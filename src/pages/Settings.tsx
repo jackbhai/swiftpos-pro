@@ -10,6 +10,7 @@ import { cx, money } from '@/lib/format';
 import { ShopTypeTab, JsonTab, BackupTab } from './settings/DataTabs';
 import PaymentsTab from './settings/PaymentsTab';
 import TemplatesTab from './settings/TemplatesTab';
+import IntegrationsTab from './settings/IntegrationsTab';
 
 const TABS = [
   { id: 'shop', label: 'Shop Type' },
@@ -17,6 +18,7 @@ const TABS = [
   { id: 'billing', label: 'Billing & Tax' },
   { id: 'charges', label: 'Charges' },
   { id: 'payments', label: 'Payments & UPI' },
+  { id: 'integrations', label: 'Integrations' },
   { id: 'templates', label: 'Bill Templates' },
   { id: 'printing', label: 'Printing' },
   { id: 'pos', label: 'POS' },
@@ -45,6 +47,7 @@ export default function SettingsPage() {
       {tab === 'billing' && <BillingTab />}
       {tab === 'charges' && <ChargesTab />}
       {tab === 'payments' && <PaymentsTab />}
+      {tab === 'integrations' && <IntegrationsTab />}
       {tab === 'templates' && <TemplatesTab />}
       {tab === 'printing' && <PrintingTab />}
       {tab === 'pos' && <PosTab />}

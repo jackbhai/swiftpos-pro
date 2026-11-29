@@ -1,7 +1,8 @@
 /** Cloud database adapters. Everything goes over plain REST/fetch —
  *  no heavy SDK, works offline-first and inside the PWA. */
 
-export type ProviderId = 'firebase' | 'supabase' | 'rest' | 'mongodb' | 'airtable' | 'jsonbin' | 'none';
+export type ProviderId = 'firebase' | 'supabase' | 'rest' | 'mongodb' | 'airtable' | 'jsonbin' | 'none'
+  | 'pocketbase' | 'turso' | 'upstash' | 'appwrite' | 'nocodb' | 'baserow';
 
 export interface CloudConfig {
   provider: ProviderId;
@@ -15,6 +16,8 @@ export interface CloudConfig {
   dataApiAppId?: string; dataSource?: string; database?: string;
   /* airtable */
   airtableBaseId?: string;
+  /* appwrite / nocodb / baserow (Phase G DB presets) */
+  databaseId?: string; collectionId?: string; tableId?: string; ncProjectId?: string;
   /* shared */
   deviceId?: string; deviceName?: string;
 }
@@ -40,6 +43,21 @@ export function validateConfig(provider: ProviderId, cfg: CloudConfig): { ok: bo
       need(cfg.dataSource, 'Cluster / data source'); need(cfg.database, 'Database name'); break;
     case 'airtable':
       need(cfg.airtableBaseId, 'Base ID'); need(cfg.token, 'Personal access token'); break;
+    case 'pocketbase':
+      need(cfg.url, 'PocketBase URL');
+      if (cfg.url && !/^https?:\/\//.test(cfg.url.trim())) missing.push('URL format (https://…)'); break;
+    case 'turso':
+      need(cfg.url, 'Database URL (libsql://…)'); need(cfg.token, 'Auth token'); break;
+    case 'upstash':
+      need(cfg.url, 'Redis REST URL'); need(cfg.token, 'REST token'); break;
+    case 'appwrite':
+      need(cfg.url, 'API endpoint'); need(cfg.projectId, 'Project ID'); need(cfg.apiKey, 'API key');
+      need(cfg.databaseId, 'Database ID'); need(cfg.collectionId, 'Collection ID'); break;
+    case 'nocodb':
+      need(cfg.endpoint, 'NocoDB URL'); need(cfg.token, 'API token (xc-token)');
+      need(cfg.ncProjectId, 'Base / project ID'); need(cfg.tableId, 'swiftpos_sync table ID'); break;
+    case 'baserow':
+      need(cfg.endpoint, 'Baserow URL'); need(cfg.token, 'Database token'); need(cfg.tableId, 'swiftpos_sync table ID'); break;
     default:
       missing.push('Provider');
   }
@@ -340,8 +358,283 @@ const airtable: Adapter = {
   },
 };
 
+/* ------------------------------------------------------- Phase G presets
+ * PocketBase / Turso / Upstash / Appwrite / NocoDB / Baserow — sab REST par
+ * chalte hain aur sab ek hi `swiftpos_sync` model istemal karte hain:
+ * har row = { key: "table:id", table_name, row_id, data, updated_at }. */
+const syncRow = (cfg: CloudConfig, table: string, row: any) => ({
+  key: `${table}:${row.id}`, table_name: table, row_id: String(row.id),
+  data: clean(row), updated_at: row.updatedAt || row.ts || Date.now(),
+  device_id: cfg.deviceId || '', deleted: !!row._deleted,
+});
+const base = (u?: string) => (u || '').replace(/\/$/, '');
+
+/* ------------------------------------------------------------- PocketBase */
+const pbHeaders = (cfg: CloudConfig) => ({ 'Content-Type': 'application/json', ...(cfg.token ? { Authorization: cfg.token } : {}) });
+const pbColl = (cfg: CloudConfig) => `${base(cfg.url)}/api/collections/swiftpos_sync/records`;
+const pocketbase: Adapter = {
+  id: 'pocketbase', label: 'PocketBase',
+  async test(cfg) {
+    const v = validateConfig('pocketbase', cfg); if (!v.ok) return { ok: false, message: `Ye chahiye: ${v.missing.join(', ')}`, code: 'CONFIG' };
+    try {
+      const h = await fetch(`${base(cfg.url)}/api/health`);
+      if (!h.ok) return { ok: false, message: `PocketBase server nahi mila (HTTP ${h.status})`, code: String(h.status) };
+      const r = await fetch(`${pbColl(cfg)}?perPage=1`, { headers: pbHeaders(cfg) });
+      if (r.ok) return { ok: true, message: 'PocketBase + swiftpos_sync collection mil gaya ✅' };
+      if (r.status === 404) return { ok: false, message: 'Collection `swiftpos_sync` nahi mila — tutorial ke steps se banaiye', code: 'NO_TABLE' };
+      return { ok: false, message: `HTTP ${r.status}`, code: String(r.status) };
+    } catch (e) { return { ok: false, message: err(e), code: 'NETWORK' }; }
+  },
+  async push(cfg, table, rows) {
+    try {
+      let n = 0;
+      for (const row of rows) {
+        const rec = syncRow(cfg, table, row);
+        const q = await fetch(`${pbColl(cfg)}?filter=${encodeURIComponent(`key="${rec.key.replace(/"/g, '')}"`)}&perPage=1`, { headers: pbHeaders(cfg) });
+        const found = q.ok ? (await q.json())?.items?.[0] : null;
+        const r = await fetch(found ? `${pbColl(cfg)}/${found.id}` : pbColl(cfg), {
+          method: found ? 'PATCH' : 'POST', headers: pbHeaders(cfg), body: JSON.stringify(rec),
+        });
+        if (!r.ok) return { ok: false, count: n, error: `HTTP ${r.status}`, code: String(r.status) };
+        n++;
+      }
+      return { ok: true, count: n };
+    } catch (e) { return { ok: false, count: 0, error: err(e), code: 'NETWORK' }; }
+  },
+  async pull(cfg, table, since) {
+    try {
+      const filter = encodeURIComponent(`table_name="${table}" && updated_at>${since}`);
+      const r = await fetch(`${pbColl(cfg)}?filter=${filter}&sort=updated_at&perPage=500`, { headers: pbHeaders(cfg) });
+      if (!r.ok) return { ok: false, rows: [], error: `HTTP ${r.status}`, code: String(r.status) };
+      const j = await r.json();
+      return { ok: true, rows: (j.items || []).map((x: any) => x.data).filter(Boolean) };
+    } catch (e) { return { ok: false, rows: [], error: err(e), code: 'NETWORK' }; }
+  },
+};
+
+/* ------------------------------------------------------------------ Turso */
+const tursoExec = async (cfg: CloudConfig, stmts: { sql: string; args?: any[] }[]) => {
+  const url = base(cfg.url).replace(/^libsql:\/\//, 'https://');
+  const r = await fetch(`${url}/v2/pipeline`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${cfg.token}` },
+    body: JSON.stringify({ requests: [...stmts.map((s) => ({ type: 'execute', stmt: { sql: s.sql, args: (s.args || []).map((a) => a === null || a === undefined ? { type: 'null' } : typeof a === 'number' ? { type: 'float', value: a } : { type: 'text', value: String(a) }) } })), { type: 'close' }] }),
+  });
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  const j = await r.json();
+  const bad = (j.results || []).find((x: any) => x.type === 'error');
+  if (bad) throw new Error(bad.error?.message || 'SQL error');
+  return j;
+};
+const TURSO_DDL = `CREATE TABLE IF NOT EXISTS swiftpos_sync (id TEXT PRIMARY KEY, table_name TEXT, row_id TEXT, data TEXT, updated_at INTEGER, device_id TEXT, deleted INTEGER)`;
+const turso: Adapter = {
+  id: 'turso', label: 'Turso (libSQL)',
+  async test(cfg) {
+    const v = validateConfig('turso', cfg); if (!v.ok) return { ok: false, message: `Ye chahiye: ${v.missing.join(', ')}`, code: 'CONFIG' };
+    try { await tursoExec(cfg, [{ sql: 'SELECT 1' }]); return { ok: true, message: 'Turso database mil gaya ✅ (table sync par khud ban jayega)' }; }
+    catch (e) { return { ok: false, message: err(e), code: 'NETWORK' }; }
+  },
+  async ensure(cfg) { try { await tursoExec(cfg, [{ sql: TURSO_DDL }]); return true; } catch { return false; } },
+  async push(cfg, table, rows) {
+    try {
+      await tursoExec(cfg, [{ sql: TURSO_DDL }]);
+      const stmts = rows.map((row) => { const r = syncRow(cfg, table, row); return { sql: `INSERT INTO swiftpos_sync (id, table_name, row_id, data, updated_at, device_id, deleted) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET data=excluded.data, updated_at=excluded.updated_at, deleted=excluded.deleted`, args: [r.key, r.table_name, r.row_id, JSON.stringify(r.data), r.updated_at, r.device_id, r.deleted ? 1 : 0] }; });
+      if (stmts.length) await tursoExec(cfg, stmts);
+      return { ok: true, count: rows.length };
+    } catch (e) { return { ok: false, count: 0, error: err(e), code: 'NETWORK' }; }
+  },
+  async pull(cfg, table, since) {
+    try {
+      const j = await tursoExec(cfg, [{ sql: `SELECT data FROM swiftpos_sync WHERE table_name = ? AND updated_at > ? ORDER BY updated_at ASC LIMIT 500`, args: [table, since] }]);
+      const res = j.results?.[0]?.response?.result;
+      const rows = (res?.rows || []).map((r: any) => { try { return JSON.parse(r[0]?.value || 'null'); } catch { return null; } }).filter(Boolean);
+      return { ok: true, rows };
+    } catch (e) { return { ok: false, rows: [], error: err(e), code: 'NETWORK' }; }
+  },
+};
+
+/* ---------------------------------------------------------------- Upstash */
+const upstashCmd = async (cfg: CloudConfig, cmd: any[]) => {
+  const r = await fetch(base(cfg.url), { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${cfg.token}` }, body: JSON.stringify(cmd) });
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  const j = await r.json();
+  if (j.error) throw new Error(j.error);
+  return j.result;
+};
+const upstash: Adapter = {
+  id: 'upstash', label: 'Upstash Redis',
+  async test(cfg) {
+    const v = validateConfig('upstash', cfg); if (!v.ok) return { ok: false, message: `Ye chahiye: ${v.missing.join(', ')}`, code: 'CONFIG' };
+    try { const p = await upstashCmd(cfg, ['PING']); return { ok: p === 'PONG', message: p === 'PONG' ? 'Upstash Redis mil gaya ✅' : 'Ajeeb jawab mila' }; }
+    catch (e) { return { ok: false, message: err(e), code: 'NETWORK' }; }
+  },
+  async push(cfg, table, rows) {
+    try {
+      for (const row of rows) {
+        const rec = syncRow(cfg, table, row);
+        await upstashCmd(cfg, ['SET', `sp:${rec.key}`, JSON.stringify({ row: rec.data, at: rec.updated_at })]);
+        await upstashCmd(cfg, ['SADD', `sp:idx:${table}`, `sp:${rec.key}`]);
+      }
+      return { ok: true, count: rows.length };
+    } catch (e) { return { ok: false, count: 0, error: err(e), code: 'NETWORK' }; }
+  },
+  async pull(cfg, table, since) {
+    try {
+      const keys: string[] = (await upstashCmd(cfg, ['SMEMBERS', `sp:idx:${table}`])) || [];
+      if (!keys.length) return { ok: true, rows: [] };
+      const vals: any[] = (await upstashCmd(cfg, ['MGET', ...keys.slice(0, 500)])) || [];
+      const rows = vals.map((v) => { try { const o = JSON.parse(v || 'null'); return o && o.at > since ? o.row : null; } catch { return null; } }).filter(Boolean);
+      return { ok: true, rows };
+    } catch (e) { return { ok: false, rows: [], error: err(e), code: 'NETWORK' }; }
+  },
+};
+
+/* --------------------------------------------------------------- Appwrite */
+const awHeaders = (cfg: CloudConfig) => ({ 'Content-Type': 'application/json', 'X-Appwrite-Project': cfg.projectId || '', 'X-Appwrite-Key': cfg.apiKey || '' });
+const awDocs = (cfg: CloudConfig) => `${base(cfg.url)}/databases/${cfg.databaseId}/collections/${cfg.collectionId}/documents`;
+const appwrite: Adapter = {
+  id: 'appwrite', label: 'Appwrite',
+  async test(cfg) {
+    const v = validateConfig('appwrite', cfg); if (!v.ok) return { ok: false, message: `Ye chahiye: ${v.missing.join(', ')}`, code: 'CONFIG' };
+    try {
+      const r = await fetch(`${awDocs(cfg)}?queries[]=${encodeURIComponent('limit(1)')}`, { headers: awHeaders(cfg) });
+      if (r.ok) return { ok: true, message: 'Appwrite collection mil gaya ✅' };
+      if (r.status === 404) return { ok: false, message: 'Database/collection nahi mila — ID dobara check kijiye (tutorial)', code: 'NO_TABLE' };
+      if (r.status === 401) return { ok: false, message: 'API key galat hai ya documents.read/create scope nahi diya', code: '401' };
+      return { ok: false, message: `HTTP ${r.status}`, code: String(r.status) };
+    } catch (e) { return { ok: false, message: err(e), code: 'NETWORK' }; }
+  },
+  async push(cfg, table, rows) {
+    try {
+      let n = 0;
+      for (const row of rows) {
+        const rec = syncRow(cfg, table, row);
+        const q = encodeURIComponent(`equal("key", ["${rec.key.replace(/"/g, '')}"])`);
+        const lr = await fetch(`${awDocs(cfg)}?queries[]=${q}`, { headers: awHeaders(cfg) });
+        const found = lr.ok ? (await lr.json())?.documents?.[0] : null;
+        const data = { key: rec.key, table_name: rec.table_name, row_id: rec.row_id, data: JSON.stringify(rec.data), updated_at: rec.updated_at, deleted: rec.deleted };
+        const r = found
+          ? await fetch(`${awDocs(cfg)}/${found.$id}`, { method: 'PATCH', headers: awHeaders(cfg), body: JSON.stringify({ data }) })
+          : await fetch(awDocs(cfg), { method: 'POST', headers: awHeaders(cfg), body: JSON.stringify({ documentId: 'unique()', data }) });
+        if (!r.ok) return { ok: false, count: n, error: `HTTP ${r.status}`, code: String(r.status) };
+        n++;
+      }
+      return { ok: true, count: n };
+    } catch (e) { return { ok: false, count: 0, error: err(e), code: 'NETWORK' }; }
+  },
+  async pull(cfg, table, since) {
+    try {
+      const q1 = encodeURIComponent(`equal("table_name", ["${table}"])`);
+      const q2 = encodeURIComponent(`greaterThan("updated_at", ${since})`);
+      const q3 = encodeURIComponent('orderAsc("updated_at")');
+      const q4 = encodeURIComponent('limit(500)');
+      const r = await fetch(`${awDocs(cfg)}?queries[]=${q1}&queries[]=${q2}&queries[]=${q3}&queries[]=${q4}`, { headers: awHeaders(cfg) });
+      if (!r.ok) return { ok: false, rows: [], error: `HTTP ${r.status}`, code: String(r.status) };
+      const j = await r.json();
+      const rows = (j.documents || []).map((d: any) => { try { return JSON.parse(d.data || 'null'); } catch { return null; } }).filter(Boolean);
+      return { ok: true, rows };
+    } catch (e) { return { ok: false, rows: [], error: err(e), code: 'NETWORK' }; }
+  },
+};
+
+/* ----------------------------------------------------------------- NocoDB */
+const ncHeaders = (cfg: CloudConfig) => ({ 'Content-Type': 'application/json', 'xc-token': cfg.token || '' });
+const ncRows = (cfg: CloudConfig) => `${base(cfg.endpoint)}/api/v1/db/data/noco/${cfg.ncProjectId}/${cfg.tableId}`;
+const nocodb: Adapter = {
+  id: 'nocodb', label: 'NocoDB',
+  async test(cfg) {
+    const v = validateConfig('nocodb', cfg); if (!v.ok) return { ok: false, message: `Ye chahiye: ${v.missing.join(', ')}`, code: 'CONFIG' };
+    try {
+      const r = await fetch(`${ncRows(cfg)}?limit=1`, { headers: ncHeaders(cfg) });
+      if (r.ok) return { ok: true, message: 'NocoDB table mil gaya ✅' };
+      if (r.status === 404) return { ok: false, message: 'Base/table ID nahi mila — tutorial se ID copy kijiye', code: 'NO_TABLE' };
+      if (r.status === 401) return { ok: false, message: 'API token galat hai', code: '401' };
+      return { ok: false, message: `HTTP ${r.status}`, code: String(r.status) };
+    } catch (e) { return { ok: false, message: err(e), code: 'NETWORK' }; }
+  },
+  async push(cfg, table, rows) {
+    try {
+      let n = 0;
+      for (const row of rows) {
+        const rec = syncRow(cfg, table, row);
+        const fields = { key: rec.key, table_name: rec.table_name, row_id: rec.row_id, data: JSON.stringify(rec.data), updated_at: rec.updated_at, device_id: rec.device_id, deleted: rec.deleted ? 1 : 0 };
+        const lr = await fetch(`${ncRows(cfg)}?where=${encodeURIComponent(`(key,eq,${rec.key})`)}&limit=1`, { headers: ncHeaders(cfg) });
+        const found = lr.ok ? (await lr.json())?.list?.[0] : null;
+        const r = found
+          ? await fetch(ncRows(cfg), { method: 'PATCH', headers: ncHeaders(cfg), body: JSON.stringify({ ...fields, Id: found.Id }) })
+          : await fetch(ncRows(cfg), { method: 'POST', headers: ncHeaders(cfg), body: JSON.stringify(fields) });
+        if (!r.ok) return { ok: false, count: n, error: `HTTP ${r.status}`, code: String(r.status) };
+        n++;
+      }
+      return { ok: true, count: n };
+    } catch (e) { return { ok: false, count: 0, error: err(e), code: 'NETWORK' }; }
+  },
+  async pull(cfg, table, since) {
+    try {
+      const where = encodeURIComponent(`(table_name,eq,${table})~and(updated_at,gt,${since})`);
+      const r = await fetch(`${ncRows(cfg)}?where=${where}&sort=updated_at&limit=500`, { headers: ncHeaders(cfg) });
+      if (!r.ok) return { ok: false, rows: [], error: `HTTP ${r.status}`, code: String(r.status) };
+      const j = await r.json();
+      const rows = (j.list || []).map((x: any) => { try { return JSON.parse(x.data || 'null'); } catch { return null; } }).filter(Boolean);
+      return { ok: true, rows };
+    } catch (e) { return { ok: false, rows: [], error: err(e), code: 'NETWORK' }; }
+  },
+};
+
+/* ---------------------------------------------------------------- Baserow */
+const brHeaders = (cfg: CloudConfig) => ({ 'Content-Type': 'application/json', Authorization: `Token ${cfg.token}` });
+const brRows = (cfg: CloudConfig) => `${base(cfg.endpoint)}/api/database/rows/table/${cfg.tableId}/`;
+const baserow: Adapter = {
+  id: 'baserow', label: 'Baserow',
+  async test(cfg) {
+    const v = validateConfig('baserow', cfg); if (!v.ok) return { ok: false, message: `Ye chahiye: ${v.missing.join(', ')}`, code: 'CONFIG' };
+    try {
+      const r = await fetch(`${brRows(cfg)}?user_field_names=true&size=1`, { headers: brHeaders(cfg) });
+      if (r.ok) return { ok: true, message: 'Baserow table mil gaya ✅' };
+      if (r.status === 404) return { ok: false, message: 'Table ID nahi mila — table ke URL se ID copy kijiye', code: 'NO_TABLE' };
+      if (r.status === 401) return { ok: false, message: 'Database token galat hai', code: '401' };
+      return { ok: false, message: `HTTP ${r.status}`, code: String(r.status) };
+    } catch (e) { return { ok: false, message: err(e), code: 'NETWORK' }; }
+  },
+  async push(cfg, table, rows) {
+    try {
+      let n = 0;
+      for (const row of rows) {
+        const rec = syncRow(cfg, table, row);
+        const fields = { key: rec.key, table_name: rec.table_name, row_id: rec.row_id, data: JSON.stringify(rec.data), updated_at: rec.updated_at, device_id: rec.device_id, deleted: rec.deleted };
+        const lr = await fetch(`${brRows(cfg)}?user_field_names=true&search=${encodeURIComponent(rec.key)}&size=5`, { headers: brHeaders(cfg) });
+        const found = lr.ok ? ((await lr.json())?.results || []).find((x: any) => x.key === rec.key) : null;
+        const r = found
+          ? await fetch(`${brRows(cfg)}${found.id}/?user_field_names=true`, { method: 'PATCH', headers: brHeaders(cfg), body: JSON.stringify(fields) })
+          : await fetch(`${brRows(cfg)}?user_field_names=true`, { method: 'POST', headers: brHeaders(cfg), body: JSON.stringify(fields) });
+        if (!r.ok) return { ok: false, count: n, error: `HTTP ${r.status}`, code: String(r.status) };
+        n++;
+      }
+      return { ok: true, count: n };
+    } catch (e) { return { ok: false, count: 0, error: err(e), code: 'NETWORK' }; }
+  },
+  async pull(cfg, table, since) {
+    try {
+      const rows: any[] = [];
+      let url: string | null = `${brRows(cfg)}?user_field_names=true&size=200`;
+      while (url && rows.length < 500) {
+        const r: Response = await fetch(url, { headers: brHeaders(cfg) });
+        if (!r.ok) return { ok: false, rows: [], error: `HTTP ${r.status}`, code: String(r.status) };
+        const j: any = await r.json();
+        for (const x of j.results || []) {
+          if (x.table_name === table && Number(x.updated_at) > since) {
+            try { const d = JSON.parse(x.data || 'null'); if (d) rows.push(d); } catch { /* skip */ }
+          }
+        }
+        url = j.next || null;
+      }
+      return { ok: true, rows };
+    } catch (e) { return { ok: false, rows: [], error: err(e), code: 'NETWORK' }; }
+  },
+};
+
 /* ------------------------------------------------------------------ export */
-export const ADAPTERS: Record<Exclude<ProviderId, 'none' | 'jsonbin'>, Adapter> = { firebase, supabase, rest, mongodb, airtable };
+export const ADAPTERS: Record<Exclude<ProviderId, 'none' | 'jsonbin'>, Adapter> = { firebase, supabase, rest, mongodb, airtable, pocketbase, turso, upstash, appwrite, nocodb, baserow };
 export const getAdapter = (id: ProviderId): Adapter | null =>
   id === 'none' || id === 'jsonbin' ? null : ADAPTERS[id];
 
@@ -392,6 +685,60 @@ export const PROVIDER_INFO: { id: ProviderId; label: string; emoji: string; blur
     fields: [
       { key: 'airtableBaseId', label: 'Base ID', hint: 'appXXXXXXXXXXXXXX — base ke URL me milta hai' },
       { key: 'token', label: 'Personal access token', secret: true },
+    ],
+  },
+  {
+    id: 'pocketbase', label: 'PocketBase', emoji: '🎒',
+    blurb: 'Ek file wala apna server DB — free, self-host. `swiftpos_sync` collection banaiye (tutorial).',
+    fields: [
+      { key: 'url', label: 'PocketBase URL', hint: 'https://pb.mysite.com' },
+      { key: 'token', label: 'Auth token (optional)', secret: true, hint: 'Public rules hon to khali chhod sakte hain' },
+    ],
+  },
+  {
+    id: 'turso', label: 'Turso (libSQL)', emoji: '🌊',
+    blurb: 'Serverless SQLite — generous free tier. Table sync par khud ban jata hai.',
+    fields: [
+      { key: 'url', label: 'Database URL', hint: 'libsql://your-db-xxxx.turso.io' },
+      { key: 'token', label: 'Auth token', secret: true },
+    ],
+  },
+  {
+    id: 'upstash', label: 'Upstash Redis', emoji: '🧰',
+    blurb: 'Serverless Redis — REST URL + token se chalta hai, koi server nahi.',
+    fields: [
+      { key: 'url', label: 'Redis REST URL', hint: 'https://xxxx.upstash.io' },
+      { key: 'token', label: 'REST token', secret: true },
+    ],
+  },
+  {
+    id: 'appwrite', label: 'Appwrite', emoji: '🧱',
+    blurb: 'Open-source backend. Database + `swiftpos_sync` collection + API key chahiye.',
+    fields: [
+      { key: 'url', label: 'API endpoint', hint: 'https://cloud.appwrite.io/v1 ya apna server' },
+      { key: 'projectId', label: 'Project ID' },
+      { key: 'apiKey', label: 'API key', secret: true },
+      { key: 'databaseId', label: 'Database ID' },
+      { key: 'collectionId', label: 'Collection ID' },
+    ],
+  },
+  {
+    id: 'nocodb', label: 'NocoDB', emoji: '📊',
+    blurb: 'Spreadsheet jaisa open-source DB. `swiftpos_sync` table ka ID chahiye.',
+    fields: [
+      { key: 'endpoint', label: 'NocoDB URL', hint: 'https://app.nocodb.com ya apna server' },
+      { key: 'token', label: 'API token (xc-token)', secret: true },
+      { key: 'ncProjectId', label: 'Base / project ID' },
+      { key: 'tableId', label: 'swiftpos_sync table ID' },
+    ],
+  },
+  {
+    id: 'baserow', label: 'Baserow', emoji: '🗃️',
+    blurb: 'Open-source Airtable alternative. `swiftpos_sync` table + database token chahiye.',
+    fields: [
+      { key: 'endpoint', label: 'Baserow URL', hint: 'https://baserow.io ya apna server' },
+      { key: 'token', label: 'Database token', secret: true },
+      { key: 'tableId', label: 'swiftpos_sync table ID', hint: 'Table kholiye — URL me number dikhega' },
     ],
   },
 ];

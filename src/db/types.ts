@@ -127,6 +127,10 @@ export interface Sale {
   /** Exchange / buyback: an old item taken back against this bill. Its
    *  value was deducted from the payable total (see computeTotals). */
   exchange?: { description: string; value: number };
+  /** Phase G: online payment link is bill ke liye bana tha (gateway se). */
+  payLink?: { provider: string; id: string; url: string; status: 'created' | 'paid' | 'expired'; ts: number };
+  /** Phase G: GSP se bana e-invoice IRN (sirf B2B par). */
+  irn?: string;
   shiftId?: ID;
   channel?: 'counter' | 'delivery' | 'takeaway' | 'online';
   meta?: Record<string, any>;   // system-specific capture (table, Rx, IMEI, vehicle…)

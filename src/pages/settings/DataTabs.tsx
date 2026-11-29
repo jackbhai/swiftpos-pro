@@ -419,6 +419,25 @@ export function BackupTab() {
         </div>
       </Card>
       <Card>
+        <SectionTitle title="Auto backup" sub="App khulne par samay ho gaya ho to backup khud download ho jata hai (aur Google Drive juda ho to wahan bhi jata hai)." />
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Auto backup kitni baar">
+            <Select value={s.autoBackupFreq} onChange={(e) => s.set({ autoBackupFreq: e.target.value as any })}>
+              <option value="off">Band</option>
+              <option value="daily">Roz (daily)</option>
+              <option value="weekly">Har hafte (weekly)</option>
+            </Select>
+          </Field>
+          <div className="flex items-end pb-1 text-xs text-ink3">{s.lastAutoBackup ? `Aakhri auto backup: ${dt(s.lastAutoBackup)}` : 'Abhi tak koi auto backup nahi hua'}</div>
+        </div>
+      </Card>
+      <Card>
+        <SectionTitle title="Integration keys in backup" sub="Default: backup file me kisi bhi integration ki key/token NAHI jati — restore ke baad keys phir bharni padti hain. Yahi surakshit tareeka hai." />
+        <Toggle checked={s.includeSecretsInBackup} onChange={(v) => s.set({ includeSecretsInBackup: v })}
+          label="Keys bhi backup me shamil karo (khatra hai)"
+          hint="ON karne par backup file me Razorpay/WhatsApp jaisi secret keys saaf dikhengi — file jiske haath lagi, wo aapke accounts use kar sakta hai. Sirf tab ON karo jab file sirf aapke paas rehti ho." />
+      </Card>
+      <Card>
         <SectionTitle title="Demo data" sub="Load the built-in sample store, or wipe everything and start clean." />
         <div className="flex flex-wrap gap-2">
           <button className="btn-soft" onClick={async () => { await seedIfEmpty(true); toast('Demo data regenerated'); }}><Sparkles size={15} /> Reload demo store</button>

@@ -112,6 +112,27 @@ export interface Settings {
   /* system */
   onboarded: boolean; onboardedAt: number;
   backupReminderDays: number; lastBackup: number; autoBackupOnClose: boolean;
+
+  /* Phase G — integrations (har external service OPTIONAL hai: jab tak
+   * user keys jod kar Test Connection pass nahi karta, us integration ke
+   * features app me kahin NAHI dikhte — sirf Settings → Integrations hub
+   * me connect card dikhta hai). Secrets sirf is device par rehte hain. */
+  integrations: Record<string, IntegrationState>;
+  guideLang: 'hi' | 'hinglish' | 'en' | null;  // tutorial/wizard ki bhasha; null = default (Hinglish / app bhasha)
+  includeSecretsInBackup: boolean;   // default false — backup me keys NAHI jati
+  autoBackupFreq: 'off' | 'daily' | 'weekly';
+  lastAutoBackup: number;
+  bigSaleAlertRs: number;            // isse badi sale par owner alert (Telegram/ntfy)
+}
+
+/** Ek integration ki saved haalat: user ki bhari hui keys, aakhri test ka
+ *  nateeja, aur us integration ke apne on/off toggles (jaise auto-WhatsApp). */
+export interface IntegrationState {
+  cfg: Record<string, string>;
+  connected: boolean;
+  testedAt: number;
+  lastMsg: string;
+  toggles: Record<string, boolean>;
 }
 
 export const defaultSettings: Settings = {
@@ -169,6 +190,8 @@ export const defaultSettings: Settings = {
   theme: 'amoled', accent: 'cyan', density: 'normal', fontScale: 1, animations: true,
   onboarded: false, onboardedAt: 0,
   backupReminderDays: 7, lastBackup: 0, autoBackupOnClose: false,
+  integrations: {}, guideLang: null, includeSecretsInBackup: false,
+  autoBackupFreq: 'off', lastAutoBackup: 0, bigSaleAlertRs: 5000,
 };
 
 interface SettingsStore extends Settings {
