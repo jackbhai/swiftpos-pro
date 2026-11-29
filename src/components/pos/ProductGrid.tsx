@@ -85,7 +85,7 @@ export const ProductRow = memo(function ProductRow({
               st === 'out' ? 'text-bad' : st === 'low' ? 'text-warn' : 'text-ok',
             )}
           >
-            {st === 'out' ? '0' : `${p.stock} ${p.unit || ''}`}
+            {st === 'out' ? 'Out of Stock' : `${p.stock} ${p.unit || ''}`}
           </span>
         )}
       </div>
@@ -186,7 +186,7 @@ export const ProductCard = memo(function ProductCard({
                 : 'bg-surface2 text-ink2 border border-line/50',
             )}
           >
-            {st === 'out' ? '0' : `${p.stock} ${p.unit || ''}`}
+            {st === 'out' ? 'Out of Stock' : `${p.stock} ${p.unit || ''}`}
           </span>
         )}
       </div>

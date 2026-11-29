@@ -30,7 +30,12 @@ export default function CommandPalette() {
     visibleNav(sysScreens, showAllScreens).forEach((n) => items.push({ id: n.path, label: n.label, sub: n.hint ?? 'Page', kind: 'Go', run: () => nav(n.path) }));
     (products || []).forEach((p: any) => items.push({
       id: p.id, label: p.name, sub: `${money(p.price)} · stock ${p.stock}`, kind: 'Add',
-      run: () => { cart.add(p); toast(`${p.name} added to cart`); nav('/pos'); },
+      run: () => {
+        const r = cart.add(p);
+        if (r === 'out') { toast(`${p.name} — Out of Stock`, 'err'); return; }
+        toast(r === 'capped' ? `${p.name} — bas itna hi stock bacha tha, utna hi add hua` : `${p.name} added to cart`);
+        nav('/pos');
+      },
     }));
     (customers || []).forEach((c: any) => items.push({
       id: c.id, label: c.name, sub: c.phone, kind: 'Customer',

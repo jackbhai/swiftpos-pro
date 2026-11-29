@@ -183,48 +183,67 @@ export default function POS() {
     if (p.variants?.length && (system.caps.includes('variants') || profile.modules.variants)) {
       setVariantFor(p);
       clickSound();
-      return;
+      return false;
     }
-    // Freedom First: stock khatam hone par DEFAULT me sirf warning —
-    // bill banta rahega. Rok sirf tab, jab malik ne Settings me
-    // "Allow selling out-of-stock items" khud band kiya ho.
-    const gate = stockGate(p, s.negativeStock);
-    if (gate === 'block') {
+    // OWNER RULE: stock khatam = Out of Stock — add NAHI hoga.
+    // Cart me pehle se pada qty bhi gin kar faisla hota hai.
+    const inCartQty = cart.lines
+      .filter((l) => l.productId === p.id)
+      .reduce((a, l) => a + l.qty, 0);
+    if (stockGate(p, inCartQty) === 'block') {
       errorSound();
       buzz('warning');
-      return toast(`${p.name} is out of stock`, 'err');
-    }
-    if (gate === 'warn') {
-      toast(`⚠ ${p.name} — stock khatam hai, phir bhi add ho gaya (stock minus me jayega)`);
-      buzz('warning');
+      toast(`${p.name} — Out of Stock`, 'err');
+      return false;
     }
     if (needsWeightPopup(system.id, profile.id, p.unit)) {
       setWeigh(p);
       clickSound();
-      return;
+      return false;
     }
-    cart.add(p, 1, undefined, lineMetaFor(p));
+    const r = cart.add(p, 1, undefined, lineMetaFor(p));
+    if (r === 'out') {
+      errorSound();
+      buzz('warning');
+      toast(`${p.name} — Out of Stock`, 'err');
+      return false;
+    }
+    if (r === 'capped') toast(`Bas itna hi stock bacha tha — cart me utna hi add hua`);
     session.pushRecent(p.id);
     clickSound();
     buzz('light');
+    return true;
   };
 
   const confirmWeight = (qty: number) => {
     if (!weigh || !(qty > 0)) return;
-    cart.add(weigh, qty, undefined, lineMetaFor(weigh));
+    const r = cart.add(weigh, qty, undefined, lineMetaFor(weigh));
+    if (r === 'out') {
+      errorSound();
+      buzz('warning');
+      toast(`${weigh.name} — Out of Stock`, 'err');
+      setWeigh(null);
+      return;
+    }
     session.pushRecent(weigh.id);
     clickSound();
     buzz('light');
-    toast(`Added ${weigh.name}`);
+    toast(r === 'capped' ? `${weigh.name} — bas itna hi stock bacha tha, utna hi add hua` : `Added ${weigh.name}`);
     setWeigh(null);
   };
 
   const confirmVariant = (p: Product, variantName: string) => {
-    cart.add(p, 1, variantName, lineMetaFor(p));
+    const r = cart.add(p, 1, variantName, lineMetaFor(p));
+    setVariantFor(null);
+    if (r === 'out') {
+      errorSound();
+      buzz('warning');
+      return toast(`${p.name} (${variantName}) — Out of Stock`, 'err');
+    }
+    if (r === 'capped') toast(`Bas itna hi stock bacha tha — cart me utna hi add hua`);
     session.pushRecent(p.id);
     clickSound();
     buzz('light');
-    setVariantFor(null);
   };
 
   const onScan = (code: string) => {
@@ -235,9 +254,16 @@ export default function POS() {
       beep();
       if (w.weightGrams > 0) {
         const qty = convertToProductUnit(w.weightGrams, 'g', w.product.unit);
-        cart.add(w.product, qty, undefined, lineMetaFor(w.product));
+        const r = cart.add(w.product, qty, undefined, lineMetaFor(w.product));
+        if (r === 'out') {
+          errorSound();
+          buzz('warning');
+          return toast(`${w.product.name} — Out of Stock`, 'err');
+        }
         session.pushRecent(w.product.id);
-        toast(`Added: ${w.product.name} · ${w.weightGrams}g`);
+        toast(r === 'capped'
+          ? `${w.product.name} — bas itna hi stock bacha tha, utna hi add hua`
+          : `Added: ${w.product.name} · ${w.weightGrams}g`);
       } else {
         setWeigh(w.product);
         toast(`${w.product.name} — counter par wazan daaliye`);
@@ -247,9 +273,9 @@ export default function POS() {
     const p = products.find((x: Product) => x.barcode === code || x.sku === code);
     if (p) {
       const askWeight = needsWeightPopup(system.id, profile.id, p.unit);
-      addProduct(p);
+      const added = addProduct(p);
       beep();
-      if (!askWeight) toast(`Added: ${p.name}`);
+      if (added && !askWeight) toast(`Added: ${p.name}`);
     } else {
       errorSound();
       buzz('warning');

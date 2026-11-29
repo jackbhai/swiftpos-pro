@@ -345,7 +345,6 @@ function InventoryTab() {
         <Field label="Label columns per sheet"><Input inputMode="numeric" value={s.labelColumns} onChange={(e) => s.set({ labelColumns: Math.min(6, Math.max(1, +e.target.value || 3)) })} /></Field>
       </div>
       <Toggle checked={s.lowStockAlert} onChange={(v) => s.set({ lowStockAlert: v })} label="Low stock alerts" />
-      <Toggle checked={s.negativeStock} onChange={(v) => s.set({ negativeStock: v })} label="Allow selling out-of-stock items" hint="Freedom First — On (default) = stock khatam ho to sirf warning, bill banta rahega · Off = out-of-stock item add hi nahi hoga" />
       <Toggle checked={s.autoReorder} onChange={(v) => s.set({ autoReorder: v })} label="Suggest purchase orders automatically" />
       <Toggle checked={s.labelShowMrp} onChange={(v) => s.set({ labelShowMrp: v })} label="Show MRP on price labels" />
       <Toggle checked={s.labelShowName} onChange={(v) => s.set({ labelShowName: v })} label="Show product name on labels" />
