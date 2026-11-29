@@ -90,6 +90,13 @@ export interface Settings {
   workerProductCommission: boolean;   // product lines earn commission too (default: services only)
   workerNameOnBill: boolean;          // print "Service — by Worker" on receipts
 
+  /* Phase E — per-trade depth */
+  creditLimitBlock: boolean;          // khata: true = block credit sale over limit, false = warn only (default)
+  foodCostThresholdPct: number;       // restaurant: dishes above this food-cost % are flagged (default 35)
+  deliveryCommissionPct: number;      // estimated platform commission on delivery-channel sales (default 20)
+  onlineCommissionPct: number;        // estimated platform commission on online-channel sales (default 25)
+  serviceDueDays: number;             // garage: default days after delivery when next service is due (default 90)
+
   /* security */
   requirePin: boolean; appLockPin: string; autoLockMinutes: number;
   hideCostPrices: boolean; restrictRefunds: boolean; restrictDiscountPct: number;
@@ -148,6 +155,8 @@ export const defaultSettings: Settings = {
   confirmClearCart: true, autoFocusSearch: true, keepCustomerAfterSale: false,
   askTender: true, customerRequired: false, oneTapAdd: true, restaurantMode: false,
   workerServiceEnabled: null, workerProductCommission: false, workerNameOnBill: true,
+  creditLimitBlock: false, foodCostThresholdPct: 35,
+  deliveryCommissionPct: 20, onlineCommissionPct: 25, serviceDueDays: 90,
 
   requirePin: false, appLockPin: '', autoLockMinutes: 0,
   hideCostPrices: false, restrictRefunds: false, restrictDiscountPct: 100,

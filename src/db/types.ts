@@ -15,6 +15,26 @@ export interface Product {
   /** Staff commission % earned on this service (salon stylists, mechanics). */
   commissionPct?: number;
   barcode?: string;
+  /** Pharmacy: salt / composition (generic name). Searchable; drives
+   *  same-salt substitute suggestions. Legacy imports kept it in tags —
+   *  saltOf() in lib/pharmacy falls back to those. */
+  salt?: string;
+  /** Pharmacy: typical days one sale of this item lasts a patient —
+   *  default for the refill-reminder calculation (line meta overrides). */
+  daysSupply?: number;
+  /** Electronics: default warranty period in months (register view). */
+  warrantyMonths?: number;
+  /** Salon services: stock items consumed when this service is billed
+   *  (e.g. one facial uses 20ml serum) — auto-deducted at finalize. */
+  consumables?: { productId: ID; qty: number }[];
+  /** Salon packages: buying this item credits the customer with N visits
+   *  of `packageServiceId` (defaults to this item itself when it is a
+   *  service). Visits are redeemed at the POS against a PackageAccount. */
+  packageVisits?: number;
+  packageServiceId?: ID;
+  /** Garage services: days after delivery when the next service falls
+   *  due — drives the service-due reminder (settings default otherwise). */
+  serviceDueDays?: number;
   category: string;
   unit: string;
   cost: number;
@@ -100,6 +120,9 @@ export interface Sale {
   refundedAmount?: number;
   pointsEarned?: number;
   pointsRedeemed?: number;
+  /** Exchange / buyback: an old item taken back against this bill. Its
+   *  value was deducted from the payable total (see computeTotals). */
+  exchange?: { description: string; value: number };
   shiftId?: ID;
   channel?: 'counter' | 'delivery' | 'takeaway' | 'online';
   meta?: Record<string, any>;   // system-specific capture (table, Rx, IMEI, vehicle…)
@@ -205,6 +228,10 @@ export interface Quote {
   id: ID; quoteNo: string; ts: number; customerId?: ID; customerName?: string;
   lines: CartLine[]; total: number; validTill?: string; note?: string;
   status: 'open' | 'converted' | 'expired';
+  /** Hardware/contractor flow: goods physically delivered against this
+   *  quote as an (unbilled) delivery challan at this timestamp. The quote
+   *  stays 'open' until it is converted to a bill. */
+  challanAt?: number;
 }
 
 export interface LedgerEntry {
@@ -220,6 +247,9 @@ export interface Order {
   lines: CartLine[]; total: number; customerId?: ID; customerName?: string; phone?: string;
   address?: string; tableId?: ID; rider?: string; note?: string; saleId?: ID;
   promisedAt?: number; readyAt?: number; deliveredAt?: number; prepMinutes?: number;
+  /** Copy of the originating sale's capture meta (bakery order-for date,
+   *  advance paid, delivery slot…) so the board can sort and display it. */
+  meta?: Record<string, any>;
 }
 
 export interface Attendance {
@@ -237,6 +267,19 @@ export interface Recipe {
   id: ID; productId: ID; productName: string; yield: number;
   items: { productId: ID; name: string; qty: number; unit: string }[];
   labourCost?: number; note?: string; updatedAt: number;
+}
+
+/** A prepaid service package bought by a customer (salon memberships):
+ *  N visits of one service, drawn down one at a time at the POS. Created
+ *  by finalizeSale when a packageVisits product is sold; redemptions are
+ *  service lines whose meta.packageAccountId points here. */
+export interface PackageAccount {
+  id: ID; customerId: ID; customerName: string;
+  packageProductId: ID; packageName: string;
+  serviceId: ID; serviceName: string;
+  totalVisits: number; usedVisits: number;
+  saleId?: ID; invoiceNo?: string; ts: number;
+  expiresAt?: number;
 }
 
 export interface Subscription {
@@ -262,6 +305,9 @@ export interface ServiceJob {
   status: 'received' | 'diagnosing' | 'awaiting-parts' | 'repairing' | 'ready' | 'delivered' | 'returned';
   estimate: number; finalAmount?: number; advance: number; technician?: string;
   promisedAt?: number; deliveredAt?: number; warrantyDays?: number; parts?: { name: string; qty: number; cost: number }[];
+  /** Days after delivery when the next service is due (garage reminder).
+   *  Falls back to the shop-wide settings default when unset. */
+  dueDays?: number;
   note?: string;
 }
 

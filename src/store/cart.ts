@@ -12,6 +12,9 @@ interface CartStore {
   billDiscountType: 'flat' | 'percent';
   coupon: Coupon | null;
   pointsRedeemed: number;
+  /** Exchange / buyback against this bill (old phone, old item, or a
+   *  returns-desk exchange credit). Deducted from the payable total. */
+  exchange: { description: string; value: number } | null;
   note: string;
   channel: 'counter' | 'delivery' | 'takeaway' | 'online';
   tableId?: string;
@@ -27,6 +30,11 @@ interface CartStore {
   setLineNote: (lineId: string, note: string) => void;
   setLineMeta: (lineId: string, key: string, value: string) => void;
   setLineWorker: (lineId: string, workerId?: string, workerName?: string) => void;
+  /** Swap the product behind a cart line (pharmacy same-salt substitute):
+   *  qty, discount and worker survive; price/cost/gst/name and the
+   *  batch/expiry meta come from the new product. */
+  swapLineProduct: (lineId: string, p: Product, meta?: Record<string, string>) => void;
+  setExchange: (x: { description: string; value: number } | null) => void;
   remove: (lineId: string) => void;
   clear: () => void;
   setCustomer: (id?: string, name?: string) => void;
@@ -49,7 +57,7 @@ export const useCart = create<CartStore>()(
   persist(
     (set, get) => ({
       lines: [], billDiscount: 0, billDiscountType: 'flat', coupon: null,
-      pointsRedeemed: 0, note: '', channel: 'counter',
+      pointsRedeemed: 0, exchange: null, note: '', channel: 'counter',
       serviceChargePct: 0, deliveryCharge: 0, packagingCharge: 0, tip: 0,
       add: (p, qty = 1, variant, meta) =>
         set((s) => {
@@ -72,8 +80,16 @@ export const useCart = create<CartStore>()(
       setLineNote: (id, note) => set((s) => ({ lines: s.lines.map((l) => (l.id === id ? { ...l, note } : l)) })),
       setLineMeta: (id, key, value) => set((s) => ({ lines: s.lines.map((l) => (l.id === id ? { ...l, meta: { ...(l.meta ?? {}), [key]: value } } : l)) })),
       setLineWorker: (id, workerId, workerName) => set((s) => ({ lines: s.lines.map((l) => (l.id === id ? { ...l, workerId, workerName } : l)) })),
+      swapLineProduct: (id, p, meta) => set((s) => ({
+        lines: s.lines.map((l) => (l.id === id ? {
+          ...l, productId: p.id, name: p.name, price: p.price, basePrice: p.price,
+          cost: p.cost, gst: p.gst, unit: p.unit, kind: itemKind(p), durationMin: p.durationMin,
+          ...(meta ? { meta } : {}),
+        } : l)),
+      })),
+      setExchange: (exchange) => set({ exchange }),
       remove: (id) => set((s) => ({ lines: s.lines.filter((l) => l.id !== id) })),
-      clear: () => set({ lines: [], billDiscount: 0, coupon: null, pointsRedeemed: 0, note: '', customerId: undefined, customerName: undefined, tableId: undefined, serviceChargePct: 0, deliveryCharge: 0, packagingCharge: 0, tip: 0 }),
+      clear: () => set({ lines: [], billDiscount: 0, coupon: null, pointsRedeemed: 0, exchange: null, note: '', customerId: undefined, customerName: undefined, tableId: undefined, serviceChargePct: 0, deliveryCharge: 0, packagingCharge: 0, tip: 0 }),
       setCustomer: (customerId, customerName) => set({ customerId, customerName }),
       setBillDiscount: (billDiscount, billDiscountType) => set({ billDiscount, ...(billDiscountType ? { billDiscountType } : {}) }),
       setCoupon: (coupon) => set({ coupon }),

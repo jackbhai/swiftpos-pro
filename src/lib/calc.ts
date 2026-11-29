@@ -2,7 +2,7 @@ import type { CartLine, Coupon, Product } from '@/db/types';
 
 export interface Totals {
   count: number; qty: number; subTotal: number; itemDiscount: number;
-  billDiscount: number; couponValue: number; taxable: number; gstAmount: number;
+  billDiscount: number; couponValue: number; exchange: number; taxable: number; gstAmount: number;
   cgst: number; sgst: number; roundOff: number; total: number; profit: number; margin: number;
   serviceCharge: number; deliveryCharge: number; packagingCharge: number; tip: number; charges: number;
 }
@@ -12,6 +12,7 @@ export function computeTotals(
   opts: {
     billDiscount?: number; billDiscountType?: 'flat' | 'percent'; coupon?: Coupon | null;
     taxInclusive?: boolean; roundOff?: boolean; pointsRedeemed?: number; pointValue?: number;
+    exchangeValue?: number;
     serviceChargePct?: number; deliveryCharge?: number; packagingCharge?: number; tip?: number;
     roundMode?: 'nearest' | 'up' | 'down';
   } = {},
@@ -36,8 +37,12 @@ export function computeTotals(
     if (c.maxDiscount) couponValue = Math.min(couponValue, c.maxDiscount);
   }
   const pointsCut = (opts.pointsRedeemed || 0) * (opts.pointValue ?? 1);
+  // Exchange / buyback: value of an old item taken back against this bill.
+  // It behaves like a payment in kind — it reduces what the customer pays
+  // (and the shop's margin on this bill) but never below zero.
+  const exchange = Math.min(Math.max(0, opts.exchangeValue || 0), Math.max(0, afterItem - billDiscount - couponValue - pointsCut));
 
-  const net = Math.max(0, afterItem - billDiscount - couponValue - pointsCut);
+  const net = Math.max(0, afterItem - billDiscount - couponValue - pointsCut - exchange);
   const ratio = afterItem > 0 ? net / afterItem : 0;
 
   let gstAmount = 0;
@@ -56,7 +61,7 @@ export function computeTotals(
   const total = doRound
     ? (rm === 'up' ? Math.ceil(preRound) : rm === 'down' ? Math.floor(preRound) : Math.round(preRound))
     : +preRound.toFixed(2);
-  const profit = lines.reduce((s, l) => s + (l.price - l.cost) * l.qty - (l.discount || 0), 0) - billDiscount - couponValue - pointsCut + serviceCharge + packagingCharge;
+  const profit = lines.reduce((s, l) => s + (l.price - l.cost) * l.qty - (l.discount || 0), 0) - billDiscount - couponValue - pointsCut - exchange + serviceCharge + packagingCharge;
 
   return {
     count: lines.length,
@@ -65,6 +70,7 @@ export function computeTotals(
     itemDiscount: +itemDiscount.toFixed(2),
     billDiscount: +billDiscount.toFixed(2),
     couponValue: +(couponValue + pointsCut).toFixed(2),
+    exchange: +exchange.toFixed(2),
     taxable: +taxable.toFixed(2),
     gstAmount: +gstAmount.toFixed(2),
     cgst: +(gstAmount / 2).toFixed(2),

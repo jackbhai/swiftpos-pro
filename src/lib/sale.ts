@@ -3,6 +3,8 @@ import type { CartLine, LedgerEntry, Order, PayMode, Product, Sale, SplitPart } 
 import { computeTotals } from './calc';
 import { isServiceItem } from './itemKind';
 import { buildCommissionEntries, workerServiceOn, type CommissionCtx } from './workers';
+import { accountsForSale, redemptionsForSale, consumablesForLine } from './packages';
+import type { PackageAccount } from '@/db/types';
 
 /** A sale line moves stock only for stock-tracked PRODUCTS. Services
  *  (haircut, repair, labour) never decrement — even if a service row was
@@ -38,15 +40,20 @@ export function ledgerEntryForCredit(sale: Sale, creditAmount: number, balanceAf
  *  are not orders; every other channel (and dine-in) lands on /#/orders. */
 export function orderForSale(sale: Sale): Order | null {
   const ch = sale.channel ?? 'counter';
-  if (ch === 'counter' && !sale.meta?.tableNo && !sale.meta?.tableId) return null;
-  const channel: Order['channel'] = ch === 'counter' ? 'dine-in' : ch;
-  const status: Order['status'] = channel === 'delivery' || channel === 'online' ? 'new'
+  // Bakery / sweets custom orders are placed at the counter for a future
+  // pickup date (capture field `orderFor`) — they belong on the board.
+  const customPickup = ch === 'counter' && !!sale.meta?.orderFor;
+  if (ch === 'counter' && !sale.meta?.tableNo && !sale.meta?.tableId && !customPickup) return null;
+  const channel: Order['channel'] = customPickup ? 'pickup' : ch === 'counter' ? 'dine-in' : ch;
+  const status: Order['status'] = customPickup ? 'new'
+    : channel === 'delivery' || channel === 'online' ? 'new'
     : channel === 'takeaway' ? 'ready' : 'delivered';
   return {
     id: uid('o_'), orderNo: 'ORD-' + sale.invoiceNo.replace(/\D/g, '').slice(-6), ts: sale.ts,
     channel, status, lines: sale.lines, total: sale.total,
     customerId: sale.customerId, customerName: sale.customerName,
     tableId: sale.meta?.tableId, saleId: sale.id, note: sale.note,
+    meta: sale.meta,
     deliveredAt: status === 'delivered' ? sale.ts : undefined,
   };
 }
@@ -66,6 +73,7 @@ export async function finalizeSale(opts: {
     pointsRedeemed: cart.pointsRedeemed, pointValue: s.pointValue,
     serviceChargePct: cart.serviceChargePct, deliveryCharge: cart.deliveryCharge,
     packagingCharge: cart.packagingCharge, tip: cart.tip,
+    exchangeValue: cart.exchange?.value ?? 0,
   });
 
   const invoiceNo = s.invoicePrefix + String(s.invoiceNext).padStart(s.invoicePadding ?? 5, '0') + (s.invoiceSuffix ?? '');
@@ -83,6 +91,8 @@ export async function finalizeSale(opts: {
     staffId: session.staff?.id, staffName: session.staff?.name,
     note: cart.note || undefined, status: 'completed',
     pointsEarned, pointsRedeemed: cart.pointsRedeemed || 0,
+    exchange: cart.exchange && cart.exchange.value > 0
+      ? { description: cart.exchange.description, value: t.exchange } : undefined,
     shiftId: session.shiftId, channel: cart.channel,
     meta: (() => {
       const m = { ...useBillMeta.getState().values, ...(cart.tableId ? { tableId: cart.tableId } : {}) };
@@ -110,11 +120,34 @@ export async function finalizeSale(opts: {
     commissionEntries = buildCommissionEntries(sale, ctx);
   }
 
-  await db.transaction('rw', [db.sales, db.products, db.customers, db.stockLogs, db.activity, db.coupons, db.ledger, db.orders, db.workerLedger], async () => {
+  // Phase E — service packages + consumables. Resolve everything up
+  // front: package accounts this sale creates, package accounts it draws
+  // down (redemption lines), and the stock each service line consumes.
+  let pkgCreates: PackageAccount[] = [];
+  const pkgRedeems = redemptionsForSale(sale);
+  const consumableMoves: { productId: string; qty: number }[] = [];
+  if (cart.customerId || lines.some((l) => isServiceItem(l))) {
+    const prodRows = await db.products.bulkGet(lines.map((l) => l.productId));
+    const prodById = new Map(prodRows.filter(Boolean).map((p) => [p!.id, p!]));
+    pkgCreates = accountsForSale(sale, prodById as Map<string, Product>);
+    for (const l of lines) {
+      for (const mv of consumablesForLine(prodById.get(l.productId), l.qty)) {
+        const prev = consumableMoves.find((m) => m.productId === mv.productId);
+        if (prev) prev.qty = +(prev.qty + mv.qty).toFixed(3); else consumableMoves.push({ ...mv });
+      }
+    }
+  }
+
+  await db.transaction('rw', [db.sales, db.products, db.customers, db.stockLogs, db.activity, db.coupons, db.ledger, db.orders, db.workerLedger, db.packageAccounts], async () => {
     await db.sales.add(sale);
     if (order) await db.orders.add(order);
     if (commissionEntries.length) {
       await db.workerLedger.bulkAdd(commissionEntries.map((e) => ({ ...e, id: uid('wl_') })));
+    }
+    if (pkgCreates.length) await db.packageAccounts.bulkAdd(pkgCreates);
+    for (const r of pkgRedeems) {
+      const acc = await db.packageAccounts.get(r.accountId);
+      if (acc) await db.packageAccounts.update(acc.id, { usedVisits: Math.min(acc.totalVisits, acc.usedVisits + r.visits) });
     }
     for (const l of lines) {
       const p = await db.products.get(l.productId);
@@ -122,6 +155,15 @@ export async function finalizeSale(opts: {
       const after = +(p.stock - l.qty).toFixed(3);
       await db.products.update(p.id, { stock: after, updatedAt: Date.now() });
       await addStockLog(p.id, p.name, 'sale', -l.qty, p.stock, after, invoiceNo);
+    }
+    // Service consumables (facial → serum, hair spa → oil…): the service
+    // itself moves no stock, but what it uses up does.
+    for (const mv of consumableMoves) {
+      const p = await db.products.get(mv.productId);
+      if (!p || !p.trackStock) continue;
+      const after = +(p.stock - mv.qty).toFixed(3);
+      await db.products.update(p.id, { stock: after, updatedAt: Date.now() });
+      await addStockLog(p.id, p.name, 'adjust', -mv.qty, p.stock, after, invoiceNo);
     }
     if (cart.customerId) {
       const c = await db.customers.get(cart.customerId);

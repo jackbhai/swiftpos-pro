@@ -4,7 +4,7 @@ import type {
   Activity, HeldBill, Coupon, Staff, Shift, Table, Reservation, CustomTemplate, Quote,
   LedgerEntry, Order, Attendance, PayrollRule, Recipe, Subscription,
   Branch, Transfer, ServiceJob, Appointment, PriceList, GiftCard, WriteOff, Target, Task,
-  Feedback, SyncState, SyncLog, DeviceRec, WorkerLedgerEntry,
+  Feedback, SyncState, SyncLog, DeviceRec, WorkerLedgerEntry, PackageAccount,
 } from './types';
 
 export class SwiftDB extends Dexie {
@@ -44,6 +44,7 @@ export class SwiftDB extends Dexie {
   syncLog!: DexTable<SyncLog, string>;
   devices!: DexTable<DeviceRec, string>;
   workerLedger!: DexTable<WorkerLedgerEntry, string>;
+  packageAccounts!: DexTable<PackageAccount, string>;
 
   constructor() {
     super('swiftpos-pro-v7');
@@ -115,6 +116,13 @@ export class SwiftDB extends Dexie {
     // Purely additive — no existing table changes, nothing to backfill.
     this.version(9).stores({
       workerLedger: 'id, workerId, ts, type, saleId',
+    });
+
+    // v10: prepaid service-package accounts (salon memberships). Purely
+    // additive; all Phase-E product/sale fields are optional and unindexed,
+    // so no other table needs a migration.
+    this.version(10).stores({
+      packageAccounts: 'id, customerId, serviceId, ts',
     });
   }
 }
