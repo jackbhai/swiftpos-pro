@@ -157,6 +157,30 @@ describe('QR table ordering', () => {
   });
 });
 
+/* ── I-3 recount guard ──────────────────────────────────────────── */
+
+describe('features.md recount (Features page parser logic)', () => {
+  it('numbering is continuous 1..N, the Total line matches, and README agrees', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const root = process.cwd();
+    const md = fs.readFileSync(path.join(root, 'public/features.md'), 'utf8');
+    const nums: number[] = [];
+    for (const line of md.split('\n')) {
+      const m = line.match(/^(\d+)\.\s+(.+)/);
+      if (m) nums.push(+m[1]);
+    }
+    expect(nums.length).toBeGreaterThan(400);
+    expect(nums.every((v, i) => v === i + 1)).toBe(true);
+    expect(md).toContain(`**Total: ${nums.length} documented features.**`);
+    expect(md).toContain('Counting rule');
+    const readme = fs.readFileSync(path.join(root, 'README.md'), 'utf8');
+    expect(readme).toContain(`**${nums.length} features**`);
+    const rootCopy = fs.readFileSync(path.join(root, 'FEATURES.md'), 'utf8');
+    expect(rootCopy).toBe(md);
+  });
+});
+
 /* ── Salon ──────────────────────────────────────────────────────── */
 
 describe('salon Phase I', () => {
