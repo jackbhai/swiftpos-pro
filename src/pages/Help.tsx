@@ -2,6 +2,8 @@ import { Keyboard, Zap, Database, Smartphone, Store } from 'lucide-react';
 import { Card, SectionTitle, Badge } from '@/components/ui';
 import { useShop, useSettings } from '@/store/settings';
 import { SHOP_PROFILES } from '@/lib/shopProfiles';
+import { PROVIDER_GUIDES, TROUBLESHOOTING } from '@/lib/cloud/guide';
+import { Link } from 'react-router-dom';
 
 const KEYS = [
   ['Ctrl / ⌘ + K', 'Command palette — jump anywhere, add any product'],
@@ -58,6 +60,47 @@ export default function Help() {
             <div key={p.id} className="rounded-xl border border-line p-3">
               <p className="text-sm font-bold text-ink">{p.emoji} {p.label}</p>
               <p className="text-[11px] text-ink3">{p.blurb}</p>
+            </div>
+          ))}
+        </div>
+      </Card>
+
+      <Card>
+        <SectionTitle title="🗄️ Apna Database Jodo — poora tutorial"
+          sub="Database judte hi LIVE screens khulti hain: kitchen screen, mithai/packing counter, badi TV par order status — sab ek saath live"
+          right={<Link to="/cloud" className="btn-primary px-3 py-1.5 text-xs">Setup Wizard kholo</Link>} />
+        <p className="text-sm leading-relaxed text-ink2">
+          Bina database ke SwiftPOS ek device par poora chalta hai. Database jodne se <b className="text-ink">saare devices ek</b> ho
+          jate hain — billing counter par kata bill cook ki screen par usi pal, mithai counter par pack hone ko, aur TV par
+          "Ban raha hai → Taiyaar hai → Pack ho gaya" live. Provider koi bhi chuno — neeche har ek ke poore steps hain.
+          MySQL/PostgreSQL seedha browser se nahi judta; unke liye "Custom REST" bridge lagta hai (repo me ready code: docs/bridge/).
+        </p>
+        <div className="mt-3 space-y-3">
+          {PROVIDER_GUIDES.map((g) => (
+            <details key={g.id} className="rounded-xl border border-line p-3">
+              <summary className="cursor-pointer text-sm font-bold text-ink">
+                {g.title} <span className="ml-1 text-[11px] font-normal text-ink3">⏱ {g.time} · 💰 {g.cost} · {g.realtime}</span>
+              </summary>
+              <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-[13px] leading-relaxed text-ink2">
+                {g.steps.map((st, i) => <li key={i}>{st}</li>)}
+              </ol>
+              <p className="mt-2 text-xs text-ink3">✅ {g.after}</p>
+            </details>
+          ))}
+        </div>
+        <p className="mt-3 text-[13px] font-bold text-ink">Live screens kaise kaam karti hain?</p>
+        <ol className="list-decimal space-y-1.5 pl-5 text-[13px] leading-relaxed text-ink2">
+          <li>Har device par Cloud page → Live Screens tab me apna <b className="text-ink">role</b> chuno (Billing / Kitchen / Counter / TV Board / Worker) aur counter device par apna <b className="text-ink">station</b>.</li>
+          <li>Product par station likho (Inventory → product → Live station) ya Category → Station mapping bharo — order ki har line apne station jati hai.</li>
+          <li>Billing par bill bante hi order saari screens par. Kitchen wala "Shuru karo → Taiyaar → Pack" dabata hai, TV par number column badalta hai, billing par status chips wapas dikhte hain.</li>
+          <li>Sirf Supabase par ye pal-bhar me (realtime) hota hai; baaki providers par screens har 3 second me khud refresh hoti hain.</li>
+        </ol>
+        <p className="mt-3 text-[13px] font-bold text-ink">Aam galtiyaan aur ilaaj</p>
+        <div className="mt-1 space-y-1.5">
+          {TROUBLESHOOTING.map((t) => (
+            <div key={t.problem} className="rounded-lg border border-line px-3 py-2 text-[12px]">
+              <b className="text-ink">{t.problem}</b>
+              <p className="text-ink2">{t.fix}</p>
             </div>
           ))}
         </div>
