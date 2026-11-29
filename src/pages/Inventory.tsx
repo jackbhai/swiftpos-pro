@@ -17,6 +17,9 @@ import { Card, Stat, Modal, Field, Input, Select, Empty, SearchBar, Badge, Tabs,
 import { useSettings, useShop } from '@/store/settings';
 import { toast, toastUndo } from '@/store/ui';
 import ProductImage from '@/components/ui/ProductImage';
+import { Sparkles } from 'lucide-react';
+import { useUnlocked } from '@/lib/integrations';
+import { aiVisionJson } from '@/lib/integrationsActions';
 import ImagePickerModal from '@/components/ui/ImagePickerModal';
 import type { Product } from '@/db/types';
 
@@ -252,6 +255,7 @@ export default function Inventory() {
 function ProductEditor({ product, onClose, onSave, vendors, modules, terms }: any) {
   const [f, setF] = useState<Product | null>(product);
   const [imageModalOpen, setImageModalOpen] = useState(false);
+  const aiOn = useUnlocked('gemini') || useUnlocked('openai');
   const s = useSettings();
   const { profile } = useShop();
   const allPOs = usePOs() || [];
@@ -317,6 +321,24 @@ function ProductEditor({ product, onClose, onSave, vendors, modules, terms }: an
                     className="btn-ghost text-xs py-1.5 px-2.5 flex items-center gap-1 text-bad hover:border-bad/40"
                   >
                     <Trash2 size={13} /> Remove
+                  </button>
+                )}
+                {aiOn && f.image?.startsWith('data:') && (
+                  <button
+                    type="button"
+                    className="btn-soft text-xs py-1.5 px-2.5 flex items-center gap-1"
+                    onClick={async () => {
+                      toast('AI photo dekh raha hai…');
+                      const r = await aiVisionJson(f.image, 'Is product photo ko dekho. Sirf JSON do: {"name":"product ka naam (English/Hinglish)","category":"category","priceGuess":number} — priceGuess Bharat me aam MRP ka andaz, nahi pata to 0.');
+                      if (!r.ok) { toast(r.message, 'err'); return; }
+                      const j = r.json as any;
+                      if (j?.name) up('name', String(j.name));
+                      if (j?.category) up('category', String(j.category));
+                      if (j?.priceGuess > 0 && !f.price) up('price', +j.priceGuess);
+                      toast('AI ne naam/category bhar diya — check karke save karo');
+                    }}
+                  >
+                    <Sparkles size={13} /> AI se photo pehchano
                   </button>
                 )}
               </div>

@@ -18,6 +18,8 @@ import { idle } from '@/lib/perf';
 import { cx, money } from '@/lib/format';
 import { stockState, expiryState, computeTotals } from '@/lib/calc';
 import { useHotkeys } from '@/hooks/useKeys';
+import { useSession } from '@/store/session';
+import { roleCanRoute } from '@/lib/roles';
 import { clickSound, buzz } from '@/lib/sound';
 import Toasts from './Toasts';
 import CommandPalette from './CommandPalette';
@@ -51,6 +53,31 @@ export default function AppShell() {
     return () => stopAutoSync();
   }, [cloudOn, cloudAuto]);
 
+  // Phase G5 — Auto backup: app khulne par, samay ho gaya ho to ek backup
+  // download (aur Drive juda + toggle on ho to Drive par bhi). Ek baar
+  // per khulne par hi — background me chup-chaap.
+  const autoBackupFreq = useSettings((x) => x.autoBackupFreq);
+  const lastAutoBackup = useSettings((x) => x.lastAutoBackup);
+  useEffect(() => {
+    if (autoBackupFreq === 'off') return;
+    const due = autoBackupFreq === 'daily' ? 86400000 : 7 * 86400000;
+    if (Date.now() - (lastAutoBackup || 0) < due) return;
+    const t = setTimeout(async () => {
+      try {
+        const { exportBackup } = await import('@/lib/backup');
+        await exportBackup();
+        useSettings.getState().set({ lastAutoBackup: Date.now() });
+        const { toggleOn } = await import('@/lib/integrations');
+        if (toggleOn('gdrive', 'autoDrive')) {
+          const { driveUploadBackup } = await import('@/lib/drive');
+          await driveUploadBackup();
+        }
+      } catch { /* auto backup fail ho to chup — manual hamesha hai */ }
+    }, 8000);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const cart = useCart();
   const cloudConnectedFlag = useCloud((c) => c.connected);
   const cloudProvider = useCloud((c) => c.cfg.provider);
@@ -82,6 +109,8 @@ export default function AppShell() {
     });
   }, [liveConnected, cart.lines, cart.billDiscount, cart.coupon]); // eslint-disable-line react-hooks/exhaustive-deps
   const { system } = useShop();
+  const sessionStaff = useSession((x) => x.staff);
+  const roleAllowed = !sessionStaff || roleCanRoute(sessionStaff.role, locPath === '/welcome' ? '/' : locPath);
   const [pwa, setPwa] = useState({ install: false, update: false, standalone: false });
 
   // Warm the most-used routes while the browser is idle — navigation feels instant.
@@ -375,8 +404,10 @@ export default function AppShell() {
         {/* Main Content Viewport */}
         <main className="no-scrollbar flex-1 overflow-y-auto bg-black">
           <div className="mx-auto w-full max-w-[1680px] p-2.5 pb-28 sm:p-4 lg:pb-24">
-            {routeAllowed(loc.pathname, system.screens, settings.showAllScreens) ? (
+            {routeAllowed(loc.pathname, system.screens, settings.showAllScreens) && roleAllowed ? (
               <Outlet />
+            ) : !roleAllowed ? (
+              <RoleBlocked path={loc.pathname} />
             ) : (
               <NotInSystem path={loc.pathname} systemShort={system.short} systemEmoji={system.emoji} />
             )}
@@ -469,6 +500,21 @@ function Brand({ onOpenSystemModal }: { onOpenSystemModal: () => void }) {
 
 /** Friendly block shown when a URL belongs to a module the active business
  *  system does not use (e.g. /tables opened while in Salon mode). */
+/** Phase G5 — role ke hisaab se band page. */
+function RoleBlocked({ path }: { path: string }) {
+  const staff = useSession((x) => x.staff);
+  return (
+    <div className="mx-auto max-w-md py-16 text-center">
+      <div className="text-4xl">🔒</div>
+      <h2 className="mt-3 text-lg font-bold">Ye page aapke role ke liye band hai</h2>
+      <p className="mt-1 text-sm text-ink2">
+        {staff ? `${staff.name} (${staff.role})` : ''} — <span className="font-mono text-xs">{path}</span> dekhne ki ijazat is role ko nahi hai.
+        Malik (Owner) se login kijiye ya unse ijazat lijiye.
+      </p>
+    </div>
+  );
+}
+
 function NotInSystem({ path, systemShort, systemEmoji }: { path: string; systemShort: string; systemEmoji: string }) {
   const nav = useNavigate();
   const item = NAV.find((n) => n.path === path);
@@ -498,12 +544,13 @@ function NotInSystem({ path, systemShort, systemEmoji }: { path: string; systemS
 function NavList() {
   const { system } = useShop();
   const showAll = useSettings((x) => x.showAllScreens);
-  const baseNav = visibleNav(system.screens, showAll);
+  const staff = useSession((x) => x.staff);
+  const baseNav = visibleNav(system.screens, showAll).filter((n) => !staff || roleCanRoute(staff.role, n.path));
   const cEnabled = useCloud((c) => c.enabled);
   const cConnected = useCloud((c) => c.connected);
   const cProvider = useCloud((c) => c.cfg.provider);
   const liveOn = isCloudConnected({ provider: cProvider, enabled: cEnabled, connected: cConnected });
-  const nav = liveOn ? [...baseNav, ...LIVE_NAV] : baseNav;
+  const nav = liveOn ? [...baseNav, ...LIVE_NAV.filter((n) => !staff || roleCanRoute(staff.role, n.path))] : baseNav;
   const groups = Array.from(new Set(nav.map((n) => n.group)));
 
   return (

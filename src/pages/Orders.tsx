@@ -10,6 +10,8 @@ import { Card, Stat, Modal, Field, Input, Select, Textarea, Empty, Badge, Tabs, 
 import { useSettings } from '@/store/settings';
 import { useCart } from '@/store/cart';
 import { toast, toastUndo } from '@/store/ui';
+import { useUnlocked } from '@/lib/integrations';
+import { shiprocketPushOrder, buildShiprocketOrder } from '@/lib/integrationsActions';
 import { printHTML } from '@/lib/receipt';
 import type { Order } from '@/db/types';
 
@@ -21,6 +23,7 @@ export default function Orders() {
   const orders = useOrders() || [];
   const customers = useCustomers() || [];
   const s = useSettings();
+  const shiprocketOn = useUnlocked('shiprocket');
   const nav = useNavigate();
   const [tab, setTab] = useState<'board' | 'kds' | 'done'>('board');
   const [open, setOpen] = useState(false);
@@ -132,6 +135,13 @@ export default function Orders() {
                   {o.status !== 'delivered' && <button className="btn-primary flex-1 px-2 py-1.5 text-xs" onClick={() => advance(o)}>→ {FLOW[Math.min(FLOW.indexOf(o.status) + 1, 4)]}</button>}
                   <button className="btn-soft px-2 py-1.5 text-xs" onClick={() => kot(o)}><Printer size={13} /></button>
                   {o.phone && <a className="btn-soft px-2 py-1.5 text-xs" href={`tel:${o.phone}`}><Phone size={13} /></a>}
+                  {shiprocketOn && (o.channel === 'delivery' || o.channel === 'online') && (
+                    <button className="btn-soft px-2 py-1.5 text-xs" onClick={async () => {
+                      const cust = o.customerId ? await db.customers.get(o.customerId) : null;
+                      const r = await shiprocketPushOrder(buildShiprocketOrder({ invoiceNo: o.orderNo, ts: o.ts, lines: o.lines, total: o.total, payMode: 'Prepaid', customerName: o.customerName }, cust || { name: o.customerName, phone: o.phone, address: o.address }, { name: s.shopName, phone: s.phone, address: s.address }));
+                      toast(r.message, r.ok ? 'ok' : 'err');
+                    }}>🚚 Shiprocket</button>
+                  )}
                   <button className="btn-soft px-2 py-1.5 text-xs" onClick={() => billIt(o)}><ShoppingCart size={13} /> Bill</button>
                   <button className="btn-ghost px-2 py-1.5 text-xs" onClick={async () => { const prev = o.status; await db.orders.update(o.id, { status: 'cancelled' }); toastUndo(`${o.orderNo} cancelled`, async () => { await db.orders.update(o.id, { status: prev }); toast('Restored'); }); }}><XCircle size={13} /></button>
                 </div>

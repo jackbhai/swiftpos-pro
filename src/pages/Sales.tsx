@@ -12,11 +12,16 @@ import { useSettings, useShop } from '@/store/settings';
 import { receiptHTML, printHTML, saleText, waLink } from '@/lib/receipt';
 import { refundSale } from '@/lib/sale';
 import { toast } from '@/store/ui';
+import { razorpayCheckLink, cashfreeCheckLink, bridgeCheckLink } from '@/lib/integrationsActions';
+import { useSession } from '@/store/session';
+import { permsFor } from '@/lib/roles';
 import type { Sale } from '@/db/types';
 
 export default function SalesPage() {
   const sales = useSales() || [];
   const s = useSettings();
+  const role = useSession((st) => st.staff?.role);
+  const canRefund = !role || permsFor(role).refund;
   const { terms } = useShop();
   const [q, setQ] = useState('');
   const [period, setPeriod] = useState<'today' | '7d' | '30d' | 'month' | 'all'>('today');
@@ -94,7 +99,7 @@ export default function SalesPage() {
                   <button className="btn-ghost px-2 py-1.5" onClick={() => setView(x)}><Eye size={14} /></button>
                   <button className="btn-ghost px-2 py-1.5" onClick={() => printHTML(receiptHTML(x, s, '80mm'))}><Printer size={14} /></button>
                   <button className="btn-ghost px-2 py-1.5" onClick={() => setShare(x)} title="Share / WhatsApp"><MessageCircle size={14} /></button>
-                  <button className="btn-ghost px-2 py-1.5" onClick={() => setRefund(x)} disabled={x.status !== 'completed'}><RotateCcw size={14} /></button>
+                  <button className="btn-ghost px-2 py-1.5" onClick={() => { if (!canRefund) { toast('Refund ki ijazat is role ko nahi hai', 'warn'); return; } setRefund(x); }} disabled={x.status !== 'completed'}><RotateCcw size={14} /></button>
                 </div>
               </div>
             )}
@@ -139,11 +144,40 @@ export default function SalesPage() {
               <div className="flex justify-between border-t border-line pt-1 text-sm font-extrabold text-ink"><span>Total</span><span className="font-mono">{money(view.total, s.currency)}</span></div>
               <div className="flex justify-between text-ok"><span>Profit</span><span className="font-mono">{money(view.profit, s.currency)}</span></div>
             </div>
+            {view.payLink && <PayLinkBox sale={view} />}
+            {view.irn && <p className="rounded-lg border border-ok/40 bg-ok/10 px-3 py-2 text-xs">E-Invoice IRN: <b className="font-mono">{view.irn}</b></p>}
           </div>
         )}
       </Modal>
 
       <RefundModal sale={refund} onClose={() => setRefund(null)} />
+    </div>
+  );
+}
+
+/** Phase G — payment link ki haalat + "Payment check karo". */
+function PayLinkBox({ sale }: { sale: Sale }) {
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState(sale.payLink!.status);
+  const check = async () => {
+    setBusy(true);
+    const p = sale.payLink!.provider;
+    const r = p === 'razorpay' ? await razorpayCheckLink(sale.payLink!.id)
+      : p === 'cashfree' ? await cashfreeCheckLink(sale.payLink!.id)
+      : (p === 'payu' || p === 'phonepe' || p === 'paytm') ? await bridgeCheckLink(p as any, sale.payLink!.id)
+      : { ok: false, status: undefined as string | undefined, message: 'Is provider ke liye status yahan nahi milta — link kholkar dekho' };
+    if (r.status === 'paid') {
+      await db.sales.update(sale.id, { payLink: { ...sale.payLink!, status: 'paid' } });
+      setStatus('paid');
+    } else if (r.status === 'expired') setStatus('expired');
+    toast(r.message, r.status === 'paid' ? 'ok' : 'info');
+    setBusy(false);
+  };
+  return (
+    <div className="flex flex-wrap items-center gap-2 rounded-xl border border-brand/30 bg-brand/5 px-3 py-2.5 text-xs">
+      <span>Payment link ({sale.payLink!.provider}): <Badge tone={status === 'paid' ? 'ok' : status === 'expired' ? 'bad' : 'warn'}>{status === 'paid' ? 'PAID ✅' : status}</Badge></span>
+      <a className="text-brand underline" href={sale.payLink!.url} target="_blank" rel="noreferrer">Link kholo</a>
+      {status !== 'paid' && <button className="btn-soft ml-auto px-3 py-1.5" disabled={busy} onClick={check}>{busy ? 'Check ho raha…' : 'Payment check karo'}</button>}
     </div>
   );
 }

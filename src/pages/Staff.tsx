@@ -234,7 +234,7 @@ function StaffForm({ staff, rule, workerOn, term, onClose }: {
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Name"><Input value={f.name} onChange={(e) => up('name', e.target.value)} autoFocus /></Field>
         <Field label="4-digit PIN"><Input inputMode="numeric" maxLength={4} value={f.pin} onChange={(e) => up('pin', e.target.value)} /></Field>
-        <Field label="Login role"><Select value={f.role} onChange={(e) => up('role', e.target.value)}><option value="cashier">Cashier</option><option value="manager">Manager</option><option value="owner">Owner</option></Select></Field>
+        <Field label="Login role" hint={f.role === 'owner' ? 'Sab kuch — settings, reports, integrations, refund.' : f.role === 'manager' ? 'Reports + billing; integrations nahi; discount 50% tak.' : 'Sirf billing screens; refund nahi; discount 10% tak.'}><Select value={f.role} onChange={(e) => up('role', e.target.value)}><option value="cashier">Cashier</option><option value="manager">Manager</option><option value="owner">Owner</option></Select></Field>
         <Field label="Phone"><Input inputMode="tel" value={f.phone} onChange={(e) => up('phone', e.target.value)} /></Field>
         {workerOn && (<>
           <Field label={`${term} skill / role`} hint="e.g. Senior Stylist, AC Specialist"><Input value={f.skill} onChange={(e) => up('skill', e.target.value)} /></Field>

@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Printer, Share2, Download, MessageCircle, Copy, FileText, ChefHat, Eye, Image as ImageIcon, Loader2 } from 'lucide-react';
+import { Printer, Share2, Download, MessageCircle, Copy, FileText, ChefHat, Eye, Image as ImageIcon, Loader2, Bluetooth, CloudUpload } from 'lucide-react';
+import { useHardware, btPrintText } from '@/lib/hardware';
+import { useUnlocked } from '@/lib/integrations';
+import { printNodePrint } from '@/lib/integrationsActions';
 import { Modal, Select, Field } from '@/components/ui';
 import type { Sale } from '@/db/types';
 import { useSettings, useShop } from '@/store/settings';
@@ -22,6 +25,8 @@ export default function ReceiptModal({ sale, onClose, initialTemplate, autoPrevi
 }) {
   const s = useSettings();
   const { modules } = useShop();
+  const hw = useHardware();
+  const pnOn = useUnlocked('printnode');
   const [templates, setTemplates] = useState<TemplateDef[]>([]);
   const [tplId, setTplId] = useState(s.defaultTemplate);
   const [preview, setPreview] = useState('');
@@ -78,6 +83,8 @@ export default function ReceiptModal({ sale, onClose, initialTemplate, autoPrevi
         <button className="btn-soft" onClick={() => setShowPreview((v) => !v)}><Eye size={15} /> {showPreview ? 'Hide' : 'Preview'}</button>
         <button className="btn-soft" onClick={async () => download(`${sale.invoiceNo}.html`, await renderReceipt(sale, s, tplId), 'text/html')}><Download size={15} /> Save HTML</button>
         <button className="btn-primary" onClick={() => setShareOpen(true)}><MessageCircle size={15} /> WhatsApp</button>
+        {hw.printerReady && <button className="btn-soft" onClick={async () => { const r = await btPrintText(text); toast(r.message, r.ok ? 'ok' : 'err'); }}><Bluetooth size={15} /> Bluetooth Print ({hw.printerName})</button>}
+        {pnOn && <button className="btn-soft" onClick={async () => { const r = await printNodePrint(`Bill ${sale.invoiceNo}`, text); toast(r.message, r.ok ? 'ok' : 'err'); }}><CloudUpload size={15} /> Cloud Print</button>}
         <button className="btn-soft" disabled={imgBusy === 'dl'} onClick={async () => {
           setImgBusy('dl');
           try { await downloadSaleImage(sale, s as any, tplId); toast('Bill image saved (PNG)'); }

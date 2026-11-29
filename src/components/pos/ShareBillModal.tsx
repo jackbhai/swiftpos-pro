@@ -4,6 +4,10 @@ import { Modal, Field, Select, Input } from '@/components/ui';
 import { useSettings } from '@/store/settings';
 import { toast } from '@/store/ui';
 import { allTemplates, saleText } from '@/lib/receipt';
+import { useUnlocked } from '@/lib/integrations';
+import { razorpayCreateLink, stripeCreateLink, cashfreeCreateLink, paypalCreateLink, customPayCreateLink, bridgeCreateLink, waSendText, emailSend } from '@/lib/integrationsActions';
+import { db } from '@/db/db';
+import { Link2, Mail, Send } from 'lucide-react';
 import type { TemplateDef } from '@/lib/templates';
 import { downloadSaleImage, shareSaleImage, shareSaleText, saleImageDataUrl } from '@/lib/billImage';
 import type { Sale } from '@/db/types';
@@ -109,10 +113,69 @@ export default function ShareBillModal({ sale, onClose }: { sale: Sale | null; o
         </div>
       )}
 
+      <OnlineBillActions sale={sale} phone={phone} />
+
       <p className="mt-3 rounded-xl border border-line bg-surface2/40 p-2.5 text-[11px] leading-relaxed text-ink3">
         Mobile par "Image ke roop me" dabate hi WhatsApp share sheet khulti hai aur photo seedha chat me chali jaati hai.
         Laptop par image download ho jaati hai aur WhatsApp chat khul jaata hai — bas drag karke bhej dijiye.
       </p>
     </Modal>
+  );
+}
+
+/**
+ * Phase G — jo gateways/messaging jude hain, unke action yahin dikhte
+ * hain. Ek bhi na juda ho to ye hissa bilkul render nahi hota (gating).
+ */
+function OnlineBillActions({ sale, phone }: { sale: Sale; phone: string }) {
+  const s = useSettings();
+  const wa = useUnlocked('whatsapp');
+  const em = useUnlocked('email');
+  const rzp = useUnlocked('razorpay');
+  const str = useUnlocked('stripe');
+  const cf = useUnlocked('cashfree');
+  const pp = useUnlocked('paypal');
+  const cp = useUnlocked('custompay');
+  const payu = useUnlocked('payu');
+  const phonepe = useUnlocked('phonepe');
+  const paytm = useUnlocked('paytm');
+  const [busy, setBusy] = useState('');
+  if (!wa && !em && !rzp && !str && !cf && !pp && !cp && !payu && !phonepe && !paytm) return null;
+
+  const desc = `${s.shopName} — Bill ${sale.invoiceNo}`;
+  const opts = { description: desc, referenceId: sale.invoiceNo, customerName: sale.customerName, customerPhone: phone || undefined };
+  const makeLink = async (provider: string, fn: () => Promise<{ ok: boolean; message: string; url?: string; id?: string }>) => {
+    setBusy(provider);
+    const r = await fn();
+    setBusy('');
+    if (r.ok && r.url) {
+      await db.sales.update(sale.id, { payLink: { provider, id: r.id || '', url: r.url, status: 'created', ts: Date.now() } });
+      await navigator.clipboard?.writeText(r.url).catch(() => {});
+      toast(`Payment link ban gaya aur copy ho gaya — ${r.url}`, 'ok');
+    } else toast(r.message, 'err');
+  };
+  const linkBtn = (provider: string, label: string, fn: () => Promise<any>) => (
+    <button key={provider} className="btn-soft" disabled={!!busy} onClick={() => makeLink(provider, fn)}>
+      {busy === provider ? <Loader2 size={15} className="animate-spin" /> : <Link2 size={15} />} {label}
+    </button>
+  );
+
+  return (
+    <div className="mt-4 rounded-xl border border-brand/30 bg-brand/5 p-3">
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-brand">Online — jude hue features</p>
+      <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+        {wa && <button className="btn-soft" disabled={!!busy} onClick={async () => { setBusy('wa'); const r = await waSendText(phone, saleText(sale, s as any), [sale.customerName || 'Customer', sale.invoiceNo, `₹${Math.round(sale.total)}`]); toast(r.message, r.ok ? 'ok' : 'err'); setBusy(''); }}>{busy === 'wa' ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />} WhatsApp Auto</button>}
+        {em && <button className="btn-soft" disabled={!!busy} onClick={async () => { setBusy('em'); const cust = sale.customerId ? await db.customers.get(sale.customerId) : null; const to = (cust as any)?.email; if (!to) { toast('Customer ki email nahi hai', 'warn'); setBusy(''); return; } const r = await emailSend(to, `${s.shopName} — Bill ${sale.invoiceNo}`, saleText(sale, s as any)); toast(r.message, r.ok ? 'ok' : 'err'); setBusy(''); }}>{busy === 'em' ? <Loader2 size={15} className="animate-spin" /> : <Mail size={15} />} Email bill</button>}
+        {rzp && linkBtn('razorpay', 'Razorpay Link', () => razorpayCreateLink(sale.total, opts))}
+        {cf && linkBtn('cashfree', 'Cashfree Link', () => cashfreeCreateLink(sale.total, opts))}
+        {str && linkBtn('stripe', 'Stripe Link', () => stripeCreateLink(sale.total, desc))}
+        {pp && linkBtn('paypal', 'PayPal Link', () => paypalCreateLink(sale.total, desc, sale.invoiceNo))}
+        {cp && linkBtn('custompay', 'Payment Link', () => customPayCreateLink(sale.total, opts))}
+        {payu && linkBtn('payu', 'PayU Link', () => bridgeCreateLink('payu', sale.total, opts))}
+        {phonepe && linkBtn('phonepe', 'PhonePe Link', () => bridgeCreateLink('phonepe', sale.total, opts))}
+        {paytm && linkBtn('paytm', 'Paytm Link', () => bridgeCreateLink('paytm', sale.total, opts))}
+      </div>
+      {sale.payLink && <p className="mt-2 text-[11px] text-ink2">Is bill ka link bana tha ({sale.payLink.provider}) — status Sales me bill kholkar "Payment check karo" se dekho.</p>}
+    </div>
   );
 }

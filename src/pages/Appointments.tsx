@@ -9,6 +9,8 @@ import { useSettings } from '@/store/settings';
 import { useCart } from '@/store/cart';
 import { toast, toastUndo } from '@/store/ui';
 import { waLink } from '@/lib/receipt';
+import { toggleOn } from '@/lib/integrations';
+import { gcalPushEvent } from '@/lib/integrationsActions';
 import type { Appointment } from '@/db/types';
 
 const TONE: any = { booked: 'warn', confirmed: 'brand', arrived: 'ok', done: 'muted', 'no-show': 'bad', cancelled: 'bad' };
@@ -147,6 +149,11 @@ function ApptEditor({ appt, customers, staff, onClose }: { appt: Appointment; cu
     const rec = { ...f, id: f.id || uid('ap_') };
     await db.appointments.put(rec);
     await logActivity('appointment', `${rec.customerName} · ${rec.service} · ${dOnly(rec.ts)}`);
+    // Phase G — Google Calendar juda ho + toggle on ho to event khud bane.
+    if (toggleOn('gcal', 'autoEvent', true)) {
+      const dur = (rec as any).durationMin || 30;
+      gcalPushEvent(`${rec.service} — ${rec.customerName}`, rec.ts, rec.ts + dur * 60000, `SwiftPOS appointment · ${rec.customerName}${rec.phone ? ' · ' + rec.phone : ''}`).catch(() => {});
+    }
     toast('Appointment saved'); onClose();
   };
 

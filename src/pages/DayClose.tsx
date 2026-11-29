@@ -8,6 +8,10 @@ import { useSettings } from '@/store/settings';
 import { printHTML } from '@/lib/receipt';
 import { toast } from '@/store/ui';
 import type { Sale, Expense } from '@/db/types';
+import { buildOwnerReport, sendOwnerReport } from '@/lib/ownerReport';
+import { useUnlocked, toggleOn } from '@/lib/integrations';
+import { sheetsPush } from '@/lib/integrationsActions';
+import { Send, Sheet } from 'lucide-react';
 
 const DENOMS = [500, 200, 100, 50, 20, 10, 5, 2, 1];
 
@@ -220,6 +224,8 @@ export default function DayClose() {
         </div>
       </div>
 
+      <OwnerReportCard daySales={daySales} />
+
       {shifts.length > 0 && (
         <Card>
           <SectionTitle title="Recent shifts" sub={`${staff.length} staff on record`} />
@@ -233,6 +239,42 @@ export default function DayClose() {
         </Card>
       )}
     </div>
+  );
+}
+
+/** Phase G6 — Owner Daily Report: preview hamesha, bhejna jude channels par. */
+function OwnerReportCard({ daySales }: { daySales: Sale[] }) {
+  const anyChannel = useUnlocked('telegram') || useUnlocked('ntfy') || useUnlocked('discord') || useUnlocked('slack') || useUnlocked('email') || useUnlocked('webhook') || useUnlocked('whatsapp');
+  const sheets = useUnlocked('sheets');
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState('');
+  const preview = async () => { const r = await buildOwnerReport(); setText(r.text); };
+  const send = async () => {
+    setBusy('send');
+    const r = await buildOwnerReport();
+    const sent = await sendOwnerReport(r);
+    toast(sent.length ? `Report gaya: ${sent.join(', ')}` : 'Koi channel on nahi — Integrations me alert toggles dekho', sent.length ? 'ok' : 'warn');
+    setBusy('');
+  };
+  const pushSheet = async () => {
+    setBusy('sheet');
+    const rows = daySales.map((x) => [new Date(x.ts).toLocaleString('en-IN'), x.invoiceNo, x.customerName || 'Walk-in', x.payMode, Math.round(x.total), Math.round(x.profit || 0)]);
+    const r = await sheetsPush('DayClose', [[new Date().toLocaleDateString('en-IN'), 'Invoice', 'Customer', 'Mode', 'Total', 'Profit'], ...rows]);
+    toast(r.message, r.ok ? 'ok' : 'err');
+    setBusy('');
+  };
+  if (!anyChannel && !sheets) return null;
+  return (
+    <Card>
+      <SectionTitle title="Owner Daily Report" sub="Din ki report malik ko — jo channels jude hain un par"
+        right={<div className="flex gap-2">
+          <button className="btn-soft" onClick={preview}>Preview</button>
+          {anyChannel && <button className="btn-primary" disabled={!!busy} onClick={send}><Send size={15} /> {busy === 'send' ? 'Bhej raha…' : 'Report bhejo'}</button>}
+          {sheets && <button className="btn-soft" disabled={!!busy} onClick={pushSheet}><Sheet size={15} /> Sheet par bhejo</button>}
+        </div>} />
+      {text && <pre className="whitespace-pre-wrap rounded-xl bg-surface2 p-3 text-xs leading-relaxed text-ink2">{text}</pre>}
+      {toggleOn('sheets', 'autoDayClose') && <p className="mt-2 text-[11px] text-ink3">Auto day-close → Sheet toggle ON hai (Integrations → Google Sheets).</p>}
+    </Card>
   );
 }
 

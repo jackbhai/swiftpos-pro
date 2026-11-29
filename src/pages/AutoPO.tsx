@@ -8,6 +8,30 @@ import { downloadCSV } from '@/lib/csv';
 import { Card, Stat, Empty, Badge, Input, Select, SectionTitle, Toggle } from '@/components/ui';
 import { useSettings } from '@/store/settings';
 import { toast } from '@/store/ui';
+import { aiProvider, aiText } from '@/lib/integrationsActions';
+
+/** Phase G4 — AI juda ho to reorder ki samajhdar salah (sirf tab dikhta hai). */
+function AiReorderPanel({ suggestions }: { suggestions: Sugg[] }) {
+  const [busy, setBusy] = useState(false);
+  const [text, setText] = useState('');
+  if (!aiProvider()) return null;
+  const ask = async () => {
+    setBusy(true);
+    const top = suggestions.slice(0, 15).map((x) => `${x.name}: stock ${x.stock}, ${x.perDay.toFixed(1)}/din bikta hai, sujhaya ${qtyOfSafe(x)}`).join('\n');
+    const r = await aiText(`Ek Bharatiya dukaan ke liye reorder salah do. Neeche items hain (naam: stock, roz ki bikri, sujhaya qty). Hinglish me 4-6 line me batao: sabse pehle kya mangwana zaroori hai, kis par paisa phas sakta hai, aur koi samajhdari wali tip.\n${top || 'Koi sujhav nahi — sab stock theek hai.'}`);
+    setText(r.ok ? r.message : '');
+    if (!r.ok) toast(r.message, 'err');
+    setBusy(false);
+  };
+  const qtyOfSafe = (x: Sugg) => x.suggest;
+  return (
+    <Card className="border-brand/30 bg-brand/5">
+      <SectionTitle title="🤖 AI Salah — Reorder" sub="Jude hue AI (Gemini/OpenAI) se — bikri ka data dekh kar"
+        right={<button className="btn-primary" disabled={busy} onClick={ask}><Sparkles size={15} /> {busy ? 'AI soch raha…' : 'AI se salah lo'}</button>} />
+      {text && <p className="whitespace-pre-wrap text-sm leading-relaxed text-ink2">{text}</p>}
+    </Card>
+  );
+}
 import { waLink } from '@/lib/receipt';
 import type { Sale, PurchaseOrder, POItem } from '@/db/types';
 
@@ -105,6 +129,8 @@ export default function AutoPO() {
         <Stat label="Vendors to order from" value={num(groups.length)} tone="ok" icon={<Truck size={16} />} />
         <Stat label="Out of stock & selling" value={num(suggestions.filter((x) => x.stock <= 0 && x.sold > 0).length)} tone="bad" />
       </div>
+
+      <AiReorderPanel suggestions={active} />
 
       <Card>
         <SectionTitle title="Smart auto reorder" sub="Sales speed dekh kar app khud batata hai kya, kitna aur kis vendor se mangwana hai"

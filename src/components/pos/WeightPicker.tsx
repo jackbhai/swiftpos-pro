@@ -4,6 +4,7 @@ import type { Product } from '@/db/types';
 import { Modal, Field, Input } from '@/components/ui';
 import { money, cx } from '@/lib/format';
 import { useSettings } from '@/store/settings';
+import { useHardware } from '@/lib/hardware';
 import {
   formatQty, inputUnits, parseCustomWeight, weightFamily, weightPresets,
 } from '@/lib/weight';
@@ -35,6 +36,10 @@ export default function WeightPicker({ product, onClose, onConfirm }: Props) {
   }, [product?.id, product?.unit]);
 
   if (!product) return null;
+
+  // Phase G5 — tarazu (Web Serial scale) juda ho to live wazan yahin aata hai.
+  const scaleWeight = useHardware((x) => x.scaleWeight);
+  const scaleReady = useHardware((x) => x.scaleReady);
 
   const customQty = custom.trim() ? parseCustomWeight(`${custom} ${customUnit}`, product.unit) : null;
   const preset = presets.find((p) => p.id === picked);
@@ -106,6 +111,15 @@ export default function WeightPicker({ product, onClose, onConfirm }: Props) {
       </div>
 
       <div className="mt-4 rounded-2xl border border-line bg-surface2/40 p-3">
+        {scaleReady && (
+          <div className="mb-2 flex items-center justify-between gap-2 rounded-xl border border-ok/40 bg-ok/10 px-3 py-2">
+            <span className="text-xs font-bold text-ok">⚖️ Tarazu live: {scaleWeight != null ? `${scaleWeight} kg` : 'wazan rakho…'}</span>
+            <button className="btn-primary px-3 py-1.5 text-xs" disabled={!scaleWeight}
+              onClick={() => { if (scaleWeight) { setCustom(String(scaleWeight)); setCustomUnit(product.unit === 'g' ? 'kg' : customUnit); setPicked(null); } }}>
+              Ye wazan lo
+            </button>
+          </div>
+        )}
         <p className="text-xs font-bold text-ink">Custom weight — khud likhiye</p>
         <p className="mt-0.5 text-[11px] text-ink3">
           Jaise 350 gram, 1.25 kg, 600 ml. Pack size alag ho to yahin type kijiye.

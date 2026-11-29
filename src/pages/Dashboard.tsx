@@ -16,6 +16,10 @@ import { Card, Stat, SectionTitle, Tabs, Badge, Empty } from '@/components/ui';
 import { useCatalog } from '@/hooks/useCatalog';
 import { useSettings, useShop } from '@/store/settings';
 import { screenAllowed } from '@/lib/systems';
+import { buildOwnerReport, sendOwnerReport } from '@/lib/ownerReport';
+import { useUnlocked } from '@/lib/integrations';
+import { toast } from '@/store/ui';
+import { Send, ShieldAlert } from 'lucide-react';
 
 const PIE = ['#00e5ff', '#7c3aed', '#10b981', '#f59e0b', '#ef4444', '#a3e635'];
 
@@ -103,6 +107,8 @@ export default function Dashboard() {
           <Link to="/pos" className="btn-primary"><Zap size={15} /> New Sale</Link>
         </div>
       </div>
+
+      <OwnerStrip />
 
       {(monthTarget || tasksDue.length > 0) && (
         <Card>
@@ -308,6 +314,38 @@ export default function Dashboard() {
           {sales.length === 0 && <Empty title="No sales recorded" sub="Head to Billing to create your first invoice." />}
         </div>
       </Card>
+    </div>
+  );
+}
+
+/** Phase G6 — Owner report strip + backup ki chetaavni (jo lagu hai wahi). */
+function OwnerStrip() {
+  const lastBackup = useSettings((x) => x.lastBackup);
+  const reminderDays = useSettings((x) => x.backupReminderDays);
+  const anyChannel = useUnlocked('telegram') || useUnlocked('ntfy') || useUnlocked('discord') || useUnlocked('slack') || useUnlocked('email') || useUnlocked('webhook') || useUnlocked('whatsapp');
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const backupDue = !lastBackup || Date.now() - lastBackup > (reminderDays || 7) * 86400000;
+  if (!backupDue && !anyChannel) return null;
+  return (
+    <div className="space-y-2">
+      {backupDue && (
+        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-warn/40 bg-warn/10 px-4 py-3 text-sm">
+          <ShieldAlert className="text-warn" size={18} />
+          <span className="flex-1">{lastBackup ? `Backup liye hue ${Math.floor((Date.now() - lastBackup) / 86400000)} din ho gaye.` : 'Abhi tak koi backup nahi liya gaya.'} Phone kho gaya to dukaan ka data bhi jayega.</span>
+          <Link to="/settings?tab=backup" className="btn-primary px-4 py-2">Abhi backup lo</Link>
+        </div>
+      )}
+      {anyChannel && (
+        <Card>
+          <SectionTitle title="Owner Report" sub="Aaj ki report jude hue channels par bhejo"
+            right={<div className="flex gap-2">
+              <button className="btn-soft" onClick={async () => setText((await buildOwnerReport()).text)}>Preview</button>
+              <button className="btn-primary" disabled={busy} onClick={async () => { setBusy(true); const sent = await sendOwnerReport(); toast(sent.length ? `Report gaya: ${sent.join(', ')}` : 'Koi channel toggle on nahi', sent.length ? 'ok' : 'warn'); setBusy(false); }}><Send size={15} /> {busy ? 'Bhej raha…' : 'Bhejo'}</button>
+            </div>} />
+          {text && <pre className="whitespace-pre-wrap rounded-xl bg-surface2 p-3 text-xs leading-relaxed text-ink2">{text}</pre>}
+        </Card>
+      )}
     </div>
   );
 }

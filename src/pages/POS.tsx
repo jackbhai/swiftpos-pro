@@ -15,6 +15,7 @@ import { computeTotals, stockState } from '@/lib/calc';
 import { money, cx } from '@/lib/format';
 import { finalizeSale } from '@/lib/sale';
 import { toast, useUI } from '@/store/ui';
+import { permsFor } from '@/lib/roles';
 import { beep, clickSound, successSound, errorSound, buzz } from '@/lib/sound';
 import { useHotkeys } from '@/hooks/useKeys';
 import { Modal, Field, Input, Empty, SearchBar, Badge, Select, Textarea } from '@/components/ui';
@@ -1281,7 +1282,17 @@ function DiscountModal({ open, onClose, coupons, subtotal, customer }: any) {
           <Input
             inputMode="decimal"
             value={cart.billDiscount || ''}
-            onChange={(e) => cart.setBillDiscount(parseFloat(e.target.value) || 0)}
+            onChange={(e) => {
+              let v = parseFloat(e.target.value) || 0;
+              // Phase G5 — role ki discount seema (cashier 10%, manager 50%).
+              const staff = useSession.getState().staff;
+              if (staff) {
+                const cap = permsFor(staff.role).maxDiscountPct;
+                const pct = cart.billDiscountType === 'percent' ? v : (subtotal > 0 ? (v / subtotal) * 100 : 0);
+                if (pct > cap) { v = cart.billDiscountType === 'percent' ? cap : Math.floor((subtotal * cap) / 100); toast(`Aapke role (${staff.role}) ki discount seema ${cap}% hai`, 'warn'); }
+              }
+              cart.setBillDiscount(v);
+            }}
           />
         </Field>
         <Field label="Discount Type">

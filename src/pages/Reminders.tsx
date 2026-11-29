@@ -8,6 +8,8 @@ import { Card, Stat, Field, Input, Select, Textarea, SectionTitle, Empty, Badge,
 import { useSettings } from '@/store/settings';
 import { toast } from '@/store/ui';
 import { waLink } from '@/lib/receipt';
+import { useUnlocked } from '@/lib/integrations';
+import { waSendText, smsSend } from '@/lib/integrationsActions';
 import { refillReminders, refillMessage } from '@/lib/pharmacy';
 import { serviceDueList, serviceDueMessage } from '@/lib/jobs';
 import { useServiceJobs } from '@/hooks/useData';
@@ -97,6 +99,23 @@ export default function Reminders() {
     toast(`Opening WhatsApp for first ${Math.min(10, list.length)} customers`);
   };
 
+  // Phase G — WhatsApp Cloud / SMS jude hon to bina chat khole khud bhejo.
+  const waAuto = useUnlocked('whatsapp');
+  const smsAuto = useUnlocked('sms');
+  const [autoBusy, setAutoBusy] = useState('');
+  const sendAuto = async (kind: 'wa' | 'sms') => {
+    if (!list.length) return toast('No customers in this segment', 'err');
+    setAutoBusy(kind);
+    let ok = 0, fail = 0;
+    for (const c of list.slice(0, 25)) {
+      if (!c.phone) { fail++; continue; }
+      const r = kind === 'wa' ? await waSendText(c.phone, build(c)) : await smsSend(c.phone, build(c));
+      if (r.ok) { ok++; setSent((p) => new Set(p).add(c.id)); } else fail++;
+    }
+    setAutoBusy('');
+    toast(`Auto bhej diya: ${ok} safal${fail ? `, ${fail} fail` : ''}`, ok ? 'ok' : 'err');
+  };
+
   const copyAll = async () => {
     const text = list.map((c) => `${c.phone}: ${build(c)}`).join('\n\n');
     await navigator.clipboard.writeText(text);
@@ -123,6 +142,8 @@ export default function Reminders() {
           right={<div className="flex gap-2">
             <button className="btn-soft" onClick={copyAll}><Copy size={15} /> Copy all</button>
             <button className="btn-soft" onClick={exportList}>Export</button>
+            {waAuto && <button className="btn-soft" disabled={!!autoBusy} onClick={() => sendAuto('wa')}><Send size={15} /> {autoBusy === 'wa' ? 'Bhej raha…' : 'WhatsApp Auto (sab ko)'}</button>}
+            {smsAuto && <button className="btn-soft" disabled={!!autoBusy} onClick={() => sendAuto('sms')}><Send size={15} /> {autoBusy === 'sms' ? 'Bhej raha…' : 'SMS Auto (sab ko)'}</button>}
             <button className="btn-primary" onClick={sendAll}><Send size={15} /> Send batch</button>
           </div>} />
         <Tabs active={seg} onChange={(id) => { setSeg(id as Seg); setMsg(PRESETS[id as Seg]); }}

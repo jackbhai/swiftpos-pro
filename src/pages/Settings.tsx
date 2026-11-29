@@ -8,6 +8,7 @@ import { useSettings, useShop } from '@/store/settings';
 import { toast } from '@/store/ui';
 import { cx, money } from '@/lib/format';
 import { ShopTypeTab, JsonTab, BackupTab } from './settings/DataTabs';
+import { useHardware, connectBtPrinter, connectSerialScale, disconnectSerialScale, btSupported } from '@/lib/hardware';
 import PaymentsTab from './settings/PaymentsTab';
 import TemplatesTab from './settings/TemplatesTab';
 import IntegrationsTab from './settings/IntegrationsTab';
@@ -212,7 +213,33 @@ function PrintingTab() {
       </Card>
 
       <PrinterTestBench />
+
+      <HardwareCard />
     </div>
+  );
+}
+
+/** Phase G5 — Bluetooth printer + tarazu (Web Serial) hardware jodo. */
+function HardwareCard() {
+  const hw = useHardware();
+  const [msg, setMsg] = useState('');
+  return (
+    <Card className="space-y-3">
+      <SectionTitle title="Bluetooth Printer & Tarazu" sub="Chrome (Android/desktop) me chalta hai — jodne ke baad receipt par Bluetooth Print aur POS me khud wazan aayega." />
+      <div className="flex flex-wrap items-center gap-2">
+        <button className="btn-primary min-h-[44px]" onClick={async () => { const r = await connectBtPrinter(); setMsg(r.message); toast(r.message, r.ok ? 'ok' : 'err'); }}>
+          Bluetooth printer jodo
+        </button>
+        {hw.printerReady && <Badge tone="ok">Juda hai: {hw.printerName}</Badge>}
+        <button className="btn-soft min-h-[44px]" onClick={async () => { const r = await connectSerialScale(() => {}); setMsg(r.message); toast(r.message, r.ok ? 'ok' : 'err'); }}>
+          Tarazu (scale) jodo — USB/Serial
+        </button>
+        {hw.scaleReady && <Badge tone="ok">Tarazu juda hai{hw.scaleWeight != null ? ` · ${hw.scaleWeight} kg` : ''}</Badge>}
+        {hw.scaleReady && <button className="btn-ghost min-h-[44px]" onClick={() => disconnectSerialScale()}>Scale band karo</button>}
+      </div>
+      {!btSupported() && <p className="text-xs text-warn">Is browser me Web Bluetooth nahi hai — Chrome me kholo. Safari/iPhone par ye nahi chalega (wahan aam print hi rahega).</p>}
+      {msg && <p className="text-xs text-ink2">{msg}</p>}
+    </Card>
   );
 }
 

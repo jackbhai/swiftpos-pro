@@ -194,6 +194,29 @@ export async function finalizeSale(opts: {
       .then((m) => m.publishOrderForSale(order))
       .catch(() => { /* ignore */ });
   }
+  // Phase G — integrations ke auto kaam (sab gated + fire-and-forget:
+  // badi sale ka owner alert, webhook sale event, toggle on ho to bill
+  // ka auto-WhatsApp). Koi bhi galti billing ko nahi rok sakti.
+  (async () => {
+    try {
+      const [{ unlockedNow, toggleOn }, acts, settings] = await Promise.all([
+        import('@/lib/integrations'), import('@/lib/integrationsActions'), import('@/store/settings'),
+      ]);
+      const st = settings.useSettings.getState();
+      if (sale.total >= (st.bigSaleAlertRs || 5000)) {
+        const { sendOwnerAlert } = await import('@/lib/integrationsActions');
+        await sendOwnerAlert('bigSale', `🔔 Badi sale! ${sale.invoiceNo} — ₹${Math.round(sale.total).toLocaleString('en-IN')} (${sale.customerName || 'Walk-in'})`);
+      }
+      if (toggleOn('webhook', 'evSale')) await acts.webhookSend('sale', { invoiceNo: sale.invoiceNo, total: sale.total, payMode: sale.payMode, customer: sale.customerName || '' });
+      if (unlockedNow('whatsapp') && toggleOn('whatsapp', 'autoBill') && sale.customerId) {
+        const cust = await db.customers.get(sale.customerId);
+        if (cust?.phone) {
+          const { saleText } = await import('@/lib/receipt');
+          await acts.waSendText(cust.phone, saleText(sale, st as any), [cust.name, sale.invoiceNo, `₹${Math.round(sale.total)}`]);
+        }
+      }
+    } catch { /* integrations kabhi billing nahi rokti */ }
+  })();
   s.set({ invoiceNext: s.invoiceNext + 1 });
   const keepCust = s.keepCustomerAfterSale ? { id: cart.customerId, name: cart.customerName } : null;
   cart.clear();

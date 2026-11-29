@@ -1,6 +1,14 @@
 import { useMemo, useState } from 'react';
 import { FileSpreadsheet, Download, Printer, Percent, Building2, ReceiptText } from 'lucide-react';
-import { useSales } from '@/hooks/useData';
+import { useSales, usePOs } from '@/hooks/useData';
+import { computeGstr3b, buildEinvoiceJson } from '@/lib/gst';
+import { buildTallyXml, TALLY_GUIDE } from '@/lib/tally';
+import { useUnlocked } from '@/lib/integrations';
+import { gspGenerateIrn } from '@/lib/integrationsActions';
+import { lt, useGuideLang } from '@/lib/guideLang';
+import GuideLangToggle from '@/components/GuideLangToggle';
+import { db } from '@/db/db';
+import { toast } from '@/store/ui';
 import { useCatalog } from '@/hooks/useCatalog';
 import { money, num, dOnly, dt } from '@/lib/format';
 import { downloadCSV, download } from '@/lib/csv';
@@ -12,15 +20,20 @@ import type { Sale } from '@/db/types';
 /** Tax centre — GSTR-1 style B2B/B2C summaries, HSN report and rate-wise breakup. */
 export default function TaxCenter() {
   const sales = useSales() || [];
+  const pos = usePOs() || [];
   const { products } = useCatalog();
   const s = useSettings();
   const [month, setMonth] = useState(new Date().toISOString().slice(0, 7));
-  const [tab, setTab] = useState<'summary' | 'b2b' | 'b2c' | 'hsn'>('summary');
+  const [tab, setTab] = useState<'summary' | 'b2b' | 'b2c' | 'hsn' | 'gstr3b' | 'tally'>('summary');
+  const [lang] = useGuideLang();
+  const gspOn = useUnlocked('gsp');
 
   const from = new Date(month + '-01T00:00:00').getTime();
   const to = new Date(new Date(from).getFullYear(), new Date(from).getMonth() + 1, 0, 23, 59, 59).getTime();
 
   const list = useMemo(() => sales.filter((x: Sale) => x.ts >= from && x.ts <= to && x.status !== 'void'), [sales, from, to]);
+  const monthPos = useMemo(() => pos.filter((p: any) => { const t = p.ts || p.createdAt || 0; return t >= from && t <= to; }), [pos, from, to]);
+  const g3b = useMemo(() => computeGstr3b(list, monthPos as any), [list, monthPos]);
   const hsnOf = useMemo(() => new Map(products.map((p: any) => [p.id, { hsn: p.hsn || '', unit: p.unit }])), [products]);
 
   const rateWise = useMemo(() => {
@@ -109,6 +122,7 @@ export default function TaxCenter() {
         <Tabs active={tab} onChange={(t) => setTab(t as any)} tabs={[
           { id: 'summary', label: 'Rate-wise' }, { id: 'b2b', label: 'B2B', count: b2b.length },
           { id: 'b2c', label: 'B2C', count: b2c.length }, { id: 'hsn', label: 'HSN', count: hsnRows.length },
+          { id: 'gstr3b', label: 'GSTR-3B' }, { id: 'tally', label: 'Tally Export' },
         ]} />
         {missingHsn > 0 && <p className="mt-2 rounded-xl border border-warn/30 bg-warn/10 p-2.5 text-[11px] text-warn">
           {missingHsn} line groups have no HSN code. Inventory me HSN bhar dijiye — filing ke liye zaroori hai.
@@ -141,6 +155,44 @@ export default function TaxCenter() {
             </Card>
           )}
 
+          {tab === 'gstr3b' && (
+            <Card>
+              <SectionTitle title="GSTR-3B — mahine ka saar" sub="Bahari supply par tax − khareed ka ITC = net dena. Filing se pehle accountant se pakka kijiye." />
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <Stat label="Outward taxable" value={money(g3b.outwardTaxable, s.currency)} tone="brand" />
+                <Stat label="Output tax" value={money(g3b.outwardTax, s.currency)} tone="warn" />
+                <Stat label="ITC (khareed)" value={money(g3b.itc, s.currency)} tone="ok" sub={`${g3b.purchaseCount} received POs`} />
+                <Stat label="Net tax payable" value={money(g3b.netPayable, s.currency)} tone="bad" />
+              </div>
+              <div className="mt-3 overflow-hidden rounded-xl border border-line">
+                {g3b.byRate.map((r) => (
+                  <div key={r.rate} className="flex items-center gap-2 border-b border-line px-3 py-2 text-xs last:border-0">
+                    <Badge tone="brand">{r.rate}%</Badge>
+                    <span className="flex-1 text-ink3">Taxable</span>
+                    <span className="w-28 text-right font-mono text-ink">{money(r.taxable, s.currency)}</span>
+                    <span className="w-24 text-right font-mono text-warn">{money(r.tax, s.currency)}</span>
+                  </div>
+                ))}
+              </div>
+              <button className="btn-soft mt-3" onClick={() => download(`gstr3b-${month}.json`, JSON.stringify({ period: month, gstin: s.gstin, ...g3b }, null, 2), 'application/json')}><Download size={14} /> GSTR-3B summary JSON</button>
+            </Card>
+          )}
+
+          {tab === 'tally' && (
+            <Card>
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <SectionTitle title="Tally Export" sub="Sales + Purchase vouchers — Tally Prime / ERP 9 import format (XML)" />
+                <GuideLangToggle />
+              </div>
+              <p className="rounded-xl bg-surface2 p-3 text-sm leading-relaxed text-ink2">{lt(TALLY_GUIDE, lang)}</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button className="btn-primary" onClick={() => download(`tally-vouchers-${month}.xml`, buildTallyXml(list, monthPos as any, { shopName: s.shopName, gstin: s.gstin }), 'application/xml')}><Download size={15} /> Tally XML download ({list.length} sales · {monthPos.length} purchases)</button>
+                <button className="btn-soft" onClick={() => downloadCSV(`sales-register-${month}.csv`, list.map((x: Sale) => ({ invoice: x.invoiceNo, date: dOnly(x.ts), customer: x.customerName || 'Walk-in', taxable: +x.taxable.toFixed(2), tax: +x.gstAmount.toFixed(2), total: +x.total.toFixed(2) })))}>Sales register CSV</button>
+                <button className="btn-soft" onClick={() => downloadCSV(`purchase-register-${month}.csv`, (monthPos as any[]).map((p) => ({ po: p.poNo || p.id, date: dOnly(p.ts || p.createdAt || Date.now()), vendor: p.vendorName || '', total: +(p.lines || []).reduce((t: number, l: any) => t + (l.cost || 0) * (l.qty || 0), 0).toFixed(2), status: p.status })))}>Purchase register CSV</button>
+              </div>
+            </Card>
+          )}
+
           {(tab === 'b2b' || tab === 'b2c') && (
             <Card pad={false}>
               <div className="flex items-center justify-between p-3">
@@ -157,6 +209,15 @@ export default function TaxCenter() {
                   <span className="w-24 text-right font-mono text-ink3">{money(x.taxable, s.currency)}</span>
                   <span className="w-20 text-right font-mono text-warn">{money(x.gstAmount, s.currency)}</span>
                   <span className="w-24 text-right font-mono font-bold text-ink">{money(x.total, s.currency)}</span>
+                  {tab === 'b2b' && (
+                    <span className="flex shrink-0 gap-1">
+                      <button className="btn-ghost px-2 py-1 text-[11px]" title="E-invoice JSON (IRN-ready format) download"
+                        onClick={() => download(`einvoice-${x.invoiceNo}.json`, JSON.stringify(buildEinvoiceJson(x, { shopName: s.shopName, gstin: s.gstin, address: s.address }, { name: x.customerName || 'Buyer', gstin: (x as any).gstin }), null, 2), 'application/json')}>e-Inv JSON</button>
+                      {gspOn && !x.irn && <button className="btn-ghost px-2 py-1 text-[11px] text-brand" title="GSP se IRN banao"
+                        onClick={async () => { const r = await gspGenerateIrn(buildEinvoiceJson(x, { shopName: s.shopName, gstin: s.gstin, address: s.address }, { name: x.customerName || 'Buyer', gstin: (x as any).gstin })); if (r.ok && r.irn) { await db.sales.update(x.id, { irn: r.irn }); toast(`IRN ban gaya: ${r.irn.slice(0, 18)}…`); } else toast(r.message, 'err'); }}>IRN banao</button>}
+                      {x.irn && <Badge tone="ok">IRN ✓</Badge>}
+                    </span>
+                  )}
                 </div>
               ))}
             </Card>
