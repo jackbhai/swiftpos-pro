@@ -2,6 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { Monitor, Maximize2, ExternalLink, QrCode, ShoppingBag } from 'lucide-react';
 import { useCart } from '@/store/cart';
 import { useSettings } from '@/store/settings';
+import { useCloud } from '@/store/cloud';
+import { isCloudConnected } from '@/lib/cloud/status';
+import { pullCartMirror } from '@/lib/live/engine';
+import type { CartMirror } from '@/lib/live/stations';
 import { computeTotals } from '@/lib/calc';
 import { money, num } from '@/lib/format';
 import { qrDataUrl, upiLink } from '@/lib/upi';
@@ -30,19 +34,38 @@ export default function Display() {
     return () => { window.removeEventListener('storage', onStore); clearInterval(iv); };
   }, []);
 
+  // Phase F — database juda ho to doosre device ka billing cart cloud
+  // se mirror hota hai (localStorage wala purana tareeka fallback hai).
+  const provider = useCloud((c) => c.cfg.provider);
+  const cEnabled = useCloud((c) => c.enabled);
+  const cConnected = useCloud((c) => c.connected);
+  const cloudOn = isCloudConnected({ provider, enabled: cEnabled, connected: cConnected });
+  const [cloudMirror, setCloudMirror] = useState<CartMirror | null>(null);
+  useEffect(() => {
+    if (!cloudOn) { setCloudMirror(null); return; }
+    let alive = true;
+    const pull = () => pullCartMirror().then((m) => { if (alive) setCloudMirror(m); }).catch(() => {});
+    pull();
+    const iv = setInterval(pull, 2000);
+    return () => { alive = false; clearInterval(iv); };
+  }, [cloudOn]);
+
   const state = mirror && mirror.lines ? mirror : live;
-  const lines: CartLine[] = state.lines || [];
+  const lines: CartLine[] = cloudMirror
+    ? cloudMirror.lines.map((l, i) => ({ id: 'cm' + i, productId: '', name: l.name, qty: l.qty, price: l.price, basePrice: l.price, cost: 0, gst: 0, unit: l.unit, discount: l.discount || 0 }))
+    : state.lines || [];
   const t = useMemo(() => computeTotals(lines, {
     billDiscount: state.billDiscount, billDiscountType: state.billDiscountType, coupon: state.coupon,
     taxInclusive: s.taxInclusive, roundOff: s.roundOff, pointsRedeemed: state.pointsRedeemed, pointValue: s.pointValue,
     serviceChargePct: state.serviceChargePct, deliveryCharge: state.deliveryCharge, packagingCharge: state.packagingCharge, tip: state.tip,
   }), [lines, state, s]);
 
+  const displayTotal = cloudMirror ? cloudMirror.total : t.total;
   const acc = (s.upiAccounts || []).find((a: any) => a.primary) || (s.upiAccounts || [])[0];
   useEffect(() => {
-    if (!acc || t.total <= 0) { setQr(''); return; }
-    qrDataUrl(upiLink(acc, t.total, s.shopName), 220).then(setQr).catch(() => setQr(''));
-  }, [acc, t.total, s.shopName]);
+    if (!acc || displayTotal <= 0) { setQr(''); return; }
+    qrDataUrl(upiLink(acc, displayTotal, s.shopName), 220).then(setQr).catch(() => setQr(''));
+  }, [acc, displayTotal, s.shopName]);
 
   const fullscreen = () => {
     const el = document.getElementById('cfd-root');
@@ -63,7 +86,7 @@ export default function Display() {
             <button className="btn-primary" onClick={fullscreen}><Maximize2 size={15} /> Fullscreen</button>
           </div>} />
         <div className="flex flex-wrap gap-2 text-[11px] text-ink3">
-          <Badge tone={mirror ? 'ok' : 'muted'}><Monitor size={10} /> {mirror ? 'Mirroring POS cart' : 'Local cart'}</Badge>
+          <Badge tone={cloudMirror ? 'ok' : mirror ? 'ok' : 'muted'}><Monitor size={10} /> {cloudMirror ? 'Cloud live — doosre device ka cart' : mirror ? 'Mirroring POS cart' : 'Local cart'}</Badge>
           <Badge tone="muted">Auto-refresh 1s · {tick}</Badge>
           {acc && <Badge tone="brand"><QrCode size={10} /> UPI QR live</Badge>}
         </div>
@@ -119,7 +142,7 @@ export default function Display() {
             </div>
             <div className="mt-3 rounded-xl bg-brand/15 p-3 text-center">
               <p className="text-[11px] uppercase tracking-widest text-ink3">Total payable</p>
-              <p className="font-mono text-4xl font-extrabold text-brand">{money(t.total, s.currency)}</p>
+              <p className="font-mono text-4xl font-extrabold text-brand">{money(displayTotal, s.currency)}</p>
             </div>
             {qr && (
               <div className="mt-3 rounded-xl bg-white p-3 text-center">

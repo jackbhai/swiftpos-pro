@@ -31,6 +31,7 @@ import { loadModeCatalog, modeCatalogItems, modeTag } from '@/lib/modeCatalog';
 import { itemKind, systemHasServices, defaultKindTab } from '@/lib/itemKind';
 import { workerServiceOn, workerTerm } from '@/lib/workers';
 import { fefoPick, findSubstitutes } from '@/lib/pharmacy';
+import LiveChips from '@/components/LiveChips';
 import { usePackageAccounts } from '@/hooks/useData';
 import { packageBalance, usableAccounts } from '@/lib/packages';
 import { creditCheck, productForWeighCode } from '@/lib/kirana';
@@ -708,6 +709,7 @@ export default function POS() {
     <div className="flex gap-3 h-[calc(100dvh-5rem)]">
       {/* Catalogue column */}
       <div className="min-w-0 flex-1 flex flex-col space-y-2.5">
+        <LiveChips />
         {/* Search and control bar */}
         <div className="flex gap-2">
           <div className="flex-1">

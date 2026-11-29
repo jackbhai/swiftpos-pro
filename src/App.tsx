@@ -52,6 +52,11 @@ const Systems = lazy(() => import('@/pages/Systems'));
 const CloudPage = lazy(() => import('@/pages/Cloud'));
 const Features = lazy(() => import('@/pages/Features'));
 const Help = lazy(() => import('@/pages/Help'));
+const LiveKitchen = lazy(() => import('@/pages/Live').then((m) => ({ default: m.KitchenScreen })));
+const LiveCounter = lazy(() => import('@/pages/Live').then((m) => ({ default: m.CounterScreen })));
+const LiveBoard = lazy(() => import('@/pages/Live').then((m) => ({ default: m.BoardScreen })));
+const LiveWorker = lazy(() => import('@/pages/Live').then((m) => ({ default: m.WorkerScreen })));
+const LiveQueue = lazy(() => import('@/pages/Live').then((m) => ({ default: m.QueueBoard })));
 
 export default function App() {
   return (
@@ -107,6 +112,11 @@ export default function App() {
           <Route path="/cloud" element={<CloudPage />} />
           <Route path="/features" element={<Features />} />
           <Route path="/help" element={<Help />} />
+          <Route path="/live/kitchen" element={<LiveKitchen />} />
+          <Route path="/live/counter" element={<LiveCounter />} />
+          <Route path="/live/board" element={<LiveBoard />} />
+          <Route path="/live/worker" element={<LiveWorker />} />
+          <Route path="/live/queue" element={<LiveQueue />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>
