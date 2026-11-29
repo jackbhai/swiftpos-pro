@@ -85,13 +85,22 @@ const store = {
     if (n) save();
     return n;
   },
+  // Pagination contract: ek pull me zyada se zyada PAGE rows, saath me
+  // SERVER cursor (aakhri row ka server updated_at) aur hasMore flag.
+  // Client isi cursor ko save karke agli baar wahi se aage padhta hai —
+  // client ki ghadi kabhi cursor nahi banti, isliye koi row nahi chhootta.
   since(table, ms) {
+    const PAGE = 500;
     const tbl = data[table] || {};
-    return Object.values(tbl)
+    const all = Object.values(tbl)
       .filter((r) => r.updated_at > ms)
-      .sort((a, b) => a.updated_at - b.updated_at)
-      .slice(0, 500)
-      .map((r) => r.data);
+      .sort((a, b) => a.updated_at - b.updated_at);
+    const page = all.slice(0, PAGE);
+    return {
+      rows: page.map((r) => r.data),
+      cursor: page.length ? page[page.length - 1].updated_at : ms,
+      hasMore: all.length > PAGE,
+    };
   },
 };
 

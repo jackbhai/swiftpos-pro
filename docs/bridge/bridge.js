@@ -42,13 +42,21 @@ const store = {
     save();
     return n;
   },
+  // Pagination contract: { rows, cursor, hasMore } — cursor = aakhri row ka
+  // updated_at; client hasMore jab tak true hai, cursor se aage pull karta
+  // rahta hai. Ek pull me PAGE se zyada rows kabhi mat do.
   since(table, ms) {
+    const PAGE = 500;
     const tbl = data[table] || {};
-    return Object.values(tbl)
+    const all = Object.values(tbl)
       .filter((r) => r.updated_at > ms)
-      .sort((a, b) => a.updated_at - b.updated_at)
-      .slice(0, 500)
-      .map((r) => r.data);
+      .sort((a, b) => a.updated_at - b.updated_at);
+    const page = all.slice(0, PAGE);
+    return {
+      rows: page.map((r) => r.data),
+      cursor: page.length ? page[page.length - 1].updated_at : ms,
+      hasMore: all.length > PAGE,
+    };
   },
 };
 

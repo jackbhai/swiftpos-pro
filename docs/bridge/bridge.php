@@ -67,9 +67,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   echo json_encode(['ok' => true, 'count' => $n]); exit;
 }
 
+// Pagination contract: { rows, cursor, hasMore } — cursor = aakhri row ka
+// updated_at; client hasMore jab tak true hai, cursor se aage pull karta
+// rahta hai. Ek pull me 500 se zyada rows kabhi mat do.
 $since = (int)($_GET['since'] ?? 0);
-$stmt = $pdo->prepare("SELECT data FROM swiftpos_sync WHERE table_name = :t AND updated_at > :s ORDER BY updated_at ASC LIMIT 500");
+$stmt = $pdo->prepare("SELECT data, updated_at FROM swiftpos_sync WHERE table_name = :t AND updated_at > :s ORDER BY updated_at ASC LIMIT 501");
 $stmt->execute([':t' => $table, ':s' => $since]);
+$fetched = $stmt->fetchAll(PDO::FETCH_ASSOC);
+$hasMore = count($fetched) > 500;
+if ($hasMore) array_pop($fetched); // 501vi row sirf hasMore jaanchne ke liye thi
 $out = [];
-foreach ($stmt->fetchAll(PDO::FETCH_COLUMN) as $json) { $out[] = json_decode($json, true); }
-echo json_encode($out);
+$cursor = $since;
+foreach ($fetched as $r) { $out[] = json_decode($r['data'], true); $cursor = (int)$r['updated_at']; }
+echo json_encode(['rows' => $out, 'cursor' => $cursor, 'hasMore' => $hasMore]);

@@ -128,7 +128,19 @@ CORS header zaroori: `Access-Control-Allow-Origin: *`.
 |---|---|---|
 | `GET /ping` | Connection test | `200 {"ok":true}` |
 | `POST /:table` | Rows upsert karo | Body: `{"rows": [ {...}, ... ], "device": "dev_x"}` → `200 {"ok":true,"count":n}` |
-| `GET /:table?since=<ms>` | `updated_at > since` wali rows do | `200 [ {row}, ... ]` ya `{"rows":[...]}` |
+| `GET /:table?since=<ms>` | `updated_at > since` wali rows do (ek baar me max 500) | `200 {"rows":[{row}, ...], "cursor":<ms>, "hasMore":true/false}` |
+
+**Pagination contract (zaroori):** ek pull me 500 se zyada rows kabhi mat do.
+Response me `cursor` = aakhri row ka `updated_at` aur `hasMore` = aur rows
+bachi hain ya nahi — app isi cursor ko save karke `hasMore` khatm hone tak
+aage pull karti rahti hai, isliye bade catalogue (27,000+ products) bhi poori
+tarah dusri device par pahunchte hain. Cursor hamesha **server ke
+`updated_at`** se banta hai, device ki ghadi se kabhi nahi. Purane bridge jo
+sirf array (`[ {row}, ... ]`) lautate hain, unse bhi app kaam karti hai —
+lekin tab sirf pehle 500 rows aayenge; poori sync ke liye envelope wala
+format lagao. Delete bhi isi raste se sync hota hai: deleted row
+`{"id": ..., "_deleted": true, "updatedAt": ...}` bankar aati hai aur dusri
+devices use apne yahan se hata deti hain.
 
 Har row ke andar `id` (string) aur `updatedAt`/`ts` (ms epoch) hota hai — bridge inhe
 ek `swiftpos_sync`-jaisi table me `id` primary key ke saath upsert kare:
