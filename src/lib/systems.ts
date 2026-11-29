@@ -242,6 +242,8 @@ export const SYSTEMS: BusinessSystem[] = [
     home: ['/pos', '/orders', '/recipes', '/menu'],
     capture: [
       { key: 'orderFor', label: 'Order for (date/time)', type: 'date', scope: 'bill', printOnBill: true },
+      { key: 'advance', label: 'Advance received (₹)', type: 'number', scope: 'bill', printOnBill: true },
+      { key: 'slot', label: 'Delivery slot', type: 'select', scope: 'bill', printOnBill: true, options: ['Morning 9–12', 'Afternoon 12–4', 'Evening 4–8', 'Night 8–10'] },
       { key: 'message', label: 'Cake message', type: 'text', scope: 'line', printOnBill: true },
       { key: 'weight', label: 'Weight (kg)', type: 'number', scope: 'line' },
     ],
@@ -266,6 +268,8 @@ export const SYSTEMS: BusinessSystem[] = [
     home: ['/pos', '/orders', '/recipes', '/menu'],
     capture: [
       { key: 'orderFor', label: 'Pickup / delivery date', type: 'date', scope: 'bill', printOnBill: true },
+      { key: 'advance', label: 'Advance received (₹)', type: 'number', scope: 'bill', printOnBill: true },
+      { key: 'slot', label: 'Delivery slot', type: 'select', scope: 'bill', printOnBill: true, options: ['Morning 9–12', 'Afternoon 12–4', 'Evening 4–8', 'Night 8–10'] },
       { key: 'boxType', label: 'Box / packing', type: 'select', scope: 'bill', options: ['Loose', 'Plain box', 'Gift box', 'Premium', 'Tray'] },
       { key: 'weight', label: 'Weight (kg)', type: 'number', scope: 'line' },
     ],

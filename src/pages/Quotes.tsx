@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FileText, Plus, Trash2, Printer, Share2, ShoppingCart, Search } from 'lucide-react';
+import { FileText, Plus, Trash2, Printer, Share2, ShoppingCart, Search, Truck } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, uid, logActivity } from '@/db/db';
 import { useCustomers } from '@/hooks/useData';
@@ -77,9 +77,16 @@ export default function Quotes() {
                 <p className="truncate text-[11px] text-ink3">{dt(x.ts)} · {x.lines.length} items{x.validTill ? ' · valid till ' + x.validTill : ''}</p>
               </button>
               <Badge tone={x.status === 'converted' ? 'ok' : x.status === 'expired' ? 'bad' : 'warn'}>{x.status}</Badge>
+              {x.challanAt && <Badge tone="brand">Challan issued · {dt(x.challanAt)}</Badge>}
               <span className="font-mono text-sm font-bold text-ink">{money(x.total, s.currency)}</span>
               <button className="rounded-lg p-1.5 text-ink3 hover:text-brand" onClick={() => print(x)}><Printer size={15} /></button>
               <button className="rounded-lg p-1.5 text-ink3 hover:text-ok" onClick={() => share(x)}><Share2 size={15} /></button>
+              {x.status === 'open' && !x.challanAt && (
+                <button className="btn-soft px-2 py-1 text-xs" title="Samaan site par bhej diya, bill baad me — challan mark karein"
+                  onClick={async () => { await db.quotes.update(x.id, { challanAt: Date.now() }); await logActivity('quote', `Challan issued on ${x.quoteNo}`); toast(`${x.quoteNo} — challan issued (unbilled delivery)`); }}>
+                  <Truck size={13} /> Challan
+                </button>
+              )}
               {x.status === 'open' && <button className="btn-soft px-2 py-1 text-xs" onClick={() => convert(x)}><ShoppingCart size={13} /> Bill</button>}
               <button className="rounded-lg p-1.5 text-ink3 hover:text-bad" onClick={async () => { await db.quotes.delete(x.id); toastUndo(`${x.quoteNo} deleted`, async () => { await db.quotes.put(x); toast('Restored'); }); }}><Trash2 size={15} /></button>
             </div>
@@ -191,7 +198,7 @@ function quoteHTML(q: Quote, s: any) {
   </style></head><body>
   <h1>${s.shopName || 'Shop'}</h1>
   <p class=muted>${s.address || ''} ${s.phone ? '· ' + s.phone : ''}${s.gstin ? ' · GSTIN ' + s.gstin : ''}</p>
-  <h2 style="font-size:16px">ESTIMATE / QUOTATION</h2>
+  <h2 style="font-size:16px">${q.challanAt ? 'DELIVERY CHALLAN — UNBILLED (bill baad me banega)' : 'ESTIMATE / QUOTATION'}</h2>
   <p class=muted>No: <b>${q.quoteNo}</b> · Date: ${new Date(q.ts).toLocaleDateString('en-IN')}${q.validTill ? ' · Valid till: ' + q.validTill : ''}</p>
   <p class=muted>To: <b>${q.customerName || 'Walk-in customer'}</b></p>
   <table><thead><tr><th>#</th><th>Item</th><th class=r>Qty</th><th class=r>Rate</th><th class=r>Amount</th></tr></thead><tbody>${rows}</tbody></table>

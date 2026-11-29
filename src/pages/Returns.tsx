@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Undo2, Search, RotateCcw, PackageCheck, IndianRupee } from 'lucide-react';
 import { useSales } from '@/hooks/useData';
+import { useCart } from '@/store/cart';
 import { db, uid, logActivity, addStockLog } from '@/db/db';
 import { money, dt, cx } from '@/lib/format';
 import { Card, Stat, Modal, Field, Input, Select, Empty, SearchBar, Badge, Textarea, SectionTitle } from '@/components/ui';
@@ -75,6 +77,7 @@ export default function Returns() {
 
 function ReturnModal({ sale, onClose }: { sale: Sale; onClose: () => void }) {
   const s = useSettings();
+  const nav = useNavigate();
   const [qty, setQty] = useState<Record<string, number>>({});
   const [restock, setRestock] = useState(true);
   const [mode, setMode] = useState<'cash' | 'upi' | 'credit-note' | 'exchange'>('cash');
@@ -130,6 +133,17 @@ function ReturnModal({ sale, onClose }: { sale: Sale; onClose: () => void }) {
     setBusy(false);
     toast(`Return processed · ${money(refundTotal, s.currency)}`);
     onClose();
+
+    // Fashion exchange: the returned value becomes an exchange credit on a
+    // fresh cart — the difference settles at the new bill's checkout.
+    if (mode === 'exchange') {
+      const cart = useCart.getState();
+      cart.clear();
+      if (sale.customerId) cart.setCustomer(sale.customerId, sale.customerName);
+      cart.setExchange({ description: `Exchange — ${sale.invoiceNo} se wapas`, value: +refundTotal.toFixed(2) });
+      toast(`Exchange credit ${money(refundTotal, s.currency)} cart me lag gaya — naya size/item bill karein`);
+      nav('/pos');
+    }
   };
 
   return (

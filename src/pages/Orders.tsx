@@ -29,6 +29,17 @@ export default function Orders() {
   useEffect(() => { const t = setInterval(() => setTick((v) => v + 1), 15000); return () => clearInterval(t); }, []);
 
   const live = orders.filter((o: Order) => !['delivered', 'cancelled'].includes(o.status));
+  // Bakery / sweets: custom orders run on a delivery schedule — sort the
+  // board by promised date, then delivery slot, so the day's work queues up.
+  const slotRank = (slot?: string) => {
+    const i = ['Morning 9–12', 'Afternoon 12–4', 'Evening 4–8', 'Night 8–10'].indexOf(slot || '');
+    return i < 0 ? 9 : i;
+  };
+  const board = (s.systemId === 'bakery' || s.systemId === 'sweets')
+    ? [...live].sort((a: Order, b: Order) =>
+        String(a.meta?.orderFor || '9999').localeCompare(String(b.meta?.orderFor || '9999')) ||
+        slotRank(a.meta?.slot) - slotRank(b.meta?.slot) || a.ts - b.ts)
+    : live;
   const done = orders.filter((o: Order) => ['delivered', 'cancelled'].includes(o.status));
   const late = live.filter((o: Order) => o.promisedAt && Date.now() > o.promisedAt);
   const avgPrep = (() => {
@@ -85,7 +96,7 @@ export default function Orders() {
 
       {tab === 'board' && (live.length === 0 ? <Empty title="No live orders" sub="New order banaiye ya POS se delivery bill kijiye." icon={<Bike size={22} />} /> : (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {live.map((o: Order) => {
+          {board.map((o: Order) => {
             const mins = Math.floor((Date.now() - o.ts) / 60000);
             const isLate = o.promisedAt && Date.now() > o.promisedAt;
             return (
@@ -98,6 +109,15 @@ export default function Orders() {
                   <Badge tone={TONE[o.status]}>{o.status}</Badge>
                 </div>
                 {o.address && <p className="mt-1 flex gap-1 text-[11px] text-ink3"><MapPin size={12} className="mt-0.5 shrink-0" />{o.address}</p>}
+                {(o.meta?.orderFor || o.meta?.slot || o.meta?.advance) && (
+                  <div className="mt-1.5 flex flex-wrap gap-1">
+                    {o.meta?.orderFor && <Badge tone="brand">📅 {o.meta.orderFor}</Badge>}
+                    {o.meta?.slot && <Badge tone="muted">{o.meta.slot}</Badge>}
+                    {!!o.meta?.advance && +o.meta.advance > 0 && (
+                      <Badge tone="ok">Advance {money(+o.meta.advance, s.currency)} · balance {money(Math.max(0, o.total - +o.meta.advance), s.currency)}</Badge>
+                    )}
+                  </div>
+                )}
                 <div className="mt-2 space-y-1 rounded-xl border border-line p-2">
                   {o.lines.slice(0, 6).map((l) => (
                     <div key={l.id} className="flex justify-between text-[11px]"><span className="truncate text-ink2">{l.name}</span><span className="font-mono text-ink3">x{l.qty}</span></div>
