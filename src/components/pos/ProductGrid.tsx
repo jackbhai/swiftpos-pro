@@ -1,8 +1,9 @@
 import { memo } from 'react';
-import { Star, AlertTriangle } from 'lucide-react';
+import { Star, AlertTriangle, Clock3 } from 'lucide-react';
 import type { Product } from '@/db/types';
 import { money, cx } from '@/lib/format';
 import { stockState } from '@/lib/calc';
+import { isServiceItem } from '@/lib/itemKind';
 import { useSettings } from '@/store/settings';
 import ProductImage from '@/components/ui/ProductImage';
 
@@ -24,7 +25,8 @@ export const ProductRow = memo(function ProductRow({
   onLong?: (p: Product) => void;
 }) {
   const s = useSettings();
-  const st = stockState(p);
+  const svc = isServiceItem(p);
+  const st = svc ? 'ok' : stockState(p);
   const discountPct = p.mrp && p.mrp > p.price ? Math.round(((p.mrp - p.price) / p.mrp) * 100) : 0;
 
   return (
@@ -72,14 +74,20 @@ export const ProductRow = memo(function ProductRow({
             {money(p.mrp, s.currency)}
           </span>
         )}
-        <span
-          className={cx(
-            'block text-[9px] sm:text-[10px] font-extrabold',
-            st === 'out' ? 'text-bad' : st === 'low' ? 'text-warn' : 'text-ok',
-          )}
-        >
-          {st === 'out' ? '0' : `${p.stock} ${p.unit || ''}`}
-        </span>
+        {svc ? (
+          <span className="block text-[9px] sm:text-[10px] font-extrabold text-brand">
+            Service{p.durationMin ? ` · ${p.durationMin} min` : ''}
+          </span>
+        ) : (
+          <span
+            className={cx(
+              'block text-[9px] sm:text-[10px] font-extrabold',
+              st === 'out' ? 'text-bad' : st === 'low' ? 'text-warn' : 'text-ok',
+            )}
+          >
+            {st === 'out' ? '0' : `${p.stock} ${p.unit || ''}`}
+          </span>
+        )}
       </div>
     </button>
   );
@@ -95,7 +103,8 @@ export const ProductCard = memo(function ProductCard({
   onLong?: (p: Product) => void;
 }) {
   const s = useSettings();
-  const st = stockState(p);
+  const svc = isServiceItem(p);
+  const st = svc ? 'ok' : stockState(p);
   const discountPct = p.mrp && p.mrp > p.price ? Math.round(((p.mrp - p.price) / p.mrp) * 100) : 0;
 
   return (
@@ -162,18 +171,24 @@ export const ProductCard = memo(function ProductCard({
             </span>
           )}
         </div>
-        <span
-          className={cx(
-            'shrink-0 self-start whitespace-nowrap rounded-md px-1.5 py-0.5 text-[9px] font-extrabold tabular-nums',
-            st === 'out'
-              ? 'bg-bad/15 text-bad'
-              : st === 'low'
-              ? 'bg-warn/15 text-warn'
-              : 'bg-surface2 text-ink2 border border-line/50',
-          )}
-        >
-          {st === 'out' ? '0' : `${p.stock} ${p.unit || ''}`}
-        </span>
+        {svc ? (
+          <span className="flex shrink-0 items-center gap-1 self-start whitespace-nowrap rounded-md border border-brand/40 bg-brand/10 px-1.5 py-0.5 text-[9px] font-extrabold text-brand">
+            <Clock3 size={9} /> Service{p.durationMin ? ` · ${p.durationMin} min` : ''}
+          </span>
+        ) : (
+          <span
+            className={cx(
+              'shrink-0 self-start whitespace-nowrap rounded-md px-1.5 py-0.5 text-[9px] font-extrabold tabular-nums',
+              st === 'out'
+                ? 'bg-bad/15 text-bad'
+                : st === 'low'
+                ? 'bg-warn/15 text-warn'
+                : 'bg-surface2 text-ink2 border border-line/50',
+            )}
+          >
+            {st === 'out' ? '0' : `${p.stock} ${p.unit || ''}`}
+          </span>
+        )}
       </div>
     </button>
   );

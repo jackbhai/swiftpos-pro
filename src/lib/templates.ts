@@ -69,19 +69,37 @@ export function buildContext(sale: Sale, s: Settings, x: RenderExtras = {}) {
     rate: fx(l.price), mrp: fx(l.basePrice), gst: l.gst + '%',
     disc: l.discount ? fx(l.discount) : '',
     amount: fx(l.price * l.qty - (l.discount || 0)),
-    note: l.note ?? '',
+    kind: l.kind ?? 'product',
+    duration: l.durationMin ? `${l.durationMin} min` : '',
+    // Per-line capture (batch, expiry, stylist…) prints under the item name.
+    note: [l.note, ...(l.meta ? Object.entries(l.meta).filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`) : [])]
+      .filter(Boolean).join(' · '),
   }));
   const savings = (sale.itemDiscount || 0) + (sale.billDiscount || 0) + (sale.couponValue || 0);
   const anySale: any = sale;
   const gstRows = gstSummary(sale, s.taxInclusive !== false);
   const lineTax = new Map(gstRows.lines.map((l) => [l.idx, l]));
-  const items3 = items.map((it, i) => {
+  const items3raw = items.map((it, i) => {
     const lt = lineTax.get(i);
     return {
-      ...it, qty3: fmtQty3(it.qty),
+      ...it, qty3: fmtQty3(it.qty), group_head: '',
       taxable: fx(lt?.taxable ?? 0), cgst_amt: fx(lt?.cgst ?? 0), sgst_amt: fx(lt?.sgst ?? 0),
     };
   });
+  // Dual-catalogue bills: when a bill mixes services and products, print the
+  // two groups separately (products first, then services) with a group head
+  // on the first row of each group. Single-kind bills keep billing order.
+  const hasServices = items3raw.some((it) => it.kind === 'service');
+  const hasProducts = items3raw.some((it) => it.kind !== 'service');
+  const hasBothKinds = hasServices && hasProducts;
+  let items3 = items3raw;
+  if (hasBothKinds) {
+    const prods = items3raw.filter((it) => it.kind !== 'service');
+    const svcs = items3raw.filter((it) => it.kind === 'service');
+    if (prods[0]) prods[0] = { ...prods[0], group_head: 'Products' };
+    if (svcs[0]) svcs[0] = { ...svcs[0], group_head: 'Services' };
+    items3 = [...prods, ...svcs].map((it, i) => ({ ...it, sr: i + 1 }));
+  }
   const qtyTotal = sale.lines.reduce((t, l) => t + l.qty, 0);
   return {
     shop_name: s.shopName, tagline: s.tagline, address: s.address, phone: s.phone, phone2: s.phone2,
@@ -94,6 +112,9 @@ export function buildContext(sale: Sale, s: Settings, x: RenderExtras = {}) {
     staff: sale.staffName ?? '', channel: (sale.channel ?? 'counter').toUpperCase(), table: anySale.tableName ?? '',
     note: sale.note ?? '', terms: s.termsText, footer: s.footerNote,
     items: items3, item_count: sale.lines.length, qty_total: qtyTotal, qty_total3: fmtQty3(qtyTotal),
+    has_both_kinds: hasBothKinds, has_services: hasServices,
+    service_count: items3raw.filter((it) => it.kind === 'service').length,
+    product_count: items3raw.filter((it) => it.kind !== 'service').length,
     gst_summary: gstRows.rows.map((r) => ({
       rate: r.rate + '%', half_rate: (r.rate / 2) + '%', taxable: fx(r.taxable),
       cgst: fx(r.cgst), sgst: fx(r.sgst), tax: fx(r.cgst + r.sgst), gross: fx(r.taxable + r.cgst + r.sgst),
@@ -175,7 +196,7 @@ const FOOT = `</body></html>`;
 const ITEMS_THERMAL = `
 <table>
 <tr class="b"><td>Item</td><td class="r">Qty</td><td class="r">Rate</td><td class="r">Amt</td></tr>
-{{#items}}<tr><td colspan="4">{{name}}</td></tr>
+{{#items}}{{#group_head}}<tr><td colspan="4" class="b" style="padding-top:5px">— {{group_head}} —</td></tr>{{/group_head}}<tr><td colspan="4">{{name}}{{#duration}} <span class="xs">({{duration}})</span>{{/duration}}</td></tr>
 <tr><td></td><td class="r">{{qty}}</td><td class="r">{{rate}}</td><td class="r">{{amount}}</td></tr>
 {{#note}}<tr><td colspan="4" class="xs">↳ {{note}}</td></tr>{{/note}}{{/items}}
 </table>`;
@@ -429,7 +450,7 @@ h1{font-size:15px;letter-spacing:.04em;text-transform:uppercase}
   <div class="box" style="flex:1"><div class="muted b">DETAILS</div><div>Channel: {{channel}}</div><div>Served by: {{staff}}</div></div>
 </div>
 <table><thead><tr><th>#</th><th>Description</th><th>HSN</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">GST</th><th class="r">Amount</th></tr></thead>
-<tbody>{{#items}}<tr><td>{{sr}}</td><td>{{name}}</td><td>{{hsn}}</td><td class="r">{{qty}} {{unit}}</td><td class="r">{{rate}}</td><td class="r">{{gst}}</td><td class="r b">{{amount}}</td></tr>{{/items}}</tbody></table>
+<tbody>{{#items}}{{#group_head}}<tr><td colspan="7" class="b" style="background:#f2f4f8">{{group_head}}</td></tr>{{/group_head}}<tr><td>{{sr}}</td><td>{{name}}{{#duration}} <span class="muted">({{duration}})</span>{{/duration}}</td><td>{{hsn}}</td><td class="r">{{qty}} {{unit}}</td><td class="r">{{rate}}</td><td class="r">{{gst}}</td><td class="r b">{{amount}}</td></tr>{{/items}}</tbody></table>
 <div style="display:flex;justify-content:space-between;margin-top:14px;gap:16px">
   <div style="flex:1">
     <div class="box"><div class="b">Amount in words</div><div class="muted">{{total_words}}</div></div>

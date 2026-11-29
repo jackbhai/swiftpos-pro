@@ -23,7 +23,7 @@ type SortKey = 'name' | 'stock' | 'price' | 'value' | 'updated';
 
 const blank = (gst: number): Product => ({
   id: '', name: '', sku: '', barcode: '', category: 'General', unit: 'pc', cost: 0, price: 0, mrp: 0,
-  stock: 0, lowStock: 10, gst, active: true, trackStock: true, createdAt: Date.now(), updatedAt: Date.now(),
+  stock: 0, lowStock: 10, gst, active: true, trackStock: true, kind: 'product', createdAt: Date.now(), updatedAt: Date.now(),
 });
 
 import Scanner from '@/components/pos/Scanner';
@@ -324,6 +324,25 @@ function ProductEditor({ product, onClose, onSave, vendors, modules, terms }: an
             <datalist id="cats">{profile.categories.map((c: string) => <option key={c} value={c} />)}</datalist>
           </Field>
           <Field label="Brand"><Input value={f.brand ?? ''} onChange={(e) => up('brand', e.target.value)} /></Field>
+          <Field label="Item type">
+            <Select
+              value={f.kind ?? 'product'}
+              onChange={(e) => {
+                const kind = e.target.value as 'product' | 'service';
+                up('kind', kind);
+                if (kind === 'service') up('trackStock', false);
+              }}
+            >
+              <option value="product">Product — stock item</option>
+              <option value="service">Service — no stock (haircut, repair, labour)</option>
+            </Select>
+          </Field>
+          {(f.kind ?? 'product') === 'service' && (
+            <>
+              <Field label="Duration (minutes)"><Input inputMode="numeric" value={f.durationMin ?? ''} onChange={(e) => up('durationMin', +e.target.value || undefined)} placeholder="30" /></Field>
+              <Field label="Staff commission %"><Input inputMode="decimal" value={f.commissionPct ?? ''} onChange={(e) => up('commissionPct', +e.target.value || undefined)} placeholder="40" /></Field>
+            </>
+          )}
           <Field label="SKU"><Input value={f.sku} onChange={(e) => up('sku', e.target.value)} /></Field>
           <Field label="Barcode / EAN"><Input value={f.barcode ?? ''} onChange={(e) => up('barcode', e.target.value)} /></Field>
           <Field label="Cost price"><Input inputMode="decimal" value={f.cost} onChange={(e) => up('cost', +e.target.value || 0)} /></Field>

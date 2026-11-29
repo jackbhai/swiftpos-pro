@@ -10,7 +10,12 @@ import type { SystemId } from './systems';
  */
 export const modeTag = (id: SystemId) => `sys:${id}`;
 
-interface SeedItem { name: string; hindi?: string; category: string; price: number; cost: number; unit?: string; gst?: number; stock?: number }
+interface SeedItem {
+  name: string; hindi?: string; category: string; price: number; cost: number;
+  unit?: string; gst?: number; stock?: number;
+  /** Dual catalogue: services (no stock, duration + staff commission) vs products. */
+  kind?: 'product' | 'service'; durationMin?: number; commissionPct?: number;
+}
 
 const CATALOGS: Partial<Record<SystemId, SeedItem[]>> = {
   rms: [
@@ -34,14 +39,22 @@ const CATALOGS: Partial<Record<SystemId, SeedItem[]>> = {
     { name: 'Hand Sanitizer 200ml', category: 'Hygiene', price: 99, cost: 58, gst: 18, stock: 70 },
   ],
   salon: [
-    { name: 'Haircut (Men)', category: 'Hair', price: 199, cost: 40, unit: 'service' },
-    { name: 'Haircut + Beard', category: 'Hair', price: 349, cost: 70, unit: 'service' },
-    { name: 'Facial — Clean Up', category: 'Skin', price: 799, cost: 260, unit: 'service' },
-    { name: 'Hair Spa', category: 'Hair', price: 999, cost: 380, unit: 'service' },
-    { name: 'Manicure', category: 'Nails', price: 499, cost: 150, unit: 'service' },
-    { name: 'Pedicure', category: 'Nails', price: 599, cost: 180, unit: 'service' },
-    { name: 'Full Body Massage 60m', category: 'Spa', price: 1499, cost: 420, unit: 'service' },
-    { name: 'Bridal Package', category: 'Packages', price: 9999, cost: 3200, unit: 'service' },
+    // Services — no stock, duration + stylist commission.
+    { name: 'Haircut (Men)', category: 'Hair', price: 199, cost: 40, unit: 'service', kind: 'service', durationMin: 30, commissionPct: 40 },
+    { name: 'Haircut + Beard', category: 'Hair', price: 349, cost: 70, unit: 'service', kind: 'service', durationMin: 45, commissionPct: 40 },
+    { name: 'Facial — Clean Up', category: 'Skin', price: 799, cost: 260, unit: 'service', kind: 'service', durationMin: 60, commissionPct: 35 },
+    { name: 'Hair Spa', category: 'Hair', price: 999, cost: 380, unit: 'service', kind: 'service', durationMin: 60, commissionPct: 35 },
+    { name: 'Manicure', category: 'Nails', price: 499, cost: 150, unit: 'service', kind: 'service', durationMin: 45, commissionPct: 40 },
+    { name: 'Pedicure', category: 'Nails', price: 599, cost: 180, unit: 'service', kind: 'service', durationMin: 45, commissionPct: 40 },
+    { name: 'Full Body Massage 60m', category: 'Spa', price: 1499, cost: 420, unit: 'service', kind: 'service', durationMin: 60, commissionPct: 40 },
+    { name: 'Bridal Package', category: 'Packages', price: 9999, cost: 3200, unit: 'service', kind: 'service', durationMin: 240, commissionPct: 30 },
+    // Retail products — stock-tracked, sold over the same counter.
+    { name: 'Hair Shampoo 250ml', category: 'Retail Products', price: 349, cost: 210, gst: 18, stock: 24 },
+    { name: 'Hair Oil 100ml', category: 'Retail Products', price: 199, cost: 110, gst: 18, stock: 30 },
+    { name: 'Hair Serum 50ml', category: 'Retail Products', price: 499, cost: 290, gst: 18, stock: 18 },
+    { name: 'Face Wash 150ml', category: 'Retail Products', price: 249, cost: 140, gst: 18, stock: 26 },
+    { name: 'Beard Oil 30ml', category: 'Retail Products', price: 299, cost: 170, gst: 18, stock: 20 },
+    { name: 'Hair Colour (Box)', category: 'Retail Products', price: 449, cost: 260, gst: 18, stock: 15 },
   ],
   cafe: [
     { name: 'Masala Chai', category: 'Tea & Coffee', price: 40, cost: 14 },
@@ -62,6 +75,10 @@ const CATALOGS: Partial<Record<SystemId, SeedItem[]>> = {
     { name: 'Cream Roll', category: 'Pastries', price: 40, cost: 17 },
     { name: 'Fruit Pastry', category: 'Pastries', price: 55, cost: 24 },
     { name: 'Garlic Bread Loaf', category: 'Breads', price: 90, cost: 40 },
+    // Made-to-order work is a service: booked, weighed, never stocked.
+    { name: 'Custom Cake Order (per kg)', category: 'Cake Orders', price: 899, cost: 380, unit: 'kg', kind: 'service' },
+    { name: 'Photo Print on Cake', category: 'Cake Orders', price: 199, cost: 60, unit: 'service', kind: 'service', durationMin: 20 },
+    { name: 'Same-Day Express Cake', category: 'Cake Orders', price: 1199, cost: 520, unit: 'service', kind: 'service', durationMin: 180 },
   ],
   sweets: [
     { name: 'Kaju Katli 500g', category: 'Mithai', price: 560, cost: 340, unit: 'box' },
@@ -81,7 +98,13 @@ const CATALOGS: Partial<Record<SystemId, SeedItem[]>> = {
     { name: 'Tempered Glass', category: 'Accessories', price: 199, cost: 60, gst: 18, stock: 100 },
     { name: 'Phone Back Cover', category: 'Accessories', price: 349, cost: 130, gst: 18, stock: 80 },
     { name: 'Power Bank 10000mAh', category: 'Accessories', price: 1299, cost: 760, gst: 18, stock: 20 },
-    { name: 'Screen Guard Fitting', category: 'Services', price: 99, cost: 10, unit: 'service' },
+    // Repair counter — labour as services, billed with the parts.
+    { name: 'Screen Guard Fitting', category: 'Services', price: 99, cost: 10, unit: 'service', kind: 'service', durationMin: 10 },
+    { name: 'Screen Replacement (Labour)', category: 'Services', price: 499, cost: 60, gst: 18, unit: 'service', kind: 'service', durationMin: 45 },
+    { name: 'Battery Replacement (Labour)', category: 'Services', price: 199, cost: 30, gst: 18, unit: 'service', kind: 'service', durationMin: 20 },
+    { name: 'Software / Flashing', category: 'Services', price: 299, cost: 20, gst: 18, unit: 'service', kind: 'service', durationMin: 30 },
+    { name: 'Data Transfer', category: 'Services', price: 249, cost: 10, gst: 18, unit: 'service', kind: 'service', durationMin: 30 },
+    { name: 'Chip-Level Repair (Estimate)', category: 'Services', price: 999, cost: 300, gst: 18, unit: 'service', kind: 'service', durationMin: 120 },
   ],
   retail: [
     { name: 'Cotton T-Shirt', category: 'Men', price: 599, cost: 280, gst: 12, stock: 40 },
@@ -104,14 +127,20 @@ const CATALOGS: Partial<Record<SystemId, SeedItem[]>> = {
     { name: 'Sand (per cft)', category: 'Aggregates', price: 55, cost: 42, unit: 'cft', stock: 400 },
   ],
   garage: [
-    { name: 'Engine Oil Change', category: 'Services', price: 1499, cost: 950, unit: 'service' },
-    { name: 'Car Wash (Full)', category: 'Services', price: 499, cost: 120, unit: 'service' },
-    { name: 'Wheel Alignment', category: 'Services', price: 599, cost: 100, unit: 'service' },
+    // Job-card labour — services with time + mechanic commission.
+    { name: 'Engine Oil Change', category: 'Services', price: 1499, cost: 950, unit: 'service', kind: 'service', durationMin: 45, commissionPct: 25 },
+    { name: 'Car Wash (Full)', category: 'Services', price: 499, cost: 120, unit: 'service', kind: 'service', durationMin: 40, commissionPct: 30 },
+    { name: 'Wheel Alignment', category: 'Services', price: 599, cost: 100, unit: 'service', kind: 'service', durationMin: 30, commissionPct: 25 },
+    { name: 'General Service (Bike)', category: 'Services', price: 899, cost: 260, unit: 'service', kind: 'service', durationMin: 90, commissionPct: 30 },
+    { name: 'AC Gas Refill', category: 'Services', price: 1799, cost: 900, unit: 'service', kind: 'service', durationMin: 60, commissionPct: 20 },
+    { name: 'Denting & Painting (per panel)', category: 'Services', price: 2499, cost: 1300, unit: 'service', kind: 'service', durationMin: 300, commissionPct: 20 },
+    // Spare parts — stock-tracked products on the same bill.
     { name: 'Brake Pad Set', category: 'Parts', price: 1899, cost: 1250, gst: 28, stock: 10 },
     { name: 'Air Filter', category: 'Parts', price: 549, cost: 320, gst: 28, stock: 16 },
-    { name: 'General Service (Bike)', category: 'Services', price: 899, cost: 260, unit: 'service' },
-    { name: 'AC Gas Refill', category: 'Services', price: 1799, cost: 900, unit: 'service' },
     { name: 'Battery 12V 35Ah', category: 'Parts', price: 4200, cost: 3300, gst: 28, stock: 6 },
+    { name: 'Engine Oil 1L', category: 'Parts', price: 549, cost: 380, gst: 28, stock: 24 },
+    { name: 'Coolant 1L', category: 'Parts', price: 399, cost: 260, gst: 28, stock: 18 },
+    { name: 'Wiper Blade Pair', category: 'Parts', price: 349, cost: 210, gst: 18, stock: 14 },
   ],
 };
 
@@ -128,14 +157,18 @@ export async function loadModeCatalog(id: SystemId): Promise<number> {
   const now = Date.now();
   const rows: Product[] = items
     .filter((it) => !names.has(it.name.toLowerCase()))
-    .map((it, i) => ({
-      id: uid('p_'), name: it.name, hindi: it.hindi, sku: 'MODE-' + id.toUpperCase() + '-' + (i + 1),
-      category: it.category, brand: '', price: it.price, cost: it.cost,
-      mrp: +(it.price * 1.1).toFixed(0), gst: it.gst ?? 5, unit: it.unit ?? 'pc',
-      stock: it.stock ?? 50, minStock: 5, lowStock: 5, type: it.unit === 'service' ? 'service' : 'product',
-      trackStock: it.unit !== 'service', active: true, favorite: false,
-      tags: [modeTag(id)], createdAt: now, updatedAt: now,
-    } as Product));
+    .map((it, i) => {
+      const kind = it.kind ?? (it.unit === 'service' ? 'service' : 'product');
+      return {
+        id: uid('p_'), name: it.name, hindi: it.hindi, sku: 'MODE-' + id.toUpperCase() + '-' + (i + 1),
+        category: it.category, brand: '', price: it.price, cost: it.cost,
+        mrp: +(it.price * 1.1).toFixed(0), gst: it.gst ?? 5, unit: it.unit ?? 'pc',
+        stock: kind === 'service' ? 0 : (it.stock ?? 50), minStock: 5, lowStock: 5,
+        kind, type: kind, durationMin: it.durationMin, commissionPct: it.commissionPct,
+        trackStock: kind !== 'service', active: true, favorite: false,
+        tags: [modeTag(id)], createdAt: now, updatedAt: now,
+      } as Product;
+    });
   if (rows.length) await db.products.bulkAdd(rows);
   return rows.length;
 }

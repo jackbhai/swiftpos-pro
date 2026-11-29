@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { CartLine, Coupon, Product } from '@/db/types';
 import { uid } from '@/db/db';
+import { itemKind } from '@/lib/itemKind';
 
 interface CartStore {
   lines: CartLine[];
@@ -18,12 +19,13 @@ interface CartStore {
   deliveryCharge: number;
   packagingCharge: number;
   tip: number;
-  add: (p: Product, qty?: number, variant?: string) => void;
+  add: (p: Product, qty?: number, variant?: string, meta?: Record<string, string>) => void;
   setQty: (lineId: string, qty: number) => void;
   inc: (lineId: string, d: number) => void;
   setPrice: (lineId: string, price: number) => void;
   setLineDiscount: (lineId: string, amt: number) => void;
   setLineNote: (lineId: string, note: string) => void;
+  setLineMeta: (lineId: string, key: string, value: string) => void;
   remove: (lineId: string) => void;
   clear: () => void;
   setCustomer: (id?: string, name?: string) => void;
@@ -48,7 +50,7 @@ export const useCart = create<CartStore>()(
       lines: [], billDiscount: 0, billDiscountType: 'flat', coupon: null,
       pointsRedeemed: 0, note: '', channel: 'counter',
       serviceChargePct: 0, deliveryCharge: 0, packagingCharge: 0, tip: 0,
-      add: (p, qty = 1, variant) =>
+      add: (p, qty = 1, variant, meta) =>
         set((s) => {
           const found = s.lines.find((l) => l.productId === p.id && l.variant === variant);
           if (found) return { lines: s.lines.map((l) => (l === found ? { ...l, qty: +(l.qty + qty).toFixed(3) } : l)) };
@@ -57,6 +59,8 @@ export const useCart = create<CartStore>()(
             id: uid('l_'), productId: p.id, name: p.name + (variant ? ` (${variant})` : ''),
             qty, price: v?.price ?? p.price, basePrice: v?.price ?? p.price, cost: p.cost,
             gst: p.gst, unit: p.unit, discount: 0, variant,
+            kind: itemKind(p), durationMin: p.durationMin,
+            ...(meta && Object.keys(meta).length ? { meta } : {}),
           };
           return { lines: [...s.lines, line] };
         }),
@@ -65,6 +69,7 @@ export const useCart = create<CartStore>()(
       setPrice: (id, price) => set((s) => ({ lines: s.lines.map((l) => (l.id === id ? { ...l, price } : l)) })),
       setLineDiscount: (id, amt) => set((s) => ({ lines: s.lines.map((l) => (l.id === id ? { ...l, discount: amt } : l)) })),
       setLineNote: (id, note) => set((s) => ({ lines: s.lines.map((l) => (l.id === id ? { ...l, note } : l)) })),
+      setLineMeta: (id, key, value) => set((s) => ({ lines: s.lines.map((l) => (l.id === id ? { ...l, meta: { ...(l.meta ?? {}), [key]: value } } : l)) })),
       remove: (id) => set((s) => ({ lines: s.lines.filter((l) => l.id !== id) })),
       clear: () => set({ lines: [], billDiscount: 0, coupon: null, pointsRedeemed: 0, note: '', customerId: undefined, customerName: undefined, tableId: undefined, serviceChargePct: 0, deliveryCharge: 0, packagingCharge: 0, tip: 0 }),
       setCustomer: (customerId, customerName) => set({ customerId, customerName }),

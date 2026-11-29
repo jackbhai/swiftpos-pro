@@ -1,6 +1,14 @@
 import { db, uid, addStockLog, logActivity } from '@/db/db';
-import type { CartLine, LedgerEntry, Order, PayMode, Sale, SplitPart } from '@/db/types';
+import type { CartLine, LedgerEntry, Order, PayMode, Product, Sale, SplitPart } from '@/db/types';
 import { computeTotals } from './calc';
+import { isServiceItem } from './itemKind';
+
+/** A sale line moves stock only for stock-tracked PRODUCTS. Services
+ *  (haircut, repair, labour) never decrement — even if a service row was
+ *  created with trackStock accidentally on. */
+export function lineMovesStock(p: Pick<Product, 'kind' | 'unit' | 'trackStock'> & { type?: string }): boolean {
+  return !!p && p.trackStock !== false && !isServiceItem(p);
+}
 import { useCart } from '@/store/cart';
 import { useBillMeta } from '@/store/billMeta';
 import { useSettings } from '@/store/settings';
@@ -89,7 +97,7 @@ export async function finalizeSale(opts: {
     if (order) await db.orders.add(order);
     for (const l of lines) {
       const p = await db.products.get(l.productId);
-      if (!p || !p.trackStock) continue;
+      if (!p || !lineMovesStock(p)) continue;
       const after = +(p.stock - l.qty).toFixed(3);
       await db.products.update(p.id, { stock: after, updatedAt: Date.now() });
       await addStockLog(p.id, p.name, 'sale', -l.qty, p.stock, after, invoiceNo);
@@ -135,7 +143,7 @@ export async function refundSale(saleId: string, amount?: number, restock = true
     if (restock && amt >= sale.total) {
       for (const l of sale.lines) {
         const p = await db.products.get(l.productId);
-        if (!p || !p.trackStock) continue;
+        if (!p || !lineMovesStock(p)) continue;
         const after = +(p.stock + l.qty).toFixed(3);
         await db.products.update(p.id, { stock: after });
         await addStockLog(p.id, p.name, 'return', l.qty, p.stock, after, sale.invoiceNo);

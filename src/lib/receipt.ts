@@ -76,7 +76,12 @@ export async function printSale(sale: Sale, s: Settings, templateId?: string, co
 }
 
 export function saleText(sale: Sale, s: Settings) {
-  const items = sale.lines.map((l) => `• ${l.name} x${l.qty} = ${money(l.price * l.qty, s.currency)}`).join('\n');
+  const line = (l: Sale['lines'][number]) => `• ${l.name} x${l.qty} = ${money(l.price * l.qty, s.currency)}`;
+  const svcs = sale.lines.filter((l) => l.kind === 'service');
+  const prods = sale.lines.filter((l) => l.kind !== 'service');
+  const items = svcs.length && prods.length
+    ? [`Products:`, ...prods.map(line), `Services:`, ...svcs.map(line)].join('\n')
+    : sale.lines.map(line).join('\n');
   const upi = s.upiAccounts.find((u) => u.isDefault && u.active);
   return (s.waBillTemplate || 'Hi {customer}, bill {invoice} of {total} from {shop}.')
     .replace('{customer}', sale.customerName ?? 'there')

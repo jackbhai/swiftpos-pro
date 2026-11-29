@@ -1,9 +1,19 @@
 export type ID = string;
 
+export type ItemKind = 'product' | 'service';
+
 export interface Product {
   id: ID;
   name: string;
   sku: string;
+  /** First-class item kind: 'product' is stock-tracked, 'service' is labour/
+   *  time (haircut, repair, job-card work) and never touches stock.
+   *  Optional for migration safety — itemKind() resolves legacy rows. */
+  kind?: ItemKind;
+  /** Service length in minutes (salon/spa/repair estimates). */
+  durationMin?: number;
+  /** Staff commission % earned on this service (salon stylists, mechanics). */
+  commissionPct?: number;
   barcode?: string;
   category: string;
   unit: string;
@@ -42,6 +52,13 @@ export interface CartLine {
   discount: number;     // absolute per-line discount
   note?: string;
   variant?: string;
+  /** Snapshot of the item kind at billing time — receipts group services
+   *  and products separately, and services never move stock. */
+  kind?: ItemKind;
+  /** Service duration snapshot (minutes), printed on the bill. */
+  durationMin?: number;
+  /** Per-line capture values (pharmacy batch/expiry, salon stylist, garage labour…). */
+  meta?: Record<string, string>;
 }
 
 export type PayMode = 'cash' | 'upi' | 'card' | 'credit' | 'wallet' | 'split';

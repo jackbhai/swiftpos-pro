@@ -28,6 +28,7 @@ import Scanner from '@/components/pos/Scanner';
 import WeightPicker from '@/components/pos/WeightPicker';
 import { needsWeightPopup, weightPresets } from '@/lib/weight';
 import { loadModeCatalog, modeCatalogItems, modeTag } from '@/lib/modeCatalog';
+import { itemKind, systemHasServices, defaultKindTab } from '@/lib/itemKind';
 import type { Product, Sale } from '@/db/types';
 
 const CHANNELS = [
@@ -66,6 +67,9 @@ export default function POS() {
   const [weigh, setWeigh] = useState<Product | null>(null);
   const [showAllItems, setShowAllItems] = useState(false);
   const [catalogPromptOff, setCatalogPromptOff] = useState(false);
+  const hasServices = systemHasServices(system.id);
+  const [kindTab, setKindTab] = useState<'all' | 'services' | 'products'>(() => defaultKindTab(system.id));
+  useEffect(() => { setKindTab(defaultKindTab(system.id)); }, [system.id]);
   const searchRef = useRef<HTMLInputElement>(null);
   const dq = useDebounced(q, 130);
   const scanBuf = useRef({ text: '', t: 0 });
@@ -91,6 +95,10 @@ export default function POS() {
   const filtered = useMemo(() => {
     let list = products.filter((p) => p.active);
     if (modeScoped) list = list.filter((p) => p.tags?.includes(modeTag(system.id)));
+    if (hasServices && kindTab !== 'all') {
+      const want = kindTab === 'services' ? 'service' : 'product';
+      list = list.filter((p) => itemKind(p) === want);
+    }
     if (favOnly) list = list.filter((p) => p.favorite);
     if (recentOnly && session.recentProductIds.length) {
       const recentSet = new Set(session.recentProductIds);
@@ -100,7 +108,7 @@ export default function POS() {
     if (!recentOnly && cat !== 'All') list = list.filter((p) => p.category === cat);
     if (dq.trim()) return searchProducts(list as any, dq, 400) as any[];
     return list;
-  }, [products, dq, cat, favOnly, recentOnly, session.recentProductIds, modeScoped, system.id]);
+  }, [products, dq, cat, favOnly, recentOnly, session.recentProductIds, modeScoped, system.id, kindTab, hasServices]);
 
   const totals = computeTotals(cart.lines, {
     billDiscount: cart.billDiscount,
@@ -356,6 +364,16 @@ export default function POS() {
                       )}
                     </p>
                     {l.note && <p className="truncate text-[11px] font-semibold text-brand italic">“{l.note}”</p>}
+                    {l.kind === 'service' && (
+                      <p className="text-[11px] font-bold text-brand">
+                        Service{l.durationMin ? ` · ${l.durationMin} min` : ''} · stock nahi katata
+                      </p>
+                    )}
+                    {l.meta && Object.keys(l.meta).length > 0 && (
+                      <p className="truncate text-[11px] font-semibold text-ink2">
+                        {Object.entries(l.meta).filter(([, v]) => v).map(([k, v]) => `${system.capture.find((f) => f.key === k)?.label ?? k}: ${v}`).join(' · ')}
+                      </p>
+                    )}
                   </button>
 
                   <span className="shrink-0 font-mono text-sm font-extrabold text-ink">
@@ -555,6 +573,35 @@ export default function POS() {
             <button className="chip py-0.5 text-[11px]" onClick={() => setShowAllItems(!showAllItems)}>
               {modeScoped ? 'Show all items' : `Only ${system.short} items`}
             </button>
+          </div>
+        )}
+
+        {/* Services / Products segmented view — only in systems that sell both
+            (salon, garage, electronics, bakery). Product-only trades never see it. */}
+        {hasServices && (
+          <div className="flex w-fit gap-1 rounded-2xl border border-line bg-surface2/60 p-1" role="tablist" aria-label="Item kind">
+            {([
+              { id: 'services', label: 'Services' },
+              { id: 'products', label: 'Products' },
+              { id: 'all', label: 'All' },
+            ] as const).map((t) => {
+              const src = modeScoped ? modeItems : products.filter((p) => p.active);
+              const n = t.id === 'all' ? src.length : src.filter((p) => itemKind(p) === (t.id === 'services' ? 'service' : 'product')).length;
+              return (
+                <button
+                  key={t.id}
+                  role="tab"
+                  aria-selected={kindTab === t.id}
+                  onClick={() => { clickSound(); setKindTab(t.id); }}
+                  className={cx(
+                    'rounded-xl px-3.5 py-1.5 text-xs font-extrabold transition active:scale-95',
+                    kindTab === t.id ? 'bg-brand text-black shadow-glow' : 'text-ink2 hover:text-ink',
+                  )}
+                >
+                  {t.label} <span className="font-mono text-[10px] opacity-70">{n}</span>
+                </button>
+              );
+            })}
           </div>
         )}
 

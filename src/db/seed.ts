@@ -81,7 +81,7 @@ export async function seedIfEmpty(force = false) {
     category, unit: unit || 'pc', cost, price, mrp: Math.round(price * 1.12), stock,
     lowStock: 10, gst, hsn: String(1000 + rnd(8999)),
     vendorId: vendors[i % vendors.length].id, brand: ['Fresho', 'DailyGood', 'Nova', 'Prime'][i % 4],
-    favorite: i % 9 === 0, active: true, trackStock: true,
+    favorite: i % 9 === 0, active: true, trackStock: true, kind: 'product' as const,
     image: CAT[category], tags: [category.toLowerCase()],
     expiry: i % 6 === 0 ? new Date(now + (rnd(80) - 10) * 864e5).toISOString().slice(0, 10) : undefined,
     rack: `R${1 + (i % 8)}-${1 + (i % 4)}`,

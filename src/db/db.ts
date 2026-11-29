@@ -97,6 +97,18 @@ export class SwiftDB extends Dexie {
       syncLog: 'id, ts, level, table',
       devices: 'id, lastSeen',
     });
+
+    // v8: first-class item kind. Backfill `kind` on every product that lacks
+    // it — legacy mode-catalogue services were marked type/unit 'service',
+    // everything else becomes 'product'. No rows are added or removed.
+    this.version(8).stores({
+      products: 'id, name, sku, barcode, category, stock, active, favorite, vendorId, expiry, updatedAt',
+    }).upgrade((tx) =>
+      tx.table('products').toCollection().modify((p: any) => {
+        if (!p.kind) p.kind = p.type === 'service' || p.unit === 'service' ? 'service' : 'product';
+        if (p.kind === 'service') p.trackStock = false;
+      }),
+    );
   }
 }
 

@@ -176,6 +176,7 @@ export const SYSTEMS: BusinessSystem[] = [
     defaults: { defaultGst: 18, posLayout: 'list', showHsn: true, taxInclusive: true, printPaper: 'A4', a4Template: 'a4-tax-invoice' },
     workflow: ['Model select', 'IMEI scan', 'Warranty months', 'EMI / exchange', 'A4 GST invoice', 'Service job card baad me'],
     highlights: [
+      'Repair labour service ke roop me aur accessories product ke roop me — ek hi bill par, service stock-free',
       'IMEI / serial captured per unit and printed on the invoice',
       'Warranty register searchable by IMEI, with expiry dates',
       'Repair job cards: intake, estimate, parts, delivery',
@@ -199,6 +200,7 @@ export const SYSTEMS: BusinessSystem[] = [
     defaults: { defaultGst: 18, posLayout: 'list', loyaltyEnabled: true, taxInclusive: true, serviceChargeEnabled: false },
     workflow: ['Appointment book', 'Client check-in', 'Service + stylist', 'Package session deduct', 'Bill + tip', 'Next visit reminder'],
     highlights: [
+      'Services + retail products ek hi counter par: haircut/spa service hai, shampoo/oil product — dono ek bill par, service ka stock kabhi nahi katata',
       'Appointment calendar with slots, reminders and no-show tracking',
       'Stylist-wise revenue and commission calculation',
       'Prepaid service packages with session-by-session deduction',
@@ -245,6 +247,7 @@ export const SYSTEMS: BusinessSystem[] = [
     defaults: { defaultGst: 5, posLayout: 'grid', expiryAlertDays: 7, taxInclusive: true, packagingCharge: 20 },
     workflow: ['Counter ya advance order', 'Weight / piece billing', 'Cake message + delivery date', 'Advance payment', 'Production batch', 'Pickup / delivery'],
     highlights: [
+      'Custom cake order ek service hai — advance aur delivery date ke saath book hoti hai, shelf stock se nahi katati',
       'Weight-based billing with per-kg and per-piece pricing',
       'Advance / pre-booking orders with delivery date and token',
       'Custom cake message and design notes on the kitchen slip',
@@ -315,6 +318,7 @@ export const SYSTEMS: BusinessSystem[] = [
     defaults: { defaultGst: 18, posLayout: 'list', printPaper: 'A4', taxInclusive: false, allowCredit: true },
     workflow: ['Vehicle intake + photos note', 'Job card + estimate', 'Parts issue', 'Labour lines', 'Final invoice', 'Next service reminder'],
     highlights: [
+      'Labour service hai, spare part product hai — job card par dono ek saath bill hote hain, stock sirf parts ka katata hai',
       'Vehicle-wise service history by registration number',
       'Job cards: complaint → estimate → approval → delivery',
       'Separate labour and parts lines with different GST rates',
