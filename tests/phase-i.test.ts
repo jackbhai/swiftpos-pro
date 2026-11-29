@@ -29,18 +29,22 @@ const S = (over: Partial<Sale> = {}): Sale => ({
 
 /* ── I-1 Freedom audit ──────────────────────────────────────────── */
 
-describe('Freedom First: stock gate', () => {
-  it('in-stock and untracked items always add silently', () => {
-    expect(stockGate(P({ stock: 3 }), false)).toBe('add');
-    expect(stockGate(P({ stock: 0, trackStock: false }), false)).toBe('add');
+describe('Stock rule (owner order): stock khatam = Out of Stock, add NAHI hoga', () => {
+  it('in-stock tracked items add; faisla cart me pade qty ko gin kar hota hai', () => {
+    expect(stockGate(P({ stock: 3 }))).toBe('add');
+    expect(stockGate(P({ stock: 3 }), 2)).toBe('add');
+    expect(stockGate(P({ stock: 3 }), 3)).toBe('block');
   });
-  it('out-of-stock WARNS by default (owner allows) and BLOCKS only when the owner turned allowing OFF', () => {
-    expect(stockGate(P({ stock: 0 }), true)).toBe('warn');
-    expect(stockGate(P({ stock: -2 }), true)).toBe('warn');
-    expect(stockGate(P({ stock: 0 }), false)).toBe('block');
+  it('zero/negative stock tracked item HAMESHA block — koi warn-and-add toggle nahi bacha', () => {
+    expect(stockGate(P({ stock: 0 }))).toBe('block');
+    expect(stockGate(P({ stock: -2 }))).toBe('block');
+    expect((useSettings.getState() as any).negativeStock).toBeUndefined();
   });
-  it('the shipped default setting is permissive (allow + warn)', () => {
-    expect(useSettings.getState().negativeStock).toBe(true);
+  it('services aur untracked items stock zero par bhi hamesha add hote hain', () => {
+    expect(stockGate(P({ stock: 0, trackStock: false }))).toBe('add');
+    expect(stockGate(P({ stock: 0, kind: 'service' as any }))).toBe('add');
+  });
+  it('baaki freedom defaults permissive hi hain (khata / roles / Rx — sab opt-in)', () => {
     expect(useSettings.getState().creditLimitBlock).toBe(false);
     expect(useSettings.getState().enforceRoles).toBe(false);
     expect(useSettings.getState().requireRxForScheduleH).toBe(false);
@@ -58,7 +62,39 @@ describe('Freedom First: stock gate', () => {
   });
 });
 
-describe('finalizeSale with DEFAULT settings completes (warn-only world)', () => {
+describe('cart stock cap (POS path)', () => {
+  beforeEach(() => { useCart.setState({ lines: [] }); });
+
+  it('tracked product ki qty available stock se upar NAHI jati — add cap, phir Out of Stock', () => {
+    const p = P({ id: 'cap1', stock: 2 });
+    expect(useCart.getState().add(p, 5)).toBe('capped');
+    expect(useCart.getState().lines[0].qty).toBe(2);
+    expect(useCart.getState().add(p, 1)).toBe('out');
+    expect(useCart.getState().lines[0].qty).toBe(2);
+    const id = useCart.getState().lines[0].id;
+    useCart.getState().setQty(id, 9);
+    expect(useCart.getState().lines[0].qty).toBe(2);
+    useCart.getState().inc(id, 1);
+    expect(useCart.getState().lines[0].qty).toBe(2);
+    useCart.getState().inc(id, -1);
+    expect(useCart.getState().lines[0].qty).toBe(1);
+    expect(useCart.getState().add(p, 1)).toBe('added');
+    expect(useCart.getState().lines[0].qty).toBe(2);
+  });
+
+  it('zero-stock tracked product cart me add hi nahi hota', () => {
+    expect(useCart.getState().add(P({ id: 'cap0', stock: 0 }), 1)).toBe('out');
+    expect(useCart.getState().lines).toHaveLength(0);
+  });
+
+  it('service aur untracked lines bina kisi cap ke add hoti hain', () => {
+    expect(useCart.getState().add(P({ id: 'svc1', kind: 'service' as any, stock: 0 }), 3)).toBe('added');
+    expect(useCart.getState().add(P({ id: 'un1', trackStock: false, stock: 0 }), 99)).toBe('added');
+    expect(useCart.getState().lines).toHaveLength(2);
+  });
+});
+
+describe('finalizeSale: stock hard limit, baaki checks warn-only', () => {
   const med = P({ id: 'p_med', name: 'Paracetamol', stock: 1, price: 30, cost: 20, tags: ['H1'] });
   const line = (p: Product, qty: number): CartLine => ({
     id: 'l_' + Math.random(), productId: p.id, name: p.name, qty, price: p.price, basePrice: p.price,
@@ -74,11 +110,21 @@ describe('finalizeSale with DEFAULT settings completes (warn-only world)', () =>
     useCart.setState({ lines: [], customerId: undefined, customerName: undefined, coupon: null, billDiscount: 0, pointsRedeemed: 0, exchange: null });
   });
 
-  it('selling MORE than stock completes and drives stock negative', async () => {
+  it('selling MORE than stock is REFUSED — Out of Stock, aur na sale banti hai na stock hilti hai', async () => {
     useCart.setState({ lines: [line(med, 5)] });
+    await expect(finalizeSale({ payMode: 'cash' })).rejects.toThrow(/Out of Stock/);
+    expect((await db.products.get('p_med'))?.stock).toBe(1);
+    expect(await db.sales.count()).toBe(0);
+  });
+
+  it('service + untracked lines bina stock ke bhi complete hoti hain', async () => {
+    const svc = P({ id: 'p_svc', name: 'Consult', kind: 'service' as any, stock: 0, price: 500, cost: 0 });
+    const un = P({ id: 'p_un', name: 'Loose Item', trackStock: false, stock: 0, price: 40, cost: 10 });
+    await db.products.bulkAdd([svc, un]);
+    useCart.setState({ lines: [line(svc, 1), line(un, 10)] });
     const sale = await finalizeSale({ payMode: 'cash' });
     expect(sale.total).toBeGreaterThan(0);
-    expect((await db.products.get('p_med'))?.stock).toBe(-4);
+    expect(sale.lines).toHaveLength(2);
   });
 
   it('an H1 sale with NO doctor / patient capture completes when the Rx rule is OFF', async () => {

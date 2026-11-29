@@ -37,7 +37,7 @@ below maps to something the software actually does for the shop today.
 22. Product grid and list layouts with fuzzy search across name, SKU, barcode and brand
 23. Category browsing with favourites and recently-used products surfacing first
 24. Camera barcode scanning with manual fallback, plus USB/Bluetooth scanner support via keyboard input
-25. Stock-aware add to cart — out-of-stock items warn but still sell when the owner allows (Freedom First)
+25. Stock-aware add to cart — stock-tracked items show Out of Stock at zero stock and can never be added or billed beyond available stock; services and untracked items always sell
 26. Quantity steppers, direct quantity entry and decimal quantities for weighed goods
 27. Weight quick keys and PLU weigh-barcode support for loose goods
 28. Per-line price override and per-line discount (flat or %)
@@ -574,8 +574,8 @@ below maps to something the software actually does for the shop today.
 489. In-app Feature Index: this list, searchable by words or feature number, exportable as CSV
 
 ## Freedom First — no rok-tok
-490. Selling is never blocked by default: negative stock, missing optional captures and over-limit credit all complete with a warning
-491. Every enforcement in the app is an owner opt-in setting, OFF by default: Rx rule for Schedule-H, credit-limit block, resource-conflict block, geo-fence block, role restrictions
+490. Soft checks never block a sale by default: missing optional captures and over-limit credit complete with a warning — stock is the one physical limit (an out-of-stock tracked item cannot be added)
+491. Every other enforcement in the app is an owner opt-in setting, OFF by default: Rx rule for Schedule-H, credit-limit block, resource-conflict block, geo-fence block, role restrictions
 492. Licence expiries, missing statutory IDs and missing optional fields warn — they never stop a sale, a receive or an export
 493. Data-integrity guards stay (they protect your own records): a record needs its identity (a product needs a name), and backup restore is validated before it can overwrite your data
 
