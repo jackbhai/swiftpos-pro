@@ -21,7 +21,9 @@ export default function SalesPage() {
   const sales = useSales() || [];
   const s = useSettings();
   const role = useSession((st) => st.staff?.role);
-  const canRefund = !role || permsFor(role).refund;
+  const enforceRoles = useSettings((st) => st.enforceRoles);
+  // Freedom First: pabandi sirf tab, jab malik ne Role Restrictions ON kiye hon.
+  const canRefund = !enforceRoles || !role || permsFor(role).refund;
   const { terms } = useShop();
   const [q, setQ] = useState('');
   const [period, setPeriod] = useState<'today' | '7d' | '30d' | 'month' | 'all'>('today');

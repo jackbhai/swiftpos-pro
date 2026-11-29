@@ -5,7 +5,9 @@ import {
 } from 'lucide-react';
 import { useCloud } from '@/store/cloud';
 import { PROVIDER_INFO, SUPABASE_SQL, FIREBASE_RULES, getAdapter, validateConfig, type ProviderId } from '@/lib/cloud/providers';
-import { guideFor } from '@/lib/cloud/guide';
+import { guideFor, guideText } from '@/lib/cloud/guide';
+import GuideLangToggle from '@/components/GuideLangToggle';
+import { useGuideLang } from '@/lib/guideLang';
 import { isCloudConnected } from '@/lib/cloud/status';
 import { useLive, ROLE_LABELS, type DeviceRole } from '@/store/live';
 import { getLiveConfig } from '@/lib/live/configs';
@@ -23,6 +25,7 @@ import { toast } from '@/store/ui';
 /** Cloud database: connect Firebase / Supabase / your own API, sync live, run many devices. */
 export default function CloudPage() {
   const c = useCloud();
+  const [lang] = useGuideLang();
   const logs = useSyncLog() || [];
   const devices = useDevices() || [];
   const states = useSyncState() || [];
@@ -152,23 +155,25 @@ export default function CloudPage() {
 
           {info && (() => {
             const guide = guideFor(c.cfg.provider);
+            const gt = guide ? guideText(guide, lang) : null;
             const v = validateConfig(c.cfg.provider, c.cfg);
             const gateOn = isCloudConnected({ provider: c.cfg.provider, enabled: c.enabled, connected: c.connected });
             return (
               <Card>
+                <div className="mb-2 flex justify-end"><GuideLangToggle /></div>
                 <SectionTitle title="🧭 Setup Wizard — step by step"
-                  sub={guide ? `${guide.title} · ⏱ ${guide.time} · 💰 ${guide.cost} · ${guide.realtime}` : 'Pehle upar se provider chuniye'} />
+                  sub={gt && guide ? `${gt.title} · ⏱ ${guide.time} · 💰 ${guide.cost} · ${gt.realtime}` : 'Pehle upar se provider chuniye'} />
                 {!v.ok && (
                   <p className="mb-2 rounded-xl border border-warn/30 bg-warn/10 p-2 text-xs text-warn">
                     Abhi ye fields khali/galat hain: <b>{v.missing.join(', ')}</b> — pehle ye bharo, phir Test dabao.
                   </p>
                 )}
-                {guide && (
+                {gt && (
                   <ol className="list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-ink2">
-                    {guide.steps.map((st, i) => <li key={i}>{st}</li>)}
+                    {gt.steps.map((st, i) => <li key={i}>{st}</li>)}
                   </ol>
                 )}
-                {guide && <p className="mt-2 text-xs text-ink3">✅ {guide.after}</p>}
+                {gt && <p className="mt-2 text-xs text-ink3">✅ {gt.after}</p>}
 
                 {c.cfg.provider === 'firebase' && (
                   <div className="mt-3">

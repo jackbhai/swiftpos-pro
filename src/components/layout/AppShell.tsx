@@ -110,7 +110,9 @@ export default function AppShell() {
   }, [liveConnected, cart.lines, cart.billDiscount, cart.coupon]); // eslint-disable-line react-hooks/exhaustive-deps
   const { system } = useShop();
   const sessionStaff = useSession((x) => x.staff);
-  const roleAllowed = !sessionStaff || roleCanRoute(sessionStaff.role, locPath === '/welcome' ? '/' : locPath);
+  const enforceRoles = useSettings((x) => x.enforceRoles);
+  // Freedom First: role pabandi default OFF — malik Settings/Staff se ON kare tabhi lagu.
+  const roleAllowed = !enforceRoles || !sessionStaff || roleCanRoute(sessionStaff.role, locPath === '/welcome' ? '/' : locPath);
   const [pwa, setPwa] = useState({ install: false, update: false, standalone: false });
 
   // Warm the most-used routes while the browser is idle — navigation feels instant.
@@ -545,12 +547,13 @@ function NavList() {
   const { system } = useShop();
   const showAll = useSettings((x) => x.showAllScreens);
   const staff = useSession((x) => x.staff);
-  const baseNav = visibleNav(system.screens, showAll).filter((n) => !staff || roleCanRoute(staff.role, n.path));
+  const enforceRolesNav = useSettings((x) => x.enforceRoles);
+  const baseNav = visibleNav(system.screens, showAll).filter((n) => !enforceRolesNav || !staff || roleCanRoute(staff.role, n.path));
   const cEnabled = useCloud((c) => c.enabled);
   const cConnected = useCloud((c) => c.connected);
   const cProvider = useCloud((c) => c.cfg.provider);
   const liveOn = isCloudConnected({ provider: cProvider, enabled: cEnabled, connected: cConnected });
-  const nav = liveOn ? [...baseNav, ...LIVE_NAV.filter((n) => !staff || roleCanRoute(staff.role, n.path))] : baseNav;
+  const nav = liveOn ? [...baseNav, ...LIVE_NAV.filter((n) => !enforceRolesNav || !staff || roleCanRoute(staff.role, n.path))] : baseNav;
   const groups = Array.from(new Set(nav.map((n) => n.group)));
 
   return (

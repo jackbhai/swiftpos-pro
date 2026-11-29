@@ -2,7 +2,9 @@ import { Keyboard, Zap, Database, Smartphone, Store } from 'lucide-react';
 import { Card, SectionTitle, Badge } from '@/components/ui';
 import { useShop, useSettings } from '@/store/settings';
 import { SHOP_PROFILES } from '@/lib/shopProfiles';
-import { PROVIDER_GUIDES, TROUBLESHOOTING } from '@/lib/cloud/guide';
+import { PROVIDER_GUIDES, TROUBLESHOOTING, guideText } from '@/lib/cloud/guide';
+import GuideLangToggle from '@/components/GuideLangToggle';
+import { useGuideLang } from '@/lib/guideLang';
 import { Link } from 'react-router-dom';
 
 const KEYS = [
@@ -20,6 +22,7 @@ const KEYS = [
 export default function Help() {
   const { profile, terms } = useShop();
   const s = useSettings();
+  const [lang] = useGuideLang();
   return (
     <div className="space-y-3">
       <Card>
@@ -75,18 +78,22 @@ export default function Help() {
           "Ban raha hai → Taiyaar hai → Pack ho gaya" live. Provider koi bhi chuno — neeche har ek ke poore steps hain.
           MySQL/PostgreSQL seedha browser se nahi judta; unke liye "Custom REST" bridge lagta hai (repo me ready code: docs/bridge/).
         </p>
+        <div className="mt-3 flex justify-end"><GuideLangToggle /></div>
         <div className="mt-3 space-y-3">
-          {PROVIDER_GUIDES.map((g) => (
-            <details key={g.id} className="rounded-xl border border-line p-3">
-              <summary className="cursor-pointer text-sm font-bold text-ink">
-                {g.title} <span className="ml-1 text-[11px] font-normal text-ink3">⏱ {g.time} · 💰 {g.cost} · {g.realtime}</span>
-              </summary>
-              <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-[13px] leading-relaxed text-ink2">
-                {g.steps.map((st, i) => <li key={i}>{st}</li>)}
-              </ol>
-              <p className="mt-2 text-xs text-ink3">✅ {g.after}</p>
-            </details>
-          ))}
+          {PROVIDER_GUIDES.map((g) => {
+            const gt = guideText(g, lang);
+            return (
+              <details key={g.id} className="rounded-xl border border-line p-3">
+                <summary className="cursor-pointer text-sm font-bold text-ink">
+                  {gt.title} <span className="ml-1 text-[11px] font-normal text-ink3">⏱ {g.time} · 💰 {g.cost} · {gt.realtime}</span>
+                </summary>
+                <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-[13px] leading-relaxed text-ink2">
+                  {gt.steps.map((st, i) => <li key={i}>{st}</li>)}
+                </ol>
+                <p className="mt-2 text-xs text-ink3">✅ {gt.after}</p>
+              </details>
+            );
+          })}
         </div>
         <p className="mt-3 text-[13px] font-bold text-ink">Live screens kaise kaam karti hain?</p>
         <ol className="list-decimal space-y-1.5 pl-5 text-[13px] leading-relaxed text-ink2">

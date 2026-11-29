@@ -32,7 +32,8 @@ export function permsFor(role: Role | undefined | null): Perms {
 export function roleCanRoute(role: Role | undefined | null, path: string): boolean {
   const p = permsFor(role);
   if (p.routes === '*') return true;
-  return p.routes.some((r) => r === path || (r.endsWith('/') && path.startsWith(r)));
+  // '/' sirf exact match hai — prefix match hota to har page khul jata.
+  return p.routes.some((r) => r === path || (r !== '/' && path.startsWith(r + '/')));
 }
 export function roleLabel(role: Role): string {
   return role === 'owner' ? 'Malik (Owner)' : role === 'manager' ? 'Manager' : 'Cashier';

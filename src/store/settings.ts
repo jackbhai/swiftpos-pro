@@ -118,7 +118,8 @@ export interface Settings {
    * features app me kahin NAHI dikhte — sirf Settings → Integrations hub
    * me connect card dikhta hai). Secrets sirf is device par rehte hain. */
   integrations: Record<string, IntegrationState>;
-  guideLang: 'hi' | 'hinglish' | 'en' | null;  // tutorial/wizard ki bhasha; null = default (Hinglish / app bhasha)
+  guideLang: 'hi' | 'hinglish' | 'en' | null;  // tutorial/wizard ki bhasha; null = default English (Settings→Appearance ki explicit choice lagu hoti hai)
+  enforceRoles: boolean;             // Freedom First: default FALSE — role pabandiyan sirf malik ke ON karne par
   includeSecretsInBackup: boolean;   // default false — backup me keys NAHI jati
   autoBackupFreq: 'off' | 'daily' | 'weekly';
   lastAutoBackup: number;
@@ -191,7 +192,7 @@ export const defaultSettings: Settings = {
   onboarded: false, onboardedAt: 0,
   backupReminderDays: 7, lastBackup: 0, autoBackupOnClose: false,
   integrations: {}, guideLang: null, includeSecretsInBackup: false,
-  autoBackupFreq: 'off', lastAutoBackup: 0, bigSaleAlertRs: 5000,
+  autoBackupFreq: 'off', lastAutoBackup: 0, bigSaleAlertRs: 5000, enforceRoles: false,
 };
 
 interface SettingsStore extends Settings {

@@ -173,7 +173,7 @@ const cashfree: IntegrationDef = {
   costLabel: 'Free + Paid', timeLabel: '~3 minute', dashboardUrl: 'https://merchant.cashfree.com/merchants/pg-dashboard/apikeys', dashboardLabel: 'Cashfree Dashboard',
   fields: [
     { key: 'appId', label: 'App ID (Client ID)', help: L('Dashboard → Payment Gateway → API Keys', 'Dashboard → Payment Gateway → API Keys', 'Dashboard → Payment Gateway → API Keys'), validate: lenV(8, 'App ID chhota lag raha hai — poora copy kijiye') },
-    { key: 'secretKey', label: 'Secret Key', secret: true, validate: lenV(10, 'Secret key poori copy kijiye') },
+    { key: 'secretKey', label: 'Secret Key', secret: true, validate: lenV(10, 'Secret key poori copy kijiye') , help: L('गुप्त key — किसी के साथ share मत करना', 'Gupt key — kisi ke saath share mat karna', 'A secret key — never share it with anyone')},
     { key: 'env', label: 'Mode', options: [{ value: 'sandbox', label: 'Test (Sandbox)' }, { value: 'production', label: 'Live (Production)' }], help: L('पहले Test पर try करो, फिर Live', 'Pehle Test par try karo, phir Live', 'Try Test first, then switch to Live') },
   ],
   setupSteps: [
@@ -194,9 +194,9 @@ const paypal: IntegrationDef = {
   tagline: L('दुनिया भर के customers से PayPal payment', 'Duniya bhar ke customers se PayPal payment', 'PayPal payments from customers worldwide'),
   costLabel: 'Free + Paid', timeLabel: '~3 minute', dashboardUrl: 'https://developer.paypal.com/dashboard/applications', dashboardLabel: 'PayPal Developer',
   fields: [
-    { key: 'clientId', label: 'Client ID', validate: lenV(10, 'Client ID poora copy kijiye') },
-    { key: 'secret', label: 'Client Secret', secret: true, validate: lenV(10, 'Secret poora copy kijiye') },
-    { key: 'env', label: 'Mode', options: [{ value: 'sandbox', label: 'Test (Sandbox)' }, { value: 'live', label: 'Live' }] },
+    { key: 'clientId', label: 'Client ID', validate: lenV(10, 'Client ID poora copy kijiye') , help: L('ऊपर के steps में बताया है कि Client ID कहाँ मिलेगा', 'Upar ke steps me bataya hai ki Client ID kahan milega', 'The steps above show where to find the Client ID')},
+    { key: 'secret', label: 'Client Secret', secret: true, validate: lenV(10, 'Secret poora copy kijiye') , help: L('गुप्त secret — किसी के साथ share मत करना', 'Gupt secret — kisi ke saath share mat karna', 'A secret — never share it with anyone')},
+    { key: 'env', label: 'Mode', options: [{ value: 'sandbox', label: 'Test (Sandbox)' }, { value: 'live', label: 'Live' }], help: L('पहले Test/Sandbox से जाँचो, फिर Live', 'Pehle Test/Sandbox se jaancho, phir Live', 'Test with Sandbox first, then switch to Live') },
     { key: 'currency', label: 'Currency', placeholder: 'USD', help: L('PayPal भारत के अंदर INR नहीं लेता — USD/EUR रखो', 'PayPal Bharat ke andar INR nahi leta — USD/EUR rakho', 'PayPal does not take domestic INR — use USD/EUR') },
   ],
   setupSteps: [
@@ -222,7 +222,7 @@ const payu = bridgeGateway('payu', 'PayU', '🟠',
   L('PayU payment link — सुरक्षा के लिए छोटा bridge server चाहिए', 'PayU payment link — suraksha ke liye chhota bridge server chahiye', 'PayU payment links — a small bridge server is needed for safety'),
   [
     { key: 'merchantKey', label: 'Merchant Key', help: L('PayU dashboard से — यह सिर्फ़ bridge को जाएगी', 'PayU dashboard se — ye sirf bridge ko jayegi', 'From the PayU dashboard — this goes only to your bridge') },
-    { key: 'salt', label: 'Salt', secret: true },
+    { key: 'salt', label: 'Salt', secret: true , help: L('Salt सिर्फ़ bridge server पर रहता है', 'Salt sirf bridge server par rehta hai', 'The salt stays only on the bridge server')},
   ],
   [
     L('PayU हर payment से पहले एक "hash" (सुरक्षा code) माँगता है जो browser में सुरक्षित नहीं बन सकता — इसलिए एक छोटा bridge server लगेगा।', 'PayU har payment se pehle ek "hash" (suraksha code) maangta hai jo browser me surakshit nahi ban sakta — isliye ek chhota bridge server lagega.', 'PayU needs a "hash" (security code) before every payment, which cannot be made safely in a browser — so a small bridge server is required.'),
@@ -232,9 +232,9 @@ const payu = bridgeGateway('payu', 'PayU', '🟠',
 const phonepe = bridgeGateway('phonepe', 'PhonePe PG', '📱',
   L('PhonePe payment — signing के लिए bridge server चाहिए', 'PhonePe payment — signing ke liye bridge server chahiye', 'PhonePe payments — a bridge server is needed for signing'),
   [
-    { key: 'merchantId', label: 'Merchant ID' },
-    { key: 'saltKey', label: 'Salt Key', secret: true },
-    { key: 'saltIndex', label: 'Salt Index', placeholder: '1' },
+    { key: 'merchantId', label: 'Merchant ID' , help: L('ऊपर के steps में बताया है कि Merchant ID कहाँ मिलेगा', 'Upar ke steps me bataya hai ki Merchant ID kahan milega', 'The steps above show where to find the Merchant ID')},
+    { key: 'saltKey', label: 'Salt Key', secret: true , help: L('Salt key सिर्फ़ bridge server पर रहती है', 'Salt key sirf bridge server par rehti hai', 'The salt key stays only on the bridge server')},
+    { key: 'saltIndex', label: 'Salt Index', placeholder: '1' , help: L('आमतौर पर 1 होता है', 'Aam taur par 1 hota hai', 'Usually 1')},
   ],
   [
     L('PhonePe हर request को salt key से sign करवाता है — वह key browser में रखना सुरक्षित नहीं, इसलिए bridge लगेगा।', 'PhonePe har request ko salt key se sign karwata hai — wo key browser me rakhna surakshit nahi, isliye bridge lagega.', 'PhonePe signs every request with a salt key — keeping that key in a browser is unsafe, so a bridge is required.'),
@@ -244,8 +244,8 @@ const phonepe = bridgeGateway('phonepe', 'PhonePe PG', '📱',
 const paytm = bridgeGateway('paytm', 'Paytm PG', '🔵',
   L('Paytm payment — checksum के लिए bridge server चाहिए', 'Paytm payment — checksum ke liye bridge server chahiye', 'Paytm payments — a bridge server is needed for the checksum'),
   [
-    { key: 'mid', label: 'Merchant ID (MID)' },
-    { key: 'merchantKey', label: 'Merchant Key', secret: true },
+    { key: 'mid', label: 'Merchant ID (MID)' , help: L('ऊपर के steps में बताया है कि MID कहाँ मिलेगा', 'Upar ke steps me bataya hai ki MID kahan milega', 'The steps above show where to find the MID')},
+    { key: 'merchantKey', label: 'Merchant Key', secret: true , help: L('Merchant key सिर्फ़ तुम्हारे bridge server पर रहती है — app सिर्फ़ bridge से बात करती है', 'Merchant key sirf tumhare bridge server par rehti hai — app sirf bridge se baat karti hai', 'The merchant key stays only on your bridge server — the app talks only to the bridge')},
   ],
   [
     L('Paytm का checksum (सुरक्षा code) server पर ही बनता है — bridge लगेगा।', 'Paytm ka checksum (suraksha code) server par hi banta hai — bridge lagega.', 'Paytm’s checksum (security code) can only be made on a server — a bridge is required.'),
@@ -259,7 +259,7 @@ const custompay: IntegrationDef = {
   costLabel: 'Free hai', timeLabel: '~5 minute',
   fields: [
     { key: 'endpoint', label: 'Link banane ka URL (POST)', placeholder: 'https://provider.com/api/payment-links', help: L('App यहाँ {amount, currency, reference, customer} भेजेगा; जवाब में {link} या {url} चाहिए', 'App yahan {amount, currency, reference, customer} bhejega; jawab me {link} ya {url} chahiye', 'The app POSTs {amount, currency, reference, customer} here; the reply must contain {link} or {url}'), validate: urlV },
-    { key: 'token', label: 'API Token (optional)', secret: true },
+    { key: 'token', label: 'API Token (optional)', secret: true , help: L('गुप्त token — किसी के साथ share मत करना', 'Gupt token — kisi ke saath share mat karna', 'A secret token — never share it with anyone')},
     { key: 'statusUrl', label: 'Status URL (GET, optional)', placeholder: 'https://provider.com/api/payment-links/{id}', help: L('{id} की जगह link की id जाएगी', '{id} ki jagah link ki id jayegi', '{id} is replaced with the link id') },
   ],
   setupSteps: [
@@ -315,7 +315,7 @@ const sms: IntegrationDef = {
   fields: [
     { key: 'authkey', label: 'Auth Key', secret: true, help: L('MSG91 panel → Settings → API Keys', 'MSG91 panel → Settings → API Keys', 'MSG91 panel → Settings → API Keys'), validate: lenV(10, 'Auth key poori copy kijiye') },
     { key: 'senderId', label: 'Sender ID', help: L('6 अक्षर का approved Sender ID (DLT) — जैसे SWFTPS', '6 akshar ka approved Sender ID (DLT) — jaise SWFTPS', 'Your 6-letter approved Sender ID (DLT) — e.g. SWFTPS'), validate: (v) => (/^[A-Za-z0-9]{6}$/.test(v.trim()) ? null : 'Sender ID ठीक 6 अक्षर/number का होता है (DLT approved)') },
-    { key: 'route', label: 'Route', options: [{ value: '4', label: 'Transactional (Route 4)' }, { value: '1', label: 'Promotional (Route 1)' }] },
+    { key: 'route', label: 'Route', options: [{ value: '4', label: 'Transactional (Route 4)' }, { value: '1', label: 'Promotional (Route 1)' }], help: L('आमतौर पर 4 (transactional) रखो', 'Aam taur par 4 (transactional) rakho', 'Usually 4 (transactional)') },
   ],
   setupSteps: [
     L('MSG91 पर account बनाओ और DLT पर Sender ID approve कराओ (यह भारत का नियम है)।', 'MSG91 par account banao aur DLT par Sender ID approve karao (ye Bharat ka niyam hai).', 'Create an MSG91 account and get a Sender ID approved on DLT (an Indian regulation).'),
@@ -338,7 +338,7 @@ const email: IntegrationDef = {
   tagline: L('Bill email पर + मालिक की रोज़ की report email पर', 'Bill email par + malik ki roz ki report email par', 'Bills by email + the owner’s daily report by email'),
   costLabel: 'Free + Paid', timeLabel: '~3 minute', dashboardUrl: 'https://resend.com/api-keys', dashboardLabel: 'Resend Dashboard',
   fields: [
-    { key: 'apiKey', label: 'Resend API Key', secret: true, placeholder: 're_…', validate: (v) => (/^re_/.test(v.trim()) ? null : "Resend key 're_' se shuru hoti hai") },
+    { key: 'apiKey', label: 'Resend API Key', secret: true, placeholder: 're_…', validate: (v) => (/^re_/.test(v.trim()) ? null : "Resend key 're_' se shuru hoti hai") , help: L('ऊपर के steps में बताया है कि ये key कहाँ मिलेगी', 'Upar ke steps me bataya hai ki ye key kahan milegi', 'The steps above show where to find this key')},
     { key: 'from', label: 'From Email', placeholder: 'dukaan@meridomain.com', help: L('Resend में domain verify होना चाहिए, वरना सिर्फ़ apni email par jayega', 'Resend me domain verify hona chahiye, warna sirf apni email par jayega', 'The domain must be verified in Resend, otherwise mail only reaches your own email') },
   ],
   setupSteps: [
@@ -424,7 +424,7 @@ const discord: IntegrationDef = {
   id: 'discord', name: 'Discord Alerts', emoji: '🎮', category: 'Alerts', mode: 'webhook',
   tagline: L('मालिक के Discord channel पर alert', 'Malik ke Discord channel par alert', 'Owner alerts in a Discord channel'),
   costLabel: 'Free hai', timeLabel: '~2 minute',
-  fields: [{ key: 'url', label: 'Webhook URL', secret: true, placeholder: 'https://discord.com/api/webhooks/…', validate: (v) => (v.includes('discord.com/api/webhooks/') ? null : 'Ye Discord webhook URL nahi lag raha — discord.com/api/webhooks/ se shuru hota hai') }],
+  fields: [{ key: 'url', label: 'Webhook URL', secret: true, placeholder: 'https://discord.com/api/webhooks/…', validate: (v) => (v.includes('discord.com/api/webhooks/') ? null : 'Ye Discord webhook URL nahi lag raha — discord.com/api/webhooks/ se shuru hota hai') , help: L('ऊपर के steps में बताया है — वही पता यहाँ डालो', 'Upar ke steps me bataya hai — wahi pata yahan dalo', 'Shown in the steps above — paste that address here')}],
   setupSteps: [
     L('Discord में channel की Settings → "Integrations" → "Webhooks" → "New Webhook"।', 'Discord me channel ki Settings → "Integrations" → "Webhooks" → "New Webhook".', 'In Discord open the channel Settings → "Integrations" → "Webhooks" → "New Webhook".'),
     L('"Copy Webhook URL" दबाकर URL यहाँ paste कर दो।', '"Copy Webhook URL" dabakar URL yahan paste kar do.', 'Click "Copy Webhook URL" and paste it here.'),
@@ -444,7 +444,7 @@ const discord: IntegrationDef = {
 const slack: IntegrationDef = {
   ...discord, id: 'slack', name: 'Slack Alerts', emoji: '💬',
   tagline: L('मालिक के Slack channel पर alert', 'Malik ke Slack channel par alert', 'Owner alerts in a Slack channel'),
-  fields: [{ key: 'url', label: 'Webhook URL', secret: true, placeholder: 'https://hooks.slack.com/services/…', validate: (v) => (v.includes('hooks.slack.com/') ? null : 'Ye Slack webhook URL nahi lag raha — hooks.slack.com se shuru hota hai') }],
+  fields: [{ key: 'url', label: 'Webhook URL', secret: true, placeholder: 'https://hooks.slack.com/services/…', validate: (v) => (v.includes('hooks.slack.com/') ? null : 'Ye Slack webhook URL nahi lag raha — hooks.slack.com se shuru hota hai') , help: L('ऊपर के steps में बताया है — वही पता यहाँ डालो', 'Upar ke steps me bataya hai — wahi pata yahan dalo', 'Shown in the steps above — paste that address here')}],
   setupSteps: [
     L('Slack में "Apps" → "Incoming Webhooks" जोड़ो और channel चुनो।', 'Slack me "Apps" → "Incoming Webhooks" jodo aur channel chuno.', 'In Slack add "Apps" → "Incoming Webhooks" and pick a channel.'),
     L('मिली हुई Webhook URL यहाँ paste कर दो।', 'Mili hui Webhook URL yahan paste kar do.', 'Paste the Webhook URL you get here.'),
@@ -464,7 +464,7 @@ const webhook: IntegrationDef = {
   tagline: L('Zapier / Make / Pabbly + हज़ारों apps — हर घटना (event) अपने URL पर', 'Zapier / Make / Pabbly + hazaron apps — har event apne URL par', 'Zapier / Make / Pabbly + thousands of apps — every event to your URL'),
   costLabel: 'Free hai', timeLabel: '~3 minute',
   fields: [
-    { key: 'url', label: 'Webhook URL (POST)', placeholder: 'https://hooks.zapier.com/…', validate: urlV },
+    { key: 'url', label: 'Webhook URL (POST)', placeholder: 'https://hooks.zapier.com/…', validate: urlV , help: L('ऊपर के steps में बताया है — वही पता यहाँ डालो', 'Upar ke steps me bataya hai — wahi pata yahan dalo', 'Shown in the steps above — paste that address here')},
     { key: 'secret', label: 'Secret (optional)', secret: true, help: L('हर message के साथ X-SwiftPOS-Secret header में जायेगा', 'Har message ke saath X-SwiftPOS-Secret header me jayega', 'Sent with every message in the X-SwiftPOS-Secret header') },
   ],
   setupSteps: [
@@ -590,7 +590,7 @@ const gemini: IntegrationDef = {
 const openai: IntegrationDef = {
   ...gemini, id: 'openai', name: 'AI — OpenAI', emoji: '🧠',
   dashboardUrl: 'https://platform.openai.com/api-keys', dashboardLabel: 'OpenAI Platform',
-  fields: [{ key: 'apiKey', label: 'OpenAI API Key', secret: true, placeholder: 'sk-…', validate: (v) => (/^sk-/.test(v.trim()) ? null : "OpenAI key 'sk-' se shuru hoti hai") }],
+  fields: [{ key: 'apiKey', label: 'OpenAI API Key', secret: true, placeholder: 'sk-…', validate: (v) => (/^sk-/.test(v.trim()) ? null : "OpenAI key 'sk-' se shuru hoti hai") , help: L('ऊपर के steps में बताया है कि ये key कहाँ मिलेगी', 'Upar ke steps me bataya hai ki ye key kahan milegi', 'The steps above show where to find this key')}],
   setupSteps: [
     L('OpenAI Platform खोलो → "Create new secret key"।', 'OpenAI Platform kholo → "Create new secret key".', 'Open OpenAI Platform → "Create new secret key".'),
     L('Key यहाँ paste कर दो (यह एक ही बार दिखती है — संभालकर रखो)।', 'Key yahan paste kar do (ye ek hi baar dikhti hai — sambhalkar rakho).', 'Paste the key here (it is shown only once — keep it safe).'),
@@ -608,7 +608,7 @@ const printnode: IntegrationDef = {
   tagline: L('कहीं से भी दुकान के printer पर bill print', 'Kahin se bhi dukaan ke printer par bill print', 'Print bills to the shop printer from anywhere'),
   costLabel: 'Free + Paid', timeLabel: '~4 minute', dashboardUrl: 'https://app.printnode.com/app/apikeys', dashboardLabel: 'PrintNode Panel',
   fields: [
-    { key: 'apiKey', label: 'API Key', secret: true, validate: lenV(10, 'API key poori copy kijiye') },
+    { key: 'apiKey', label: 'API Key', secret: true, validate: lenV(10, 'API key poori copy kijiye') , help: L('ऊपर के steps में बताया है कि ये key कहाँ मिलेगी', 'Upar ke steps me bataya hai ki ye key kahan milegi', 'The steps above show where to find this key')},
     { key: 'printerId', label: 'Printer ID', help: L('PrintNode panel → Printers में number दिखेगा; खाली रखोगे तो पहला printer चुनेंगे', 'PrintNode panel → Printers me number dikhega; khali rakhoge to pehla printer chunenge', 'Shown in PrintNode panel → Printers; leave empty to use the first printer') },
   ],
   setupSteps: [
@@ -628,8 +628,8 @@ const shiprocket: IntegrationDef = {
   tagline: L('Delivery orders Shiprocket पर भेजो — courier अपने आप', 'Delivery orders Shiprocket par bhejo — courier apne aap', 'Push delivery orders to Shiprocket — courier arranged automatically'),
   costLabel: 'Free + Paid', timeLabel: '~3 minute', dashboardUrl: 'https://app.shiprocket.in', dashboardLabel: 'Shiprocket Panel',
   fields: [
-    { key: 'email', label: 'Shiprocket Email', validate: (v) => (/@/.test(v) ? null : 'Email sahi nahi lag raha') },
-    { key: 'password', label: 'Shiprocket Password', secret: true },
+    { key: 'email', label: 'Shiprocket Email', validate: (v) => (/@/.test(v) ? null : 'Email sahi nahi lag raha') , help: L('Shiprocket खाते का email', 'Shiprocket khate ka email', 'Your Shiprocket account email')},
+    { key: 'password', label: 'Shiprocket Password', secret: true , help: L('Shiprocket खाते का password — सिर्फ़ token बनाने के लिए, app में save नहीं होता', 'Shiprocket khate ka password — sirf token banane ke liye, app me save nahi hota', 'Your Shiprocket password — used only to create a token')},
   ],
   setupSteps: [
     L('Shiprocket पर account बनाओ (courier booking वहीं से होती है)।', 'Shiprocket par account banao (courier booking wahi se hoti hai).', 'Create a Shiprocket account (courier booking happens there).'),
@@ -654,9 +654,9 @@ const gsp: IntegrationDef = {
   tagline: L('B2B bill का सरकारी IRN नंबर — GSP provider के ज़रिए', 'B2B bill ka sarkari IRN number — GSP provider ke zariye', 'Government IRN for B2B bills — via a GSP provider'),
   costLabel: 'Paid hai', timeLabel: '~10 minute',
   fields: [
-    { key: 'baseUrl', label: 'GSP API Base URL', placeholder: 'https://api.provider.com/einvoice', validate: urlV },
-    { key: 'username', label: 'GSP Username' },
-    { key: 'password', label: 'GSP Password', secret: true },
+    { key: 'baseUrl', label: 'GSP API Base URL', placeholder: 'https://api.provider.com/einvoice', validate: urlV , help: L('GSP provider का API पता — उनके document में मिलेगा', 'GSP provider ka API pata — unke document me milega', 'The GSP provider’s API address — from their documentation')},
+    { key: 'username', label: 'GSP Username' , help: L('GSP खाते का username', 'GSP khate ka username', 'Your GSP account username')},
+    { key: 'password', label: 'GSP Password', secret: true , help: L('Shiprocket खाते का password — सिर्फ़ token बनाने के लिए, app में save नहीं होता', 'Shiprocket khate ka password — sirf token banane ke liye, app me save nahi hota', 'Your Shiprocket password — used only to create a token')},
     { key: 'gstin', label: 'आपका GSTIN', help: L('IRN इसी GSTIN के नाम बनेगा', 'IRN isi GSTIN ke naam banega', 'The IRN is issued under this GSTIN') },
   ],
   setupSteps: [
@@ -698,8 +698,8 @@ const dbSteps = (make: LText, table: LText): LText[] => [
 const dbSupabase = dbPreset('supabase', 'Supabase', '⚡',
   L('सबसे तेज़ — LIVE screens के लिए सबसे अच्छा (true realtime)', 'Sabse tez — LIVE screens ke liye sabse best (true realtime)', 'The fastest — best for LIVE screens (true realtime)'),
   [
-    { key: 'url', label: 'Project URL', placeholder: 'https://xxxx.supabase.co', validate: (v) => (/supabase\.co/.test(v) ? null : 'Supabase URL me ".supabase.co" hota hai') },
-    { key: 'anonKey', label: 'Anon Key', secret: true },
+    { key: 'url', label: 'Project URL', placeholder: 'https://xxxx.supabase.co', validate: (v) => (/supabase\.co/.test(v) ? null : 'Supabase URL me ".supabase.co" hota hai') , help: L('ऊपर के steps में बताया है — वही पता यहाँ डालो', 'Upar ke steps me bataya hai — wahi pata yahan dalo', 'Shown in the steps above — paste that address here')},
+    { key: 'anonKey', label: 'Anon Key', secret: true , help: L('Project की public (anon) key — service_role वाली नहीं', 'Project ki public (anon) key — service_role wali nahi', 'The project’s public (anon) key — not the service_role one')},
   ],
   dbSteps(
     L('supabase.com पर free project बनाओ (Region: Singapore चुनो)।', 'supabase.com par free project banao (Region: Singapore chuno).', 'Create a free project on supabase.com (choose Region: Singapore).'),
@@ -707,9 +707,9 @@ const dbSupabase = dbPreset('supabase', 'Supabase', '⚡',
 const dbFirebase = dbPreset('firebase', 'Firebase', '🔥',
   L('Google का free realtime database', 'Google ka free realtime database', 'Google’s free realtime database'),
   [
-    { key: 'projectId', label: 'Project ID' },
-    { key: 'apiKey', label: 'Web API Key', secret: true },
-    { key: 'collectionPrefix', label: 'Collection Prefix', placeholder: 'swiftpos' },
+    { key: 'projectId', label: 'Project ID' , help: L('ऊपर के steps में बताया है कि Project ID कहाँ दिखता है', 'Upar ke steps me bataya hai ki Project ID kahan dikhta hai', 'The steps above show where the Project ID appears')},
+    { key: 'apiKey', label: 'Web API Key', secret: true , help: L('ऊपर के steps में बताया है कि ये key कहाँ मिलेगी', 'Upar ke steps me bataya hai ki ye key kahan milegi', 'The steps above show where to find this key')},
+    { key: 'collectionPrefix', label: 'Collection Prefix', placeholder: 'swiftpos' , help: L('Collections के नाम की शुरुआत — आमतौर पर swiftpos_ ही रखो', 'Collections ke naam ki shuruaat — aam taur par swiftpos_ hi rakho', 'Prefix for collection names — usually keep swiftpos_')},
   ],
   dbSteps(
     L('console.firebase.google.com पर project बनाओ → Firestore Database शुरू करो।', 'console.firebase.google.com par project banao → Firestore Database shuru karo.', 'Create a project at console.firebase.google.com → start Firestore Database.'),
@@ -717,8 +717,8 @@ const dbFirebase = dbPreset('firebase', 'Firebase', '🔥',
 const dbRest = dbPreset('rest', 'Custom REST Server', '🛠️',
   L('अपना server / MySQL / कोई भी — POST /:table वाला simple ठेका', 'Apna server / MySQL / koi bhi — POST /:table wala simple theka', 'Your own server / MySQL / anything — a simple POST /:table contract'),
   [
-    { key: 'endpoint', label: 'Base Endpoint', placeholder: 'https://api.mysite.com/sync', validate: urlV },
-    { key: 'token', label: 'Bearer <redacted>', secret: true },
+    { key: 'endpoint', label: 'Base Endpoint', placeholder: 'https://api.mysite.com/sync', validate: urlV , help: L('तुम्हारे अपने server का वो पता जो payment link बनाता है', 'Tumhare apne server ka wo pata jo payment link banata hai', 'Your own server endpoint that creates a payment link')},
+    { key: 'token', label: 'Bearer <redacted>', secret: true , help: L('गुप्त token — किसी के साथ share मत करना', 'Gupt token — kisi ke saath share mat karna', 'A secret token — never share it with anyone')},
   ],
   dbSteps(
     L('अपने server पर docs/bridge वाला तैयार bridge चलाओ (Node/PHP दोनों हैं) — MySQL/Postgres भी इसी से जुड़ेंगे।', 'Apne server par docs/bridge wala ready bridge chalao (Node/PHP dono hain) — MySQL/Postgres bhi isi se judenge.', 'Run the ready bridge from docs/bridge on your server (Node/PHP both included) — MySQL/Postgres also connect through it.'),
@@ -726,10 +726,10 @@ const dbRest = dbPreset('rest', 'Custom REST Server', '🛠️',
 const dbMongodb = dbPreset('mongodb', 'MongoDB Atlas', '🍃',
   L('Atlas free cluster + Data API — server नहीं चाहिए', 'Atlas free cluster + Data API — server nahi chahiye', 'Atlas free cluster + Data API — no server needed'),
   [
-    { key: 'dataApiAppId', label: 'App ID (Data API)', placeholder: 'data-xxxxx' },
-    { key: 'apiKey', label: 'Data API Key', secret: true },
-    { key: 'dataSource', label: 'Cluster Name', placeholder: 'Cluster0' },
-    { key: 'database', label: 'Database Name', placeholder: 'swiftpos' },
+    { key: 'dataApiAppId', label: 'App ID (Data API)', placeholder: 'data-xxxxx' , help: L('Atlas → Data API पेज पर दिखता है (data-xxxxx)', 'Atlas → Data API page par dikhta hai (data-xxxxx)', 'Shown on Atlas → Data API page (data-xxxxx)')},
+    { key: 'apiKey', label: 'Data API Key', secret: true , help: L('ऊपर के steps में बताया है कि ये key कहाँ मिलेगी', 'Upar ke steps me bataya hai ki ye key kahan milegi', 'The steps above show where to find this key')},
+    { key: 'dataSource', label: 'Cluster Name', placeholder: 'Cluster0' , help: L('Cluster का नाम, जैसे Cluster0', 'Cluster ka naam, jaise Cluster0', 'The cluster name, e.g. Cluster0')},
+    { key: 'database', label: 'Database Name', placeholder: 'swiftpos' , help: L('Database का नाम, जैसे swiftpos', 'Database ka naam, jaise swiftpos', 'The database name, e.g. swiftpos')},
   ],
   dbSteps(
     L('mongodb.com/atlas पर free cluster बनाओ → Data API चालू करो।', 'mongodb.com/atlas par free cluster banao → Data API chalu karo.', 'Create a free cluster at mongodb.com/atlas → enable the Data API.'),
@@ -737,8 +737,8 @@ const dbMongodb = dbPreset('mongodb', 'MongoDB Atlas', '🍃',
 const dbAirtable = dbPreset('airtable', 'Airtable', '🗂️',
   L('Spreadsheet जैसा database', 'Spreadsheet jaisa database', 'A spreadsheet-like database'),
   [
-    { key: 'airtableBaseId', label: 'Base ID', placeholder: 'appXXXXXXXXXXXXXX' },
-    { key: 'token', label: 'Personal Access Token', secret: true },
+    { key: 'airtableBaseId', label: 'Base ID', placeholder: 'appXXXXXXXXXXXXXX' , help: L('Base खुले हुए URL में appXXXX वाला हिस्सा', 'Base khule hue URL me appXXXX wala hissa', 'The appXXXX part of the open base URL')},
+    { key: 'token', label: 'Personal Access Token', secret: true , help: L('गुप्त token — किसी के साथ share मत करना', 'Gupt token — kisi ke saath share mat karna', 'A secret token — never share it with anyone')},
   ],
   dbSteps(
     L('airtable.com पर base बनाओ → उसमें `swiftpos_sync` नाम की table बनाओ (columns: id, table_name, row_id, data, updated_at, device_id)।', 'airtable.com par base banao → usme `swiftpos_sync` naam ki table banao (columns: id, table_name, row_id, data, updated_at, device_id).', 'Create a base on airtable.com → add a table named `swiftpos_sync` (columns: id, table_name, row_id, data, updated_at, device_id).'),
@@ -746,8 +746,8 @@ const dbAirtable = dbPreset('airtable', 'Airtable', '🗂️',
 const dbPocketbase = dbPreset('pocketbase', 'PocketBase', '🎒',
   L('एक file वाला अपना server DB — free, self-host', 'Ek file wala apna server DB — free, self-host', 'A single-file self-hosted DB — free'),
   [
-    { key: 'url', label: 'PocketBase URL', placeholder: 'https://pb.mysite.com', validate: urlV },
-    { key: 'token', label: 'Auth Token (optional)', secret: true },
+    { key: 'url', label: 'PocketBase URL', placeholder: 'https://pb.mysite.com', validate: urlV , help: L('ऊपर के steps में बताया है — वही पता यहाँ डालो', 'Upar ke steps me bataya hai — wahi pata yahan dalo', 'Shown in the steps above — paste that address here')},
+    { key: 'token', label: 'Auth Token (optional)', secret: true , help: L('गुप्त token — किसी के साथ share मत करना', 'Gupt token — kisi ke saath share mat karna', 'A secret token — never share it with anyone')},
   ],
   dbSteps(
     L('PocketBase अपने server/VPS पर चलाओ (एक ही file है) — या pocketbase cloud host लो।', 'PocketBase apne server/VPS par chalao (ek hi file hai) — ya koi hosted PocketBase lo.', 'Run PocketBase on your server/VPS (a single file) — or use a hosted PocketBase.'),
@@ -755,8 +755,8 @@ const dbPocketbase = dbPreset('pocketbase', 'PocketBase', '🎒',
 const dbTurso = dbPreset('turso', 'Turso (libSQL)', '🌊',
   L('Serverless SQLite — free tier बड़ा; table खुद बन जाता है', 'Serverless SQLite — free tier bada; table khud ban jata hai', 'Serverless SQLite — generous free tier; the table creates itself'),
   [
-    { key: 'url', label: 'Database URL', placeholder: 'libsql://your-db.turso.io', validate: (v) => (/turso\.io|libsql/.test(v) ? null : 'Turso URL "libsql://…turso.io" jaisa hota hai') },
-    { key: 'token', label: 'Auth Token', secret: true },
+    { key: 'url', label: 'Database URL', placeholder: 'libsql://your-db.turso.io', validate: (v) => (/turso\.io|libsql/.test(v) ? null : 'Turso URL "libsql://…turso.io" jaisa hota hai') , help: L('ऊपर के steps में बताया है — वही पता यहाँ डालो', 'Upar ke steps me bataya hai — wahi pata yahan dalo', 'Shown in the steps above — paste that address here')},
+    { key: 'token', label: 'Auth Token', secret: true , help: L('गुप्त token — किसी के साथ share मत करना', 'Gupt token — kisi ke saath share mat karna', 'A secret token — never share it with anyone')},
   ],
   dbSteps(
     L('turso.tech पर free account → database बनाओ।', 'turso.tech par free account → database banao.', 'Free account on turso.tech → create a database.'),
@@ -764,8 +764,8 @@ const dbTurso = dbPreset('turso', 'Turso (libSQL)', '🌊',
 const dbUpstash = dbPreset('upstash', 'Upstash Redis', '🧰',
   L('Serverless Redis — REST से चलता है, server नहीं चाहिए', 'Serverless Redis — REST se chalta hai, server nahi chahiye', 'Serverless Redis — runs over REST, no server needed'),
   [
-    { key: 'url', label: 'Redis REST URL', placeholder: 'https://xxxx.upstash.io', validate: urlV },
-    { key: 'token', label: 'REST Token', secret: true },
+    { key: 'url', label: 'Redis REST URL', placeholder: 'https://xxxx.upstash.io', validate: urlV , help: L('ऊपर के steps में बताया है — वही पता यहाँ डालो', 'Upar ke steps me bataya hai — wahi pata yahan dalo', 'Shown in the steps above — paste that address here')},
+    { key: 'token', label: 'REST Token', secret: true , help: L('गुप्त token — किसी के साथ share मत करना', 'Gupt token — kisi ke saath share mat karna', 'A secret token — never share it with anyone')},
   ],
   dbSteps(
     L('upstash.com पर free Redis database बनाओ।', 'upstash.com par free Redis database banao.', 'Create a free Redis database on upstash.com.'),
@@ -773,11 +773,11 @@ const dbUpstash = dbPreset('upstash', 'Upstash Redis', '🧰',
 const dbAppwrite = dbPreset('appwrite', 'Appwrite', '🧱',
   L('Open-source backend — cloud या अपना server', 'Open-source backend — cloud ya apna server', 'Open-source backend — cloud or your own server'),
   [
-    { key: 'url', label: 'API Endpoint', placeholder: 'https://cloud.appwrite.io/v1', validate: urlV },
-    { key: 'projectId', label: 'Project ID' },
-    { key: 'apiKey', label: 'API Key', secret: true },
-    { key: 'databaseId', label: 'Database ID' },
-    { key: 'collectionId', label: 'Collection ID' },
+    { key: 'url', label: 'API Endpoint', placeholder: 'https://cloud.appwrite.io/v1', validate: urlV , help: L('ऊपर के steps में बताया है — वही पता यहाँ डालो', 'Upar ke steps me bataya hai — wahi pata yahan dalo', 'Shown in the steps above — paste that address here')},
+    { key: 'projectId', label: 'Project ID' , help: L('ऊपर के steps में बताया है कि Project ID कहाँ दिखता है', 'Upar ke steps me bataya hai ki Project ID kahan dikhta hai', 'The steps above show where the Project ID appears')},
+    { key: 'apiKey', label: 'API Key', secret: true , help: L('ऊपर के steps में बताया है कि ये key कहाँ मिलेगी', 'Upar ke steps me bataya hai ki ye key kahan milegi', 'The steps above show where to find this key')},
+    { key: 'databaseId', label: 'Database ID' , help: L('ऊपर के steps में बताया है कि Database ID कहाँ मिलेगा', 'Upar ke steps me bataya hai ki Database ID kahan milega', 'The steps above show where to find the Database ID')},
+    { key: 'collectionId', label: 'Collection ID' , help: L('swiftpos_sync collection की ID', 'swiftpos_sync collection ki ID', 'The ID of the swiftpos_sync collection')},
   ],
   dbSteps(
     L('Appwrite में project → database → `swiftpos_sync` collection बनाओ — attributes: key, table_name, row_id, data (string, size 100000), updated_at (integer), deleted (boolean)।', 'Appwrite me project → database → `swiftpos_sync` collection banao — attributes: key, table_name, row_id, data (string, size 100000), updated_at (integer), deleted (boolean).', 'In Appwrite create project → database → a `swiftpos_sync` collection — attributes: key, table_name, row_id, data (string, size 100000), updated_at (integer), deleted (boolean).'),
@@ -785,10 +785,10 @@ const dbAppwrite = dbPreset('appwrite', 'Appwrite', '🧱',
 const dbNocodb = dbPreset('nocodb', 'NocoDB', '📊',
   L('Spreadsheet जैसा open-source database', 'Spreadsheet jaisa open-source database', 'A spreadsheet-like open-source database'),
   [
-    { key: 'endpoint', label: 'NocoDB URL', placeholder: 'https://app.nocodb.com', validate: urlV },
-    { key: 'token', label: 'API Token (xc-token)', secret: true },
-    { key: 'ncProjectId', label: 'Base / Project ID' },
-    { key: 'tableId', label: 'swiftpos_sync Table ID' },
+    { key: 'endpoint', label: 'NocoDB URL', placeholder: 'https://app.nocodb.com', validate: urlV , help: L('तुम्हारे अपने server का वो पता जो payment link बनाता है', 'Tumhare apne server ka wo pata jo payment link banata hai', 'Your own server endpoint that creates a payment link')},
+    { key: 'token', label: 'API Token (xc-token)', secret: true , help: L('गुप्त token — किसी के साथ share मत करना', 'Gupt token — kisi ke saath share mat karna', 'A secret token — never share it with anyone')},
+    { key: 'ncProjectId', label: 'Base / Project ID' , help: L('Base/Project की ID — URL में दिखती है', 'Base/Project ki ID — URL me dikhti hai', 'The base/project ID — visible in the URL')},
+    { key: 'tableId', label: 'swiftpos_sync Table ID' , help: L('swiftpos_sync टेबल की संख्या वाली ID', 'swiftpos_sync table ki sankhya wali ID', 'The numeric ID of the swiftpos_sync table')},
   ],
   dbSteps(
     L('NocoDB में base बनाओ → `swiftpos_sync` table बनाओ — columns: key, table_name, row_id, data (LongText), updated_at (number), device_id, deleted।', 'NocoDB me base banao → `swiftpos_sync` table banao — columns: key, table_name, row_id, data (LongText), updated_at (number), device_id, deleted.', 'In NocoDB create a base → a `swiftpos_sync` table — columns: key, table_name, row_id, data (LongText), updated_at (number), device_id, deleted.'),
@@ -796,9 +796,9 @@ const dbNocodb = dbPreset('nocodb', 'NocoDB', '📊',
 const dbBaserow = dbPreset('baserow', 'Baserow', '🗃️',
   L('Open-source Airtable विकल्प', 'Open-source Airtable vikalp', 'An open-source Airtable alternative'),
   [
-    { key: 'endpoint', label: 'Baserow URL', placeholder: 'https://baserow.io', validate: urlV },
-    { key: 'token', label: 'Database Token', secret: true },
-    { key: 'tableId', label: 'swiftpos_sync Table ID' },
+    { key: 'endpoint', label: 'Baserow URL', placeholder: 'https://baserow.io', validate: urlV , help: L('तुम्हारे अपने server का वो पता जो payment link बनाता है', 'Tumhare apne server ka wo pata jo payment link banata hai', 'Your own server endpoint that creates a payment link')},
+    { key: 'token', label: 'Database Token', secret: true , help: L('गुप्त token — किसी के साथ share मत करना', 'Gupt token — kisi ke saath share mat karna', 'A secret token — never share it with anyone')},
+    { key: 'tableId', label: 'swiftpos_sync Table ID' , help: L('swiftpos_sync टेबल की संख्या वाली ID', 'swiftpos_sync table ki sankhya wali ID', 'The numeric ID of the swiftpos_sync table')},
   ],
   dbSteps(
     L('Baserow में `swiftpos_sync` table बनाओ — fields: key, table_name, row_id, data (long text), updated_at (number), device_id, deleted (checkbox)।', 'Baserow me `swiftpos_sync` table banao — fields: key, table_name, row_id, data (long text), updated_at (number), device_id, deleted (checkbox).', 'In Baserow create a `swiftpos_sync` table — fields: key, table_name, row_id, data (long text), updated_at (number), device_id, deleted (checkbox).'),

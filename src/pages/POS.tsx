@@ -1284,9 +1284,10 @@ function DiscountModal({ open, onClose, coupons, subtotal, customer }: any) {
             value={cart.billDiscount || ''}
             onChange={(e) => {
               let v = parseFloat(e.target.value) || 0;
-              // Phase G5 — role ki discount seema (cashier 10%, manager 50%).
+              // Phase G5 + Freedom First — discount seema sirf tab jab malik ne
+              // Role Restrictions ON kiye hon (default OFF = koi rok-tok nahi).
               const staff = useSession.getState().staff;
-              if (staff) {
+              if (staff && useSettings.getState().enforceRoles) {
                 const cap = permsFor(staff.role).maxDiscountPct;
                 const pct = cart.billDiscountType === 'percent' ? v : (subtotal > 0 ? (v / subtotal) * 100 : 0);
                 if (pct > cap) { v = cart.billDiscountType === 'percent' ? cap : Math.floor((subtotal * cap) / 100); toast(`Aapke role (${staff.role}) ki discount seema ${cap}% hai`, 'warn'); }

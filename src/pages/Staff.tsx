@@ -3,7 +3,7 @@ import { Plus, Trash2, LogIn, LogOut, Shield, Clock, Pencil, Wallet, CheckCircle
 import { useStaff, useShifts, useSales, useWorkerLedger, useAttendance, usePayroll } from '@/hooks/useData';
 import { db, uid, logActivity } from '@/db/db';
 import { money, moneyShort, dt, num } from '@/lib/format';
-import { Card, Stat, Modal, Field, Input, Select, Empty, Badge } from '@/components/ui';
+import { Card, Stat, Modal, Field, Input, Select, Empty, Badge, Toggle } from '@/components/ui';
 import { useSession } from '@/store/session';
 import { useSettings, useShop } from '@/store/settings';
 import { toast } from '@/store/ui';
@@ -74,6 +74,12 @@ export default function StaffPage() {
         <Stat label="Active shift" value={activeShift ? 'Open' : 'Closed'} tone={activeShift ? 'ok' : 'warn'} icon={<Clock size={16} />} />
         <Stat label="Cash in drawer" value={moneyShort(activeShift ? activeShift.openingCash + shiftCash : 0, s.currency)} />
       </div>
+
+      <Card className="space-y-2">
+        <Toggle checked={s.enforceRoles} onChange={(v) => s.set({ enforceRoles: v })}
+          label="Role Restrictions ON karo (Cashier/Manager ki pabandiyan)"
+          hint="Default OFF — Freedom First: koi rok-tok nahi, har staff sab kuch kar sakta hai. ON karne par hi role ke hisaab se pages band honge, cashier ka refund band hoga aur discount seema (Cashier 10%, Manager 50%) lagu hogi. Pabandi sirf aage ke login par asar karti hai." />
+      </Card>
 
       <Card className="flex flex-wrap items-center gap-2">
         <p className="text-sm font-bold text-ink">Team</p>

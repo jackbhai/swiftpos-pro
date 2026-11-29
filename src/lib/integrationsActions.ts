@@ -72,7 +72,7 @@ export async function stripeCreateLink(amountRs: number, description: string): P
 export function parseStripeStatus(j: any): 'paid' | 'pending' | 'unknown' {
   // Payment Links API me direct "paid" status nahi milta; checkout sessions se pata chalta hai.
   if (j?.payment_status === 'paid' || j?.status === 'complete') return 'paid';
-  if (j?.active === false) return 'pending';
+  if (j?.status === 'open' || j?.active === false) return 'pending';
   return 'unknown';
 }
 export async function stripeCheckLink(id: string): Promise<ActionResult & { status?: string }> {
