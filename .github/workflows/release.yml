@@ -1,0 +1,176 @@
+name: Release (APK + Windows + Server pack)
+
+# Ek tag = ek Release: teeno roop ek saath bante hain aur GitHub Release
+# par attach hote hain. Website/Pages deploy isse bilkul alag hai
+# (deploy.yml) — ye workflow site ko haath nahi lagata.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version (jaise 14.1.0) — tag na ho to ye use hoga'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        run: |
+          if [ -n "${{ inputs.version }}" ]; then V="${{ inputs.version }}";
+          else V="${GITHUB_REF_NAME#v}"; fi
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "Version: $V"
+
+  android:
+    needs: prepare
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - name: Web build (site wala hi build — packaging sirf copy karti hai)
+        run: npm ci && npm run build
+      - name: Capacitor project taiyaar
+        working-directory: packaging/android
+        run: |
+          npm install --no-audit --no-fund
+          npm run prepare-web
+          npx cap sync android
+      - name: Version tag se lagao
+        working-directory: packaging/android/android
+        run: |
+          V="${{ needs.prepare.outputs.version }}"
+          sed -i "s/versionName \".*\"/versionName \"$V\"/" app/build.gradle
+          sed -i "s/versionCode .*/versionCode $((140000 + ${{ github.run_number }}))/" app/build.gradle
+      - name: Keystore (secret ho to release-sign, warna debug fallback)
+        working-directory: packaging/android
+        env:
+          KEYSTORE_B64: ${{ secrets.SWIFTPOS_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.SWIFTPOS_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.SWIFTPOS_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.SWIFTPOS_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            mkdir -p keystore
+            echo "$KEYSTORE_B64" | base64 -d > keystore/swiftpos-release.jks
+            cat > keystore/keystore.properties <<EOF
+          storeFile=swiftpos-release.jks
+          storePassword=$KEYSTORE_PASSWORD
+          keyAlias=$KEY_ALIAS
+          keyPassword=$KEY_PASSWORD
+          EOF
+            echo "MODE=release" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Keystore secrets nahi mile — debug-signed APK banegi (testing ke liye; updates ke liye release keystore zaroori hai)"
+            echo "MODE=debug" >> "$GITHUB_ENV"
+          fi
+      - name: APK build
+        working-directory: packaging/android/android
+        run: |
+          chmod +x gradlew
+          if [ "$MODE" = "release" ]; then ./gradlew assembleRelease --no-daemon; else ./gradlew assembleDebug --no-daemon; fi
+      - name: APK collect
+        run: |
+          mkdir -p out
+          if [ "$MODE" = "release" ]; then SRC=packaging/android/android/app/build/outputs/apk/release/app-release.apk;
+          else SRC=packaging/android/android/app/build/outputs/apk/debug/app-debug.apk; fi
+          cp "$SRC" "out/SwiftPOS-Pro-${{ needs.prepare.outputs.version }}.apk"
+          ls -la out/
+      - uses: actions/upload-artifact@v4
+        with: { name: apk, path: out/ }
+
+  windows:
+    needs: prepare
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - name: Web build
+        run: npm ci && npm run build
+      - name: Electron installer build
+        working-directory: packaging/desktop
+        run: |
+          npm install --no-audit --no-fund
+          npm run prepare-app
+          npx electron-builder --win nsis --publish never
+        shell: bash
+      - name: Installer collect
+        run: |
+          mkdir -p out
+          cp packaging/desktop/release/*.exe "out/SwiftPOS-Pro-Setup-${{ needs.prepare.outputs.version }}.exe"
+          cp packaging/desktop/release/latest.yml out/ 2>/dev/null || true
+          ls -la out/
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        with: { name: windows, path: out/ }
+
+  serverpack:
+    needs: prepare
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - name: Server pack assemble
+        run: |
+          npm ci
+          bash packaging/server/build-pack.sh
+          ls -la packaging/server/dist-pack/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: serverpack
+          path: packaging/server/dist-pack/*.zip
+
+  release:
+    needs: [prepare, android, windows, serverpack]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: artifacts, merge-multiple: true }
+      - name: latest.json banao (packaged apps ka update check isiko dekhta hai)
+        run: |
+          V="${{ needs.prepare.outputs.version }}"
+          REPO="${{ github.repository }}"
+          APK=$(basename artifacts/*.apk)
+          EXE=$(basename artifacts/*.exe)
+          ZIP=$(basename artifacts/*.zip)
+          cat > artifacts/latest.json <<EOF
+          {
+            "version": "$V",
+            "releasedAt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
+            "assets": {
+              "apk": "https://github.com/$REPO/releases/download/v$V/$APK",
+              "windows": "https://github.com/$REPO/releases/download/v$V/$EXE",
+              "server": "https://github.com/$REPO/releases/download/v$V/$ZIP"
+            }
+          }
+          EOF
+          cat artifacts/latest.json
+      - name: GitHub Release par attach
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ needs.prepare.outputs.version }}
+          name: SwiftPOS Pro v${{ needs.prepare.outputs.version }}
+          files: |
+            artifacts/*.apk
+            artifacts/*.exe
+            artifacts/*.zip
+            artifacts/latest.json
+            artifacts/latest.yml
+          body: |
+            SwiftPOS Pro v${{ needs.prepare.outputs.version }} — teeno roop ek saath:
+            - **Android APK** (sideload install; Play Store nahi)
+            - **Windows Setup .exe** (Electron app, auto-update ke saath)
+            - **Local Server pack .zip** (dukaan ke PC par chalao, saari devices WiFi par)
+            Website/PWA hamesha ki tarah apne aap update hoti hai.
