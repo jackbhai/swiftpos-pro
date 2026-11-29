@@ -4,12 +4,13 @@ import {
 } from 'recharts';
 import { Download, FileText, TrendingUp, Percent, Users, Package } from 'lucide-react';
 import { useSales, useCustomers, useExpenses, useStaff } from '@/hooks/useData';
-import { money, moneyShort, num, dayKey, rangeFor, dt, pct } from '@/lib/format';
+import { money, moneyShort, num, rangeFor, dt, pct } from '@/lib/format';
 import { downloadCSV } from '@/lib/csv';
 import { Card, Stat, Tabs, SectionTitle, Empty, Badge } from '@/components/ui';
 import { useCatalog } from '@/hooks/useCatalog';
 import { useSettings } from '@/store/settings';
-import { expiryState, stockState } from '@/lib/calc';
+import { expiryBuckets, stockState } from '@/lib/calc';
+import { salesInRange, dailySeries, topProducts as topProductsOf, customerStats } from '@/lib/analytics';
 import { ABCReport, MixReport, BasketReport, ForecastReport } from '@/components/reports/Advanced';
 
 const TABS = [
@@ -30,32 +31,21 @@ export default function Reports() {
   const [tab, setTab] = useState('sales');
   const [period, setPeriod] = useState<'7d' | '30d' | '90d' | 'month' | 'year' | 'all'>('30d');
   const [from, to] = rangeFor(period as any);
-  const list = useMemo(() => sales.filter((x: any) => x.ts >= from && x.ts <= to && x.status !== 'void'), [sales, from, to]);
+  const list = useMemo(() => salesInRange(sales as any, from, to), [sales, from, to]);
 
   const revenue = list.reduce((t: number, x: any) => t + x.total, 0);
   const profit = list.reduce((t: number, x: any) => t + x.profit, 0);
   const expenseTotal = expenses.filter((e: any) => e.ts >= from && e.ts <= to).reduce((t: number, e: any) => t + e.amount, 0);
   const gst = list.reduce((t: number, x: any) => t + x.gstAmount, 0);
 
+  // Same shared helpers as the Dashboard charts (lib/analytics).
   const daily = useMemo(() => {
-    const m = new Map<string, any>();
-    list.forEach((x: any) => {
-      const k = dayKey(x.ts);
-      const r = m.get(k) || { day: k.slice(5), revenue: 0, profit: 0, orders: 0, gst: 0 };
-      r.revenue += x.total; r.profit += x.profit; r.orders++; r.gst += x.gstAmount; m.set(k, r);
-    });
-    return [...m.entries()].sort().map(([, v]) => v);
-  }, [list]);
+    const first = list.length ? Math.min(...list.map((x: any) => x.ts)) : to;
+    const days = Math.min(366, Math.max(1, Math.ceil((to - Math.max(from, first)) / 864e5) + 1));
+    return dailySeries(list as any, days, to);
+  }, [list, from, to]);
 
-  const productStats = useMemo(() => {
-    const m = new Map<string, any>();
-    list.forEach((x: any) => x.lines.forEach((l: any) => {
-      const r = m.get(l.productId) || { name: l.name, qty: 0, revenue: 0, profit: 0, orders: 0 };
-      r.qty += l.qty; r.revenue += l.price * l.qty; r.profit += (l.price - l.cost) * l.qty; r.orders++;
-      m.set(l.productId, r);
-    }));
-    return [...m.values()].sort((a, b) => b.revenue - a.revenue);
-  }, [list]);
+  const productStats = useMemo(() => topProductsOf(list as any, 100000), [list]);
 
   const gstSlabs = useMemo(() => {
     const m = new Map<number, any>();
@@ -79,7 +69,15 @@ export default function Reports() {
     return [...m.values()].sort((a, b) => b.revenue - a.revenue);
   }, [list]);
 
-  const custStats = useMemo(() => [...customers].sort((a: any, b: any) => b.totalSpend - a.totalSpend).slice(0, 25), [customers]);
+  // Visits/spend computed from the period's actual sale records — the
+  // stored counters on the customer row are never trusted for reporting.
+  const custStats = useMemo(() => {
+    const stats = customerStats(list as any);
+    return customers
+      .map((c: any) => ({ ...c, dynVisits: stats.get(c.id)?.orders ?? 0, dynSpend: stats.get(c.id)?.spend ?? 0 }))
+      .sort((a: any, b: any) => b.dynSpend - a.dynSpend).slice(0, 25);
+  }, [customers, list]);
+  const expB = useMemo(() => expiryBuckets(products as any, s.expiryAlertDays), [products, s.expiryAlertDays]);
   const dead = useMemo(() => {
     const sold = new Set<string>();
     list.forEach((x: any) => x.lines.forEach((l: any) => sold.add(l.productId)));
@@ -186,9 +184,9 @@ export default function Reports() {
 
       {tab === 'customers' && (
         <Card pad={false}>
-          <div className="flex items-center justify-between p-3"><SectionTitle title="Top customers" /><button className="btn-ghost px-2 py-1 text-xs" onClick={() => downloadCSV('top-customers.csv', custStats.map((c: any) => ({ name: c.name, phone: c.phone, spend: c.totalSpend, visits: c.visits, points: c.points, credit: c.credit })))}><Download size={13} /></button></div>
+          <div className="flex items-center justify-between p-3"><SectionTitle title="Top customers" /><button className="btn-ghost px-2 py-1 text-xs" onClick={() => downloadCSV('top-customers.csv', custStats.map((c: any) => ({ name: c.name, phone: c.phone, spend: c.dynSpend, visits: c.dynVisits, points: c.points, credit: c.credit })))}><Download size={13} /></button></div>
           <Table head={['Customer', 'Visits', 'Spend', 'Points', 'Credit']} rows={custStats.map((c: any) => [
-            c.name, num(c.visits), money(c.totalSpend, s.currency), num(c.points), money(c.credit, s.currency)])} />
+            c.name, num(c.dynVisits), money(c.dynSpend, s.currency), num(c.points), money(c.credit, s.currency)])} />
         </Card>
       )}
 
@@ -198,7 +196,8 @@ export default function Reports() {
             <Stat label="Dead stock items" value={num(dead.length)} tone="warn" icon={<Package size={16} />} />
             <Stat label="Dead stock value" value={moneyShort(dead.reduce((t: number, p: any) => t + p.cost * p.stock, 0), s.currency)} tone="bad" />
             <Stat label="Low stock" value={num(products.filter((p: any) => stockState(p) === 'low').length)} tone="warn" />
-            <Stat label="Expiring soon" value={num(products.filter((p: any) => expiryState(p, s.expiryAlertDays) === 'soon').length)} tone="warn" />
+            <Stat label="Expiring soon" value={num(expB.soon.length)} tone="warn" />
+            <Stat label="Already expired" value={num(expB.expired.length)} tone="bad" />
           </div>
           <Card pad={false}>
             <div className="flex items-center justify-between p-3"><SectionTitle title="Dead stock (no sales in period)" /><button className="btn-ghost px-2 py-1 text-xs" onClick={() => downloadCSV('dead-stock.csv', dead.map((p: any) => ({ name: p.name, stock: p.stock, cost: p.cost, value: p.stock * p.cost })))}><Download size={13} /></button></div>

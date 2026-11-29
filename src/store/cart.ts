@@ -34,6 +34,11 @@ interface CartStore {
   setChannel: (c: CartStore['channel']) => void;
   setTable: (id?: string) => void;
   setCharges: (p: Partial<{ serviceChargePct: number; deliveryCharge: number; packagingCharge: number; tip: number }>) => void;
+  /** Zero every mode-specific charge and clear bill metadata anchors (table/channel).
+   *  Called whenever the business system / shop type changes so a charge that
+   *  belongs to the previous mode (e.g. a restaurant service charge) can never
+   *  leak into the new mode's totals. Cart lines and customer are kept. */
+  resetModeCharges: () => void;
   load: (lines: CartLine[], customerId?: string, customerName?: string) => void;
 }
 
@@ -70,6 +75,7 @@ export const useCart = create<CartStore>()(
       setChannel: (channel) => set({ channel }),
       setTable: (tableId) => set({ tableId }),
       setCharges: (p) => set(p as any),
+      resetModeCharges: () => set({ serviceChargePct: 0, deliveryCharge: 0, packagingCharge: 0, tip: 0, tableId: undefined, channel: 'counter' }),
       load: (lines, customerId, customerName) => set({ lines, customerId, customerName }),
     }),
     { name: 'swiftpos-cart' },

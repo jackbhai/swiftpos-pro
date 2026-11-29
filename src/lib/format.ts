@@ -1,7 +1,11 @@
+/** Collapse negative zero / dust values so "-0.00" can never render. */
+export const normZero = (n: number) => (!Number.isFinite(n) ? 0 : Math.abs(n) < 0.005 ? 0 : n);
+
 export const money = (n: number, cur = '₹') =>
-  cur + (Number.isFinite(n) ? n : 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  cur + normZero(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export const moneyShort = (n: number, cur = '₹') => {
+  n = normZero(n);
   const a = Math.abs(n);
   if (a >= 1e7) return cur + (n / 1e7).toFixed(2) + 'Cr';
   if (a >= 1e5) return cur + (n / 1e5).toFixed(2) + 'L';

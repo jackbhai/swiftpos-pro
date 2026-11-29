@@ -9,6 +9,7 @@ import { useSettings, useShop } from '@/store/settings';
 import { useCart } from '@/store/cart';
 import { toast } from '@/store/ui';
 import { waLink } from '@/lib/receipt';
+import { customerStats } from '@/lib/analytics';
 import ShareBillModal from '@/components/pos/ShareBillModal';
 import { useNavigate } from 'react-router-dom';
 import type { Customer } from '@/db/types';
@@ -31,15 +32,21 @@ export default function Customers() {
   const [detail, setDetail] = useState<Customer | null>(null);
   const [limit, setLimit] = useState(30);
 
+  // Spend / visits / last-visit are computed from the actual sale records,
+  // so the cards, segments and the history modal can never disagree.
+  const stats = useMemo(() => customerStats(sales as any), [sales]);
+  const dyn = (c: Customer) => stats.get(c.id) ?? { orders: 0, spend: 0, lastVisit: 0 };
+
   const list = useMemo(() => {
     let l = [...customers] as Customer[];
     if (seg === 'due') l = l.filter((c) => c.credit > 0);
-    if (seg === 'vip') l = l.filter((c) => c.totalSpend >= 10000);
-    if (seg === 'lapsed') l = l.filter((c) => c.lastVisit && Date.now() - c.lastVisit > 30 * 864e5);
+    if (seg === 'vip') l = l.filter((c) => dyn(c).spend >= 10000);
+    if (seg === 'lapsed') l = l.filter((c) => { const lv = dyn(c).lastVisit || c.lastVisit; return lv && Date.now() - lv > 30 * 864e5; });
     if (seg === 'points') l = l.filter((c) => c.points > 0);
     if (q.trim()) { const t = q.toLowerCase(); l = l.filter((c) => c.name.toLowerCase().includes(t) || c.phone.includes(t)); }
-    return l.sort((a, b) => b.totalSpend - a.totalSpend);
-  }, [customers, q, seg]);
+    return l.sort((a, b) => dyn(b).spend - dyn(a).spend);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [customers, q, seg, stats]);
 
   const totalDue = customers.reduce((t: number, c: Customer) => t + c.credit, 0);
   const totalPoints = customers.reduce((t: number, c: Customer) => t + c.points, 0);
@@ -56,14 +63,14 @@ export default function Customers() {
         <Stat label={terms.customers} value={num(customers.length)} icon={<UserPlus size={16} />} />
         <Stat label="Credit due" value={moneyShort(totalDue, s.currency)} tone="bad" icon={<Wallet size={16} />} />
         <Stat label="Loyalty points" value={num(totalPoints)} tone="warn" icon={<Gift size={16} />} />
-        <Stat label="VIP members" value={num(customers.filter((c: Customer) => c.totalSpend >= 10000).length)} icon={<Crown size={16} />} />
+        <Stat label="VIP members" value={num(customers.filter((c: Customer) => dyn(c).spend >= 10000).length)} icon={<Crown size={16} />} />
       </div>
 
       <Card className="space-y-2">
         <div className="flex flex-wrap gap-2">
           <SearchBar value={q} onChange={setQ} placeholder="Name or phone…" />
           <button className="btn-primary" onClick={() => setEdit({ id: '', name: '', phone: '', points: 0, credit: 0, totalSpend: 0, visits: 0, createdAt: Date.now() } as Customer)}><UserPlus size={16} /> Add</button>
-          <button className="btn-ghost" onClick={() => downloadCSV('customers.csv', list.map((c) => ({ name: c.name, phone: c.phone, email: c.email ?? '', points: c.points, credit: c.credit, total_spend: c.totalSpend, visits: c.visits, last_visit: c.lastVisit ? dt(c.lastVisit) : '' })))}><Download size={15} /> CSV</button>
+          <button className="btn-ghost" onClick={() => downloadCSV('customers.csv', list.map((c) => { const d = dyn(c); return { name: c.name, phone: c.phone, email: c.email ?? '', points: c.points, credit: c.credit, total_spend: +d.spend.toFixed(2), visits: d.orders, last_visit: d.lastVisit ? dt(d.lastVisit) : '' }; }))}><Download size={15} /> CSV</button>
         </div>
         <Tabs active={seg} onChange={setSeg} tabs={[
           { id: 'all', label: 'All', count: customers.length }, { id: 'vip', label: 'VIP' },
@@ -74,20 +81,22 @@ export default function Customers() {
       {list.length === 0 ? <Empty title={`No ${terms.customers.toLowerCase()} yet`} /> : (
         <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
           {list.slice(0, limit).map((c) => {
-            const t = tier(c.totalSpend);
+            const d = dyn(c);
+            const t = tier(d.spend);
+            const lastV = d.lastVisit || c.lastVisit;
             return (
               <Card key={c.id} className="space-y-2">
                 <div className="flex items-start gap-3">
                   <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand/15 text-sm font-bold text-brand">{initials(c.name)}</span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-bold text-ink">{c.name}</p>
-                    <p className="text-[11px] text-ink3">{c.phone}{c.lastVisit ? ' · ' + ago(c.lastVisit) : ''}</p>
+                    <p className="text-[11px] text-ink3">{c.phone}{lastV ? ' · ' + ago(lastV) : ''}</p>
                   </div>
                   <Badge tone={t.tone}>{t.label}</Badge>
                 </div>
                 <div className="grid grid-cols-3 gap-1.5 text-center">
-                  <Mini label="Spend" value={moneyShort(c.totalSpend, s.currency)} />
-                  <Mini label="Visits" value={String(c.visits)} />
+                  <Mini label="Spend" value={moneyShort(d.spend, s.currency)} />
+                  <Mini label="Visits" value={String(d.orders)} />
                   <Mini label="Points" value={String(c.points)} />
                 </div>
                 {c.credit > 0 && <div className="rounded-lg border border-bad/40 bg-bad/10 px-2 py-1 text-center text-[11px] font-bold text-bad">Outstanding {money(c.credit, s.currency)}</div>}
@@ -109,13 +118,14 @@ export default function Customers() {
       <CustomerEditor customer={edit} onClose={() => setEdit(null)} onSave={save} />
       <Modal open={!!detail} onClose={() => setDetail(null)} title={detail?.name} wide>
         {detail && (() => {
-          const hist = sales.filter((x: any) => x.customerId === detail.id);
+          const hist = sales.filter((x: any) => x.customerId === detail.id && x.status !== 'void');
+          const lifetime = hist.reduce((t: number, x: any) => t + x.total, 0);
           return (
             <div className="space-y-3">
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                <Mini label="Lifetime" value={money(detail.totalSpend, s.currency)} />
+                <Mini label="Lifetime" value={money(lifetime, s.currency)} />
                 <Mini label="Orders" value={String(hist.length)} />
-                <Mini label="Avg" value={money(hist.length ? detail.totalSpend / hist.length : 0, s.currency)} />
+                <Mini label="Avg" value={money(hist.length ? lifetime / hist.length : 0, s.currency)} />
                 <Mini label="Points" value={String(detail.points)} />
               </div>
               <div className="flex gap-2">

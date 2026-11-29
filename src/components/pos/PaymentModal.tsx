@@ -3,6 +3,7 @@ import { Banknote, Smartphone, CreditCard, Wallet, HandCoins, Split, CheckCircle
 import { Modal, Field, Input } from '@/components/ui';
 import UpiPay from './UpiPay';
 import { money, cx } from '@/lib/format';
+import { selectPayMode, isPayModeActive } from '@/lib/payModes';
 import { useSettings } from '@/store/settings';
 import type { PayMode, SplitPart, GiftCard } from '@/db/types';
 import { db } from '@/db/db';
@@ -150,15 +151,18 @@ export default function PaymentModal({
         {MODES.filter((m) => s.enabledPayModes.includes(m.id)).map((m) => {
           const Icon = m.icon;
           const disabled = m.id === 'credit' && !hasCustomer;
-          const active = mode === m.id;
+          const active = isPayModeActive(mode, m.id);
           return (
             <button
               key={m.id}
               disabled={disabled}
+              aria-pressed={active}
               onClick={() => {
                 clickSound();
                 buzz('light');
-                setMode(m.id);
+                // Single-value selection: choosing Split Pay always
+                // deselects Cash (and vice versa) — exactly one active mode.
+                setMode((cur) => selectPayMode(cur, m.id));
               }}
               className={cx(
                 'flex flex-col items-center justify-center gap-1.5 rounded-2xl border py-3 text-xs font-bold transition-all active:scale-95 disabled:opacity-30',

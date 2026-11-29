@@ -9,8 +9,9 @@ import {
   Percent, ArrowUpRight, ArrowDownRight, Zap,
 } from 'lucide-react';
 import { useSales, useCustomers, useExpenses, useOrders, useSubscriptions, useTargets, useTasks } from '@/hooks/useData';
-import { money, moneyShort, num, dayKey, rangeFor, ago, cx } from '@/lib/format';
-import { stockState, expiryState } from '@/lib/calc';
+import { money, moneyShort, num, rangeFor, ago, cx } from '@/lib/format';
+import { stockState, expiryBuckets } from '@/lib/calc';
+import { salesInRange, dailySeries, paymentMix as paymentMixOf, hourlyTotals, topProducts as topProductsOf } from '@/lib/analytics';
 import { Card, Stat, SectionTitle, Tabs, Badge, Empty } from '@/components/ui';
 import { useCatalog } from '@/hooks/useCatalog';
 import { useSettings } from '@/store/settings';
@@ -48,7 +49,7 @@ export default function Dashboard() {
   const outCount = products.filter((p: any) => p.active && stockState(p) === 'out').length;
 
   const [from, to] = rangeFor(period);
-  const inRange = useMemo(() => sales.filter((x: any) => x.ts >= from && x.ts <= to && x.status !== 'void'), [sales, from, to]);
+  const inRange = useMemo(() => salesInRange(sales as any, from, to), [sales, from, to]);
   const prev = useMemo(() => {
     const span = to - from;
     return sales.filter((x: any) => x.ts >= from - span && x.ts < from);
@@ -63,44 +64,22 @@ export default function Dashboard() {
   const growth = prevRevenue ? ((revenue - prevRevenue) / prevRevenue) * 100 : 0;
   const expenseTotal = expenses.filter((e: any) => e.ts >= from && e.ts <= to).reduce((t: number, e: any) => t + e.amount, 0);
 
+  // Charts come from the SAME shared aggregation as Reports (lib/analytics),
+  // so Dashboard and Reports can never show different numbers.
   const series = useMemo(() => {
     const days = period === 'today' ? 1 : period === '7d' ? 7 : period === '30d' ? 30 : 90;
-    const map = new Map<string, { day: string; revenue: number; profit: number; orders: number }>();
-    for (let i = days - 1; i >= 0; i--) {
-      const k = dayKey(Date.now() - i * 864e5);
-      map.set(k, { day: k.slice(5), revenue: 0, profit: 0, orders: 0 });
-    }
-    inRange.forEach((x: any) => {
-      const k = dayKey(x.ts); const row = map.get(k);
-      if (row) { row.revenue += x.total; row.profit += x.profit; row.orders += 1; }
-    });
-    return [...map.values()];
+    return dailySeries(inRange as any, days);
   }, [inRange, period]);
 
-  const payMix = useMemo(() => {
-    const m = new Map<string, number>();
-    inRange.forEach((x: any) => m.set(x.payMode, (m.get(x.payMode) || 0) + x.total));
-    return [...m].map(([name, value]) => ({ name: name.toUpperCase(), value: +value.toFixed(0) }));
-  }, [inRange]);
+  const payMix = useMemo(() => paymentMixOf(inRange as any), [inRange]);
 
-  const topProducts = useMemo(() => {
-    const m = new Map<string, { name: string; qty: number; revenue: number }>();
-    inRange.forEach((x: any) => x.lines.forEach((l: any) => {
-      const r = m.get(l.productId) || { name: l.name, qty: 0, revenue: 0 };
-      r.qty += l.qty; r.revenue += l.price * l.qty; m.set(l.productId, r);
-    }));
-    return [...m.values()].sort((a, b) => b.revenue - a.revenue).slice(0, 6);
-  }, [inRange]);
+  const topProducts = useMemo(() => topProductsOf(inRange as any, 6), [inRange]);
 
-  const hourly = useMemo(() => {
-    const arr = Array.from({ length: 24 }, (_, h) => ({ h: String(h).padStart(2, '0'), v: 0 }));
-    inRange.forEach((x: any) => { arr[new Date(x.ts).getHours()].v += x.total; });
-    return arr;
-  }, [inRange]);
+  const hourly = useMemo(() => hourlyTotals(inRange as any), [inRange]);
 
   const lowStock = products.filter((p: any) => stockState(p) === 'low');
   const outStock = products.filter((p: any) => stockState(p) === 'out');
-  const expiring = products.filter((p: any) => ['soon', 'expired'].includes(expiryState(p, s.expiryAlertDays) as string));
+  const expB = useMemo(() => expiryBuckets(products as any, s.expiryAlertDays), [products, s.expiryAlertDays]);
   const dues = customers.filter((c: any) => c.credit > 0);
   const stockValue = products.reduce((t: number, p: any) => t + p.cost * p.stock, 0);
 
@@ -211,7 +190,9 @@ export default function Dashboard() {
 
         <Card>
           <SectionTitle title="Payment mix" sub="Share of revenue" />
-          {payMix.length === 0 ? <Empty title="No sales yet" /> : (
+          {sales.length === 0 ? <Empty title="No sales yet" /> : payMix.length === 0 ? (
+            <div className="grid h-56 place-items-center text-xs text-ink3">No sales in this period — pick a wider range.</div>
+          ) : (
             <div className="h-56">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
@@ -251,7 +232,7 @@ export default function Dashboard() {
         <Card>
           <SectionTitle title="Top products" sub="By revenue" right={<Link to="/reports" className="text-[11px] font-bold text-brand">All →</Link>} />
           <div className="space-y-2">
-            {topProducts.length === 0 && <Empty title="No data" />}
+            {topProducts.length === 0 && (sales.length === 0 ? <Empty title="No data" /> : <p className="text-xs text-ink3">No sales in this period.</p>)}
             {topProducts.map((p, i) => (
               <div key={p.name} className="flex items-center gap-2.5">
                 <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-surface2 text-[11px] font-bold text-ink3">{i + 1}</span>
@@ -272,7 +253,8 @@ export default function Dashboard() {
           <div className="space-y-2">
             <AlertRow to="/inventory" icon={<PackageX size={15} />} tone="bad" label="Out of stock" value={outStock.length} />
             <AlertRow to="/inventory" icon={<AlertTriangle size={15} />} tone="warn" label="Low stock" value={lowStock.length} />
-            <AlertRow to="/inventory" icon={<CalendarClock size={15} />} tone="warn" label="Expiring soon" value={expiring.length} />
+            <AlertRow to="/inventory?tab=expiry" icon={<CalendarClock size={15} />} tone="warn" label="Expiring soon" value={expB.soon.length} />
+            <AlertRow to="/inventory?tab=expiry" icon={<CalendarClock size={15} />} tone="bad" label="Already expired" value={expB.expired.length} />
             <AlertRow to="/customers" icon={<Users size={15} />} tone="brand" label="Credit dues" value={dues.length} />
             <div className="mt-3 rounded-xl border border-line bg-surface2/60 p-3">
               <p className="text-[11px] uppercase tracking-wider text-ink3">Stock valuation (cost)</p>

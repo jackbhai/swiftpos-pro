@@ -2,6 +2,17 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { getProfile, type ShopProfile, type ShopTypeId } from '@/lib/shopProfiles';
 import { getSystem, type SystemId, type CapKey } from '@/lib/systems';
+import { useCart } from './cart';
+import { useBillMeta } from './billMeta';
+
+/** A business-mode switch invalidates everything that was specific to the
+ *  old mode: cart charges (service charge, delivery, packaging, tip), the
+ *  table anchor, the channel, and every captured bill field (KOT/table,
+ *  prescription, membership…). Lines and customer stay — only mode state goes. */
+function resetModeState() {
+  useCart.getState().resetModeCharges();
+  useBillMeta.getState().clear();
+}
 
 export interface UpiAccount {
   id: string;
@@ -30,7 +41,7 @@ export interface Settings {
   currency: string; currencyPosition: 'before' | 'after'; decimals: 0 | 1 | 2;
   logoEmoji: string; logoDataUrl: string; signatureDataUrl: string;
   dateFormat: 'dd/mm/yyyy' | 'mm/dd/yyyy' | 'yyyy-mm-dd' | 'dd MMM yyyy';
-  language: 'en' | 'hi';
+  language: 'en' | 'hinglish' | 'hi';
 
   /* tax & billing */
   taxInclusive: boolean; roundOff: boolean; roundMode: 'nearest' | 'up' | 'down';
@@ -164,21 +175,30 @@ export const useSettings = create<SettingsStore>()(
       set: (p) => set(p as any),
       reset: () => set(defaultSettings),
       applyShopType: (id, adoptDefaults = true) => {
+        if (get().shopType !== id) resetModeState();
         const prof = getProfile(id);
         set(adoptDefaults
           ? {
-              shopType: id, moduleOverrides: {}, defaultGst: prof.defaultGst, quickCash: prof.quickCash,
+              shopType: id, moduleOverrides: {},
+              serviceChargeEnabled: false, serviceChargePct: 0,
+              deliveryCharge: 0, packagingCharge: 0, tipEnabled: false,
+              defaultGst: prof.defaultGst, quickCash: prof.quickCash,
               posLayout: prof.posLayout, accent: prof.accent, restaurantMode: prof.modules.tables,
               defaultTemplate: prof.modules.tables ? 'thermal-restaurant' : prof.modules.prescription ? 'thermal-pharmacy' : 'thermal-classic',
             } as any
           : ({ shopType: id } as any));
       },
       applySystem: (id, adoptDefaults = true) => {
+        if (get().systemId !== id) resetModeState();
         const sys = getSystem(id);
         const prof = getProfile(sys.base);
         if (!adoptDefaults) { set({ systemId: id } as any); return; }
         set({
           systemId: id, capOverrides: {}, shopType: sys.base, moduleOverrides: {},
+          // Charge settings reset first — a previous system's defaults
+          // (e.g. restaurant service charge) must never survive the switch.
+          serviceChargeEnabled: false, serviceChargePct: 0,
+          deliveryCharge: 0, packagingCharge: 0, tipEnabled: false,
           accent: sys.accent, quickCash: prof.quickCash,
           defaultTemplate: id === 'sweets' ? 'thermal-mithai'
             : sys.caps.includes('kot') ? 'thermal-restaurant'

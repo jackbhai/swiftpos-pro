@@ -88,6 +88,31 @@ export function expiryState(p: Product, days = 30) {
   return 'fresh';
 }
 
+export interface ExpiryBuckets {
+  /** Expires within the alert window but not yet expired. */
+  soon: Product[];
+  /** Expiry date has already passed. */
+  expired: Product[];
+  /** soon + expired — everything that needs attention. */
+  attention: Product[];
+}
+
+/**
+ * THE single source of truth for expiry counts. Dashboard, Inventory,
+ * Reports and Insights must all derive their numbers from this helper so
+ * the counts can never disagree between screens.
+ */
+export function expiryBuckets(products: Product[], alertDays = 30): ExpiryBuckets {
+  const soon: Product[] = [];
+  const expired: Product[] = [];
+  for (const p of products) {
+    const st = expiryState(p, alertDays);
+    if (st === 'soon') soon.push(p);
+    else if (st === 'expired') expired.push(p);
+  }
+  return { soon, expired, attention: [...soon, ...expired] };
+}
+
 export function fuzzyScore(q: string, text: string) {
   const t = text.toLowerCase(); const s = q.toLowerCase().trim();
   if (!s) return 1;

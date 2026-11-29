@@ -1,5 +1,5 @@
 import { db, uid } from './db';
-import type { Product, Customer, Vendor, Coupon, Staff, Sale, Expense, Table } from './types';
+import type { Product, Customer, Vendor, Coupon, Staff, Sale, Expense, Table, LedgerEntry, Order } from './types';
 
 const CAT: Record<string, string> = {
   Grocery: '🛒', Beverages: '🥤', Snacks: '🍿', Dairy: '🥛', Bakery: '🍞',
@@ -60,6 +60,13 @@ const LAST = ['Sharma','Verma','Gupta','Singh','Khan','Patel','Reddy','Nair','Iy
 
 function rnd(n: number) { return Math.floor(Math.random() * n); }
 
+/** Unique customer names — first-name cycles fast, surname advances every
+ *  full cycle, so no two seeded customers ever share a name. */
+export function seedCustomerNames(count: number): string[] {
+  return Array.from({ length: count }, (_, i) =>
+    `${FIRST[i % FIRST.length]} ${LAST[Math.floor(i / FIRST.length) % LAST.length]}`);
+}
+
 export async function seedIfEmpty(force = false) {
   const count = await db.products.count();
   if (count > 0 && !force) return false;
@@ -81,17 +88,16 @@ export async function seedIfEmpty(force = false) {
     createdAt: now, updatedAt: now,
   }));
 
-  const customers: Customer[] = Array.from({ length: 24 }, (_, i) => {
-    const name = `${FIRST[i % FIRST.length]} ${LAST[i % LAST.length]}`;
-    const spend = rnd(24000) + 500;
-    return {
-      id: uid('c_'), name, phone: `9${String(100000000 + rnd(899999999)).slice(0, 9)}`,
-      email: name.toLowerCase().replace(' ', '.') + '@mail.com',
-      points: Math.floor(spend / 100), credit: i % 7 === 0 ? rnd(2000) : 0, creditLimit: 5000,
-      totalSpend: spend, visits: 1 + rnd(30), lastVisit: now - rnd(40) * 864e5,
-      tags: i % 3 === 0 ? ['regular'] : [], createdAt: now - rnd(300) * 864e5,
-    };
-  });
+  const names = seedCustomerNames(24);
+  const customers: Customer[] = names.map((name, i) => ({
+    id: uid('c_'), name, phone: `9${String(100000000 + rnd(899999999)).slice(0, 9)}`,
+    email: name.toLowerCase().replace(' ', '.') + '@mail.com',
+    // totalSpend / visits / points / lastVisit are filled in AFTER the sales
+    // history is generated, computed from those actual sale records.
+    points: 0, credit: i % 7 === 0 ? 500 + rnd(1800) : 0, creditLimit: 5000,
+    totalSpend: 0, visits: 0, lastVisit: undefined,
+    tags: i % 3 === 0 ? ['regular'] : [], createdAt: now - rnd(300) * 864e5,
+  }));
 
   const coupons: Coupon[] = [
     { id: uid('cp_'), code: 'WELCOME10', type: 'percent', value: 10, minBill: 300, maxDiscount: 150, used: 0, active: true },
@@ -150,8 +156,56 @@ export async function seedIfEmpty(force = false) {
     }
   }
 
-  await db.transaction('rw', [db.products, db.customers, db.vendors, db.coupons, db.staff, db.sales, db.expenses, db.restaurantTables], async () => {
-    await Promise.all([db.products.clear(), db.customers.clear(), db.vendors.clear(), db.coupons.clear(), db.staff.clear(), db.sales.clear(), db.expenses.clear(), db.restaurantTables.clear()]);
+  // Customer counters are DERIVED from the generated sales — never invented —
+  // so cards, history and reports always agree with the sale records.
+  for (const c of customers) {
+    const mine = sales.filter((x) => x.customerId === c.id);
+    c.totalSpend = +mine.reduce((t, x) => t + x.total, 0).toFixed(2);
+    c.visits = mine.length;
+    c.points = Math.floor(c.totalSpend / 100);
+    c.lastVisit = mine.length ? Math.max(...mine.map((x) => x.ts)) : undefined;
+  }
+
+  // Every seeded credit due gets a matching khata entry, so the Ledger
+  // "All entries" tab reconciles with Receivable / Customer dues.
+  const ledger: LedgerEntry[] = customers.filter((c) => c.credit > 0).map((c) => ({
+    id: uid('lg_'), ts: now - rnd(12) * 864e5 - rnd(8) * 36e5, party: 'customer', partyId: c.id, partyName: c.name,
+    direction: 'out', amount: c.credit, mode: 'credit', ref: 'OPENING',
+    note: 'Udhaar diya — credit balance', balanceAfter: c.credit,
+  }));
+
+  // Sample orders so the Orders board / KDS is alive in the demo store:
+  // two live, one dispatched, three delivered earlier.
+  const mkLines = (n: number) => Array.from({ length: n }, () => {
+    const p = products[rnd(products.length)];
+    const qty = 1 + rnd(3);
+    return { id: uid('l_'), productId: p.id, name: p.name, qty, price: p.price, basePrice: p.price, cost: p.cost, gst: p.gst, unit: p.unit, discount: 0 };
+  });
+  const orderDefs: { channel: Order['channel']; status: Order['status']; ageMin: number }[] = [
+    { channel: 'delivery', status: 'new', ageMin: 6 },
+    { channel: 'online', status: 'preparing', ageMin: 14 },
+    { channel: 'delivery', status: 'dispatched', ageMin: 32 },
+    { channel: 'takeaway', status: 'delivered', ageMin: 95 },
+    { channel: 'delivery', status: 'delivered', ageMin: 180 },
+    { channel: 'online', status: 'delivered', ageMin: 26 * 60 },
+  ];
+  const orders: Order[] = orderDefs.map((d, i) => {
+    const lines = mkLines(1 + rnd(3));
+    const cust = customers[rnd(customers.length)];
+    const ts = now - d.ageMin * 60000;
+    return {
+      id: uid('o_'), orderNo: 'ORD-' + String(904210 + i), ts, channel: d.channel, status: d.status,
+      lines, total: +lines.reduce((t, l) => t + l.price * l.qty, 0).toFixed(2),
+      customerId: cust.id, customerName: cust.name, phone: cust.phone,
+      address: d.channel === 'delivery' ? 'MG Road, Delhi' : undefined,
+      prepMinutes: 20, promisedAt: ts + 35 * 60000,
+      deliveredAt: d.status === 'delivered' ? ts + 28 * 60000 : undefined,
+      readyAt: ['ready', 'dispatched', 'delivered'].includes(d.status) ? ts + 15 * 60000 : undefined,
+    };
+  });
+
+  await db.transaction('rw', [db.products, db.customers, db.vendors, db.coupons, db.staff, db.sales, db.expenses, db.restaurantTables, db.ledger, db.orders], async () => {
+    await Promise.all([db.products.clear(), db.customers.clear(), db.vendors.clear(), db.coupons.clear(), db.staff.clear(), db.sales.clear(), db.expenses.clear(), db.restaurantTables.clear(), db.ledger.clear(), db.orders.clear()]);
     await db.products.bulkAdd(products);
     await db.customers.bulkAdd(customers);
     await db.vendors.bulkAdd(vendors);
@@ -160,6 +214,8 @@ export async function seedIfEmpty(force = false) {
     await db.sales.bulkAdd(sales);
     await db.expenses.bulkAdd(expenses);
     await db.restaurantTables.bulkAdd(tables);
+    await db.ledger.bulkAdd(ledger);
+    await db.orders.bulkAdd(orders);
   });
   return true;
 }

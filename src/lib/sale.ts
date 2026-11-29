@@ -1,10 +1,46 @@
 import { db, uid, addStockLog, logActivity } from '@/db/db';
-import type { CartLine, PayMode, Sale, SplitPart } from '@/db/types';
+import type { CartLine, LedgerEntry, Order, PayMode, Sale, SplitPart } from '@/db/types';
 import { computeTotals } from './calc';
 import { useCart } from '@/store/cart';
 import { useBillMeta } from '@/store/billMeta';
 import { useSettings } from '@/store/settings';
 import { useSession } from '@/store/session';
+
+/** How much of a settled bill went on udhaar (whole bill or a split part). */
+export function creditPortionOf(payMode: PayMode, total: number, splits?: SplitPart[]): number {
+  if (payMode === 'credit') return total;
+  if (payMode === 'split' && splits) {
+    return +splits.filter((x) => x.mode === 'credit').reduce((t, x) => t + (+x.amount || 0), 0).toFixed(2);
+  }
+  return 0;
+}
+
+/** Khata entry for credit given at checkout — keeps Ledger "All entries"
+ *  reconciled with the customer's outstanding due. */
+export function ledgerEntryForCredit(sale: Sale, creditAmount: number, balanceAfter: number): LedgerEntry {
+  return {
+    id: uid('lg_'), ts: sale.ts, party: 'customer', partyId: sale.customerId!, partyName: sale.customerName ?? 'Customer',
+    direction: 'out', amount: creditAmount, mode: 'credit', ref: sale.invoiceNo,
+    note: 'Udhaar diya — credit sale', balanceAfter,
+  };
+}
+
+/** Order-board record for a settled sale. Counter sales without a table
+ *  are not orders; every other channel (and dine-in) lands on /#/orders. */
+export function orderForSale(sale: Sale): Order | null {
+  const ch = sale.channel ?? 'counter';
+  if (ch === 'counter' && !sale.meta?.tableNo && !sale.meta?.tableId) return null;
+  const channel: Order['channel'] = ch === 'counter' ? 'dine-in' : ch;
+  const status: Order['status'] = channel === 'delivery' || channel === 'online' ? 'new'
+    : channel === 'takeaway' ? 'ready' : 'delivered';
+  return {
+    id: uid('o_'), orderNo: 'ORD-' + sale.invoiceNo.replace(/\D/g, '').slice(-6), ts: sale.ts,
+    channel, status, lines: sale.lines, total: sale.total,
+    customerId: sale.customerId, customerName: sale.customerName,
+    tableId: sale.meta?.tableId, saleId: sale.id, note: sale.note,
+    deliveredAt: status === 'delivered' ? sale.ts : undefined,
+  };
+}
 
 export async function finalizeSale(opts: {
   payMode: PayMode; tendered?: number; splits?: SplitPart[];
@@ -39,11 +75,18 @@ export async function finalizeSale(opts: {
     note: cart.note || undefined, status: 'completed',
     pointsEarned, pointsRedeemed: cart.pointsRedeemed || 0,
     shiftId: session.shiftId, channel: cart.channel,
-    meta: Object.keys(useBillMeta.getState().values).length ? { ...useBillMeta.getState().values } : undefined,
+    meta: (() => {
+      const m = { ...useBillMeta.getState().values, ...(cart.tableId ? { tableId: cart.tableId } : {}) };
+      return Object.keys(m).length ? m : undefined;
+    })(),
   };
 
-  await db.transaction('rw', [db.sales, db.products, db.customers, db.stockLogs, db.activity, db.coupons], async () => {
+  const creditPortion = creditPortionOf(opts.payMode, t.total, opts.splits);
+  const order = orderForSale(sale);
+
+  await db.transaction('rw', [db.sales, db.products, db.customers, db.stockLogs, db.activity, db.coupons, db.ledger, db.orders], async () => {
     await db.sales.add(sale);
+    if (order) await db.orders.add(order);
     for (const l of lines) {
       const p = await db.products.get(l.productId);
       if (!p || !p.trackStock) continue;
@@ -53,12 +96,17 @@ export async function finalizeSale(opts: {
     }
     if (cart.customerId) {
       const c = await db.customers.get(cart.customerId);
-      if (c) await db.customers.update(c.id, {
-        totalSpend: +(c.totalSpend + t.total).toFixed(2),
-        visits: c.visits + 1, lastVisit: Date.now(),
-        points: Math.max(0, c.points + pointsEarned - (cart.pointsRedeemed || 0)),
-        credit: opts.payMode === 'credit' ? +(c.credit + t.total).toFixed(2) : c.credit,
-      });
+      if (c) {
+        const newCredit = +(c.credit + creditPortion).toFixed(2);
+        await db.customers.update(c.id, {
+          totalSpend: +(c.totalSpend + t.total).toFixed(2),
+          visits: c.visits + 1, lastVisit: Date.now(),
+          points: Math.max(0, c.points + pointsEarned - (cart.pointsRedeemed || 0)),
+          credit: newCredit,
+        });
+        // Khata sync: every rupee of credit given at checkout is a ledger entry.
+        if (creditPortion > 0) await db.ledger.add(ledgerEntryForCredit(sale, creditPortion, newCredit));
+      }
     }
     if (cart.coupon) {
       const cp = await db.coupons.get(cart.coupon.id);
