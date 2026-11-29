@@ -4,7 +4,8 @@ import {
   Menu, Search, Calculator as CalcIcon, Sun, Moon, Wifi, WifiOff, Bell, X, ShoppingCart, Lock,
   Download, RefreshCw, Cloud, CloudOff, Volume2, VolumeX, Sparkles, Smartphone, Layers, CheckCircle2,
 } from 'lucide-react';
-import { NAV, BOTTOM_NAV, visibleNav, routeAllowed } from './nav';
+import { NAV, BOTTOM_NAV, visibleNav, routeAllowed, LIVE_NAV } from './nav';
+import { isCloudConnected } from '@/lib/cloud/status';
 import { useUI } from '@/store/ui';
 import { useSettings, useShop, applyTheme } from '@/store/settings';
 import { useCloud } from '@/store/cloud';
@@ -51,6 +52,35 @@ export default function AppShell() {
   }, [cloudOn, cloudAuto]);
 
   const cart = useCart();
+  const cloudConnectedFlag = useCloud((c) => c.connected);
+  const cloudProvider = useCloud((c) => c.cfg.provider);
+
+  // Phase F — DB juda ho to live feed har device par chalu rakho
+  // (POS status chips + screens), aur billing cart ka mirror customer
+  // display ke liye bhejte raho. DB na ho to kuch bhi nahi badalta.
+  const liveConnected = isCloudConnected({ provider: cloudProvider, enabled: cloudOn, connected: cloudConnectedFlag });
+  useEffect(() => {
+    if (!liveConnected) return;
+    let stop: (() => void) | undefined;
+    import('@/lib/live/engine').then((m) => { m.startLiveFeed(); stop = m.stopLiveFeed; });
+    return () => stop?.();
+  }, [liveConnected]);
+
+  useEffect(() => {
+    if (!liveConnected || !cart.lines.length) return;
+    import('@/lib/live/engine').then((m) => {
+      import('@/lib/live/stations').then((st) => {
+        const t = computeTotals(cart.lines, {
+          billDiscount: cart.billDiscount, billDiscountType: cart.billDiscountType, coupon: cart.coupon,
+          taxInclusive: settings.taxInclusive, roundOff: settings.roundOff,
+          pointsRedeemed: cart.pointsRedeemed, pointValue: settings.pointValue,
+          serviceChargePct: cart.serviceChargePct, deliveryCharge: cart.deliveryCharge,
+          packagingCharge: cart.packagingCharge, tip: cart.tip,
+        });
+        m.publishCartMirror(st.buildCartMirror(cart.lines, t.total, undefined, settings.shopName));
+      });
+    });
+  }, [liveConnected, cart.lines, cart.billDiscount, cart.coupon]); // eslint-disable-line react-hooks/exhaustive-deps
   const { system } = useShop();
   const [pwa, setPwa] = useState({ install: false, update: false, standalone: false });
 
@@ -468,7 +498,12 @@ function NotInSystem({ path, systemShort, systemEmoji }: { path: string; systemS
 function NavList() {
   const { system } = useShop();
   const showAll = useSettings((x) => x.showAllScreens);
-  const nav = visibleNav(system.screens, showAll);
+  const baseNav = visibleNav(system.screens, showAll);
+  const cEnabled = useCloud((c) => c.enabled);
+  const cConnected = useCloud((c) => c.connected);
+  const cProvider = useCloud((c) => c.cfg.provider);
+  const liveOn = isCloudConnected({ provider: cProvider, enabled: cEnabled, connected: cConnected });
+  const nav = liveOn ? [...baseNav, ...LIVE_NAV] : baseNav;
   const groups = Array.from(new Set(nav.map((n) => n.group)));
 
   return (

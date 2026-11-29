@@ -186,6 +186,14 @@ export async function finalizeSale(opts: {
   });
 
   await logActivity('sale', `${invoiceNo} · ₹${t.total} via ${opts.payMode}`, session.staff?.name);
+  // Phase F — database juda ho to order live screens (kitchen/TV/counter)
+  // par bhi jayega. Dynamic import: local-only mode me zero cost, aur
+  // live layer ki koi galti billing ko kabhi nahi rok sakti.
+  if (order) {
+    import('@/lib/live/engine')
+      .then((m) => m.publishOrderForSale(order))
+      .catch(() => { /* ignore */ });
+  }
   s.set({ invoiceNext: s.invoiceNext + 1 });
   const keepCust = s.keepCustomerAfterSale ? { id: cart.customerId, name: cart.customerName } : null;
   cart.clear();

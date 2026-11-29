@@ -35,6 +35,10 @@ export interface Product {
   /** Garage services: days after delivery when the next service falls
    *  due — drives the service-due reminder (settings default otherwise). */
   serviceDueDays?: number;
+  /** Live screens (Phase F): kis station/counter par ye item banta hai —
+   *  Kitchen, Tandoor, Mithai Counter, Packing… Khali ho to category
+   *  mapping, phir default station lagta hai (lib/live/stations). */
+  station?: string;
   category: string;
   unit: string;
   cost: number;
@@ -354,6 +358,44 @@ export interface Feedback {
   rating: number;           // 1-5 stars
   comment?: string; tags?: string[]; saleId?: ID; billNo?: string;
   resolved?: boolean; reply?: string; source: 'counter' | 'whatsapp' | 'qr' | 'phone';
+}
+
+/* ------------------------------------------------------------ Phase F live */
+/** Ek live order ki ek line — station par banti hai, status wahi badalta hai. */
+export interface LiveOrderLine {
+  productId: ID;
+  name: string;
+  qty: number;
+  unit?: string;
+  note?: string;
+  station: string;
+  status: 'new' | 'preparing' | 'ready' | 'packed';
+  workerName?: string;
+}
+
+export type LiveOrderStatus = 'new' | 'preparing' | 'ready' | 'packed' | 'delivered' | 'cancelled';
+
+/** Shared-DB par rehne wala live order. Billing device likhta hai,
+ *  kitchen/counter/TV devices padhte aur status badalte hain. Ye local
+ *  Dexie `orders` table se alag hai — wo hamesha ki tarah local chalta
+ *  hai; ye sirf tab banta hai jab database juda ho. */
+export interface LiveOrder {
+  id: ID;
+  orderNo: string;
+  ts: number;
+  updatedAt: number;
+  channel: string;
+  status: LiveOrderStatus;
+  lines: LiveOrderLine[];
+  total: number;
+  customerName?: string;
+  phone?: string;
+  tableLabel?: string;
+  /** Bakery/sweets: order-for date, delivery slot, advance (Phase E meta). */
+  meta?: Record<string, any>;
+  saleId?: ID;
+  deviceId?: string;
+  deviceName?: string;
 }
 
 export interface SyncState {

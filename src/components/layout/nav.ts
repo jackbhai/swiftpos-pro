@@ -62,6 +62,17 @@ export const NAV: NavItem[] = [
 
 export const BOTTOM_NAV = ['/', '/pos', '/inventory', '/customers', '/reports'];
 
+/** Phase F — live multi-screen routes. Ye NAV me nahi hain: database
+ *  judne par hi sidebar me dikhte hain (AppShell alag se jodta hai),
+ *  aur bina DB ke URL khule to screen khud "locked" haalat dikhati hai. */
+export const LIVE_NAV: NavItem[] = [
+  { path: '/live/kitchen', label: 'Kitchen Screen', icon: ChefHat, group: 'Live', hint: 'Banane wali screen — station ke orders' },
+  { path: '/live/counter', label: 'Counter Screen', icon: CookingPot, group: 'Live', hint: 'Apne station ki queue' },
+  { path: '/live/board', label: 'TV Board', icon: Monitor, group: 'Live', hint: 'Badi screen — Ban raha / Taiyaar / Pack' },
+  { path: '/live/worker', label: 'Worker Screen', icon: UserCog, group: 'Live', hint: 'Stylist / mechanic ke apne kaam' },
+  { path: '/live/queue', label: 'Token Board', icon: ListChecks, group: 'Live', hint: 'Taiyaar orders ke number bade aksharon me' },
+];
+
 /** Screens allowed by the active business system (System screen can force-show all). */
 export function visibleNav(screens: string[], showAll: boolean) {
   if (showAll) return NAV;
@@ -80,6 +91,7 @@ export const ALWAYS_ALLOWED = ['/systems', '/settings', '/help', '/features', '/
  */
 export function routeAllowed(pathname: string, screens: string[], showAll: boolean): boolean {
   if (showAll) return true;
+  if (pathname.startsWith('/live/')) return true; // live screens apna lock khud dikhati hain
   if (ALWAYS_ALLOWED.includes(pathname)) return true;
   if (!NAV.some((n) => n.path === pathname)) return true;
   return screens.includes(pathname);

@@ -1,0 +1,159 @@
+/** Live multi-screen engine. Database juda ho tabhi chalti hai —
+ *  billing device live orders likhta hai, baaki screens padhti aur
+ *  status badalti hain. Supabase par true realtime (websocket),
+ *  baaki providers par 3-second polling. DB na ho to ye file
+ *  hawa me hai — app bilkul pehle jaisa local chalta hai. */
+import { db } from '@/db/db';
+import { getAdapter } from '@/lib/cloud/providers';
+import { isCloudConnected } from '@/lib/cloud/status';
+import { subscribeSupabaseTable, type RealtimeSub } from '@/lib/cloud/realtime';
+import { useCloud } from '@/store/cloud';
+import { useLive } from '@/store/live';
+import { buildLiveOrder, parseCartMirror, type CartMirror } from './stations';
+import type { LiveOrder, Order } from '@/db/types';
+
+const LIVE_TABLE = 'liveOrders';
+const CART_TABLE = 'liveCart';
+
+export const liveGate = () => {
+  const c = useCloud.getState();
+  return isCloudConnected({ provider: c.cfg.provider, enabled: c.enabled, connected: c.connected });
+};
+
+const adapter = () => {
+  const c = useCloud.getState();
+  return liveGate() ? getAdapter(c.cfg.provider) : null;
+};
+
+/* ------------------------------------------------------------- publishing */
+export async function publishLiveOrder(lo: LiveOrder): Promise<boolean> {
+  const ad = adapter();
+  if (!ad) return false;
+  const res = await ad.push(useCloud.getState().cfg, LIVE_TABLE, [lo]);
+  return res.ok;
+}
+
+/** finalizeSale ke baad: local Order se LiveOrder bana kar bhej do.
+ *  Fire-and-forget — billing kabhi iske liye rukti nahi. */
+export async function publishOrderForSale(order: Order): Promise<void> {
+  try {
+    if (!liveGate()) return;
+    const live = useLive.getState();
+    const ids = [...new Set(order.lines.map((l) => l.productId))];
+    const prods = await db.products.bulkGet(ids);
+    const byId = new Map(prods.filter(Boolean).map((p) => [p!.id, p!]));
+    const cfg = useCloud.getState().cfg;
+    const lo = buildLiveOrder(order, byId, live.stationByCategory, undefined, {
+      deviceId: cfg.deviceId, deviceName: cfg.deviceName,
+    });
+    // Jo order pehle se taiyaar/delivered bana hai (takeaway counter sale)
+    // use board par "new" bana kar mat bhejo.
+    if (order.status === 'ready') lo.status = 'ready';
+    if (order.status === 'delivered') return;
+    useLive.getState().upsertOrder(lo);
+    await publishLiveOrder(lo);
+  } catch { /* live layer kabhi billing ko nahi rokta */ }
+}
+
+/** Kitchen/counter screen se status badla — pehle local, phir cloud. */
+export async function pushLiveOrderUpdate(lo: LiveOrder): Promise<void> {
+  useLive.getState().upsertOrder(lo);
+  try { await publishLiveOrder(lo); } catch { /* agla feed sync kar dega */ }
+}
+
+/* ------------------------------------------------------------------- feed */
+let sub: RealtimeSub | null = null;
+let pollTimer: any = null;
+let sinceCursor = 0;
+
+async function pollOnce(): Promise<void> {
+  const ad = adapter();
+  if (!ad) return;
+  const res = await ad.pull(useCloud.getState().cfg, LIVE_TABLE, sinceCursor);
+  if (!res.ok) {
+    useLive.setState({ feedError: res.error || 'pull failed' });
+    return;
+  }
+  useLive.setState({ feedError: '' });
+  const store = useLive.getState();
+  for (const row of res.rows) {
+    if (!row?.id || !String(row.id).startsWith('lo_')) continue;
+    const cur = store.orders.find((o) => o.id === row.id);
+    if (!cur || (row.updatedAt || 0) >= (cur.updatedAt || 0)) store.upsertOrder(row as LiveOrder);
+    if ((row.updatedAt || 0) > sinceCursor) sinceCursor = row.updatedAt || 0;
+  }
+}
+
+function startPolling() {
+  stopPollingOnly();
+  useLive.setState({ feedMode: 'polling' });
+  pollOnce().catch(() => { /* error state andar set hota hai */ });
+  pollTimer = setInterval(() => { pollOnce().catch(() => { /* ignore */ }); }, 3000);
+}
+function stopPollingOnly() { if (pollTimer) clearInterval(pollTimer); pollTimer = null; }
+
+/** Live screens khulte hi feed chalu. Supabase → websocket pehle,
+ *  fail ho to polling. Baaki providers → seedha polling. */
+export function startLiveFeed(): void {
+  if (!liveGate()) { useLive.setState({ feedMode: 'off' }); return; }
+  if (sub || pollTimer) return;
+  const c = useCloud.getState();
+  sinceCursor = 0;
+  if (c.cfg.provider === 'supabase') {
+    let joined = false;
+    sub = subscribeSupabaseTable(
+      c.cfg, LIVE_TABLE,
+      (row) => {
+        if (!row?.id || !String(row.id).startsWith('lo_')) return;
+        const store = useLive.getState();
+        const cur = store.orders.find((o) => o.id === row.id);
+        if (!cur || (row.updatedAt || 0) >= (cur.updatedAt || 0)) store.upsertOrder(row as LiveOrder);
+      },
+      (state) => {
+        if (state === 'joined') { joined = true; useLive.setState({ feedMode: 'realtime', feedError: '' }); pollOnce().catch(() => {}); }
+        if ((state === 'error' || state === 'closed') && !joined) { sub = null; startPolling(); }
+        if (state === 'closed' && joined) { useLive.setState({ feedMode: 'polling' }); startPolling(); }
+      },
+    );
+    // Socket 6s me join na ho to polling se kaam chalao, socket baad me jud jaye to realtime ho jayega.
+    setTimeout(() => { if (!joined && sub && !pollTimer) startPolling(); }, 6000);
+  } else {
+    startPolling();
+  }
+}
+
+export function stopLiveFeed(): void {
+  sub?.close(); sub = null;
+  stopPollingOnly();
+  useLive.setState({ feedMode: 'off' });
+}
+
+/* ------------------------------------------------------------- cart mirror */
+let lastCartPush = 0;
+let cartPushTimer: any = null;
+
+/** Billing cart badle to customer display ke liye mirror bhejo
+ *  (throttled — har keystroke par nahi). */
+export function publishCartMirror(mirror: CartMirror): void {
+  if (!liveGate()) return;
+  const now = Date.now();
+  const wait = Math.max(0, 900 - (now - lastCartPush));
+  if (cartPushTimer) clearTimeout(cartPushTimer);
+  cartPushTimer = setTimeout(async () => {
+    lastCartPush = Date.now();
+    const ad = adapter();
+    if (!ad) return;
+    try { await ad.push(useCloud.getState().cfg, CART_TABLE, [mirror]); } catch { /* display purana dikhayega, billing chalti rahegi */ }
+  }, wait);
+}
+
+export async function pullCartMirror(): Promise<CartMirror | null> {
+  const ad = adapter();
+  if (!ad) return null;
+  try {
+    const res = await ad.pull(useCloud.getState().cfg, CART_TABLE, 0);
+    if (!res.ok) return null;
+    const row = res.rows.find((r: any) => r?.id === 'cart_main');
+    return parseCartMirror(row);
+  } catch { return null; }
+}
