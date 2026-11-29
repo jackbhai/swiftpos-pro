@@ -4,7 +4,14 @@ import {
   Stethoscope, CheckCircle2, AlertTriangle, Copy, Trash2, Plug, Activity as ActIcon,
 } from 'lucide-react';
 import { useCloud } from '@/store/cloud';
-import { PROVIDER_INFO, SUPABASE_SQL, getAdapter, type ProviderId } from '@/lib/cloud/providers';
+import { PROVIDER_INFO, SUPABASE_SQL, FIREBASE_RULES, getAdapter, validateConfig, type ProviderId } from '@/lib/cloud/providers';
+import { guideFor } from '@/lib/cloud/guide';
+import { isCloudConnected } from '@/lib/cloud/status';
+import { useLive, ROLE_LABELS, type DeviceRole } from '@/store/live';
+import { getLiveConfig } from '@/lib/live/configs';
+import { useShop } from '@/store/settings';
+import { useProducts } from '@/hooks/useData';
+import { Link } from 'react-router-dom';
 import { syncNow, startAutoSync, stopAutoSync, tableStats, fullPush, fullPull, resetSyncState, heartbeat, SYNC_TABLES } from '@/lib/cloud/engine';
 import { repairLocalDb, logSync } from '@/lib/cloud/doctor';
 import { useSyncLog, useDevices, useSyncState } from '@/hooks/useData';
@@ -19,7 +26,7 @@ export default function CloudPage() {
   const logs = useSyncLog() || [];
   const devices = useDevices() || [];
   const states = useSyncState() || [];
-  const [tab, setTab] = useState<'connect' | 'live' | 'devices' | 'doctor'>('connect');
+  const [tab, setTab] = useState<'connect' | 'live' | 'screens' | 'devices' | 'doctor'>('connect');
   const [testing, setTesting] = useState(false);
   const [testMsg, setTestMsg] = useState('');
   const [stats, setStats] = useState<any[]>([]);
@@ -82,6 +89,7 @@ export default function CloudPage() {
         <Tabs active={tab} onChange={(t) => setTab(t as any)} tabs={[
           { id: 'connect', label: 'Connection' },
           { id: 'live', label: 'Live sync', count: totals.pending },
+          { id: 'screens', label: 'Live Screens' },
           { id: 'devices', label: 'Devices', count: devices.length },
           { id: 'doctor', label: 'Error doctor', count: errors },
         ]} />
@@ -141,8 +149,54 @@ export default function CloudPage() {
               </div>
             </Card>
           )}
+
+          {info && (() => {
+            const guide = guideFor(c.cfg.provider);
+            const v = validateConfig(c.cfg.provider, c.cfg);
+            const gateOn = isCloudConnected({ provider: c.cfg.provider, enabled: c.enabled, connected: c.connected });
+            return (
+              <Card>
+                <SectionTitle title="🧭 Setup Wizard — step by step"
+                  sub={guide ? `${guide.title} · ⏱ ${guide.time} · 💰 ${guide.cost} · ${guide.realtime}` : 'Pehle upar se provider chuniye'} />
+                {!v.ok && (
+                  <p className="mb-2 rounded-xl border border-warn/30 bg-warn/10 p-2 text-xs text-warn">
+                    Abhi ye fields khali/galat hain: <b>{v.missing.join(', ')}</b> — pehle ye bharo, phir Test dabao.
+                  </p>
+                )}
+                {guide && (
+                  <ol className="list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-ink2">
+                    {guide.steps.map((st, i) => <li key={i}>{st}</li>)}
+                  </ol>
+                )}
+                {guide && <p className="mt-2 text-xs text-ink3">✅ {guide.after}</p>}
+
+                {c.cfg.provider === 'firebase' && (
+                  <div className="mt-3">
+                    <p className="mb-1 text-[11px] uppercase tracking-widest text-ink3">Firestore Rules — console → Firestore → Rules me paste karo</p>
+                    <pre className="max-h-48 overflow-auto rounded-xl border border-line bg-black p-3 text-[10px] leading-relaxed text-ink2">{FIREBASE_RULES}</pre>
+                    <button className="btn-soft mt-2" onClick={() => { navigator.clipboard.writeText(FIREBASE_RULES); toast('Rules copied'); }}><Copy size={14} /> Copy rules</button>
+                  </div>
+                )}
+
+                <div className="mt-4 flex flex-wrap items-center gap-2">
+                  <button className="btn-soft" onClick={test} disabled={testing}>{testing ? <Spinner /> : <Plug size={15} />} Test Connection</button>
+                  {c.connected && !c.enabled && (
+                    <button className="btn-primary" onClick={async () => {
+                      c.set({ enabled: true });
+                      toast('Sync ON — pehla sync shuru');
+                      await syncNow();
+                      setStats(await tableStats());
+                    }}>▶ Sync ON karo</button>
+                  )}
+                  {gateOn && <Badge tone="ok">🟢 Database live hai — LIVE screens khul gayi hain (Live Screens tab dekho)</Badge>}
+                </div>
+              </Card>
+            );
+          })()}
         </>
       )}
+
+      {tab === 'screens' && <LiveScreensTab />}
 
       {tab === 'live' && (
         <>
@@ -261,6 +315,91 @@ export default function CloudPage() {
       {states.length > 0 && tab === 'live' && (
         <p className="px-1 text-[11px] text-ink3">Cursor info: {states.length} tables tracked · conflict rule <b>{c.conflict}</b> · batch {c.batchSize} · every {c.intervalSec}s</p>
       )}
+    </div>
+  );
+}
+
+/** Phase F — is device ko live screen banana: role, apna station,
+ *  aur category → station mapping. Sab kuch database judne par hi
+ *  kaam karta hai; bina DB ke screens locked dikhti hain. */
+function LiveScreensTab() {
+  const c = useCloud();
+  const live = useLive();
+  const { system } = useShop();
+  const cfg = getLiveConfig(system.id);
+  const products = useProducts() || [];
+  const gateOn = isCloudConnected({ provider: c.cfg.provider, enabled: c.enabled, connected: c.connected });
+  const categories = [...new Set(products.map((p: any) => p.category).filter(Boolean))].sort();
+
+  const screens = [
+    { to: '/live/kitchen', label: `👨‍🍳 ${cfg.kitchenTitle}`, sub: 'Station ke pending items, ageing timer, bump button' },
+    { to: '/live/counter', label: `🧺 ${cfg.counterTitle}`, sub: 'Apne station ki queue + taiyaar/pack mark karna' },
+    { to: '/live/board', label: `📺 ${cfg.boardTitle} (TV)`, sub: 'Bade aksharon me Ban raha / Taiyaar / Pack — door se padha jaye' },
+    { to: '/live/worker', label: `💇 ${cfg.workerTitle || 'Worker Screen'}`, sub: 'Worker ke apne appointments / job cards' },
+    { to: '/live/queue', label: '🔔 Token Board', sub: 'Taiyaar orders ke number — waiting area ke liye' },
+    { to: '/display', label: '🖥️ Customer Display', sub: 'DB on ho to doosre device ka cart cloud se live mirror' },
+  ];
+
+  return (
+    <div className="space-y-3">
+      {!gateOn && (
+        <Card>
+          <p className="text-sm text-ink2">
+            🔒 <b className="text-ink">Live screens abhi locked hain.</b> Pehle Connection tab me database jodo,
+            Test pass karo aur Sync ON karo — screens apne aap khul jayengi. Neeche setup pehle se kar sakte ho.
+          </p>
+        </Card>
+      )}
+
+      <Card>
+        <SectionTitle title="Is device ka role" sub="Har device apna kaam chunta hai — billing wala bill katega, kitchen wali screen sirf orders dikhayegi" />
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Device role">
+            <Select value={live.role} onChange={(e) => live.set({ role: e.target.value as DeviceRole })}>
+              {(Object.keys(ROLE_LABELS) as DeviceRole[]).map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
+            </Select>
+          </Field>
+          <Field label="Mera station (counter/kitchen device ke liye)" hint={`Is system ke stations: ${cfg.stations.join(', ')}`}>
+            <Select value={live.myStation || cfg.defaultStation} onChange={(e) => live.set({ myStation: e.target.value })}>
+              {cfg.stations.map((st) => <option key={st} value={st}>{st}</option>)}
+            </Select>
+          </Field>
+        </div>
+        <p className="mt-2 text-[11px] text-ink3">
+          Product par seedha station bhi likh sakte ho (Inventory → product → Station). Yahan wali mapping tab lagti hai jab product par station na ho.
+        </p>
+      </Card>
+
+      <Card>
+        <SectionTitle title="Category → Station mapping" sub="Kaunsi category ka item kis station par banta hai" />
+        {categories.length === 0 ? (
+          <Empty title="Abhi koi product category nahi" sub="Products add hote hi unki categories yahan aa jayengi." />
+        ) : (
+          <div className="grid gap-2 sm:grid-cols-2">
+            {categories.map((cat) => (
+              <div key={cat} className="flex items-center gap-2 rounded-xl border border-line px-3 py-2">
+                <span className="min-w-0 flex-1 truncate text-xs font-bold text-ink">{cat}</span>
+                <div className="w-44">
+                  <Select value={live.stationByCategory[cat] || ''} onChange={(e) => live.set({ stationByCategory: { ...live.stationByCategory, [cat]: e.target.value } })}>
+                    <option value="">(default: {cfg.defaultStation})</option>
+                    {cfg.stations.map((st) => <option key={st} value={st}>{st}</option>)}
+                  </Select>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
+
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {screens.map((sc) => (
+          <Link key={sc.to} to={sc.to} className="card block p-3 transition hover:border-brand/40">
+            <p className="text-sm font-bold text-ink">{sc.label}</p>
+            <p className="mt-1 text-[11px] text-ink3">{sc.sub}</p>
+            <p className="mt-2 text-[11px] font-bold text-brand">{gateOn ? 'Kholo →' : '🔒 Database judne par khulegi'}</p>
+          </Link>
+        ))}
+      </div>
     </div>
   );
 }

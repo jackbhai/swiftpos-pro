@@ -415,6 +415,7 @@ function ProductEditor({ product, onClose, onSave, vendors, modules, terms }: an
             <Field label="Days supply (refill)"><Input inputMode="numeric" value={f.daysSupply ?? ''} onChange={(e) => up('daysSupply', +e.target.value || undefined)} placeholder="30" /></Field>
           </>}
           <Field label="Rack / shelf"><Input value={f.rack ?? ''} onChange={(e) => up('rack', e.target.value)} /></Field>
+          <Field label="Live station" hint="Kitchen / Tandoor / Mithai Counter / Packing — live screens par item yahi jayega"><Input value={f.station ?? ''} onChange={(e) => up('station', e.target.value)} placeholder="Kitchen" /></Field>
           {purch && (
             <div className="sm:col-span-2 rounded-xl border border-line bg-surface2/40 p-3 text-[11px] text-ink2">
               <p className="font-bold text-ink">Supplier rate memory</p>
