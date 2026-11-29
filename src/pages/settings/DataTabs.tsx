@@ -12,9 +12,10 @@ import { toast } from '@/store/ui';
 import { download } from '@/lib/csv';
 import { num, dt, cx } from '@/lib/format';
 import {
-  importText, importFromURL, defaultImportOptions, SAMPLE_FORMATS, detectKind, unwrap,
-  type ImportOptions,
+  importText, importFromURL, defaultImportOptions, SAMPLE_FORMATS, detectKind, unwrap, previewImport,
+  type ImportOptions, type ImportPreview,
 } from '@/lib/importer';
+import { parseCSV } from '@/lib/csv';
 import { SHOP_CATALOG_FORMATS, exportCatalog, getCatalogFormat } from '@/lib/shopFormats';
 
 /* ─────────────────────────── SHOP TYPE ─────────────────────────── */
@@ -133,6 +134,7 @@ export function JsonTab() {
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [result, setResult] = useState<string>('');
   const [preview, setPreview] = useState<{ kind: string; rows: number; sample: any } | null>(null);
+  const [check, setCheck] = useState<ImportPreview | null>(null);
   const [copied, setCopied] = useState('');
   const [counts, setCounts] = useState({ products: 0, customers: 0, sales: 0, vendors: 0 });
 
@@ -146,10 +148,12 @@ export function JsonTab() {
 
   const analyse = (raw: string) => {
     try {
-      const data = JSON.parse(raw);
+      const t = raw.trim();
+      const data = t.startsWith('{') || t.startsWith('[') ? JSON.parse(t) : parseCSV(t);
       const rows = unwrap(data);
       setPreview({ kind: detectKind(data), rows: rows.length || (data.app ? -1 : 0), sample: rows[0] ?? data });
-    } catch { setPreview(null); }
+      setCheck(previewImport(data, opts));
+    } catch { setPreview(null); setCheck(null); }
   };
 
   const runImport = async (fn: () => Promise<any>, label: string) => {
@@ -166,9 +170,15 @@ export function JsonTab() {
 
   const onFile = async (file: File) => {
     const raw = await file.text();
-    if (raw.length < 4_000_000) { setText(raw); analyse(raw); }
-    else { setText(''); setPreview(null); toast('Large file — importing directly without preview', 'info'); }
-    runImport(() => importText(raw, withProgress()), 'file');
+    if (raw.length < 4_000_000) {
+      // Preview first — nothing imports until the shopkeeper confirms.
+      setText(raw); analyse(raw);
+      toast('File ready hai — neeche preview check karke Import dabayein');
+    } else {
+      setText(''); setPreview(null); setCheck(null);
+      toast('Large file — importing directly without preview', 'info');
+      runImport(() => importText(raw, withProgress()), 'file');
+    }
   };
 
   return (
@@ -229,6 +239,35 @@ export function JsonTab() {
           <div className="mt-2 rounded-xl border border-brand/30 bg-brand/5 p-3 text-xs">
             <p className="font-bold text-brand">Detected: {preview.kind} {preview.rows > 0 && `· ${num(preview.rows)} rows`}</p>
             <pre className="mt-1 max-h-32 overflow-auto text-[10px] text-ink3">{JSON.stringify(preview.sample, null, 1).slice(0, 700)}</pre>
+          </div>
+        )}
+
+        {check && check.kind !== 'backup' && check.kind !== 'unknown' && (
+          <div className="mt-2 rounded-xl border border-line p-3 text-xs">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="font-bold text-ink">Row check — Vyapar / Busy / CSV mapping</p>
+              <Badge tone="ok">{check.valid} valid</Badge>
+              {check.errors.length > 0 && <Badge tone="bad">{check.errors.length} errors</Badge>}
+              {check.warnings.length > 0 && <Badge tone="warn">{check.warnings.length} warnings</Badge>}
+              <span className="flex-1" />
+              <button className="btn-primary px-3 py-1.5 text-xs" disabled={!!busy || check.valid === 0}
+                onClick={() => runImport(() => importText(text, withProgress()), 'confirm')}>
+                Import karein — {check.valid} rows
+              </button>
+            </div>
+            {check.sample.length > 0 && <p className="mt-1.5 text-ink3">Pehle items: {check.sample.join(' · ')}</p>}
+            {check.errors.length > 0 && (
+              <div className="mt-2 max-h-28 overflow-auto rounded-lg bg-bad/5 p-2">
+                {check.errors.slice(0, 30).map((e, i) => <p key={i} className="text-bad">Row {e.row}: {e.message}</p>)}
+                {check.errors.length > 30 && <p className="text-bad">…aur {check.errors.length - 30} errors</p>}
+              </div>
+            )}
+            {check.warnings.length > 0 && (
+              <div className="mt-2 max-h-24 overflow-auto rounded-lg bg-warn/5 p-2">
+                {check.warnings.slice(0, 20).map((w, i) => <p key={i} className="text-warn">Row {w.row}: {w.message}</p>)}
+              </div>
+            )}
+            <p className="mt-1.5 text-[10px] text-ink3">Error wali rows bhi import hongi (default values ke saath) — pehle file theek karna behtar hai. Mapping: Item Name, Sale Price, Purchase Price, Opening Stock, HSN, GST % / Customer Name, Mobile, Opening Balance.</p>
           </div>
         )}
 

@@ -66,6 +66,15 @@ export default function Dashboard() {
   const growth = prevRevenue ? ((revenue - prevRevenue) / prevRevenue) * 100 : 0;
   const expenseTotal = expenses.filter((e: any) => e.ts >= from && e.ts <= to).reduce((t: number, e: any) => t + e.amount, 0);
 
+  // Aaj ka Munafa — strictly today: bill profit (already net of COGS)
+  // minus today's recorded expenses. Independent of the period selector.
+  const dayStart = new Date(); dayStart.setHours(0, 0, 0, 0);
+  const todaySales = sales.filter((x: any) => x.ts >= dayStart.getTime() && x.status !== 'void');
+  const todayRevenue = sum(todaySales, 'total');
+  const todayGross = sum(todaySales, 'profit');
+  const todayExp = expenses.filter((e: any) => e.ts >= dayStart.getTime()).reduce((t: number, e: any) => t + e.amount, 0);
+  const munafa = todayGross - todayExp;
+
   // Charts come from the SAME shared aggregation as Reports (lib/analytics),
   // so Dashboard and Reports can never show different numbers.
   const series = useMemo(() => {
@@ -156,6 +165,19 @@ export default function Dashboard() {
           <span className="min-w-0"><span className="block text-sm font-bold text-ink">{num(outCount)} out of stock</span>
           <span className="block text-[11px] text-ink3">reorder now</span></span>
         </Link>
+      </div>
+
+      <div className={cx('card flex flex-wrap items-center gap-x-6 gap-y-2 p-4', munafa >= 0 ? 'ring-1 ring-ok/40' : 'ring-1 ring-bad/40')}>
+        <div>
+          <p className="text-[10px] font-bold uppercase tracking-wider text-ink3">Aaj ka Munafa</p>
+          <p className={cx('text-3xl font-extrabold', munafa >= 0 ? 'text-ok' : 'text-bad')}>{money(munafa, s.currency)}</p>
+        </div>
+        <div className="flex gap-5 text-xs">
+          <span><span className="block text-ink3">Aaj ki bikri</span><b className="text-sm text-ink">{money(todayRevenue, s.currency)}</b> · {todaySales.length} bills</span>
+          <span><span className="block text-ink3">Gross profit (COGS ke baad)</span><b className="text-sm text-ink">{money(todayGross, s.currency)}</b></span>
+          <span><span className="block text-ink3">Aaj ke kharche</span><b className="text-sm text-ink">− {money(todayExp, s.currency)}</b></span>
+        </div>
+        <span className="ml-auto hidden text-[11px] text-ink3 sm:block">Munafa = bill profit − aaj ke expenses</span>
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">

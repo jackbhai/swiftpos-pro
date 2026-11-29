@@ -63,8 +63,8 @@ export function detectKind(data: any): ImportKind {
   const keys = Object.keys(row).map((k) => k.toLowerCase().replace(/[\s_-]/g, ''));
   const has = (...c: string[]) => c.some((x) => keys.includes(x));
   if (has('productname', 'itemname', 'name', 'product', 'medicinename', 'dish', 'dishname', 'mithainame',
-      'servicename', 'articlename', 'partname', 'sku', 'barcode') &&
-      has('priceperunit', 'priceperkg', 'price', 'mrp', 'sellingprice', 'rate', 'stockquantity', 'stockkg', 'stock', 'qty')) return 'products';
+      'servicename', 'articlename', 'partname', 'sku', 'barcode', 'hsn') &&
+      has('priceperunit', 'priceperkg', 'price', 'mrp', 'sellingprice', 'saleprice', 'purchaseprice', 'rate', 'stockquantity', 'stockkg', 'stock', 'qty', 'openingstock')) return 'products';
   if (has('phone', 'mobile', 'contact') && has('name', 'customername')) return 'customers';
   if (has('vendorname', 'suppliername')) return 'vendors';
   return 'unknown';
@@ -111,9 +111,9 @@ export function mapProduct(row: any, o: ImportOptions, i: number, format?: ShopC
     cost,
     price: price || +(cost * (1 + o.defaultMarginPct / 100)).toFixed(2),
     mrp: mrpRaw > price ? mrpRaw : (price ? Math.round(price * 1.1) : Math.round(cost * 1.1)),
-    stock: numOf(pick(row, ['stock_kg', 'stock_quantity', 'stock', 'qty', 'quantity', 'available', 'on_hand']), 0),
+    stock: numOf(pick(row, ['stock_kg', 'stock_quantity', 'stock', 'qty', 'quantity', 'available', 'on_hand', 'opening_stock', 'opening_qty', 'opening_balance_qty']), 0),
     lowStock: numOf(pick(row, ['low_stock', 'reorder_level', 'min_stock']), o.defaultLowStock),
-    gst: numOf(pick(row, ['gst', 'tax', 'tax_rate', 'gst_rate', 'vat']), o.defaultGst),
+    gst: numOf(pick(row, ['gst', 'tax', 'tax_rate', 'gst_rate', 'vat', 'gst%', 'gst_percent', 'gst_percentage']), o.defaultGst),
     hsn: pick(row, ['hsn', 'hsn_code', 'sac']) ? String(pick(row, ['hsn', 'hsn_code', 'sac'])) : undefined,
     brand: pick(row, ['brand_name', 'brand', 'manufacturer', 'company', 'mfr', 'publisher', 'vehicle_make']) ? String(pick(row, ['brand_name', 'brand', 'manufacturer', 'company', 'mfr', 'publisher', 'vehicle_make'])).trim() : undefined,
     salt: pick(row, ['salt', 'composition', 'generic_name', 'generic']) ? String(pick(row, ['salt', 'composition', 'generic_name', 'generic'])).trim() : undefined,
@@ -141,7 +141,7 @@ export function mapCustomer(row: any, i: number): Customer {
     address: pick(row, ['address', 'addr', 'city']) ? String(pick(row, ['address', 'addr', 'city'])) : undefined,
     gstin: pick(row, ['gstin', 'gst_no', 'tax_id']) ? String(pick(row, ['gstin', 'gst_no', 'tax_id'])) : undefined,
     points: numOf(pick(row, ['points', 'loyalty_points']), 0),
-    credit: numOf(pick(row, ['credit', 'due', 'balance', 'outstanding']), 0),
+    credit: numOf(pick(row, ['credit', 'due', 'balance', 'outstanding', 'opening_balance', 'opening_due']), 0),
     totalSpend: numOf(pick(row, ['total_spend', 'lifetime_value', 'spend']), 0),
     visits: numOf(pick(row, ['visits', 'orders', 'order_count']), 0),
     createdAt: now,
@@ -162,6 +162,67 @@ export function mapVendor(row: any, i: number): Vendor {
 }
 
 export interface ImportResult { kind: ImportKind; inserted: number; skipped: number; message: string }
+
+export interface ImportIssue { row: number; message: string }
+export interface ImportPreview {
+  kind: ImportKind; total: number; valid: number;
+  errors: ImportIssue[]; warnings: ImportIssue[];
+  sample: string[]; // first few mapped names, for the preview panel
+}
+
+/** Dry-run an import payload (Vyapar / Busy / Tally CSV exports included):
+ *  maps every row exactly like importData would, and reports row-level
+ *  errors (rows that would import broken) + warnings BEFORE anything is
+ *  written. The UI shows this and only imports on confirm. */
+export function previewImport(data: any, opts: ImportOptions = defaultImportOptions()): ImportPreview {
+  const kind = detectKind(data);
+  if (kind === 'backup' || kind === 'unknown') {
+    return { kind, total: 0, valid: 0, errors: [], warnings: [], sample: [] };
+  }
+  const rows = unwrap(data);
+  const errors: ImportIssue[] = [];
+  const warnings: ImportIssue[] = [];
+  const sample: string[] = [];
+  let valid = 0;
+  const seenPhones = new Set<string>();
+  rows.forEach((row: any, i: number) => {
+    const n = i + 1; // 1-based, matches the spreadsheet row the user sees (+ header)
+    if (!row || typeof row !== 'object') { errors.push({ row: n, message: 'Row khaali / galat format hai' }); return; }
+    if (kind === 'products') {
+      const p = mapProduct(row, opts, i);
+      const rawName = pick(row, ['product_name', 'item_name', 'name', 'title', 'medicine_name', 'dish_name', 'service_name']);
+      if (!rawName || !String(rawName).trim()) errors.push({ row: n, message: 'Item ka naam missing hai' });
+      else if (p.price <= 0 && p.cost <= 0) errors.push({ row: n, message: `"${p.name}" — sale/purchase price dono 0 hain` });
+      else {
+        valid++;
+        if (sample.length < 5) sample.push(p.name);
+        if (p.gst > 28) warnings.push({ row: n, message: `"${p.name}" — GST ${p.gst}% ajeeb hai (0/5/12/18/28 hota hai)` });
+        if (p.stock < 0) warnings.push({ row: n, message: `"${p.name}" — opening stock negative hai` });
+        if (p.price > 0 && p.cost > p.price) warnings.push({ row: n, message: `"${p.name}" — purchase price sale price se zyada hai` });
+      }
+    } else if (kind === 'customers') {
+      const c = mapCustomer(row, i);
+      const rawName = pick(row, ['name', 'customer_name', 'full_name']);
+      if (!rawName || !String(rawName).trim()) errors.push({ row: n, message: 'Customer ka naam missing hai' });
+      else {
+        valid++;
+        if (sample.length < 5) sample.push(c.name);
+        const digits = String(c.phone || '').replace(/\D/g, '');
+        if (c.phone && digits.length !== 10) warnings.push({ row: n, message: `"${c.name}" — mobile ${digits.length} digits ka hai (10 hona chahiye)` });
+        if (digits.length === 10) {
+          if (seenPhones.has(digits)) warnings.push({ row: n, message: `"${c.name}" — ye mobile file me do baar hai` });
+          seenPhones.add(digits);
+        }
+      }
+    } else {
+      const v = mapVendor(row, i);
+      const rawName = pick(row, ['vendor_name', 'supplier_name', 'name', 'company']);
+      if (!rawName || !String(rawName).trim()) errors.push({ row: n, message: 'Vendor ka naam missing hai' });
+      else { valid++; if (sample.length < 5) sample.push(v.name); }
+    }
+  });
+  return { kind, total: rows.length, valid, errors, warnings, sample };
+}
 
 /** Parse text (JSON or CSV) then import. */
 export async function importText(text: string, opts: ImportOptions): Promise<ImportResult> {
