@@ -1,0 +1,1 @@
+{"dependencies":{"@capacitor/android":"^6.1.2","@capacitor/core":"^6.1.2"},"devDependencies":{"@capacitor/cli":"^6.1.2"},"name":"swiftpos-pro-android","private":true,"scripts":{"add":"npm run prepare-web && cap add android","open":"cap open android","prepare-web":"bash scripts/prepare-web.sh","sync":"npm run prepare-web && cap sync android"},"version":"14.0.0"}

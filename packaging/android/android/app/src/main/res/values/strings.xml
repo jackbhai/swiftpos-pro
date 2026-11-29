@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">SwiftPOS Pro</string>
+    <string name="title_activity_main">SwiftPOS Pro</string>
+    <string name="package_name">in.jackbhai.swiftpos</string>
+    <string name="custom_url_scheme">in.jackbhai.swiftpos</string>
+</resources>
