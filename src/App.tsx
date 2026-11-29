@@ -57,11 +57,14 @@ const LiveCounter = lazy(() => import('@/pages/Live').then((m) => ({ default: m.
 const LiveBoard = lazy(() => import('@/pages/Live').then((m) => ({ default: m.BoardScreen })));
 const LiveWorker = lazy(() => import('@/pages/Live').then((m) => ({ default: m.WorkerScreen })));
 const LiveQueue = lazy(() => import('@/pages/Live').then((m) => ({ default: m.QueueBoard })));
+const QrOrder = lazy(() => import('@/pages/QrOrder'));
 
 export default function App() {
   return (
     <Suspense fallback={<div className="grid h-[100dvh] place-items-center bg-amoled"><Spinner /></div>}>
       <Routes>
+        {/* Customer QR ordering — AppShell ke bahar, bina login ke. */}
+        <Route path="/order" element={<QrOrder />} />
         <Route element={<AppShell />}>
           <Route index element={<Dashboard />} />
           <Route path="/pos" element={<POS />} />

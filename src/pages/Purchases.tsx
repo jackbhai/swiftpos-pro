@@ -1,6 +1,10 @@
 import { useCatalog } from '@/hooks/useCatalog';
 import { useMemo, useState } from 'react';
-import { Plus, Truck, Check, Trash2, Download, PackageCheck, X } from 'lucide-react';
+import { Plus, Truck, Check, Trash2, Download, PackageCheck, X, Camera, Send, FileJson } from 'lucide-react';
+import { licenceState } from '@/lib/pharmacy';
+import { waLink } from '@/lib/receipt';
+import { useUnlocked } from '@/lib/integrations';
+import { aiVisionJson } from '@/lib/integrationsActions';
 import { usePOs, useVendors } from '@/hooks/useData';
 import { db, uid, addStockLog, logActivity } from '@/db/db';
 import { money, moneyShort, num, dt } from '@/lib/format';
@@ -25,6 +29,14 @@ export default function Purchases() {
   const spend = pos.filter((p: PurchaseOrder) => p.status === 'received').reduce((t: number, p: PurchaseOrder) => t + p.total, 0);
 
   const receive = async (po: PurchaseOrder) => {
+    // Drug-licence check: sirf WARNING — receive kabhi rukta nahi
+    // (Freedom First). Malik chahe to khud vendor badal le.
+    const vendor = vendors.find((v: any) => v.id === po.vendorId);
+    if (vendor && licenceState(vendor) === 'expired') {
+      toast(`⚠ ${vendor.name} ka drug licence EXPIRE ho chuka hai (${vendor.licenceValidTill}) — phir bhi stock receive ho gaya. Licence renew karwayein.`, 'err');
+    } else if (vendor && licenceState(vendor) === 'expiring') {
+      toast(`⚠ ${vendor.name} ka licence jald expire hoga (${vendor.licenceValidTill})`);
+    }
     await db.transaction('rw', [db.products, db.purchaseOrders, db.stockLogs, db.activity], async () => {
       for (const it of po.items) {
         const p = await db.products.get(it.productId);
@@ -80,15 +92,29 @@ export default function Purchases() {
       <Modal open={!!detail} onClose={() => setDetail(null)} title={detail?.poNo} wide
         footer={detail && detail.status !== 'received' && <button className="btn-primary w-full" onClick={() => receive(detail)}><Check size={15} /> Receive all & update stock</button>}>
         {detail && (
-          <table className="w-full text-xs">
-            <thead><tr><th className="th">Item</th><th className="th text-right">Qty</th><th className="th text-right">Cost</th><th className="th text-right">Total</th></tr></thead>
-            <tbody className="divide-y divide-line">
-              {detail.items.map((i, k) => (
-                <tr key={k}><td className="td text-ink">{i.name}</td><td className="td text-right">{i.qty}</td>
-                  <td className="td text-right font-mono">{money(i.cost, s.currency)}</td><td className="td text-right font-mono text-ink">{money(i.qty * i.cost, s.currency)}</td></tr>
-              ))}
-            </tbody>
-          </table>
+          <div>
+            <table className="w-full text-xs">
+              <thead><tr><th className="th">Item</th><th className="th text-right">Qty</th><th className="th text-right">Cost</th><th className="th text-right">Total</th></tr></thead>
+              <tbody className="divide-y divide-line">
+                {detail.items.map((i, k) => (
+                  <tr key={k}><td className="td text-ink">{i.name}</td><td className="td text-right">{i.qty}</td>
+                    <td className="td text-right font-mono">{money(i.cost, s.currency)}</td><td className="td text-right font-mono text-ink">{money(i.qty * i.cost, s.currency)}</td></tr>
+                ))}
+              </tbody>
+            </table>
+            <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3">
+              <span className="text-[11px] font-bold uppercase tracking-wide text-ink3">Distributor ko bhejo:</span>
+              <button className="btn-soft px-2 py-1.5 text-[11px]" onClick={() => downloadCSV(`${detail.poNo}.csv`, detail.items.map((i) => ({ item: i.name, qty: i.qty, rate: i.cost, amount: +(i.qty * i.cost).toFixed(2) })))}><Download size={13} /> CSV</button>
+              <button className="btn-soft px-2 py-1.5 text-[11px]" onClick={() => {
+                const blob = new Blob([JSON.stringify({ poNo: detail.poNo, shop: s.shopName, vendor: detail.vendorName, total: detail.total, items: detail.items.map((i) => ({ name: i.name, qty: i.qty, cost: i.cost })) }, null, 2)], { type: 'application/json' });
+                const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `${detail.poNo}.json`; a.click();
+                setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+              }}><FileJson size={13} /> JSON</button>
+              {(() => { const v = vendors.find((x: any) => x.id === detail.vendorId); return v?.phone ? (
+                <button className="btn-primary px-2 py-1.5 text-[11px]" onClick={() => window.open(waLink(v.phone, `Namaste, ${s.shopName} se naya order ${detail.poNo}:\n${detail.items.map((i) => `• ${i.name} × ${i.qty}`).join('\n')}\nTotal: ${money(detail.total, s.currency)}\nKripya confirm karein.`), '_blank')}><Send size={13} /> WhatsApp order</button>
+              ) : null; })()}
+            </div>
+          </div>
         )}
       </Modal>
     </div>
@@ -97,9 +123,33 @@ export default function Purchases() {
 
 function POBuilder({ open, onClose, vendors, products, count }: any) {
   const s = useSettings();
+  const geminiOn = useUnlocked('gemini');
+  const [scanning, setScanning] = useState(false);
   const [vendorId, setVendorId] = useState('');
   const [items, setItems] = useState<POItem[]>([]);
   const [q, setQ] = useState('');
+
+  // Supplier bill ki photo → AI line items → EDITABLE draft (save se
+  // pehle har line badal sakte hain). Gemini na juda ho to button hi
+  // nahi dikhta — baaki integrations ki tarah gated.
+  const scanBill = async (file: File) => {
+    setScanning(true);
+    try {
+      const dataUrl = await new Promise<string>((res, rej) => {
+        const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = rej; r.readAsDataURL(file);
+      });
+      const out = await aiVisionJson(dataUrl, 'Is supplier bill / invoice ki photo se saare line items nikalo. Sirf JSON do: {"items":[{"name":"...","qty":1,"rate":0}]}. Qty number, rate per-unit price number rakho.');
+      const parsed: { name: string; qty: number; rate: number }[] = out.json?.items ?? [];
+      if (!out.ok || !parsed.length) { toast(out.message || 'Bill se items nahi padh paye — photo saaf karke dobara try karein', 'err'); return; }
+      const draft: POItem[] = parsed.map((it) => {
+        const match = products.find((p: any) => p.name.toLowerCase() === String(it.name).toLowerCase())
+          || products.find((p: any) => p.name.toLowerCase().includes(String(it.name).toLowerCase().slice(0, 8)));
+        return { productId: match?.id ?? '', name: String(it.name), qty: +it.qty || 1, cost: +it.rate || match?.cost || 0, received: 0 };
+      });
+      setItems([...items, ...draft]);
+      toast(`${draft.length} items bill se draft me aa gaye — check karke save karein`);
+    } finally { setScanning(false); }
+  };
   const matches = useMemo(() => q.trim() ? products.filter((p: any) => p.name.toLowerCase().includes(q.toLowerCase())).slice(0, 8) : [], [q, products]);
   const total = items.reduce((t, i) => t + i.qty * i.cost, 0);
   const vendor = vendors.find((v: any) => v.id === vendorId);
@@ -122,6 +172,13 @@ function POBuilder({ open, onClose, vendors, products, count }: any) {
           <option value="">Select vendor…</option>{vendors.map((v: any) => <option key={v.id} value={v.id}>{v.name}</option>)}
         </Select>
       </Field>
+      {geminiOn && (
+        <label className="btn-soft mt-3 w-full cursor-pointer justify-center">
+          <Camera size={15} /> {scanning ? 'Bill padh rahe hain…' : 'Bill ki photo se entry (AI)'}
+          <input type="file" accept="image/*" capture="environment" className="hidden" disabled={scanning}
+            onChange={(e) => { const f = e.target.files?.[0]; if (f) scanBill(f); e.target.value = ''; }} />
+        </label>
+      )}
       <div className="mt-3"><SearchBar value={q} onChange={setQ} placeholder="Search products to add…" /></div>
       {matches.length > 0 && (
         <div className="mt-2 space-y-1">

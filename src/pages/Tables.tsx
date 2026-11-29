@@ -1,13 +1,19 @@
-import { useState } from 'react';
-import { Plus, Utensils, Trash2, Users } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Plus, Utensils, Trash2, Users, QrCode, CloudUpload } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useTables, useHolds } from '@/hooks/useData';
 import { db, uid } from '@/db/db';
 import { Card, Stat, Modal, Field, Input, Select, Empty, Badge } from '@/components/ui';
 import { useCart } from '@/store/cart';
-import { useShop } from '@/store/settings';
+import { useSettings, useShop } from '@/store/settings';
+import { useCloud } from '@/store/cloud';
+import { useCatalog } from '@/hooks/useCatalog';
+import { liveGate } from '@/lib/live/engine';
+import { encodeQrCfg, menuSnapshot, publishMenuSnapshot, qrOrderUrl } from '@/lib/qrorder';
+import { printHTML } from '@/lib/receipt';
 import { toast } from '@/store/ui';
 import { cx } from '@/lib/format';
+import QRCode from 'qrcode';
 import type { Table } from '@/db/types';
 
 export default function Tables() {
@@ -16,8 +22,40 @@ export default function Tables() {
   const cart = useCart();
   const nav = useNavigate();
   const { modules } = useShop();
+  const s = useSettings();
+  const cloud = useCloud();
+  const { products } = useCatalog();
   const [open, setOpen] = useState(false);
+  const [qrOpen, setQrOpen] = useState(false);
+  const [qrImgs, setQrImgs] = useState<Record<string, string>>({});
+  const [publishing, setPublishing] = useState(false);
   const [f, setF] = useState({ name: '', area: 'Indoor', seats: '4' });
+  const dbOn = liveGate();
+
+  const publishMenu = async () => {
+    setPublishing(true);
+    const ok = await publishMenuSnapshot(cloud.cfg, menuSnapshot(products as any, s.shopName));
+    setPublishing(false);
+    toast(ok ? 'Menu publish ho gaya — ab table QR kaam karega' : 'Menu publish nahi hua — database connection check karein', ok ? undefined : 'err');
+  };
+
+  useEffect(() => {
+    if (!qrOpen || !dbOn) return;
+    const cfgParam = encodeQrCfg(cloud.cfg, s.shopName);
+    (async () => {
+      const out: Record<string, string> = {};
+      for (const t of tables as Table[]) {
+        out[t.id] = await QRCode.toDataURL(qrOrderUrl(window.location.href, t.name, cfgParam), { width: 220, margin: 1 });
+      }
+      setQrImgs(out);
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [qrOpen]);
+
+  const printQrs = () => {
+    const cards = (tables as Table[]).map((t) => `<div style="display:inline-block;text-align:center;border:1px solid #ccc;border-radius:12px;padding:14px;margin:6px;width:200px"><img src="${qrImgs[t.id]}" style="width:170px;height:170px"/><div style="font-weight:800;font-size:15px">${s.shopName}</div><div style="font-size:12px;color:#555">${t.name} · Scan karke order karein</div></div>`).join('');
+    printHTML(`<html><head><meta charset="utf-8"><title>Table QR</title></head><body style="font-family:system-ui,Arial">${cards}</body></html>`);
+  };
 
   const add = async () => {
     if (!f.name.trim()) return toast('Name required', 'err');
@@ -41,9 +79,17 @@ export default function Tables() {
         <Stat label="Open KOTs" value={holds.length} icon={<Users size={16} />} />
       </div>
 
-      <Card className="flex items-center gap-2">
+      <Card className="flex flex-wrap items-center gap-2">
         <p className="text-sm font-bold text-ink">Floor plan</p>
-        <button className="btn-primary ml-auto" onClick={() => setOpen(true)}><Plus size={16} /> Add table</button>
+        {dbOn ? (
+          <>
+            <button className="btn-soft ml-auto" onClick={publishMenu} disabled={publishing}><CloudUpload size={15} /> {publishing ? 'Publish ho raha…' : 'QR menu publish karo'}</button>
+            <button className="btn-soft" onClick={() => setQrOpen(true)}><QrCode size={15} /> Table QR</button>
+          </>
+        ) : (
+          <p className="ml-auto text-[11px] text-ink3">Table QR ordering ke liye pehle Apna Database jodein (Cloud page) — bina database ke QR order nahi chalta.</p>
+        )}
+        <button className="btn-primary" onClick={() => setOpen(true)}><Plus size={16} /> Add table</button>
       </Card>
 
       {tables.length === 0 ? <Empty title="No tables configured" /> : areas.map((area) => (
@@ -63,6 +109,20 @@ export default function Tables() {
           <p className="mt-2 text-[11px] text-ink3">Tap to start an order · long-press / right-click to free the table.</p>
         </Card>
       ))}
+
+      <Modal open={qrOpen} onClose={() => setQrOpen(false)} title="Table QR codes — print karke table par lagayein" wide
+        footer={<button className="btn-primary w-full" onClick={printQrs}>Sab QR print karo</button>}>
+        <p className="mb-3 text-[11px] text-ink3">Customer QR scan karke menu se order karega — order seedha kitchen/counter live screen par aayega. Menu badle to "QR menu publish karo" dobara dabayein.</p>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {(tables as Table[]).map((t) => (
+            <div key={t.id} className="rounded-2xl border border-line p-3 text-center">
+              {qrImgs[t.id] ? <img src={qrImgs[t.id]} alt={`QR ${t.name}`} className="mx-auto h-36 w-36" /> : <div className="mx-auto grid h-36 w-36 place-items-center text-ink3">…</div>}
+              <p className="mt-1 text-xs font-bold text-ink">{t.name}</p>
+              <p className="text-[10px] text-ink3">Scan karke order karein</p>
+            </div>
+          ))}
+        </div>
+      </Modal>
 
       <Modal open={open} onClose={() => setOpen(false)} title="Add table" footer={<button className="btn-primary w-full" onClick={add}>Add</button>}>
         <div className="grid gap-3 sm:grid-cols-3">

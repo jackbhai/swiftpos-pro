@@ -9,6 +9,7 @@ import { Card, Stat, Modal, Field, Input, Empty, SearchBar, Badge, Textarea } fr
 import { useSettings, useShop } from '@/store/settings';
 import { toast } from '@/store/ui';
 import { waLink } from '@/lib/receipt';
+import { licenceState } from '@/lib/pharmacy';
 import type { Vendor } from '@/db/types';
 
 export default function Vendors() {
@@ -59,6 +60,11 @@ export default function Vendors() {
                   {v.payable > 0 && <Badge tone="bad">{money(v.payable, s.currency)}</Badge>}
                 </div>
                 {v.gstin && <p className="text-[11px] text-ink3">GSTIN {v.gstin}</p>}
+                {v.licenceNo && <p className="text-[11px] text-ink3">Licence {v.licenceNo}
+                  {licenceState(v) === 'expired' && <Badge tone="bad" className="ml-1">licence expired</Badge>}
+                  {licenceState(v) === 'expiring' && <Badge tone="warn" className="ml-1">expiring soon</Badge>}
+                  {licenceState(v) === 'ok' && <Badge tone="ok" className="ml-1">licence ok</Badge>}
+                </p>}
                 <div className="flex gap-1.5">
                   {v.phone && <a className="chip" href={`tel:${v.phone}`}><Phone size={11} className="mr-1 inline" />Call</a>}
                   {v.phone && <button className="chip" onClick={() => window.open(waLink(v.phone!, `Hello ${v.name}, this is ${s.shopName}. We'd like to place an order.`), '_blank')}><MessageCircle size={11} className="mr-1 inline" />WhatsApp</button>}
@@ -89,6 +95,12 @@ function VendorEditor({ vendor, onClose, onSave }: any) {
         <Field label="Phone"><Input value={f.phone ?? ''} onChange={(e) => up('phone', e.target.value)} /></Field>
         <Field label="Email"><Input value={f.email ?? ''} onChange={(e) => up('email', e.target.value)} /></Field>
         <Field label="GSTIN"><Input value={f.gstin ?? ''} onChange={(e) => up('gstin', e.target.value)} /></Field>
+        <Field label="Drug licence no." hint="Pharmacy — distributor ka licence">
+          <Input value={f.licenceNo ?? ''} onChange={(e) => up('licenceNo', e.target.value)} placeholder="e.g. DL-12345" />
+        </Field>
+        <Field label="Licence valid till">
+          <Input type="date" value={f.licenceValidTill ?? ''} onChange={(e) => up('licenceValidTill', e.target.value)} />
+        </Field>
         <Field label="Payable"><Input inputMode="decimal" value={f.payable} onChange={(e) => up('payable', +e.target.value || 0)} /></Field>
         <Field label="Address" className="sm:col-span-2"><Textarea value={f.address ?? ''} onChange={(e) => up('address', e.target.value)} /></Field>
       </div>

@@ -10,6 +10,7 @@ import {
   emiDueForMonth, emiSettlement, advancesOutstanding, fnfStatement,
   pfEcrText, esiSummaryRows, bankFileRows, leaveDays, leaveAttendanceRows, type PayrollRow,
 } from '../src/lib/hr';
+import { encodeQrCfg, decodeQrCfg, menuSnapshot, buildQrLiveOrder, qrOrderUrl } from '../src/lib/qrorder';
 import { finalizeSale } from '../src/lib/sale';
 import { db } from '../src/db/db';
 import { useCart } from '../src/store/cart';
@@ -131,6 +132,28 @@ describe('pharmacy Phase I', () => {
     expect(licenceState({ licenceValidTill: '2026-07-01' }, now)).toBe('expiring');
     expect(licenceState({ licenceValidTill: '2027-06-01' }, now)).toBe('ok');
     expect(licenceState({}, now)).toBe('unknown');
+  });
+});
+
+/* ── QR ordering ────────────────────────────────────────────────── */
+
+describe('QR table ordering', () => {
+  it('cfg encode/decode round-trips and rejects junk', () => {
+    const enc = encodeQrCfg({ provider: 'supabase', url: 'https://x.supabase.co', anonKey: 'anon' } as any, 'Momo Point');
+    const dec = decodeQrCfg(enc);
+    expect(dec?.shop).toBe('Momo Point');
+    expect(dec?.cfg).toMatchObject({ provider: 'supabase', url: 'https://x.supabase.co', anonKey: 'anon' });
+    expect(decodeQrCfg('garbage!!')).toBeNull();
+    expect(decodeQrCfg(null)).toBeNull();
+    expect(decodeQrCfg(encodeQrCfg({ provider: 'none' } as any, 'S'))).toBeNull();
+  });
+  it('menu snapshot skips inactive products; QR order totals + channel qr', () => {
+    const snap = menuSnapshot([P({ id: 'a', name: 'Momo', price: 120 }), P({ id: 'b', name: 'Old', price: 1, active: false })], 'Momo Point', 5);
+    expect(snap.items).toHaveLength(1);
+    const lo = buildQrLiveOrder({ tableLabel: 'T4', items: [{ item: snap.items[0], qty: 2 }], now: 1000 });
+    expect(lo).toMatchObject({ channel: 'qr', tableLabel: 'T4', total: 240, status: 'new' });
+    expect(lo.lines[0]).toMatchObject({ qty: 2, station: 'Kitchen' });
+    expect(qrOrderUrl('https://x.github.io/app/#/tables', 'T 4', 'CFG')).toBe('https://x.github.io/app/#/order?t=T%204&cfg=CFG');
   });
 });
 
