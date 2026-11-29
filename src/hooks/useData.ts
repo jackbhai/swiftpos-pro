@@ -18,6 +18,7 @@ export const useLedger = () => useLiveQuery(() => db.ledger.orderBy('ts').revers
 export const useOrders = () => useLiveQuery(() => db.orders.orderBy('ts').reverse().limit(300).toArray(), [], [] as any[]);
 export const useAttendance = () => useLiveQuery(() => db.attendance.toArray(), [], [] as any[]);
 export const usePayroll = () => useLiveQuery(() => db.payroll.toArray(), [], [] as any[]);
+export const useWorkerLedger = () => useLiveQuery(() => db.workerLedger.orderBy('ts').reverse().toArray(), [], [] as any[]);
 export const useRecipes = () => useLiveQuery(() => db.recipes.toArray(), [], [] as any[]);
 export const useSubscriptions = () => useLiveQuery(() => db.subscriptions.toArray(), [], [] as any[]);
 export const useQuotes = () => useLiveQuery(() => db.quotes.orderBy('ts').reverse().toArray(), [], [] as any[]);

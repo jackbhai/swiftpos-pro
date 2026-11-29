@@ -4,7 +4,7 @@ import type {
   Activity, HeldBill, Coupon, Staff, Shift, Table, Reservation, CustomTemplate, Quote,
   LedgerEntry, Order, Attendance, PayrollRule, Recipe, Subscription,
   Branch, Transfer, ServiceJob, Appointment, PriceList, GiftCard, WriteOff, Target, Task,
-  Feedback, SyncState, SyncLog, DeviceRec,
+  Feedback, SyncState, SyncLog, DeviceRec, WorkerLedgerEntry,
 } from './types';
 
 export class SwiftDB extends Dexie {
@@ -43,6 +43,7 @@ export class SwiftDB extends Dexie {
   syncState!: DexTable<SyncState, string>;
   syncLog!: DexTable<SyncLog, string>;
   devices!: DexTable<DeviceRec, string>;
+  workerLedger!: DexTable<WorkerLedgerEntry, string>;
 
   constructor() {
     super('swiftpos-pro-v7');
@@ -109,6 +110,12 @@ export class SwiftDB extends Dexie {
         if (p.kind === 'service') p.trackStock = false;
       }),
     );
+
+    // v9: worker-service ledger (commission / advance / payout per worker).
+    // Purely additive — no existing table changes, nothing to backfill.
+    this.version(9).stores({
+      workerLedger: 'id, workerId, ts, type, saleId',
+    });
   }
 }
 

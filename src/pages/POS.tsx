@@ -4,7 +4,7 @@ import {
   ShoppingCart, X, Grid3x3, List, Star, ChevronDown, Utensils, Truck, Store, Globe,
   CreditCard, Sparkles, AlertCircle, Hash, CheckCircle2,
 } from 'lucide-react';
-import { useHolds, useCoupons, useCustomers } from '@/hooks/useData';
+import { useHolds, useCoupons, useCustomers, useStaff } from '@/hooks/useData';
 import { useCatalog, useDebounced, searchProducts } from '@/hooks/useCatalog';
 import { VirtualList } from '@/components/ui/Virtual';
 import { useCart } from '@/store/cart';
@@ -29,6 +29,7 @@ import WeightPicker from '@/components/pos/WeightPicker';
 import { needsWeightPopup, weightPresets } from '@/lib/weight';
 import { loadModeCatalog, modeCatalogItems, modeTag } from '@/lib/modeCatalog';
 import { itemKind, systemHasServices, defaultKindTab } from '@/lib/itemKind';
+import { workerServiceOn, workerTerm } from '@/lib/workers';
 import type { Product, Sale } from '@/db/types';
 
 const CHANNELS = [
@@ -43,9 +44,13 @@ export default function POS() {
   const holds = useHolds() || [];
   const coupons = useCoupons() || [];
   const customers = useCustomers() || [];
+  const staffList = useStaff() || [];
   const cart = useCart();
   const s = useSettings();
   const { terms, modules, system, profile } = useShop();
+  const workerOn = workerServiceOn(s, system.id);
+  const term = workerTerm(system.id);
+  const workers = staffList.filter((w: any) => w.active);
   const billMeta = useBillMeta();
   const session = useSession();
 
@@ -456,6 +461,33 @@ export default function POS() {
                     Edit Line
                   </button>
                 </div>
+
+                {/* Worker picker — service lines only, and only when the
+                    worker-service module is on for this shop. Unassigned is
+                    allowed but stays visibly flagged. */}
+                {l.kind === 'service' && workerOn && (
+                  <div className="mt-2 flex items-center gap-2 border-t border-line/50 pt-2">
+                    <span className="shrink-0 text-[11px] font-bold text-ink3">{term}:</span>
+                    {workers.length === 0 ? (
+                      <span className="text-[11px] font-semibold text-warn">Pehle Staff page se {term.toLowerCase()} add karein</span>
+                    ) : (
+                      <>
+                        <Select
+                          className="h-8 min-w-0 flex-1 text-xs"
+                          value={l.workerId ?? ''}
+                          onChange={(e) => {
+                            const w = workers.find((x: any) => x.id === e.target.value);
+                            cart.setLineWorker(l.id, w?.id, w?.name);
+                          }}
+                        >
+                          <option value="">— Unassigned —</option>
+                          {workers.map((w: any) => <option key={w.id} value={w.id}>{w.name}{w.skill ? ` · ${w.skill}` : ''}</option>)}
+                        </Select>
+                        {!l.workerId && <span className="shrink-0 text-[11px] font-extrabold text-warn">⚠ nahi chuna</span>}
+                      </>
+                    )}
+                  </div>
+                )}
               </div>
             ))}
           </div>

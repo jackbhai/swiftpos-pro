@@ -2,6 +2,7 @@ import { db, uid, addStockLog, logActivity } from '@/db/db';
 import type { CartLine, LedgerEntry, Order, PayMode, Product, Sale, SplitPart } from '@/db/types';
 import { computeTotals } from './calc';
 import { isServiceItem } from './itemKind';
+import { buildCommissionEntries, workerServiceOn, type CommissionCtx } from './workers';
 
 /** A sale line moves stock only for stock-tracked PRODUCTS. Services
  *  (haircut, repair, labour) never decrement — even if a service row was
@@ -92,9 +93,29 @@ export async function finalizeSale(opts: {
   const creditPortion = creditPortionOf(opts.payMode, t.total, opts.splits);
   const order = orderForSale(sale);
 
-  await db.transaction('rw', [db.sales, db.products, db.customers, db.stockLogs, db.activity, db.coupons, db.ledger, db.orders], async () => {
+  // Worker-service commission: resolve worker / rule / per-service override
+  // data up front (config-sized reads), entries are written with the sale.
+  let commissionEntries: ReturnType<typeof buildCommissionEntries> = [];
+  if (workerServiceOn(s, s.systemId) && lines.some((l) => l.workerId)) {
+    const [staffRows, ruleRows, prodRows] = await Promise.all([
+      db.staff.toArray(), db.payroll.toArray(),
+      db.products.bulkGet(lines.map((l) => l.productId)),
+    ]);
+    const ctx: CommissionCtx = {
+      staffById: new Map(staffRows.map((w) => [w.id, w])),
+      rulePctByStaff: new Map(ruleRows.filter((r) => r.commissionPct != null).map((r) => [r.staffId, r.commissionPct as number])),
+      productById: new Map(prodRows.filter(Boolean).map((p) => [p!.id, p!])),
+      productCommission: !!s.workerProductCommission,
+    };
+    commissionEntries = buildCommissionEntries(sale, ctx);
+  }
+
+  await db.transaction('rw', [db.sales, db.products, db.customers, db.stockLogs, db.activity, db.coupons, db.ledger, db.orders, db.workerLedger], async () => {
     await db.sales.add(sale);
     if (order) await db.orders.add(order);
+    if (commissionEntries.length) {
+      await db.workerLedger.bulkAdd(commissionEntries.map((e) => ({ ...e, id: uid('wl_') })));
+    }
     for (const l of lines) {
       const p = await db.products.get(l.productId);
       if (!p || !lineMovesStock(p)) continue;

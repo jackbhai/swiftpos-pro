@@ -71,8 +71,11 @@ export function buildContext(sale: Sale, s: Settings, x: RenderExtras = {}) {
     amount: fx(l.price * l.qty - (l.discount || 0)),
     kind: l.kind ?? 'product',
     duration: l.durationMin ? `${l.durationMin} min` : '',
-    // Per-line capture (batch, expiry, stylist…) prints under the item name.
-    note: [l.note, ...(l.meta ? Object.entries(l.meta).filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`) : [])]
+    worker: l.workerName ?? '',
+    // Per-line capture (batch, expiry, stylist…) + the performing worker
+    // ("Haircut — by Rahul") print under the item name.
+    note: [l.note, ...(l.workerName && s.workerNameOnBill !== false ? [`by ${l.workerName}`] : []),
+      ...(l.meta ? Object.entries(l.meta).filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`) : [])]
       .filter(Boolean).join(' · '),
   }));
   const savings = (sale.itemDiscount || 0) + (sale.billDiscount || 0) + (sale.couponValue || 0);

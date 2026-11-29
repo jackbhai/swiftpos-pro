@@ -134,16 +134,26 @@ export default function Customers() {
               </div>
               <div className="space-y-1.5">
                 {hist.length === 0 && <Empty title="No purchases yet" />}
-                {hist.slice(0, 30).map((x: any) => (
-                  <div key={x.id} className="flex items-center gap-2 rounded-xl border border-line px-3 py-2 text-xs">
-                    <span className="font-semibold text-ink">{x.invoiceNo}</span>
-                    <span className="text-ink3">{dt(x.ts)}</span>
-                    <span className="ml-auto font-mono font-bold text-ink">{money(x.total, s.currency)}</span>
-                    <button className="btn-soft px-2 py-1 text-[11px]" onClick={() => setShareSale(x)} title="WhatsApp / image">
-                      <MessageCircle size={12} /> Send
-                    </button>
-                  </div>
-                ))}
+                {hist.slice(0, 30).map((x: any) => {
+                  const servedBy = (x.lines ?? []).filter((l: any) => l.workerName);
+                  return (
+                    <div key={x.id} className="rounded-xl border border-line px-3 py-2 text-xs">
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold text-ink">{x.invoiceNo}</span>
+                        <span className="text-ink3">{dt(x.ts)}</span>
+                        <span className="ml-auto font-mono font-bold text-ink">{money(x.total, s.currency)}</span>
+                        <button className="btn-soft px-2 py-1 text-[11px]" onClick={() => setShareSale(x)} title="WhatsApp / image">
+                          <MessageCircle size={12} /> Send
+                        </button>
+                      </div>
+                      {servedBy.length > 0 && (
+                        <p className="mt-1 text-[11px] text-ink3">
+                          {servedBy.map((l: any) => `${l.name} — ${l.workerName}`).join(' · ')}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             </div>
           );

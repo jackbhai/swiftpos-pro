@@ -55,6 +55,9 @@ export interface CartLine {
   /** Snapshot of the item kind at billing time — receipts group services
    *  and products separately, and services never move stock. */
   kind?: ItemKind;
+  /** Worker who performed this service line (Phase D worker-service). */
+  workerId?: ID;
+  workerName?: string;
   /** Service duration snapshot (minutes), printed on the bill. */
   durationMin?: number;
   /** Per-line capture values (pharmacy batch/expiry, salon stylist, garage labour…). */
@@ -158,6 +161,30 @@ export interface Coupon {
 export interface Staff {
   id: ID; name: string; pin: string; role: 'owner' | 'manager' | 'cashier';
   active: boolean; commissionPct?: number; createdAt: number;
+  /* Worker-service profile (Phase D) — the same record powers login staff
+   * and service workers (stylist / mechanic / technician). */
+  phone?: string;
+  skill?: string;          // trade role label, e.g. 'Senior Stylist'
+  shiftIn?: string;        // '10:00'
+  shiftOut?: string;       // '19:00'
+  joinedAt?: string;       // ISO date
+  notes?: string;
+}
+
+/** One money movement for a service worker: commission earned on a bill
+ *  line, an advance taken, or a payout that settles what was due. */
+export interface WorkerLedgerEntry {
+  id: ID; ts: number;
+  workerId: ID; workerName: string;
+  type: 'commission' | 'advance' | 'payout' | 'adjustment';
+  amount: number;                    // always positive; type gives direction
+  saleId?: ID; invoiceNo?: string;
+  serviceId?: ID; serviceName?: string;
+  customerId?: ID; customerName?: string;
+  lineAmount?: number;               // bill-line total the commission came from
+  pct?: number;                      // commission % applied
+  period?: string;                   // YYYY-MM the entry settles (payouts)
+  note?: string;
 }
 
 export interface Shift {

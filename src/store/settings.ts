@@ -83,6 +83,13 @@ export interface Settings {
   askTender: boolean; customerRequired: boolean; oneTapAdd: boolean;
   restaurantMode: boolean;
 
+  /* worker service (Phase D) — null = auto (ON for service systems:
+   * salon/garage/electronics/bakery, OFF elsewhere). The owner can force
+   * it on or off for ANY system from Settings. */
+  workerServiceEnabled: boolean | null;
+  workerProductCommission: boolean;   // product lines earn commission too (default: services only)
+  workerNameOnBill: boolean;          // print "Service — by Worker" on receipts
+
   /* security */
   requirePin: boolean; appLockPin: string; autoLockMinutes: number;
   hideCostPrices: boolean; restrictRefunds: boolean; restrictDiscountPct: number;
@@ -140,6 +147,7 @@ export const defaultSettings: Settings = {
   quickCash: [50, 100, 200, 500, 2000], posLayout: 'grid', gridCols: 3, showImages: true,
   confirmClearCart: true, autoFocusSearch: true, keepCustomerAfterSale: false,
   askTender: true, customerRequired: false, oneTapAdd: true, restaurantMode: false,
+  workerServiceEnabled: null, workerProductCommission: false, workerNameOnBill: true,
 
   requirePin: false, appLockPin: '', autoLockMinutes: 0,
   hideCostPrices: false, restrictRefunds: false, restrictDiscountPct: 100,

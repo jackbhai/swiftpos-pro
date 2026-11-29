@@ -2,10 +2,10 @@ import { db } from '@/db/db';
 import { download } from './csv';
 import { useSettings } from '@/store/settings';
 
-const TABLES = ['products','sales','customers','vendors','purchaseOrders','expenses','stockLogs','activity','holds','coupons','staff','shifts','restaurantTables','reservations','templates','quotes','ledger','orders','attendance','payroll','recipes','subscriptions','branches','transfers','serviceJobs','appointments','priceLists','giftCards','writeOffs','targets','tasks', 'feedback'] as const;
+const TABLES = ['products','sales','customers','vendors','purchaseOrders','expenses','stockLogs','activity','holds','coupons','staff','shifts','restaurantTables','reservations','templates','quotes','ledger','orders','attendance','payroll','recipes','subscriptions','branches','transfers','serviceJobs','appointments','priceLists','giftCards','writeOffs','targets','tasks', 'feedback', 'workerLedger'] as const;
 
 async function collect() {
-  const data: any = { app: 'SwiftPOS Pro', version: 9, ts: Date.now(), settings: useSettings.getState() };
+  const data: any = { app: 'SwiftPOS Pro', version: 10, ts: Date.now(), settings: useSettings.getState() };
   for (const t of TABLES) data[t] = await (db as any)[t].toArray();
   return data;
 }

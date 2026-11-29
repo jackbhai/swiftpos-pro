@@ -26,6 +26,7 @@ interface CartStore {
   setLineDiscount: (lineId: string, amt: number) => void;
   setLineNote: (lineId: string, note: string) => void;
   setLineMeta: (lineId: string, key: string, value: string) => void;
+  setLineWorker: (lineId: string, workerId?: string, workerName?: string) => void;
   remove: (lineId: string) => void;
   clear: () => void;
   setCustomer: (id?: string, name?: string) => void;
@@ -70,6 +71,7 @@ export const useCart = create<CartStore>()(
       setLineDiscount: (id, amt) => set((s) => ({ lines: s.lines.map((l) => (l.id === id ? { ...l, discount: amt } : l)) })),
       setLineNote: (id, note) => set((s) => ({ lines: s.lines.map((l) => (l.id === id ? { ...l, note } : l)) })),
       setLineMeta: (id, key, value) => set((s) => ({ lines: s.lines.map((l) => (l.id === id ? { ...l, meta: { ...(l.meta ?? {}), [key]: value } } : l)) })),
+      setLineWorker: (id, workerId, workerName) => set((s) => ({ lines: s.lines.map((l) => (l.id === id ? { ...l, workerId, workerName } : l)) })),
       remove: (id) => set((s) => ({ lines: s.lines.filter((l) => l.id !== id) })),
       clear: () => set({ lines: [], billDiscount: 0, coupon: null, pointsRedeemed: 0, note: '', customerId: undefined, customerName: undefined, tableId: undefined, serviceChargePct: 0, deliveryCharge: 0, packagingCharge: 0, tip: 0 }),
       setCustomer: (customerId, customerName) => set({ customerId, customerName }),

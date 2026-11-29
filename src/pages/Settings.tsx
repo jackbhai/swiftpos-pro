@@ -232,6 +232,27 @@ function PosTab() {
       <Toggle checked={s.soundEnabled} onChange={(v) => s.set({ soundEnabled: v })} label="Sound feedback" />
       <Toggle checked={s.hapticEnabled} onChange={(v) => s.set({ hapticEnabled: v })} label="Haptic vibration (mobile)" />
       <Toggle checked={s.scannerBeep} onChange={(v) => s.set({ scannerBeep: v })} label="Beep on barcode scan" />
+      <div className="border-t border-line pt-3">
+        <p className="label">Worker Service — stylist / mechanic / technician commission</p>
+        <p className="mb-2 text-[11px] text-ink3">
+          On hone par har service line par worker chunna hoga aur uska commission apne aap worker ledger me judega.
+          Auto = service systems (Salon, Garage, Electronics, Bakery) me on, baaki me off.
+        </p>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Field label="Worker Service module">
+            <Select
+              value={s.workerServiceEnabled === null ? 'auto' : s.workerServiceEnabled ? 'on' : 'off'}
+              onChange={(e) => s.set({ workerServiceEnabled: e.target.value === 'auto' ? null : e.target.value === 'on' })}
+            >
+              <option value="auto">Auto (system ke hisaab se)</option>
+              <option value="on">On — har system me</option>
+              <option value="off">Off — kahin nahi</option>
+            </Select>
+          </Field>
+        </div>
+        <Toggle checked={s.workerProductCommission} onChange={(v) => s.set({ workerProductCommission: v })} label="Product lines par bhi commission" hint="Default off — commission sirf services par" />
+        <Toggle checked={s.workerNameOnBill} onChange={(v) => s.set({ workerNameOnBill: v })} label="Bill par worker ka naam print karein" hint="“Haircut — by Rahul” style me" />
+      </div>
     </Card>
   );
 }
