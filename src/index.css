@@ -3,11 +3,13 @@
 @tailwind utilities;
 
 :root {
-  --surface: 9 9 13;
-  --surface2: 17 17 23;
-  --surface3: 26 26 36;
-  --line: 35 37 46;
-  --line-subtle: 24 25 32;
+  /* AMOLED palette: #000 canvas, #0B0B0E / #141418 surfaces,
+     borders ≈ 1px rgba(255,255,255,0.08) over the canvas. */
+  --surface: 11 11 14;
+  --surface2: 20 20 24;
+  --surface3: 28 28 34;
+  --line: 33 33 40;
+  --line-subtle: 24 24 29;
   --ink: 245 248 255;
   --ink2: 156 165 180;
   --ink3: 98 107 124;
@@ -50,6 +52,7 @@ html, body, #root {
 body {
   margin: 0;
   background: #000000;
+  font-variant-numeric: tabular-nums;
   color: rgb(var(--ink));
   font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   overscroll-behavior: none;

@@ -344,7 +344,7 @@ export default function AppShell() {
 
         {/* Main Content Viewport */}
         <main className="no-scrollbar flex-1 overflow-y-auto bg-black">
-          <div className="mx-auto w-full max-w-[1680px] p-2.5 pb-24 sm:p-4 lg:pb-6">
+          <div className="mx-auto w-full max-w-[1680px] p-2.5 pb-28 sm:p-4 lg:pb-24">
             <Outlet />
           </div>
         </main>
@@ -382,11 +382,12 @@ export default function AppShell() {
           })}
         </nav>
 
-        {/* Floating cart pill on mobile when not on POS */}
+        {/* Cart shortcut on non-POS routes: docked full-width bar above the
+            bottom nav on mobile (never floats over content), pill on desktop. */}
         {cart.lines.length > 0 && loc.pathname !== '/pos' && (
           <button
             onClick={() => { clickSound(); buzz('medium'); nav('/pos'); }}
-            className="no-print fixed bottom-18 right-4 z-40 flex items-center gap-2.5 rounded-full bg-brand px-4 py-3 text-sm font-extrabold text-black shadow-glow-lg transition active:scale-95 lg:bottom-6"
+            className="no-print fixed inset-x-3 bottom-[68px] z-40 flex items-center justify-center gap-2.5 rounded-2xl bg-brand px-4 py-3 text-sm font-extrabold text-black shadow-glow-lg transition active:scale-95 lg:inset-x-auto lg:bottom-6 lg:right-6 lg:rounded-full"
           >
             <ShoppingCart size={18} />
             <span>{cart.lines.length} items</span>

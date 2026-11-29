@@ -64,11 +64,11 @@ export const ProductRow = memo(function ProductRow({
       </div>
 
       <div className="shrink-0 text-right pl-2">
-        <span className="block font-mono text-xs sm:text-sm font-extrabold text-ink">
+        <span className="block whitespace-nowrap font-mono text-xs tabular-nums sm:text-sm font-extrabold text-ink">
           {money(p.price, s.currency)}
         </span>
         {p.mrp && p.mrp > p.price && (
-          <span className="block font-mono text-[9px] text-ink3 line-through">
+          <span className="block whitespace-nowrap font-mono text-[9px] tabular-nums text-ink3 line-through">
             {money(p.mrp, s.currency)}
           </span>
         )}
@@ -149,21 +149,22 @@ export const ProductCard = memo(function ProductCard({
         </p>
       </div>
 
-      {/* Price & Stock bar (fixed bottom row with border) */}
-      <div className="mt-1 flex h-7 items-end justify-between gap-1 border-t border-line/40 pt-1 shrink-0">
-        <div className="min-w-0 flex items-baseline gap-1">
-          <span className="font-mono text-xs sm:text-sm font-extrabold text-brand truncate">
+      {/* Price & Stock footer — two lines so the price never truncates:
+          line 1 = price + MRP (nowrap), line 2 = stock badge. */}
+      <div className="mt-1 flex shrink-0 flex-col gap-1 border-t border-line/40 pt-1">
+        <div className="flex items-baseline gap-1.5">
+          <span className="shrink-0 whitespace-nowrap font-mono text-xs tabular-nums sm:text-sm font-extrabold text-brand">
             {money(p.price, s.currency)}
           </span>
           {p.mrp && p.mrp > p.price && (
-            <span className="hidden sm:inline font-mono text-[9px] text-ink3 line-through truncate">
+            <span className="whitespace-nowrap font-mono text-[9px] tabular-nums text-ink3 line-through">
               {money(p.mrp, s.currency)}
             </span>
           )}
         </div>
         <span
           className={cx(
-            'shrink-0 rounded-md px-1.5 py-0.5 text-[9px] font-extrabold',
+            'shrink-0 self-start whitespace-nowrap rounded-md px-1.5 py-0.5 text-[9px] font-extrabold tabular-nums',
             st === 'out'
               ? 'bg-bad/15 text-bad'
               : st === 'low'
