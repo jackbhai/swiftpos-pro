@@ -253,6 +253,25 @@ function PosTab() {
         <Toggle checked={s.workerProductCommission} onChange={(v) => s.set({ workerProductCommission: v })} label="Product lines par bhi commission" hint="Default off — commission sirf services par" />
         <Toggle checked={s.workerNameOnBill} onChange={(v) => s.set({ workerNameOnBill: v })} label="Bill par worker ka naam print karein" hint="“Haircut — by Rahul” style me" />
       </div>
+      <div className="border-t border-line pt-3">
+        <p className="label">Khata · Food cost · Channels · Service-due</p>
+        <p className="mb-2 text-[11px] text-ink3">Per-trade guards — khata limit, dish food-cost, platform commission, garage service-due.</p>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Field label="Food-cost threshold % (isse upar dish red)">
+            <Input inputMode="decimal" value={s.foodCostThresholdPct} onChange={(e) => s.set({ foodCostThresholdPct: Math.min(90, Math.max(5, +e.target.value || 35)) })} />
+          </Field>
+          <Field label="Delivery commission % (est.)">
+            <Input inputMode="decimal" value={s.deliveryCommissionPct} onChange={(e) => s.set({ deliveryCommissionPct: Math.min(60, Math.max(0, +e.target.value || 0)) })} />
+          </Field>
+          <Field label="Online channel commission %">
+            <Input inputMode="decimal" value={s.onlineCommissionPct} onChange={(e) => s.set({ onlineCommissionPct: Math.min(60, Math.max(0, +e.target.value || 0)) })} />
+          </Field>
+          <Field label="Garage service-due (days)">
+            <Input inputMode="numeric" value={s.serviceDueDays} onChange={(e) => s.set({ serviceDueDays: Math.max(7, +e.target.value || 90) })} />
+          </Field>
+        </div>
+        <Toggle checked={s.creditLimitBlock} onChange={(v) => s.set({ creditLimitBlock: v })} label="Khata limit par bill rokein" hint="Off = sirf warning · On = limit se upar khata bill block" />
+      </div>
     </Card>
   );
 }

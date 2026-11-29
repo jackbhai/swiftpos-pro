@@ -25,9 +25,11 @@ export default function Recipes() {
     const out = byId.get(r.productId) as any;
     const unitCost = cost / Math.max(1, r.yield);
     const margin = out?.price ? ((out.price - unitCost) / out.price) * 100 : 0;
+    const foodCostPct = out?.price ? (unitCost / out.price) * 100 : 0;
+    const overThreshold = foodCostPct > (s.foodCostThresholdPct || 35);
     const canMake = Math.min(...r.items.map((it) => Math.floor(((byId.get(it.productId) as any)?.stock || 0) / (it.qty || 1))), 9999);
-    return { ...r, cost, unitCost, margin, canMake: Number.isFinite(canMake) ? canMake : 0, out };
-  }).filter((r) => !q.trim() || r.productName.toLowerCase().includes(q.toLowerCase())), [recipes, byId, q]);
+    return { ...r, cost, unitCost, margin, foodCostPct, overThreshold, canMake: Number.isFinite(canMake) ? canMake : 0, out };
+  }).filter((r) => !q.trim() || r.productName.toLowerCase().includes(q.toLowerCase())), [recipes, byId, q, s.foodCostThresholdPct]);
 
   return (
     <div className="space-y-3">
@@ -74,7 +76,15 @@ export default function Recipes() {
               </div>
               <div className="mt-2 flex items-center justify-between text-[11px]">
                 <span className="text-ink3">Cost/unit <b className="font-mono text-ink">{money(r.unitCost, s.currency)}</b></span>
-                <span className={cx('font-mono font-bold', r.margin < 15 ? 'text-bad' : r.margin < 30 ? 'text-warn' : 'text-ok')}>{r.margin.toFixed(0)}% margin</span>
+                <span className="flex items-center gap-1.5">
+                  {r.foodCostPct > 0 && (
+                    <span className={cx('rounded-full px-1.5 py-0.5 font-mono font-bold', r.overThreshold ? 'bg-bad/15 text-bad' : 'bg-surface2 text-ink2')}
+                      title={r.overThreshold ? `Food cost ${s.foodCostThresholdPct}% se upar — price badhayein ya cost kam karein` : 'Food cost %'}>
+                      FC {r.foodCostPct.toFixed(0)}%{r.overThreshold ? ' ⚠' : ''}
+                    </span>
+                  )}
+                  <span className={cx('font-mono font-bold', r.margin < 15 ? 'text-bad' : r.margin < 30 ? 'text-warn' : 'text-ok')}>{r.margin.toFixed(0)}% margin</span>
+                </span>
               </div>
               <div className="mt-2 flex gap-1.5">
                 <button className="btn-primary flex-1 px-2 py-1.5 text-xs" disabled={r.canMake < 1} onClick={() => setProduce(r)}><Factory size={13} /> Produce</button>
