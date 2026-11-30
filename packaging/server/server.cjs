@@ -202,8 +202,9 @@ ${lanUrls().map((u) => `<p><a style="color:#6ee7ff" href="${u}">${u}</a></p>`).j
       let bytes = 0;
       let rejected = false;
       req.on('data', (c) => {
+        if (rejected) return; // 413 bhej diya — bachi body sirf drain karo, buffer kabhi mat karo
         bytes += c.length;
-        if (bytes > MAX_BODY) { rejected = true; json(res, 413, { error: 'body too large (max 5 MB)' }); req.destroy(); return; }
+        if (bytes > MAX_BODY) { rejected = true; json(res, 413, { error: 'body too large (max 5 MB)' }); return; }
         body += c;
       });
       req.on('end', () => {
