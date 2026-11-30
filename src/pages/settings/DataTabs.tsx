@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  Download, Upload, Trash2, FileJson, Copy, Check, Cloud, RefreshCw, Loader2, Sparkles,
+  Download, Upload, Trash2, FileJson, Copy, Check, Cloud, RefreshCw, Loader2, Sparkles, ListPlus,
 } from 'lucide-react';
 import { Card, Field, Input, Select, Textarea, Toggle, Badge, ConfirmBtn, Modal, SectionTitle } from '@/components/ui';
 import { useSettings, useShop } from '@/store/settings';
 import { SHOP_PROFILES } from '@/lib/shopProfiles';
 import { exportBackup, exportBackupCompressed, readBackupFile, autoSnapshot, wipeAll } from '@/lib/backup';
 import { seedIfEmpty } from '@/db/seed';
+import { seed100Items, countSeed100Items, removeSeed100Items } from '@/db/seed100';
 import { db } from '@/db/db';
 import { toast } from '@/store/ui';
 import { download } from '@/lib/csv';
@@ -402,6 +403,25 @@ function UrlImport({ onRun, busy }: { onRun: (url: string) => void; busy: boolea
 export function BackupTab() {
   const s = useSettings();
   const fileRef = useRef<HTMLInputElement>(null);
+  /* Testing wale 100 main items (seed100) ki halat */
+  const [seedCount, setSeedCount] = useState(0);
+  const [confirm100, setConfirm100] = useState(false);
+  const [seedBusy, setSeedBusy] = useState(false);
+  const seedBusyRef = useRef(false);
+  const refreshSeedCount = async () => setSeedCount(await countSeed100Items());
+  useEffect(() => { refreshSeedCount(); }, []);
+  const runSeed100 = async () => {
+    if (seedBusyRef.current) return; // double-click guard
+    seedBusyRef.current = true; setSeedBusy(true);
+    try {
+      const r = await seed100Items();
+      toast(r.added > 0
+        ? `Testing items: ${r.added} jude, ${r.skipped} pehle se the`
+        : 'Saare 100 items pehle se maujood hain — kuch nahi joda', r.added > 0 ? 'ok' : 'warn');
+      setConfirm100(false);
+      await refreshSeedCount();
+    } finally { seedBusyRef.current = false; setSeedBusy(false); }
+  };
   return (
     <div className="space-y-3">
       <Card>
@@ -438,12 +458,36 @@ export function BackupTab() {
           hint="ON karne par backup file me Razorpay/WhatsApp jaisi secret keys saaf dikhengi — file jiske haath lagi, wo aapke accounts use kar sakta hai. Sirf tab ON karo jab file sirf aapke paas rehti ho." />
       </Card>
       <Card>
-        <SectionTitle title="Demo data" sub="Load the built-in sample store, or wipe everything and start clean." />
-        <div className="flex flex-wrap gap-2">
-          <button className="btn-soft" onClick={async () => { await seedIfEmpty(true); toast('Demo data regenerated'); }}><Sparkles size={15} /> Reload demo store</button>
+        <SectionTitle title="Testing & demo data" sub="Do alag raaste hain: halka testing pack (sirf 100 aam items) ya poora purana demo store (nakli customers/sales ke saath). Dukaan ki asal shuruaat hamesha 0 se hoti hai — ye dono sirf yahin, aapke dabane par aate hain." />
+        <div className="flex flex-wrap items-center gap-2">
+          <button className="btn-soft" onClick={() => setConfirm100(true)}><ListPlus size={15} /> Testing: 100 main items jodo</button>
+          {seedCount > 0 && (
+            <ConfirmBtn onConfirm={async () => { const n = await removeSeed100Items(); await refreshSeedCount(); toast(`${n} seed wale items hataye gaye — aapke apne items salamat hain`); }}>
+              <Trash2 size={15} /> Seed wale items hatao ({seedCount})
+            </ConfirmBtn>
+          )}
+          <button className="btn-soft" onClick={async () => { await seedIfEmpty(true); toast('Poora demo store load ho gaya'); }}><Sparkles size={15} /> Poora demo store load karo (purana wala)</button>
+        </div>
+        {seedCount > 0 && <p className="mt-2 text-[11px] text-ink3">Abhi {seedCount} testing (seed) items maujood hain — ye sirf upar wale pehle button se aaye the.</p>}
+        <div className="mt-3 flex flex-wrap gap-2 border-t border-line pt-3">
           <ConfirmBtn onConfirm={async () => { await wipeAll(); toast('All data erased'); }}><Trash2 size={15} /> Erase all data</ConfirmBtn>
           <ConfirmBtn onConfirm={() => { useSettings.getState().reset(); toast('Settings reset'); }}><RefreshCw size={15} /> Reset settings</ConfirmBtn>
         </div>
+        <Modal open={confirm100} onClose={() => !seedBusy && setConfirm100(false)} title="Testing ke liye 100 main items?"
+          footer={<div className="flex gap-2">
+            <button className="btn-ghost flex-1" disabled={seedBusy} onClick={() => setConfirm100(false)}>Rehne do</button>
+            <button className="btn-primary flex-1" disabled={seedBusy} onClick={runSeed100}>{seedBusy ? 'Jud rahe hain…' : 'Haan, 100 items jodo'}</button>
+          </div>}>
+          <p className="text-sm leading-relaxed text-ink2">
+            Ye <b className="text-ink">sirf testing ke liye</b> hai — chini, atta, maida, chawal, dalen, tel, sabun jaise
+            <b className="text-ink"> 100 aam items</b> aam rate ke saath jud jayenge, taaki billing parkhi ja sake.
+          </p>
+          <p className="mt-2 text-sm leading-relaxed text-ink2">
+            <b className="text-ink">Koi nakli customer, sale ya khata entry NAHI banegi.</b> Jo item naam se pehle se maujood
+            hai wo skip ho jayega. Baad me yahin se <b className="text-ink">"Seed wale items hatao"</b> dabakar sirf yehi
+            items hataye ja sakte hain — aapke apne items ko haath nahi lagega.
+          </p>
+        </Modal>
       </Card>
       <Card>
         <SectionTitle title="Storage" sub="Everything lives in your browser (IndexedDB) — offline first, nothing leaves the device." />

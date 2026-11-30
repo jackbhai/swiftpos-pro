@@ -41,11 +41,13 @@ describe('FIX 1 — silent seed band', () => {
     expect(await db.vendors.count()).toBe(0);
   });
 
-  it('wizard finish sirf wantDemo par seed karta hai', () => {
+  it('wizard me seed/demo ka KOI option nahi (owner niyam 1 — sab 0 se)', () => {
     const w = src('pages/Welcome.tsx');
-    expect(w).toMatch(/if \(wantDemo\) \{[\s\S]*?seedIfEmpty\(true\)/);
-    // aur koi dusra seed call Welcome me nahi
-    expect(w.match(/seedIfEmpty/g)).toHaveLength(2); // import + ek guarded call
+    expect(w).not.toContain('seedIfEmpty');
+    expect(w).not.toContain('wantDemo');
+    expect(w).not.toContain('Demo store');
+    expect(w).not.toContain('Demo —');
+    expect(w).not.toContain('catalog-'); // bundled demo catalogues bhi starting me nahi
   });
 
   it('explicit demo seed (wizard/Settings ka raasta) ab bhi poora demo bharata hai', async () => {
@@ -56,10 +58,10 @@ describe('FIX 1 — silent seed band', () => {
     expect(await db.sales.count()).toBeGreaterThan(0); // 60 din ki sample bikri — SIRF demo me
   });
 
-  it('Settings ka "Reload demo store" hi dusra explicit raasta hai', () => {
+  it('Settings ka poora demo store BARKARAR hai (naye label ke saath)', () => {
     const d = src('pages/settings/DataTabs.tsx');
     expect(d).toContain('seedIfEmpty(true)');
-    expect(d).toContain('Reload demo store');
+    expect(d).toContain('Poora demo store load karo (purana wala)');
   });
 });
 

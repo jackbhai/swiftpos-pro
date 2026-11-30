@@ -3,8 +3,9 @@ import { useShop, useSettings } from '@/store/settings';
 import { SHOP_PROFILES } from '@/lib/shopProfiles';
 import { PROVIDER_GUIDES, TROUBLESHOOTING, guideText } from '@/lib/cloud/guide';
 import GuideLangToggle from '@/components/GuideLangToggle';
+import TutorialCentre from '@/components/TutorialCentre';
 import { useGuideLang } from '@/lib/guideLang';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 
 const KEYS = [
   ['Ctrl / ⌘ + K', 'Command palette — jump anywhere, add any product'],
@@ -22,8 +23,11 @@ export default function Help() {
   const { profile, terms } = useShop();
   const s = useSettings();
   const [lang] = useGuideLang();
+  const loc = useLocation();
+  const openTutorial = !!(loc.state as any)?.openTutorial;
   return (
     <div className="space-y-3">
+      <TutorialCentre autoOpenFirst={openTutorial} />
       <Card>
         <SectionTitle title={`${s.logoEmoji} ${s.shopName}`} sub={`Running as ${profile.emoji} ${profile.label}`} />
         <p className="text-sm leading-relaxed text-ink2">

@@ -58,6 +58,10 @@ export interface Product {
   rack?: string;
   image?: string;       // emoji or data-uri
   tags?: string[];
+  /** Kis raaste se ye item aaya — 'seed100' = Settings ke testing-wale
+   *  100 main items. Isi nishan se "seed wale items hatao" sirf unhi ko
+   *  chunta hai, user ke apne items ko kabhi nahi. */
+  source?: string;
   variants?: { name: string; price: number; stock: number }[];
   createdAt: number;
   updatedAt: number;

@@ -69,10 +69,10 @@ export function seedCustomerNames(count: number): string[] {
 }
 
 /**
- * DEMO STORE bharata hai — ye function SIRF wahan se chalega jahan owner
- * ne khud demo manga ho: (1) first-run wizard ka "Demo store" vikalp,
- * (2) Settings → JSON Data → "Reload demo store" button, (3) tests.
- * Boot par ya chup-chaap KABHI nahi — khaali install khaali hi khulta hai,
+ * POORA DEMO STORE bharata hai — ye function SIRF Settings ke "Poora demo
+ * store load karo (purana wala)" button se chalta hai (aur tests me).
+ * Wizard/starting me demo ka koi option NAHI hai — owner ka pakka niyam:
+ * har dukaan 0 se shuru hoti hai. Boot par ya chup-chaap KABHI nahi,
  * taaki naye dukaan-daar ke reports pehle din se jhoothe na hon.
  */
 export async function seedIfEmpty(force = false) {

@@ -10,9 +10,9 @@ import ErrorBoundary from './components/layout/ErrorBoundary';
 import { logSync } from './lib/cloud/doctor';
 
 applyTheme(useSettings.getState());
-/* Khaali install KHAALI hi khulta hai — koi silent seed nahi. Demo data
-   sirf tab aata hai jab owner khud chune: first-run wizard ka demo-store
-   vikalp, ya Settings → JSON Data → "Reload demo store". */
+/* Khaali install KHAALI hi khulta hai — koi silent seed nahi, wizard me
+   bhi koi demo option nahi. Testing/demo data sirf Settings se aata hai:
+   100 main items wala halka pack ya poora purana demo store. */
 migrateStoredPins().catch(console.error);
 initPWA();
 

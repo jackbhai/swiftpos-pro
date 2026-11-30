@@ -24,6 +24,7 @@ import CommandPalette from './CommandPalette';
 import Calculator from './Calculator';
 import LockScreen from './LockScreen';
 import QuickSystemModal from './QuickSystemModal';
+import IntroAsk from '@/components/IntroAsk';
 import PwaInstallModal from './PwaInstallModal';
 
 export default function AppShell() {
@@ -481,6 +482,7 @@ export default function AppShell() {
       </div>
 
       <LockScreen />
+      <IntroAsk />
       <Toasts />
       <CommandPalette />
       <Calculator />

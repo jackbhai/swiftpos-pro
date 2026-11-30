@@ -144,6 +144,10 @@ export interface Settings {
 
   /* system */
   onboarded: boolean; onboardedAt: number;
+  /** Introduction/tutorial ka sawaal sirf PEHLI baar (wizard ke baad)
+   *  puchha jata hai — ye flag true hote hi dobara kabhi nahi aata.
+   *  Tutorial baad me Help → Tutorial Centre se kabhi bhi khul sakta hai. */
+  introAsked: boolean;
   backupReminderDays: number; lastBackup: number; autoBackupOnClose: boolean;
 
   /* Phase G — integrations (har external service OPTIONAL hai: jab tak
@@ -232,7 +236,7 @@ export const defaultSettings: Settings = {
   notifyLowStock: true, notifyExpiry: true, notifyDues: true, dailySummary: false,
 
   theme: 'amoled', accent: 'cyan', density: 'normal', fontScale: 1, animations: true,
-  onboarded: false, onboardedAt: 0,
+  onboarded: false, onboardedAt: 0, introAsked: false,
   backupReminderDays: 7, lastBackup: 0, autoBackupOnClose: false,
   integrations: {}, guideLang: null, includeSecretsInBackup: false,
   autoBackupFreq: 'off', lastAutoBackup: 0, bigSaleAlertRs: 5000, enforceRoles: false,

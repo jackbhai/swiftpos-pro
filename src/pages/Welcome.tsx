@@ -5,9 +5,7 @@ import {
 } from 'lucide-react';
 import { systemsForPicker } from '@/lib/systems';
 import { useSettings } from '@/store/settings';
-import { db } from '@/db/db';
 import { importText, defaultImportOptions } from '@/lib/importer';
-import { seedIfEmpty } from '@/db/seed';
 import { hashPin, APP_LOCK_SALT } from '@/lib/pin';
 import { Card, Input, Field, Badge, Select, Toggle, Spinner } from '@/components/ui';
 import { toast } from '@/store/ui';
@@ -24,22 +22,10 @@ export default function Welcome() {
 
   const [shop, setShop] = useState({ shopName: s.shopName === 'SwiftPOS Store' ? '' : s.shopName, phone: s.phone, address: s.address, gstin: s.gstin === '07AAACS1234A1Z5' ? '' : s.gstin, currency: s.currency });
   const [systemId, setSystemId] = useState(s.systemId);
-  const [wantDemo, setWantDemo] = useState(false);
   const [upi, setUpi] = useState({ vpa: '', payeeName: '' });
   const [invoicePrefix, setInvoicePrefix] = useState(s.invoicePrefix);
   const [pin, setPin] = useState('');
   const [lock, setLock] = useState(false);
-
-  const loadDemo = async (url: string, label: string) => {
-    setBusy(label);
-    try {
-      const r = await fetch(new URL(url, document.baseURI).href);
-      const txt = await r.text();
-      const res = await importText(txt, { ...defaultImportOptions(), mode: 'merge' } as any);
-      toast(`${res.inserted} items imported`);
-    } catch { toast('Import fail — internet check kijiye', 'err'); }
-    setBusy('');
-  };
 
   const importFile = async (f: File) => {
     setBusy('file');
@@ -58,12 +44,9 @@ export default function Welcome() {
       onboarded: true, onboardedAt: Date.now(),
     } as any);
     if (upi.vpa) s.addUpi({ label: 'Primary UPI', vpa: upi.vpa, payeeName: upi.payeeName || shop.shopName, active: true, isDefault: true } as any);
-    /* Demo store SIRF owner ke khud chune par — bina chune khaali dukaan
-       khaali hi rehti hai, koi nakli data khud se nahi ghusta. */
-    if (wantDemo) {
-      const n = await db.products.count();
-      if (!n) await seedIfEmpty(true);
-    }
+    /* Owner ka pakka niyam: starting me KOI seed/demo option nahi — har
+       dukaan bilkul 0 se shuru hoti hai. Testing ka data sirf Settings se
+       aata hai (100 main items ya poora demo store), yahan se kabhi nahi. */
     toast('Setup complete — happy billing! 🎉');
     nav('/pos');
   };
@@ -130,37 +113,13 @@ export default function Welcome() {
 
       {step === 2 && (
         <Card>
-          <StepHead icon={<Database size={16} />} title="Data laaiye" sub="Apni file import kijiye ya demo catalogue se shuru kijiye" />
+          <StepHead icon={<Database size={16} />} title="Data laaiye" sub="Dukaan bilkul 0 se shuru hogi — chaaho to apni purani file import kar lo" />
           <label className="flex cursor-pointer items-center justify-between rounded-2xl border border-dashed border-line p-4 hover:border-brand/50">
             <span className="text-xs text-ink2"><Upload size={14} className="mr-1 inline" /> JSON / CSV file chuniye (products, customers ya poora backup)</span>
             <input type="file" accept=".json,.csv,.txt" className="hidden" onChange={(e) => e.target.files?.[0] && importFile(e.target.files[0])} />
             <span className="btn-soft">{busy === 'file' ? <Spinner /> : 'Browse'}</span>
           </label>
-          <div className="mt-3 grid gap-2 sm:grid-cols-3">
-            {[
-              { id: 'lite', label: 'Demo — Lite', desc: '1,500 items', url: 'data/catalog-lite.json' },
-              { id: 'pharmacy', label: 'Demo — Pharmacy', desc: '~800 items', url: 'data/catalog-pharmacy.json' },
-              { id: 'full', label: 'Demo — Full', desc: '27,555 items', url: 'data/catalog-full.json' },
-            ].map((d) => (
-              <button key={d.id} className="rounded-2xl border border-line p-3 text-left hover:border-brand/40" disabled={!!busy} onClick={() => loadDemo(d.url, d.id)}>
-                <p className="text-xs font-bold text-ink">{busy === d.id ? 'Importing…' : d.label}</p>
-                <p className="text-[11px] text-ink3">{d.desc}</p>
-              </button>
-            ))}
-          </div>
-          <p className="mt-2 text-[11px] text-ink3">Baad me bhi kar sakte hain: Settings → JSON tab.</p>
-          <div className="mt-3 grid gap-2 sm:grid-cols-2">
-            <button type="button" onClick={() => setWantDemo(false)}
-              className={cx('rounded-2xl border p-3 text-left transition', !wantDemo ? 'border-brand bg-brand/10' : 'border-line hover:border-brand/40')}>
-              <p className="text-xs font-bold text-ink">Asli dukaan — khaali shuru karo</p>
-              <p className="text-[11px] text-ink3">Koi nakli data nahi. Apna saaman khud ek-ek karke dalo.</p>
-            </button>
-            <button type="button" onClick={() => setWantDemo(true)}
-              className={cx('rounded-2xl border p-3 text-left transition', wantDemo ? 'border-brand bg-brand/10' : 'border-line hover:border-brand/40')}>
-              <p className="text-xs font-bold text-ink">Demo store — sample data ke saath</p>
-              <p className="text-[11px] text-ink3">Sirf seekhne ke liye: 44 sample products, customers aur purani sample bikri pehle se bhari milegi.</p>
-            </button>
-          </div>
+          <p className="mt-2 text-[11px] text-ink3">Koi file nahi hai? Koi baat nahi — dukaan khaali shuru hogi, items baad me Inventory se ek-ek karke jod sakte ho. Baad me bhi import kar sakte hain: Settings → JSON tab.</p>
         </Card>
       )}
 
