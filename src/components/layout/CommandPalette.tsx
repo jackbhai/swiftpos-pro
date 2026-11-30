@@ -3,7 +3,7 @@ import { useMemo, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { Search, CornerDownLeft } from 'lucide-react';
-import { NAV, visibleNav } from './nav';
+import { visibleNav } from './nav';
 import { useUI } from '@/store/ui';
 import { useCustomers } from '@/hooks/useData';
 import { useCart } from '@/store/cart';

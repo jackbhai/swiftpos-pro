@@ -1,5 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Camera, ScanLine, X, Search, Sparkles } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { Modal, Input } from '@/components/ui';
 import { beep, buzz } from '@/lib/sound';
 

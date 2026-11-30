@@ -115,7 +115,7 @@ export default function AutoPO() {
 
   const createAll = async () => { for (const [k, rows] of groups) await createPO(k, rows); };
 
-  const waOrder = (vendorName: string, rows: Sugg[], phone?: string) => {
+  const waOrder = (_vendorName: string, rows: Sugg[], phone?: string) => {
     const text = [`*Order from ${s.shopName}*`, '', ...rows.map((r, i) => `${i + 1}. ${r.name} — ${qtyOf(r)} ${r.unit}`), '',
       `Total items: ${rows.length}`, 'Kripya confirm kijiye. Dhanyavaad!'].join('\n');
     window.open(waLink(phone || '', text), '_blank');

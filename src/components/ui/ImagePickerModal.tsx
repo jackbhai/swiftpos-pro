@@ -1,10 +1,6 @@
-import React, { useState, useRef, useEffect } from 'react';
-import {
-  Camera, Upload, Link as LinkIcon, Sparkles, Trash2, Check,
-  RefreshCw, Search, Wand2, CheckCircle2, SwitchCamera, Sliders,
-  Layers, ExternalLink, Undo2, SunMedium, ShieldCheck, Zap, Bot,
-} from 'lucide-react';
-import { Modal, Field, Input, Tabs, Badge } from '@/components/ui';
+import { useState, useRef, useEffect } from 'react';
+import { Camera, Upload, Trash2, Check, RefreshCw, Search, Wand2, SwitchCamera, Layers, ExternalLink, Undo2, SunMedium, Bot } from 'lucide-react';
+import { Modal, Field, Input, Tabs } from '@/components/ui';
 import ProductImage, { isImageUrl } from './ProductImage';
 import { toast } from '@/store/ui';
 import { beep, clickSound, successSound, buzz } from '@/lib/sound';
@@ -96,7 +92,6 @@ export default function ImagePickerModal({
   const [originalRawImg, setOriginalRawImg] = useState<string | null>(value ?? null);
   const [urlInput, setUrlInput] = useState<string>(isImageUrl(value) ? value || '' : '');
   const [facingMode, setFacingMode] = useState<'environment' | 'user'>('environment');
-  const [cameraActive, setCameraActive] = useState(false);
   const [cameraErr, setCameraErr] = useState('');
 
   // AI Neural Background Removal State
@@ -128,7 +123,6 @@ export default function ImagePickerModal({
   // Live Camera stream lifecycle
   useEffect(() => {
     if (!open || tab !== 'camera') {
-      setCameraActive(false);
       return;
     }
 
@@ -145,11 +139,9 @@ export default function ImagePickerModal({
         if (mounted && videoRef.current) {
           videoRef.current.srcObject = stream;
           await videoRef.current.play();
-          setCameraActive(true);
         }
       } catch (e: any) {
         if (mounted) {
-          setCameraActive(false);
           setCameraErr('Camera permission denied or camera unavailable. Use native camera button below.');
         }
       }
@@ -315,7 +307,7 @@ export default function ImagePickerModal({
       const blob = await removeBackground(src, {
         model: 'isnet_fp16', // Fast quantized neural model for mobile & desktop
         output: { format: 'image/png', quality: 0.95 },
-        progress: (key: string, current: number, total: number) => {
+        progress: (_key: string, current: number, total: number) => {
           if (total > 0) {
             const pct = Math.round((current / total) * 100);
             setAiProgressText(`AI Neural Processing… ${pct}%`);

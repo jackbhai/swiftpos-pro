@@ -1,14 +1,11 @@
-import React, { useMemo, useState, useRef } from 'react';
-import {
-  Printer, Tag, Search, Plus, Minus, Trash2, Download, Eye, Sparkles, Sliders,
-  Check, FileText, Grid, RefreshCw, Copy, Layers, CheckSquare, Square, QrCode, Barcode,
-} from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Printer, Tag, Plus, Minus, Trash2, Download, Sparkles, Sliders, FileText, Grid, Layers, Barcode } from 'lucide-react';
 import { useCatalog } from '@/hooks/useCatalog';
 import { Card, SectionTitle, Field, Input, Select, Empty, SearchBar, Toggle, Tabs, Badge } from '@/components/ui';
-import { useSettings, useShop } from '@/store/settings';
-import { code128SVG, qrCodeSvg } from '@/lib/barcode';
+import { useSettings } from '@/store/settings';
+import { code128SVG } from '@/lib/barcode';
 import { printHTML } from '@/lib/receipt';
-import { money, cx, dt } from '@/lib/format';
+import { money } from '@/lib/format';
 import { pluForProduct, buildWeighCode } from '@/lib/kirana';
 import { isLooseUnit } from '@/lib/weight';
 import { toast } from '@/store/ui';
@@ -46,7 +43,6 @@ const PRESET_TEMPLATES: LabelTemplate[] = [
 export default function Labels() {
   const { products } = useCatalog();
   const s = useSettings();
-  const { terms } = useShop();
 
   const [q, setQ] = useState('');
   const [selectedTemplate, setSelectedTemplate] = useState<string>('a4-30');
@@ -75,7 +71,7 @@ export default function Labels() {
   const [showTaxNote, setShowTaxNote] = useState(false);
   const [priceLabel, setPriceLabel] = useState('Our Price');
 
-  const [showSku, setShowSku] = useState(false);
+  const [showSku] = useState(false);
   const [showBatch, setShowBatch] = useState(true);
   const [showExpiry, setShowExpiry] = useState(true);
   const [showPackedDate, setShowPackedDate] = useState(false);
@@ -150,7 +146,6 @@ export default function Labels() {
   const generateLabelHtml = (p: Product) => {
     const codeValue = p.barcode || p.sku || '000000';
     const discountPct = p.mrp && p.mrp > p.price ? Math.round(((p.mrp - p.price) / p.mrp) * 100) : 0;
-    const saveAmt = p.mrp && p.mrp > p.price ? p.mrp - p.price : 0;
 
     const barcodeSvgStr =
       barcodeType === 'code128' || barcodeType === 'both'

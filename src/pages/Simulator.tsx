@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { FlaskConical, TrendingUp, Percent, Calculator, Target as TargetIcon } from 'lucide-react';
+import { TrendingUp, Percent, Target as TargetIcon } from 'lucide-react';
 import { useSales } from '@/hooks/useData';
 import { useCatalog } from '@/hooks/useCatalog';
 import { useSettings } from '@/store/settings';

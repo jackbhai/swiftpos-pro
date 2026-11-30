@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Plus, Utensils, Trash2, Users, QrCode, CloudUpload } from 'lucide-react';
+import { Plus, Utensils, Users, QrCode, CloudUpload } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useTables, useHolds } from '@/hooks/useData';
 import { db, uid } from '@/db/db';
-import { Card, Stat, Modal, Field, Input, Select, Empty, Badge } from '@/components/ui';
+import { Card, Stat, Modal, Field, Input, Empty } from '@/components/ui';
 import { useCart } from '@/store/cart';
 import { useSettings, useShop } from '@/store/settings';
 import { useCloud } from '@/store/cloud';

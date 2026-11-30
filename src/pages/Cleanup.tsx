@@ -4,7 +4,7 @@ import { useCatalog } from '@/hooks/useCatalog';
 import { db, logActivity } from '@/db/db';
 import { money, num, cx } from '@/lib/format';
 import { downloadCSV } from '@/lib/csv';
-import { Card, Stat, Empty, Badge, Tabs, SectionTitle, Field, Input } from '@/components/ui';
+import { Card, Stat, Empty, Badge, SectionTitle, Field, Input } from '@/components/ui';
 import { VirtualList } from '@/components/ui/Virtual';
 import { useSettings } from '@/store/settings';
 import { toast, toastUndo } from '@/store/ui';

@@ -1,10 +1,10 @@
-import React from 'react';
+
 import { SYSTEMS, getSystem, systemsForPicker } from '@/lib/systems';
 import { useSettings, useShop } from '@/store/settings';
-import { Modal, Badge } from '@/components/ui';
+import { Modal } from '@/components/ui';
 import { cx } from '@/lib/format';
 import { toast } from '@/store/ui';
-import { Check, Sparkles, Layers, ArrowRight } from 'lucide-react';
+import { Check, Layers } from 'lucide-react';
 import { clickSound, successSound, buzz } from '@/lib/sound';
 import { useNavigate } from 'react-router-dom';
 

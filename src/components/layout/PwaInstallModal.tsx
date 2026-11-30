@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Download, Smartphone, CheckCircle2, Share, PlusSquare, Sparkles, WifiOff, Zap } from 'lucide-react';
 import { Modal, Badge } from '@/components/ui';
 import { canInstall, promptInstall, isIOS, isStandalone, onPwaChange } from '@/lib/pwa';

@@ -6,6 +6,7 @@ import { upiLink, qrDataUrl, validVpa } from '@/lib/upi';
 import { toast } from '@/store/ui';
 import { cx } from '@/lib/format';
 import { download } from '@/lib/csv';
+import { copyWithToast } from '@/lib/clipboard';
 
 const PAY_MODES = ['cash', 'upi', 'card', 'wallet', 'credit', 'split'];
 
@@ -54,7 +55,7 @@ export default function PaymentsTab() {
                     <p className="truncate text-[11px] text-ink3">{u.payeeName}{u.merchantCode ? ` · MCC ${u.merchantCode}` : ''}</p>
                     <div className="mt-1.5 flex flex-wrap gap-1">
                       {!u.isDefault && <button className="chip" onClick={() => { s.setDefaultUpi(u.id); toast('Default UPI set'); }}><Star size={10} className="mr-1 inline" />Default</button>}
-                      <button className="chip" onClick={() => { navigator.clipboard.writeText(u.vpa); toast('Copied'); }}><Copy size={10} className="mr-1 inline" />Copy</button>
+                      <button className="chip" onClick={() => { void copyWithToast(u.vpa, 'Copied'); }}><Copy size={10} className="mr-1 inline" />Copy</button>
                       <button className="chip" onClick={() => qrs[u.id] && download(`${u.label}-upi-qr.png`, dataUrlToBlob(qrs[u.id]), 'image/png')}><Download size={10} className="mr-1 inline" />QR</button>
                       <button className="chip" onClick={() => { setEditing(u); setForm({ label: u.label, vpa: u.vpa, payeeName: u.payeeName, merchantCode: u.merchantCode ?? '', note: u.note ?? '' }); setOpen(true); }}><Pencil size={10} /></button>
                       <button className="chip" onClick={() => s.updateUpi(u.id, { active: !u.active })}>{u.active ? 'Disable' : 'Enable'}</button>

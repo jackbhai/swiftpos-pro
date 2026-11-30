@@ -24,6 +24,7 @@ export default function Welcome() {
 
   const [shop, setShop] = useState({ shopName: s.shopName === 'SwiftPOS Store' ? '' : s.shopName, phone: s.phone, address: s.address, gstin: s.gstin === '07AAACS1234A1Z5' ? '' : s.gstin, currency: s.currency });
   const [systemId, setSystemId] = useState(s.systemId);
+  const [wantDemo, setWantDemo] = useState(false);
   const [upi, setUpi] = useState({ vpa: '', payeeName: '' });
   const [invoicePrefix, setInvoicePrefix] = useState(s.invoicePrefix);
   const [pin, setPin] = useState('');
@@ -57,8 +58,12 @@ export default function Welcome() {
       onboarded: true, onboardedAt: Date.now(),
     } as any);
     if (upi.vpa) s.addUpi({ label: 'Primary UPI', vpa: upi.vpa, payeeName: upi.payeeName || shop.shopName, active: true, isDefault: true } as any);
-    const n = await db.products.count();
-    if (!n) await seedIfEmpty(true);
+    /* Demo store SIRF owner ke khud chune par — bina chune khaali dukaan
+       khaali hi rehti hai, koi nakli data khud se nahi ghusta. */
+    if (wantDemo) {
+      const n = await db.products.count();
+      if (!n) await seedIfEmpty(true);
+    }
     toast('Setup complete — happy billing! 🎉');
     nav('/pos');
   };
@@ -144,6 +149,18 @@ export default function Welcome() {
             ))}
           </div>
           <p className="mt-2 text-[11px] text-ink3">Baad me bhi kar sakte hain: Settings → JSON tab.</p>
+          <div className="mt-3 grid gap-2 sm:grid-cols-2">
+            <button type="button" onClick={() => setWantDemo(false)}
+              className={cx('rounded-2xl border p-3 text-left transition', !wantDemo ? 'border-brand bg-brand/10' : 'border-line hover:border-brand/40')}>
+              <p className="text-xs font-bold text-ink">Asli dukaan — khaali shuru karo</p>
+              <p className="text-[11px] text-ink3">Koi nakli data nahi. Apna saaman khud ek-ek karke dalo.</p>
+            </button>
+            <button type="button" onClick={() => setWantDemo(true)}
+              className={cx('rounded-2xl border p-3 text-left transition', wantDemo ? 'border-brand bg-brand/10' : 'border-line hover:border-brand/40')}>
+              <p className="text-xs font-bold text-ink">Demo store — sample data ke saath</p>
+              <p className="text-[11px] text-ink3">Sirf seekhne ke liye: 44 sample products, customers aur purani sample bikri pehle se bhari milegi.</p>
+            </button>
+          </div>
         </Card>
       )}
 

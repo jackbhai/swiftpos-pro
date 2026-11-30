@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Lock, Maximize2, Wifi, RefreshCw, CheckCheck, ChevronRight, Clock3 } from 'lucide-react';
+import { Lock, Maximize2, RefreshCw, CheckCheck, ChevronRight, Clock3 } from 'lucide-react';
 import { useCloud } from '@/store/cloud';
 import { useLive, openOrders } from '@/store/live';
 import { useSettings, useShop } from '@/store/settings';

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { BookUser, Plus, Download, Printer, MessageCircle, ArrowDownLeft, ArrowUpRight, Wallet, Trash2 } from 'lucide-react';
 import { useCustomers, useVendors, useLedger } from '@/hooks/useData';
 import { db, uid, logActivity } from '@/db/db';

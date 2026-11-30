@@ -10,7 +10,7 @@ import { db, uid, addStockLog, logActivity } from '@/db/db';
 import { money, moneyShort, num, dt } from '@/lib/format';
 import { downloadCSV } from '@/lib/csv';
 import { Card, Stat, Modal, Field, Input, Select, Empty, Badge, Tabs, SearchBar } from '@/components/ui';
-import { useSettings, useShop } from '@/store/settings';
+import { useSettings } from '@/store/settings';
 import { toast } from '@/store/ui';
 import type { POItem, PurchaseOrder } from '@/db/types';
 
@@ -19,7 +19,6 @@ export default function Purchases() {
   const vendors = useVendors() || [];
   const { products } = useCatalog();
   const s = useSettings();
-  const { terms } = useShop();
   const [tab, setTab] = useState('all');
   const [open, setOpen] = useState(false);
   const [detail, setDetail] = useState<PurchaseOrder | null>(null);

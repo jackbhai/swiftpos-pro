@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Copy, Check, ExternalLink, QrCode, RefreshCw } from 'lucide-react';
+import { Copy, Check, ExternalLink, QrCode } from 'lucide-react';
 import { useSettings, type UpiAccount } from '@/store/settings';
-import { upiLink, appLink, qrDataUrl, maskVpa } from '@/lib/upi';
+import { upiLink, appLink, qrDataUrl } from '@/lib/upi';
 import { money, cx } from '@/lib/format';
+import { copyText } from '@/lib/clipboard';
 import { toast } from '@/store/ui';
 
 export default function UpiPay({ amount, note, compact }: { amount: number; note?: string; compact?: boolean }) {
@@ -58,7 +59,7 @@ export default function UpiPay({ amount, note, compact }: { amount: number; note
             <p className="text-[11px] text-ink3">{sel?.payeeName}</p>
           </div>
           <div className="flex flex-wrap justify-center gap-1.5 sm:justify-start">
-            <button className="chip" onClick={() => { navigator.clipboard.writeText(sel!.vpa); setCopied(true); toast('UPI ID copied'); setTimeout(() => setCopied(false), 1500); }}>
+            <button className="chip" onClick={async () => { if (await copyText(sel!.vpa)) { setCopied(true); toast('UPI ID copied'); setTimeout(() => setCopied(false), 1500); } else toast('Copy nahi ho paya', 'err'); }}>
               {copied ? <Check size={11} className="mr-1 inline" /> : <Copy size={11} className="mr-1 inline" />}Copy ID
             </button>
             <a className="chip" href={link}><ExternalLink size={11} className="mr-1 inline" />Any UPI app</a>

@@ -4,6 +4,7 @@ import { useCustomers, useSales } from '@/hooks/useData';
 import { useCatalog } from '@/hooks/useCatalog';
 import { money, num, dOnly, ago, cx } from '@/lib/format';
 import { downloadCSV } from '@/lib/csv';
+import { copyText } from '@/lib/clipboard';
 import { Card, Stat, Field, Input, Select, Textarea, SectionTitle, Empty, Badge, Tabs } from '@/components/ui';
 import { useSettings } from '@/store/settings';
 import { toast } from '@/store/ui';
@@ -118,8 +119,8 @@ export default function Reminders() {
 
   const copyAll = async () => {
     const text = list.map((c) => `${c.phone}: ${build(c)}`).join('\n\n');
-    await navigator.clipboard.writeText(text);
-    toast(`${list.length} messages copied`);
+    const ok = await copyText(text);
+    toast(ok ? `${list.length} messages copied` : 'Copy nahi ho paya — clipboard band hai', ok ? 'ok' : 'err');
   };
 
   const exportList = () => downloadCSV(`reminders-${seg}-${Date.now()}.csv`, list.map((c) => ({

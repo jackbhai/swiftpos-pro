@@ -6,6 +6,8 @@ import { db } from '@/db/db';
 import { repairLocalDb } from '@/lib/cloud/doctor';
 import { useSyncLog } from '@/hooks/useData';
 import { exportBackup } from '@/lib/backup';
+import { copyText, copyWithToast } from '@/lib/clipboard';
+
 import { num, dt, cx } from '@/lib/format';
 import { Card, Stat, Badge, SectionTitle, Empty, Spinner } from '@/components/ui';
 import { toast } from '@/store/ui';
@@ -74,7 +76,7 @@ export default function Diagnostics() {
         <SectionTitle title="Support & diagnostics" sub="Koi dikkat ho to yahan se report copy kar ke support ko bhej dijiye"
           right={<div className="flex flex-wrap gap-2">
             <button className="btn-soft" onClick={load} disabled={busy}>{busy ? <Spinner /> : <RefreshCw size={15} />} Refresh</button>
-            <button className="btn-soft" onClick={() => { navigator.clipboard.writeText(report()); toast('Diagnostic report copied'); }}><Copy size={15} /> Copy report</button>
+            <button className="btn-soft" onClick={() => { void copyWithToast(report(), 'Diagnostic report copied'); }}><Copy size={15} /> Copy report</button>
             <button className="btn-primary" onClick={() => exportBackup()}><Download size={15} /> Backup now</button>
           </div>} />
         <div className="grid gap-3 lg:grid-cols-2">

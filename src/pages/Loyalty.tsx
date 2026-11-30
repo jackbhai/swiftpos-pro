@@ -1,11 +1,11 @@
-import { useMemo, useState } from 'react';
-import {
-  Gift, Plus, Search, Wallet, Trash2, Printer, MessageCircle, Ticket, TrendingUp, Copy, QrCode,
-} from 'lucide-react';
+import { useState } from 'react';
+import { Gift, Plus, Search, Wallet, Trash2, Printer, MessageCircle, Ticket, Copy, QrCode } from 'lucide-react';
 import { useGiftCards, useCustomers, useSales } from '@/hooks/useData';
 import { db, uid, logActivity } from '@/db/db';
 import { money, num, dt, dOnly, cx } from '@/lib/format';
 import { downloadCSV } from '@/lib/csv';
+import { copyText, copyWithToast } from '@/lib/clipboard';
+
 import { Card, Stat, Modal, Field, Input, Select, Textarea, Empty, SearchBar, Badge, Tabs, SectionTitle } from '@/components/ui';
 import { useSettings } from '@/store/settings';
 import { toast, toastUndo } from '@/store/ui';
@@ -116,7 +116,7 @@ export default function Loyalty() {
               <div className="mt-2 flex flex-wrap gap-1.5">
                 <button className="btn-primary flex-1 px-2 py-1.5 text-xs" disabled={!c.active || c.balance <= 0} onClick={() => setRedeem(c)}><Wallet size={13} /> Redeem</button>
                 <button className="btn-soft px-2 py-1.5 text-xs" onClick={() => printCard(c)}><Printer size={13} /></button>
-                <button className="btn-soft px-2 py-1.5 text-xs" onClick={() => { navigator.clipboard.writeText(c.code); toast('Code copied'); }}><Copy size={13} /></button>
+                <button className="btn-soft px-2 py-1.5 text-xs" onClick={() => { void copyWithToast(c.code, 'Code copied'); }}><Copy size={13} /></button>
                 {c.phone && <button className="btn-soft px-2 py-1.5 text-xs" onClick={() => window.open(waLink(c.phone!, `Namaste ${c.issuedName || ''}, aapka ${s.shopName} gift card code hai ${c.code} — balance ${money(c.balance, s.currency)}.`), '_blank')}><MessageCircle size={13} /></button>}
                 <button className="btn-ghost px-2 py-1.5 text-xs" onClick={() => setEditor(c)}>Edit</button>
                 <button className="btn-ghost px-2 py-1.5 text-xs" onClick={async () => {

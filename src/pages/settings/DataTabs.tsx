@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   Download, Upload, Trash2, FileJson, Copy, Check, Cloud, RefreshCw, Loader2, Sparkles,
 } from 'lucide-react';
-import { Card, Field, Input, Select, Textarea, Toggle, Tabs, Badge, ConfirmBtn, Modal, SectionTitle, Empty } from '@/components/ui';
+import { Card, Field, Input, Select, Textarea, Toggle, Badge, ConfirmBtn, Modal, SectionTitle } from '@/components/ui';
 import { useSettings, useShop } from '@/store/settings';
 import { SHOP_PROFILES } from '@/lib/shopProfiles';
 import { exportBackup, exportBackupCompressed, readBackupFile, autoSnapshot, wipeAll } from '@/lib/backup';
@@ -10,6 +10,7 @@ import { seedIfEmpty } from '@/db/seed';
 import { db } from '@/db/db';
 import { toast } from '@/store/ui';
 import { download } from '@/lib/csv';
+import { copyText } from '@/lib/clipboard';
 import { num, dt, cx } from '@/lib/format';
 import {
   importText, importFromURL, defaultImportOptions, SAMPLE_FORMATS, detectKind, unwrap, previewImport,
@@ -126,7 +127,6 @@ const BUNDLED = [
 ];
 
 export function JsonTab() {
-  const s = useSettings();
   const fileRef = useRef<HTMLInputElement>(null);
   const [text, setText] = useState('');
   const [opts, setOpts] = useState<ImportOptions>(defaultImportOptions());
@@ -315,7 +315,7 @@ export function JsonTab() {
             <div key={f.id} className="rounded-xl border border-line">
               <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2">
                 <p className="flex-1 text-sm font-bold text-ink">{f.title}</p>
-                <button className="btn-ghost px-2 py-1 text-xs" onClick={() => { navigator.clipboard.writeText(JSON.stringify(f.sample, null, 2)); setCopied(f.id); setTimeout(() => setCopied(''), 1500); }}>
+                <button className="btn-ghost px-2 py-1 text-xs" onClick={async () => { if (await copyText(JSON.stringify(f.sample, null, 2))) { setCopied(f.id); setTimeout(() => setCopied(''), 1500); } else toast('Copy nahi ho paya', 'err'); }}>
                   {copied === f.id ? <Check size={13} /> : <Copy size={13} />} Copy
                 </button>
                 <button className="btn-ghost px-2 py-1 text-xs" onClick={() => download(`swiftpos-${f.id}-template.json`, JSON.stringify(f.sample, null, 2), 'application/json')}>
@@ -368,7 +368,7 @@ function ShopFormatCard({ copied, setCopied, onLoad }: { copied: string; setCopi
         <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2">
           <p className="flex-1 text-sm font-bold text-ink">{fmt.emoji} {fmt.title}</p>
           <Badge tone="brand">{fmt.formatVersion}</Badge>
-          <button className="btn-ghost px-2 py-1 text-xs" onClick={() => { navigator.clipboard.writeText(JSON.stringify(wrapped, null, 2)); setCopied(fmt.id); setTimeout(() => setCopied(''), 1500); }}>
+          <button className="btn-ghost px-2 py-1 text-xs" onClick={async () => { if (await copyText(JSON.stringify(wrapped, null, 2))) { setCopied(fmt.id); setTimeout(() => setCopied(''), 1500); } else toast('Copy nahi ho paya', 'err'); }}>
             {copied === fmt.id ? <Check size={13} /> : <Copy size={13} />} Copy
           </button>
           <button className="btn-ghost px-2 py-1 text-xs" onClick={() => download(`swiftpos-${fmt.id}-template.json`, JSON.stringify(wrapped, null, 2), 'application/json')}>

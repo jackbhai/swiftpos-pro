@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Plus, Trash2, Download, Wallet, TrendingDown, Repeat } from 'lucide-react';
 import { useExpenses, useSales } from '@/hooks/useData';
 import { db, uid } from '@/db/db';
-import { money, moneyShort, num, dt, rangeFor } from '@/lib/format';
+import { money, moneyShort, dt, rangeFor } from '@/lib/format';
 import { downloadCSV } from '@/lib/csv';
 import { Card, Stat, Modal, Field, Input, Select, Empty, Tabs, Badge, Textarea } from '@/components/ui';
 import { useSettings } from '@/store/settings';

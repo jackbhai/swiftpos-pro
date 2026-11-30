@@ -1,15 +1,14 @@
-import React, { useState } from 'react';
-import { Printer, CheckCircle2, Play, Sparkles, FileText, QrCode, Smartphone, Usb, Bluetooth } from 'lucide-react';
-import { Card, SectionTitle, Badge, Field, Select, Input } from '@/components/ui';
+import { useState } from 'react';
+import { Printer, Play, Sparkles, FileText, QrCode, Usb, Bluetooth } from 'lucide-react';
+import { Card, SectionTitle, Badge, Field, Input } from '@/components/ui';
 import { printHTML } from '@/lib/receipt';
 import { useSettings } from '@/store/settings';
-import { money, dt } from '@/lib/format';
+import { dt } from '@/lib/format';
 import { toast } from '@/store/ui';
 import { clickSound, successSound, buzz } from '@/lib/sound';
 
 export default function PrinterTestBench() {
   const s = useSettings();
-  const [paper, setPaper] = useState<'58mm' | '80mm' | 'A4'>(s.printPaper);
   const [sampleShop, setSampleShop] = useState(s.shopName || 'Swift Store');
   const [samplePhone, setSamplePhone] = useState(s.phone || '9876543210');
 

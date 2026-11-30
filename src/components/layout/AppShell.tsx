@@ -1,9 +1,6 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import {
-  Menu, Search, Calculator as CalcIcon, Sun, Moon, Wifi, WifiOff, Bell, X, ShoppingCart, Lock,
-  Download, RefreshCw, Cloud, CloudOff, Volume2, VolumeX, Sparkles, Smartphone, Layers, CheckCircle2,
-} from 'lucide-react';
+import { Menu, Search, Calculator as CalcIcon, Sun, Moon, Wifi, WifiOff, Bell, X, ShoppingCart, Lock, Download, RefreshCw, Cloud, Volume2, VolumeX, Smartphone } from 'lucide-react';
 import { NAV, BOTTOM_NAV, visibleNav, routeAllowed, LIVE_NAV } from './nav';
 import { isCloudConnected } from '@/lib/cloud/status';
 import { useUI } from '@/store/ui';

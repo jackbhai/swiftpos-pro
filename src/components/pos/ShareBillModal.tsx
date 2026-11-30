@@ -5,6 +5,8 @@ import { useSettings } from '@/store/settings';
 import { toast } from '@/store/ui';
 import { allTemplates, saleText } from '@/lib/receipt';
 import { useUnlocked } from '@/lib/integrations';
+import { copyText, copyWithToast } from '@/lib/clipboard';
+
 import { razorpayCreateLink, stripeCreateLink, cashfreeCreateLink, paypalCreateLink, customPayCreateLink, bridgeCreateLink, waSendText, emailSend } from '@/lib/integrationsActions';
 import { db } from '@/db/db';
 import { Link2, Mail, Send } from 'lucide-react';
@@ -93,13 +95,13 @@ export default function ShareBillModal({ sale, onClose }: { sale: Sale | null; o
         <button className="btn-soft" disabled={busy === 'prev'} onClick={makePreview}>
           {busy === 'prev' ? <Loader2 size={15} className="animate-spin" /> : <ImageIcon size={15} />} Preview
         </button>
-        <button className="btn-soft" onClick={() => { navigator.clipboard.writeText(saleText(sale, s as any)); toast('Bill text copied'); }}>
+        <button className="btn-soft" onClick={() => { void copyWithToast(saleText(sale, s as any), 'Bill text copied'); }}>
           <Copy size={15} /> Copy text
         </button>
         <button className="btn-soft" onClick={async () => {
           try {
             if (navigator.share) await navigator.share({ title: sale.invoiceNo, text: saleText(sale, s as any) });
-            else { await navigator.clipboard.writeText(saleText(sale, s as any)); toast('Copied'); }
+            else { await copyWithToast(saleText(sale, s as any), 'Copied'); }
           } catch { /* cancelled */ }
         }}><Share2 size={15} /> Any app</button>
         <button className="btn-soft" onClick={() => { window.open(`sms:${phone}?body=${encodeURIComponent(saleText(sale, s as any))}`, '_blank'); }}>
@@ -150,8 +152,8 @@ function OnlineBillActions({ sale, phone }: { sale: Sale; phone: string }) {
     setBusy('');
     if (r.ok && r.url) {
       await db.sales.update(sale.id, { payLink: { provider, id: r.id || '', url: r.url, status: 'created', ts: Date.now() } });
-      await navigator.clipboard?.writeText(r.url).catch(() => {});
-      toast(`Payment link ban gaya aur copy ho gaya — ${r.url}`, 'ok');
+      const copied = await copyText(r.url);
+      toast(copied ? `Payment link ban gaya aur copy ho gaya — ${r.url}` : `Payment link ban gaya (copy nahi ho paya) — ${r.url}`, 'ok');
     } else toast(r.message, 'err');
   };
   const linkBtn = (provider: string, label: string, fn: () => Promise<any>) => (

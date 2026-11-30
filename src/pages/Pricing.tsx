@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Tags, Plus, Trash2, Printer, Download, Percent, Layers, Calculator } from 'lucide-react';
+import { Tags, Plus, Trash2, Printer, Download, Percent, Calculator } from 'lucide-react';
 import { usePriceLists } from '@/hooks/useData';
 import { useCatalog, useDebounced, searchProducts } from '@/hooks/useCatalog';
 import { db, uid, logActivity } from '@/db/db';

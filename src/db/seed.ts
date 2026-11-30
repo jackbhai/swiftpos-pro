@@ -68,6 +68,13 @@ export function seedCustomerNames(count: number): string[] {
     `${FIRST[i % FIRST.length]} ${LAST[Math.floor(i / FIRST.length) % LAST.length]}`);
 }
 
+/**
+ * DEMO STORE bharata hai — ye function SIRF wahan se chalega jahan owner
+ * ne khud demo manga ho: (1) first-run wizard ka "Demo store" vikalp,
+ * (2) Settings → JSON Data → "Reload demo store" button, (3) tests.
+ * Boot par ya chup-chaap KABHI nahi — khaali install khaali hi khulta hai,
+ * taaki naye dukaan-daar ke reports pehle din se jhoothe na hon.
+ */
 export async function seedIfEmpty(force = false) {
   const count = await db.products.count();
   if (count > 0 && !force) return false;

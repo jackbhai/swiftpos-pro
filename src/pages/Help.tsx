@@ -1,5 +1,4 @@
-import { Keyboard, Zap, Database, Smartphone, Store } from 'lucide-react';
-import { Card, SectionTitle, Badge } from '@/components/ui';
+import { Card, SectionTitle } from '@/components/ui';
 import { useShop, useSettings } from '@/store/settings';
 import { SHOP_PROFILES } from '@/lib/shopProfiles';
 import { PROVIDER_GUIDES, TROUBLESHOOTING, guideText } from '@/lib/cloud/guide';

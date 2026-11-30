@@ -21,7 +21,11 @@ export default function FeedbackPage() {
   const s = useSettings();
   const [tab, setTab] = useState<'all' | 'open' | 'qr'>('all');
   const [open, setOpen] = useState(false);
-  const [reviewUrl, setReviewUrl] = useState('https://g.page/r/your-google-review-link');
+  /* Review link ka asal source Settings (googleReviewLink) hai. Owner ne
+     set na kiya ho to link KHAALI rahega — koi nakli placeholder kabhi
+     render nahi hoga, aur QR tab imaandaar "link jodo" halat dikhayega. */
+  const savedLink = (s.googleReviewLink || '').includes('your-google-review-link') ? '' : (s.googleReviewLink || '');
+  const [reviewUrl, setReviewUrl] = useState(savedLink);
   const [qr, setQr] = useState('');
 
   const promoters = rows.filter((r) => r.score >= 9).length;
@@ -75,9 +79,16 @@ export default function FeedbackPage() {
       {tab === 'qr' ? (
         <Card>
           <SectionTitle title="Google review QR" sub="Counter par rakhiye — 5-star customers seedha review page par jaenge" />
-          <Field label="Your review link"><Input value={reviewUrl} onChange={(e) => setReviewUrl(e.target.value)} /></Field>
+          <Field label="Your review link" hint="Google par apni dukaan ka review link — Settings → Shop me bhi yahi save hota hai">
+            <Input value={reviewUrl} placeholder="https://g.page/r/… (abhi set nahi hai)" onChange={(e) => { setReviewUrl(e.target.value); s.set({ googleReviewLink: e.target.value }); setQr(''); }} />
+          </Field>
+          {!reviewUrl.trim() && (
+            <p className="mt-2 rounded-xl border border-warn/30 bg-warn/10 p-3 text-[11px] text-warn">
+              Abhi koi Google review link set nahi hai — isiliye QR nahi banega. Upar apna asal review link daliye (ya Settings → Shop me jodiye); link dalte hi QR ban jayega.
+            </p>
+          )}
           <div className="mt-3 flex flex-wrap items-center gap-4">
-            <button className="btn-primary" onClick={makeQr}><QrCode size={15} /> Generate QR</button>
+            <button className="btn-primary" onClick={makeQr} disabled={!reviewUrl.trim()}><QrCode size={15} /> Generate QR</button>
             {qr && <>
               <div className="rounded-xl bg-white p-3 text-center"><img src={qr} className="h-48 w-48" alt="Review QR" /><p className="mt-1 text-[11px] font-bold text-black">Rate us ⭐</p></div>
               <button className="btn-soft" onClick={() => printHTML(`<div style="text-align:center;font-family:system-ui;padding:40px">

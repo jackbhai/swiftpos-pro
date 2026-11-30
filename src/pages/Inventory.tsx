@@ -1,8 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import {
-  Plus, Filter, Download, Upload, Star, Pencil, Trash2, PackagePlus, ArrowUpDown,
-  AlertTriangle, CalendarClock, Boxes, Search, Grid3x3, List, ChevronDown, Camera, Image as ImageIcon,
-} from 'lucide-react';
+import { Plus, Download, Upload, Star, Pencil, Trash2, PackagePlus, ArrowUpDown, AlertTriangle, CalendarClock, Boxes, Grid3x3, List, Camera } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useVendors, useStockLogs, usePOs } from '@/hooks/useData';
 import { purchaseHistory } from '@/lib/kirana';
@@ -10,10 +7,10 @@ import { useCatalog, useDebounced, searchProducts } from '@/hooks/useCatalog';
 import { VirtualList } from '@/components/ui/Virtual';
 import { db, uid, addStockLog, logActivity } from '@/db/db';
 import { money, moneyShort, num, cx, dt } from '@/lib/format';
-import { stockState, expiryState, expiryBuckets, fuzzyScore } from '@/lib/calc';
+import { stockState, expiryState, expiryBuckets } from '@/lib/calc';
 import { downloadCSV, download } from '@/lib/csv';
 import { exportCatalog } from '@/lib/shopFormats';
-import { Card, Stat, Modal, Field, Input, Select, Empty, SearchBar, Badge, Tabs, Toggle, ConfirmBtn } from '@/components/ui';
+import { Card, Stat, Modal, Field, Input, Select, Empty, SearchBar, Badge, Tabs, Toggle } from '@/components/ui';
 import { useSettings, useShop } from '@/store/settings';
 import { toast, toastUndo } from '@/store/ui';
 import ProductImage from '@/components/ui/ProductImage';
@@ -47,7 +44,6 @@ export default function Inventory() {
   const [asc, setAsc] = useState(true);
   const [edit, setEdit] = useState<Product | null>(null);
   const [adjust, setAdjust] = useState<Product | null>(null);
-  const [limit, setLimit] = useState(50);
   const [view, setView] = useState<'list' | 'grid'>('list');
   const [logsOpen, setLogsOpen] = useState(false);
   const [scannerOpen, setScannerOpen] = useState(false);

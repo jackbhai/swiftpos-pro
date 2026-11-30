@@ -12,7 +12,7 @@ import { toast } from '@/store/ui';
 import { useCatalog } from '@/hooks/useCatalog';
 import { money, num, dOnly, dt } from '@/lib/format';
 import { downloadCSV, download } from '@/lib/csv';
-import { Card, Stat, Field, Input, Select, Empty, Tabs, SectionTitle, Badge } from '@/components/ui';
+import { Card, Stat, Input, Empty, Tabs, SectionTitle, Badge } from '@/components/ui';
 import { useSettings } from '@/store/settings';
 import { printHTML } from '@/lib/receipt';
 import type { Sale } from '@/db/types';

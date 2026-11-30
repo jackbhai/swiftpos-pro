@@ -6,6 +6,7 @@ import { SHEETS_SCRIPT, GCAL_SCRIPT } from '@/lib/integrations';
 import { lt, TEST_EXPLAIN, useGuideLang } from '@/lib/guideLang';
 import GuideLangToggle from '@/components/GuideLangToggle';
 import { useSettings } from '@/store/settings';
+import { copyWithToast } from '@/lib/clipboard';
 import { useSession } from '@/store/session';
 import { permsFor } from '@/lib/roles';
 import { toast } from '@/store/ui';
@@ -154,7 +155,7 @@ function Wizard({ def, onClose }: { def: IntegrationDef; onClose: () => void }) 
               <div className="rounded-xl border border-line bg-surface2 p-3">
                 <div className="mb-2 flex items-center justify-between">
                   <span className="text-xs font-bold">Ready code — Google me paste karne ke liye</span>
-                  <button className="btn-soft px-2.5 py-1.5 text-xs" onClick={() => { navigator.clipboard?.writeText(script); toast('Code copy ho gaya'); }}><Copy size={13} /> Copy</button>
+                  <button className="btn-soft px-2.5 py-1.5 text-xs" onClick={() => { void copyWithToast(script, 'Code copy ho gaya'); }}><Copy size={13} /> Copy</button>
                 </div>
                 <pre className="max-h-44 overflow-auto whitespace-pre-wrap rounded-lg bg-black/40 p-3 font-mono text-[10.5px] leading-relaxed text-ink2">{script}</pre>
               </div>

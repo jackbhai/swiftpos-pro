@@ -4,6 +4,8 @@ import { useCustomers, useSales } from '@/hooks/useData';
 import { useSettings } from '@/store/settings';
 import { money, num, moneyShort, dOnly, cx } from '@/lib/format';
 import { downloadCSV } from '@/lib/csv';
+import { copyText, copyWithToast } from '@/lib/clipboard';
+
 import { waLink } from '@/lib/receipt';
 import { winbackSegments, winbackMessage } from '@/lib/salon';
 import { Card, Stat, Empty, Badge, Input, Textarea, SectionTitle, Tabs } from '@/components/ui';
@@ -122,7 +124,7 @@ export default function Campaigns() {
           <Textarea className="mt-2" rows={7} value={msg} onChange={(e) => setMsg(e.target.value)} />
           <p className="mt-1 text-[10px] text-ink3">Variables: {'{name} {fullname} {shop} {phone} {due} {points} {spend}'} · *bold* WhatsApp me kaam karta hai</p>
           <div className="mt-2 flex flex-wrap gap-2">
-            <button className="btn-soft" onClick={() => { navigator.clipboard.writeText(msg); toast('Message copied'); }}><Copy size={15} /> Copy</button>
+            <button className="btn-soft" onClick={() => { void copyWithToast(msg, 'Message copied'); }}><Copy size={15} /> Copy</button>
             <span className="self-center text-[11px] text-ink3">{msg.length} characters</span>
           </div>
           {list[0] && (

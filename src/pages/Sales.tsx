@@ -1,15 +1,15 @@
 import { useMemo, useRef, useState } from 'react';
-import { Download, Printer, RotateCcw, Search, Eye, MessageCircle, Trash2 } from 'lucide-react';
+import { Download, Printer, RotateCcw, Eye, MessageCircle, Trash2 } from 'lucide-react';
 import { useSales } from '@/hooks/useData';
 import { VirtualList } from '@/components/ui/Virtual';
 import ShareBillModal from '@/components/pos/ShareBillModal';
 import ReceiptModal from '@/components/pos/ReceiptModal';
 import { db } from '@/db/db';
-import { money, moneyShort, dt, rangeFor, cx, num } from '@/lib/format';
+import { money, moneyShort, dt, rangeFor, num } from '@/lib/format';
 import { downloadCSV } from '@/lib/csv';
 import { Card, Stat, Modal, Empty, SearchBar, Badge, Tabs, Field, Input } from '@/components/ui';
 import { useSettings, useShop } from '@/store/settings';
-import { receiptHTML, printHTML, saleText, waLink } from '@/lib/receipt';
+import { receiptHTML, printHTML } from '@/lib/receipt';
 import { refundSale, voidSale } from '@/lib/sale';
 import { toast } from '@/store/ui';
 import { razorpayCheckLink, cashfreeCheckLink, bridgeCheckLink } from '@/lib/integrationsActions';
@@ -31,7 +31,6 @@ export default function SalesPage() {
   const [view, setView] = useState<Sale | null>(null);
   const [refund, setRefund] = useState<Sale | null>(null);
   const [voiding, setVoiding] = useState<Sale | null>(null);
-  const [limit, setLimit] = useState(40);
   const [share, setShare] = useState<Sale | null>(null);
   const [receiptView, setReceiptView] = useState<{ sale: Sale; tpl: string } | null>(null);
 

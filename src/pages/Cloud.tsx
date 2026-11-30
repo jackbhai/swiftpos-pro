@@ -19,6 +19,7 @@ import { repairLocalDb, logSync } from '@/lib/cloud/doctor';
 import { useSyncLog, useDevices, useSyncState } from '@/hooks/useData';
 import { db } from '@/db/db';
 import { num, ago, dt, pct, cx } from '@/lib/format';
+import { copyWithToast } from '@/lib/clipboard';
 import { Card, Stat, Empty, Badge, Input, Select, Field, Tabs, Toggle, SectionTitle, Spinner } from '@/components/ui';
 import { toast } from '@/store/ui';
 
@@ -130,7 +131,7 @@ export default function CloudPage() {
                 <div className="mt-3">
                   <p className="mb-1 text-[11px] uppercase tracking-widest text-ink3">Ek baar ye SQL Supabase → SQL editor me chalaiye</p>
                   <pre className="max-h-48 overflow-auto rounded-xl border border-line bg-black p-3 text-[10px] leading-relaxed text-ink2">{SUPABASE_SQL}</pre>
-                  <button className="btn-soft mt-2" onClick={() => { navigator.clipboard.writeText(SUPABASE_SQL); toast('SQL copied'); }}><Copy size={14} /> Copy SQL</button>
+                  <button className="btn-soft mt-2" onClick={() => { void copyWithToast(SUPABASE_SQL, 'SQL copied'); }}><Copy size={14} /> Copy SQL</button>
                 </div>
               )}
 
@@ -179,7 +180,7 @@ export default function CloudPage() {
                   <div className="mt-3">
                     <p className="mb-1 text-[11px] uppercase tracking-widest text-ink3">Firestore Rules — console → Firestore → Rules me paste karo</p>
                     <pre className="max-h-48 overflow-auto rounded-xl border border-line bg-black p-3 text-[10px] leading-relaxed text-ink2">{FIREBASE_RULES}</pre>
-                    <button className="btn-soft mt-2" onClick={() => { navigator.clipboard.writeText(FIREBASE_RULES); toast('Rules copied'); }}><Copy size={14} /> Copy rules</button>
+                    <button className="btn-soft mt-2" onClick={() => { void copyWithToast(FIREBASE_RULES, 'Rules copied'); }}><Copy size={14} /> Copy rules</button>
                   </div>
                 )}
 

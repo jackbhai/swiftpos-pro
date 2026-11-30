@@ -1,9 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ScanLine, Trash2, Plus, Minus, User, Tag, Pause, Play, Percent, StickyNote,
-  ShoppingCart, X, Grid3x3, List, Star, ChevronDown, Utensils, Truck, Store, Globe,
-  CreditCard, Sparkles, AlertCircle, Hash, CheckCircle2,
-} from 'lucide-react';
+import { ScanLine, Trash2, Plus, Minus, User, Tag, Pause, Play, Percent, StickyNote, ShoppingCart, X, Grid3x3, List, Star, Truck, Store, Globe, Sparkles } from 'lucide-react';
 import { useHolds, useCoupons, useCustomers, useStaff } from '@/hooks/useData';
 import { useCatalog, useDebounced, searchProducts } from '@/hooks/useCatalog';
 import { VirtualList } from '@/components/ui/Virtual';
@@ -11,15 +7,15 @@ import { useCart } from '@/store/cart';
 import { useSettings, useShop } from '@/store/settings';
 import { useSession } from '@/store/session';
 import { db, uid } from '@/db/db';
-import { computeTotals, stockState } from '@/lib/calc';
+import { computeTotals } from '@/lib/calc';
 import { money, cx } from '@/lib/format';
 import { finalizeSale } from '@/lib/sale';
-import { toast, useUI } from '@/store/ui';
+import { toast } from '@/store/ui';
 import { permsFor } from '@/lib/roles';
 import { beep, clickSound, successSound, errorSound, buzz } from '@/lib/sound';
 import { useHotkeys } from '@/hooks/useKeys';
-import { Modal, Field, Input, Empty, SearchBar, Badge, Select, Textarea } from '@/components/ui';
-import ProductGrid, { ProductCard, ProductRow } from '@/components/pos/ProductGrid';
+import { Modal, Field, Input, Empty, SearchBar, Select, Textarea } from '@/components/ui';
+import { ProductCard, ProductRow } from '@/components/pos/ProductGrid';
 import PaymentModal from '@/components/pos/PaymentModal';
 import ReceiptModal from '@/components/pos/ReceiptModal';
 import CustomerPicker from '@/components/pos/CustomerPicker';

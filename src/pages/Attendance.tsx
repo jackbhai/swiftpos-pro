@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { CalendarClock, LogIn, LogOut, Download, IndianRupee, UserCheck, Percent, Camera, FileText, Landmark } from 'lucide-react';
 import { useStaff, useAttendance, usePayroll, useSales, useWorkerLedger, useLeaveRequests } from '@/hooks/useData';
 import { db, uid, logActivity } from '@/db/db';
-import { money, num, tOnly, cx } from '@/lib/format';
+import { money, num, tOnly } from '@/lib/format';
 import { downloadCSV, download } from '@/lib/csv';
 import { Card, Stat, Modal, Field, Input, Select, Empty, Badge, Tabs, SectionTitle } from '@/components/ui';
 import { useSettings } from '@/store/settings';

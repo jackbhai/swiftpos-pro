@@ -35,7 +35,6 @@ const TABS = [
 ];
 
 export default function SettingsPage() {
-  const s = useSettings();
   const [params, setParams] = useSearchParams();
   const [tab, setTab] = useState(params.get('tab') ?? 'shop');
   useEffect(() => { setParams(tab === 'shop' ? {} : { tab }); }, [tab]);

@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import {
-  Printer, Upload, Plus, Trash2, Copy, Download, Check, Eye, Code2, Star, Pencil, FileCode2, Camera,
-} from 'lucide-react';
-import { Card, SectionTitle, Field, Input, Select, Textarea, Modal, Badge, Empty, Tabs, Toggle } from '@/components/ui';
+import { Printer, Upload, Plus, Trash2, Copy, Download, Check, Eye, Star, Pencil, FileCode2, Camera } from 'lucide-react';
+import { Card, SectionTitle, Field, Input, Select, Textarea, Modal, Badge, Tabs } from '@/components/ui';
 import CloneTemplateModal from './CloneTemplateModal';
 import { useSettings } from '@/store/settings';
 import { db, uid } from '@/db/db';
@@ -11,8 +9,9 @@ import { TEMPLATES, TEMPLATE_TOKENS, renderTemplate, buildContext, sampleSale, t
 import { printHTML } from '@/lib/receipt';
 import { qrDataUrl, upiLink } from '@/lib/upi';
 import { download } from '@/lib/csv';
+import { copyWithToast } from '@/lib/clipboard';
 import { toast } from '@/store/ui';
-import { cx, dt } from '@/lib/format';
+import { dt } from '@/lib/format';
 
 export default function TemplatesTab() {
   const s = useSettings();
@@ -131,7 +130,7 @@ export default function TemplatesTab() {
         <div className="grid gap-1.5 sm:grid-cols-2">
           {TEMPLATE_TOKENS.map((t) => (
             <button key={t.token} className="flex items-start gap-2 rounded-lg border border-line px-2.5 py-1.5 text-left hover:border-brand/50"
-              onClick={() => { navigator.clipboard.writeText(t.token); toast('Token copied'); }}>
+              onClick={() => { void copyWithToast(t.token, 'Token copied'); }}>
               <code className="shrink-0 font-mono text-[10.5px] text-brand">{t.token}</code>
               <span className="text-[10.5px] text-ink3">{t.desc}</span>
             </button>

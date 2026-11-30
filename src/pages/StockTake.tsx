@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { ClipboardList, Save, Download, ScanLine, Trash2, AlertTriangle } from 'lucide-react';
-import { db, uid, logActivity, addStockLog } from '@/db/db';
+import { db, logActivity, addStockLog } from '@/db/db';
 import { useCatalog, useDebounced, searchProducts } from '@/hooks/useCatalog';
 import { money, num, cx } from '@/lib/format';
 import { downloadCSV } from '@/lib/csv';

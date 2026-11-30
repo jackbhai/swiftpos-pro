@@ -27,7 +27,7 @@ export default function Orders() {
   const nav = useNavigate();
   const [tab, setTab] = useState<'board' | 'kds' | 'done'>('board');
   const [open, setOpen] = useState(false);
-  const [tick, setTick] = useState(0);
+  const [, setTick] = useState(0);
 
   useEffect(() => { const t = setInterval(() => setTick((v) => v + 1), 15000); return () => clearInterval(t); }, []);
 

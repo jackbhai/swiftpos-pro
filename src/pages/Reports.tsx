@@ -2,13 +2,13 @@ import { useMemo, useState } from 'react';
 import {
   BarChart, Bar, LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend,
 } from 'recharts';
-import { Download, FileText, TrendingUp, Percent, Users, Package } from 'lucide-react';
+import { Download, FileText, TrendingUp, Percent, Package } from 'lucide-react';
 import { useSales, useCustomers, useExpenses, useStaff, useVendors, useRecipes, useStockLogList, useWriteOffList } from '@/hooks/useData';
 import { varianceReport } from '@/lib/variance';
 import { h1Register, isScheduledDrug } from '@/lib/pharmacy';
 import { money, moneyShort, num, rangeFor, dt, pct } from '@/lib/format';
 import { downloadCSV } from '@/lib/csv';
-import { Card, Stat, Tabs, SectionTitle, Empty, Badge } from '@/components/ui';
+import { Card, Stat, Tabs, SectionTitle, Empty } from '@/components/ui';
 import { useCatalog } from '@/hooks/useCatalog';
 import { useSettings } from '@/store/settings';
 import { expiryBuckets, stockState } from '@/lib/calc';

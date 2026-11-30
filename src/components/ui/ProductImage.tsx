@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { cx } from '@/lib/format';
-import { ImageOff, Package } from 'lucide-react';
+import { Package } from 'lucide-react';
 
 interface Props {
   src?: string | null;

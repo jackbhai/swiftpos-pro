@@ -11,6 +11,8 @@ import { useSettings, useShop } from '@/store/settings';
 import { renderReceipt, printHTML, saleText, allTemplates } from '@/lib/receipt';
 import type { TemplateDef } from '@/lib/templates';
 import { download } from '@/lib/csv';
+import { copyText, copyWithToast } from '@/lib/clipboard';
+
 import { money } from '@/lib/format';
 import { toast } from '@/store/ui';
 import UpiPay from './UpiPay';
@@ -97,9 +99,9 @@ export default function ReceiptModal({ sale, onClose, initialTemplate, autoPrevi
           setImgBusy('');
         }}>{imgBusy === 'dl' ? <Loader2 size={15} className="animate-spin" /> : <ImageIcon size={15} />} Download image</button>
         <button className="btn-soft" onClick={async () => {
-          try { if (navigator.share) await navigator.share({ title: sale.invoiceNo, text }); else { await navigator.clipboard.writeText(text); toast('Receipt copied'); } } catch { /* cancelled */ }
+          try { if (navigator.share) await navigator.share({ title: sale.invoiceNo, text }); else await copyWithToast(text, 'Receipt copied'); } catch { /* share cancelled */ }
         }}><Share2 size={15} /> Share</button>
-        <button className="btn-soft" onClick={() => { navigator.clipboard.writeText(text); toast('Copied'); }}><Copy size={15} /> Copy text</button>
+        <button className="btn-soft" onClick={() => { void copyWithToast(text, 'Copied'); }}><Copy size={15} /> Copy text</button>
       </div>
 
       {shareOpen && <ShareBillModal sale={sale} onClose={() => setShareOpen(false)} />}

@@ -409,7 +409,7 @@ export async function shiprocketPushOrder(order: any): Promise<ActionResult> {
     return { ok: false, message: j?.message || `Shiprocket HTTP ${r.status}` };
   } catch (e) { return { ok: false, message: err(e) }; }
 }
-export function buildShiprocketOrder(sale: any, customer: any, shop: { name: string; phone: string; address: string; pincode?: string }) {
+export function buildShiprocketOrder(sale: any, customer: any, _shop: { name: string; phone: string; address: string; pincode?: string }) {
   const lines = (sale.lines || []).map((l: any) => ({ name: l.name, sku: l.sku || l.productId || 'ITEM', units: l.qty, selling_price: l.price, discount: l.discount || 0, tax: l.gst || 0 }));
   return {
     order_id: sale.invoiceNo, order_date: new Date(sale.ts).toISOString().slice(0, 10),
