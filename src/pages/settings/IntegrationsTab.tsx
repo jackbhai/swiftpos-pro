@@ -157,7 +157,7 @@ function Wizard({ def, onClose }: { def: IntegrationDef; onClose: () => void }) 
                   <span className="text-xs font-bold">Ready code — Google me paste karne ke liye</span>
                   <button className="btn-soft px-2.5 py-1.5 text-xs" onClick={() => { void copyWithToast(script, 'Code copy ho gaya'); }}><Copy size={13} /> Copy</button>
                 </div>
-                <pre className="max-h-44 overflow-auto whitespace-pre-wrap rounded-lg bg-black/40 p-3 font-mono text-[10.5px] leading-relaxed text-ink2">{script}</pre>
+                <pre className="max-h-44 overflow-auto whitespace-pre-wrap rounded-lg bg-scrim/40 p-3 font-mono text-[10.5px] leading-relaxed text-ink2">{script}</pre>
               </div>
             )}
           </div>

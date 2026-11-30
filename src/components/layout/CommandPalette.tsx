@@ -49,7 +49,7 @@ export default function CommandPalette() {
 
   if (!paletteOpen) return null;
   return createPortal(
-    <div className="fixed inset-0 z-[100] flex items-start justify-center bg-black/80 p-3 pt-[10vh] backdrop-blur-sm" onMouseDown={(e) => e.target === e.currentTarget && setPalette(false)}>
+    <div className="fixed inset-0 z-[100] flex items-start justify-center bg-scrim/80 p-3 pt-[10vh] backdrop-blur-sm" onMouseDown={(e) => e.target === e.currentTarget && setPalette(false)}>
       <div className="animate-pop w-full max-w-xl overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl">
         <div className="flex items-center gap-2 border-b border-line px-3.5 py-3">
           <Search size={17} className="text-brand" />

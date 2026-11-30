@@ -18,12 +18,15 @@ import { useSettings, useShop } from '@/store/settings';
 import { screenAllowed } from '@/lib/systems';
 import { buildOwnerReport, sendOwnerReport } from '@/lib/ownerReport';
 import { useUnlocked } from '@/lib/integrations';
+import { useChartTheme, tooltipStyle } from '@/lib/chartColors';
 import { toast } from '@/store/ui';
 import { Send, ShieldAlert } from 'lucide-react';
 
-const PIE = ['#00e5ff', '#7c3aed', '#10b981', '#f59e0b', '#ef4444', '#a3e635'];
-
 export default function Dashboard() {
+  const ct = useChartTheme();
+  // Pie ke pehle rang theme tokens se (brand/brand2/ok/warn/bad) — accent
+  // ya theme badle to chart bhi saath badalta hai; aakhri lime data-rang hai.
+  const PIE = [ct.brand, ct.brand2, ct.ok, ct.warn, ct.bad, '#a3e635'];
   const sales = useSales() || [];
   const { products } = useCatalog();
   const customers = useCustomers() || [];
@@ -203,20 +206,20 @@ export default function Dashboard() {
               <AreaChart data={series} margin={{ left: -22, right: 6, top: 6 }}>
                 <defs>
                   <linearGradient id="g1" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#00e5ff" stopOpacity={0.5} />
-                    <stop offset="100%" stopColor="#00e5ff" stopOpacity={0} />
+                    <stop offset="0%" stopColor={ct.brand} stopOpacity={0.5} />
+                    <stop offset="100%" stopColor={ct.brand} stopOpacity={0} />
                   </linearGradient>
                   <linearGradient id="g2" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#10b981" stopOpacity={0.4} />
-                    <stop offset="100%" stopColor="#10b981" stopOpacity={0} />
+                    <stop offset="0%" stopColor={ct.ok} stopOpacity={0.4} />
+                    <stop offset="100%" stopColor={ct.ok} stopOpacity={0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#222" vertical={false} />
-                <XAxis dataKey="day" tick={{ fontSize: 10, fill: '#667' }} axisLine={false} tickLine={false} minTickGap={18} />
-                <YAxis tick={{ fontSize: 10, fill: '#667' }} axisLine={false} tickLine={false} tickFormatter={(v) => moneyShort(v, '')} />
-                <Tooltip contentStyle={{ background: '#0b0b0d', border: '1px solid #222', borderRadius: 12, fontSize: 12 }} formatter={(v: any) => money(v as number, s.currency)} />
-                <Area type="monotone" dataKey="revenue" stroke="#00e5ff" strokeWidth={2} fill="url(#g1)" />
-                <Area type="monotone" dataKey="profit" stroke="#10b981" strokeWidth={2} fill="url(#g2)" />
+                <CartesianGrid strokeDasharray="3 3" stroke={ct.grid} vertical={false} />
+                <XAxis dataKey="day" tick={{ fontSize: 10, fill: ct.tick }} axisLine={false} tickLine={false} minTickGap={18} />
+                <YAxis tick={{ fontSize: 10, fill: ct.tick }} axisLine={false} tickLine={false} tickFormatter={(v) => moneyShort(v, '')} />
+                <Tooltip contentStyle={tooltipStyle(ct)} formatter={(v: any) => money(v as number, s.currency)} />
+                <Area type="monotone" dataKey="revenue" stroke={ct.brand} strokeWidth={2} fill="url(#g1)" />
+                <Area type="monotone" dataKey="profit" stroke={ct.ok} strokeWidth={2} fill="url(#g2)" />
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -233,7 +236,7 @@ export default function Dashboard() {
                   <Pie data={payMix} dataKey="value" nameKey="name" innerRadius={48} outerRadius={78} paddingAngle={3} stroke="none">
                     {payMix.map((_, i) => <Cell key={i} fill={PIE[i % PIE.length]} />)}
                   </Pie>
-                  <Tooltip contentStyle={{ background: '#0b0b0d', border: '1px solid #222', borderRadius: 12, fontSize: 12 }} formatter={(v: any) => money(v as number, s.currency)} />
+                  <Tooltip contentStyle={tooltipStyle(ct)} formatter={(v: any) => money(v as number, s.currency)} />
                 </PieChart>
               </ResponsiveContainer>
             </div>
@@ -254,10 +257,10 @@ export default function Dashboard() {
           <div className="h-40">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={hourly} margin={{ left: -28, right: 4 }}>
-                <XAxis dataKey="h" tick={{ fontSize: 9, fill: '#667' }} axisLine={false} tickLine={false} interval={2} />
-                <YAxis tick={{ fontSize: 9, fill: '#667' }} axisLine={false} tickLine={false} tickFormatter={(v) => moneyShort(v, '')} />
-                <Tooltip cursor={{ fill: '#ffffff08' }} contentStyle={{ background: '#0b0b0d', border: '1px solid #222', borderRadius: 12, fontSize: 12 }} formatter={(v: any) => money(v as number, s.currency)} />
-                <Bar dataKey="v" fill="#7c3aed" radius={[4, 4, 0, 0]} />
+                <XAxis dataKey="h" tick={{ fontSize: 9, fill: ct.tick }} axisLine={false} tickLine={false} interval={2} />
+                <YAxis tick={{ fontSize: 9, fill: ct.tick }} axisLine={false} tickLine={false} tickFormatter={(v) => moneyShort(v, '')} />
+                <Tooltip cursor={{ fill: ct.grid }} contentStyle={tooltipStyle(ct)} formatter={(v: any) => money(v as number, s.currency)} />
+                <Bar dataKey="v" fill={ct.brand2} radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

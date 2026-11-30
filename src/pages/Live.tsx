@@ -193,7 +193,7 @@ export function BoardScreen() {
         {cfg.boardColumns.map((col) => {
           const rows = open.filter((o) => o.status === col.status);
           return (
-            <div key={col.status} className="min-h-[46vh] rounded-3xl border border-line bg-black p-4">
+            <div key={col.status} className="min-h-[46vh] rounded-3xl border border-line bg-surface p-4">
               <p className="text-center text-sm font-extrabold uppercase tracking-widest text-ink3">{col.emoji} {col.label}</p>
               <div className="mt-3 space-y-2 overflow-hidden">
                 {rows.length === 0 && <p className="py-8 text-center text-ink3">—</p>}
@@ -232,7 +232,7 @@ export function QueueBoard() {
         <p className="text-lg font-extrabold text-ink">{cfg.queueTitle || cfg.boardTitle}</p>
         <FeedBadge /><span className="flex-1" /><FullBtn />
       </div>
-      <div className="rounded-3xl border border-ok/40 bg-black p-5">
+      <div className="rounded-3xl border border-ok/40 bg-surface p-5">
         <p className="text-center text-sm font-extrabold uppercase tracking-widest text-ok">🔔 Taiyaar hai — counter par aaiye</p>
         {ready.length === 0
           ? <p className="py-10 text-center text-2xl text-ink3">Abhi koi number taiyaar nahi</p>
@@ -245,7 +245,7 @@ export function QueueBoard() {
           )}
       </div>
       {making.length > 0 && (
-        <div className="rounded-3xl border border-line bg-black p-4">
+        <div className="rounded-3xl border border-line bg-surface p-4">
           <p className="text-center text-xs font-bold uppercase tracking-widest text-ink3">Ban raha hai</p>
           <div className="mt-2 flex flex-wrap justify-center gap-2">
             {making.map((o) => <span key={o.id} className="rounded-xl bg-surface2 px-4 py-2 font-mono text-2xl font-bold text-ink2">{o.orderNo}</span>)}

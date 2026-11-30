@@ -47,7 +47,7 @@ export default function QuickSystemModal({ open, onClose }: { open: boolean; onC
               >
                 <div>
                   <div className="flex items-start justify-between gap-2">
-                    <span className="text-3xl p-2 rounded-xl bg-black/40 border border-line/60">{sys.emoji}</span>
+                    <span className="text-3xl p-2 rounded-xl bg-scrim/40 border border-line/60">{sys.emoji}</span>
                     {active ? (
                       <span className="pill bg-brand text-black font-extrabold flex items-center gap-1">
                         <Check size={11} /> ACTIVE

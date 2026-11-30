@@ -3,8 +3,11 @@
 @tailwind utilities;
 
 :root {
-  /* AMOLED palette: #000 canvas, #0B0B0E / #141418 surfaces,
-     borders ≈ 1px rgba(255,255,255,0.08) over the canvas. */
+  /* Theme 1/4 — AMOLED Black (default): #000 canvas, #0B0B0E / #141418
+     surfaces, borders ≈ 1px rgba(255,255,255,0.08) over the canvas.
+     HAR rang inhi tokens se aata hai — theme badalna matlab sirf ye
+     values badalna (neeche midnight / light / warm blocks). */
+  --bg: 0 0 0;
   --surface: 11 11 14;
   --surface2: 20 20 24;
   --surface3: 28 28 34;
@@ -15,6 +18,31 @@
   --ink3: 98 107 124;
   --brand: 0 229 255;
   --brand2: 124 58 237;
+  --ok: 16 185 129;
+  --warn: 245 158 11;
+  --bad: 239 68 68;
+  --scrim: 0 0 0;
+  --shadow-card: 0 4px 20px -2px rgba(0, 0, 0, 0.5), 0 0 0 1px rgb(var(--line));
+  --shadow-floating: 0 12px 40px -8px rgba(0, 0, 0, 0.8), 0 0 0 1px rgb(var(--line));
+}
+
+/* Theme 2/4 — Midnight: gehra neela dark. */
+html[data-theme="midnight"] {
+  --bg: 3 7 17;
+  --surface: 8 15 30;
+  --surface2: 13 24 44;
+  --surface3: 20 34 58;
+  --line: 30 45 72;
+  --line-subtle: 20 32 54;
+  --ink: 235 242 255;
+  --ink2: 148 170 205;
+  --ink3: 100 122 158;
+  --ok: 16 185 129;
+  --warn: 245 158 11;
+  --bad: 239 68 68;
+  --scrim: 1 4 10;
+  --shadow-card: 0 4px 20px -2px rgba(0, 2, 10, 0.55), 0 0 0 1px rgb(var(--line));
+  --shadow-floating: 0 12px 40px -8px rgba(0, 2, 10, 0.85), 0 0 0 1px rgb(var(--line));
 }
 
 html[data-accent="mint"]   { --brand: 0 255 179; --brand2: 0 180 140; }
@@ -26,7 +54,10 @@ html[data-accent="cyan"]   { --brand: 6 182 212; --brand2: 14 165 233; }
 html[data-accent="orange"] { --brand: 249 115 22; --brand2: 234 88 12; }
 html[data-accent="purple"] { --brand: 192 132 252; --brand2: 168 85 247; }
 
+/* Theme 3/4 — Day Light: saaf safed light. Semantic rang safed par
+   padhne ke liye ek shade gehre (emerald/amber/red 600). */
 html[data-theme="light"] {
+  --bg: 240 243 248;
   --surface: 255 255 255;
   --surface2: 243 245 249;
   --surface3: 232 236 244;
@@ -35,8 +66,32 @@ html[data-theme="light"] {
   --ink: 10 14 22;
   --ink2: 70 82 100;
   --ink3: 120 134 154;
+  --ok: 5 150 105;
+  --warn: 217 119 6;
+  --bad: 220 38 38;
+  --scrim: 15 23 42;
+  --shadow-card: 0 4px 20px -2px rgba(15, 23, 42, 0.12), 0 0 0 1px rgb(var(--line));
+  --shadow-floating: 0 12px 40px -8px rgba(15, 23, 42, 0.22), 0 0 0 1px rgb(var(--line));
 }
-html[data-theme="light"] body { background: #f0f3f8; }
+
+/* Theme 4/4 — Warm: halki garam cream light. */
+html[data-theme="warm"] {
+  --bg: 250 246 238;
+  --surface: 255 252 246;
+  --surface2: 246 238 226;
+  --surface3: 238 226 205;
+  --line: 229 214 192;
+  --line-subtle: 240 230 214;
+  --ink: 34 26 18;
+  --ink2: 96 78 60;
+  --ink3: 148 128 104;
+  --ok: 4 120 87;
+  --warn: 180 83 9;
+  --bad: 185 28 28;
+  --scrim: 41 32 20;
+  --shadow-card: 0 4px 20px -2px rgba(80, 60, 20, 0.14), 0 0 0 1px rgb(var(--line));
+  --shadow-floating: 0 12px 40px -8px rgba(80, 60, 20, 0.24), 0 0 0 1px rgb(var(--line));
+}
 
 * {
   -webkit-tap-highlight-color: transparent;
@@ -51,7 +106,7 @@ html, body, #root {
 
 body {
   margin: 0;
-  background: #000000;
+  background: rgb(var(--bg));
   font-variant-numeric: tabular-nums;
   color: rgb(var(--ink));
   font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -84,7 +139,7 @@ html[data-density="cozy"] { font-size: 15px; }
     @apply transition-all duration-200 hover:border-brand/50 hover:bg-surface2/90 hover:shadow-glow;
   }
   .card-glass {
-    @apply rounded-2xl border border-white/10 bg-surface/70 backdrop-blur-xl shadow-card;
+    @apply rounded-2xl border border-line bg-surface/70 backdrop-blur-xl shadow-card;
   }
 
   /* Buttons */
@@ -194,6 +249,32 @@ html[data-density="cozy"] { font-size: 15px; }
 .safe-b { padding-bottom: max(env(safe-area-inset-bottom), 0px); }
 .safe-l { padding-left: max(env(safe-area-inset-left), 0px); }
 .safe-r { padding-right: max(env(safe-area-inset-right), 0px); }
+
+/* ── Theme switch motion (owner update, 2026-11-30): theme badalte hi
+   rang achanak cut nahi hote — `html.theme-anim` class sirf switch ke
+   ~650ms ke liye lagti hai (lib/themeAnim.ts), us dauran saare themed
+   rang naram crossfade se badalte hain. Aam hover/state transitions
+   isse disturb nahi hote kyunki class turant hat jati hai.
+   Ripple: switch dabane ki jagah se naye theme ke bg ki halki sweep. */
+html.theme-anim *,
+html.theme-anim *::before,
+html.theme-anim *::after {
+  transition: background-color 0.45s ease, border-color 0.45s ease, color 0.45s ease,
+    fill 0.45s ease, stroke 0.45s ease, box-shadow 0.45s ease, outline-color 0.45s ease !important;
+}
+#theme-ripple {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  pointer-events: none;
+  will-change: clip-path, opacity;
+}
+@media (prefers-reduced-motion: reduce) {
+  html.theme-anim *,
+  html.theme-anim *::before,
+  html.theme-anim *::after { transition: none !important; }
+  #theme-ripple { display: none !important; }
+}
 
 /* Thermal Printing Styles */
 @media print {

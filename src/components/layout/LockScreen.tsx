@@ -99,7 +99,7 @@ export default function LockScreen() {
 
   if (mustChange) {
     return (
-      <div className="fixed inset-0 z-[200] grid place-items-center bg-black/95 backdrop-blur-xl">
+      <div className="fixed inset-0 z-[200] grid place-items-center bg-canvas/95 backdrop-blur-xl">
         <div className="w-full max-w-xs px-6 text-center">
           <div className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-2xl bg-warn/15 text-warn shadow-glow"><ShieldAlert size={24} /></div>
           <p className="text-lg font-extrabold text-ink">Default PIN badlo</p>
@@ -121,7 +121,7 @@ export default function LockScreen() {
   }
 
   return (
-    <div className="fixed inset-0 z-[200] grid place-items-center bg-black/95 backdrop-blur-xl">
+    <div className="fixed inset-0 z-[200] grid place-items-center bg-canvas/95 backdrop-blur-xl">
       <div className={cx('w-full max-w-xs px-6 text-center', shake && 'animate-pulse')}>
         <div className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-2xl bg-brand/15 text-brand shadow-glow"><Lock size={24} /></div>
         <p className="text-lg font-extrabold text-ink">{s.shopName}</p>

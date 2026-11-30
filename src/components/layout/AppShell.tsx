@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { Menu, Search, Calculator as CalcIcon, Sun, Moon, Wifi, WifiOff, Bell, X, ShoppingCart, Lock, Download, RefreshCw, Cloud, Volume2, VolumeX, Smartphone } from 'lucide-react';
+import { Menu, Search, Calculator as CalcIcon, Sun, Moon, MoonStar, Sunset, Wifi, WifiOff, Bell, X, ShoppingCart, Lock, Download, RefreshCw, Cloud, Volume2, VolumeX, Smartphone } from 'lucide-react';
 import { NAV, BOTTOM_NAV, visibleNav, routeAllowed, LIVE_NAV } from './nav';
 import { isCloudConnected } from '@/lib/cloud/status';
 import { useUI } from '@/store/ui';
-import { useSettings, useShop, applyTheme } from '@/store/settings';
+import { useSettings, useShop, applyTheme, THEME_ORDER, THEME_META, type ThemeId } from '@/store/settings';
+import { beginThemeTransition } from '@/lib/themeAnim';
 import { useCloud } from '@/store/cloud';
 import { startAutoSync, stopAutoSync, heartbeat } from '@/lib/cloud/engine';
 import { useCart } from '@/store/cart';
@@ -140,8 +141,15 @@ export default function AppShell() {
   const loc = useLocation();
   const nav = useNavigate();
 
+  const themeMounted = useRef(false);
   useEffect(() => {
     applyTheme(settings);
+    // Theme badle to naram crossfade (lib/themeAnim) — pehle mount par
+    // nahi, warna har khulne par bina wajah chamak ayegi. Ripple wali
+    // sweep switch dabane wali jagah se aati hai (wahan se point ke
+    // saath pehle hi chali hoti hai; ye sirf crossfade ka pakka bandobast hai).
+    if (themeMounted.current) beginThemeTransition();
+    themeMounted.current = true;
   }, [settings.theme, settings.accent, settings.density, settings.fontScale]);
 
   useEffect(() => {
@@ -218,7 +226,7 @@ export default function AppShell() {
   });
 
   return (
-    <div className="flex h-[100dvh] w-full overflow-hidden bg-black text-ink select-none">
+    <div className="flex h-[100dvh] w-full overflow-hidden bg-canvas text-ink select-none">
       {/* Sidebar (desktop) */}
       <aside className="no-scrollbar hidden w-64 shrink-0 flex-col overflow-y-auto border-r border-line bg-surface/75 backdrop-blur-xl lg:flex">
         <Brand onOpenSystemModal={() => setSystemModalOpen(true)} />
@@ -232,7 +240,7 @@ export default function AppShell() {
           className="fixed inset-0 z-[90] lg:hidden"
           onMouseDown={(e) => e.target === e.currentTarget && setSidebar(false)}
         >
-          <div className="absolute inset-0 bg-black/80 backdrop-blur-md transition-opacity" />
+          <div className="absolute inset-0 bg-scrim/80 backdrop-blur-md transition-opacity" />
           <aside className="no-scrollbar absolute inset-y-0 left-0 flex w-72 animate-slideup flex-col overflow-y-auto border-r border-line bg-surface shadow-2xl">
             <div className="flex items-center justify-between border-b border-line pr-3">
               <Brand onOpenSystemModal={() => { setSidebar(false); setSystemModalOpen(true); }} />
@@ -382,12 +390,22 @@ export default function AppShell() {
               </button>
             )}
 
-            {/* Theme Toggle */}
+            {/* Theme Toggle — 4 themes ka cycle: AMOLED → Midnight →
+                Day Light → Warm → wapas. Click ki jagah se ripple sweep. */}
             <button
-              onClick={() => settings.set({ theme: settings.theme === 'amoled' ? 'light' : 'amoled' })}
+              onClick={(e) => {
+                const cur = THEME_ORDER.indexOf(settings.theme as ThemeId);
+                const next = THEME_ORDER[(cur + 1) % THEME_ORDER.length];
+                beginThemeTransition({ x: e.clientX, y: e.clientY }, THEME_META[next].bg);
+                settings.set({ theme: next });
+              }}
+              title={`Theme: ${THEME_META[settings.theme as ThemeId]?.label ?? settings.theme} — badalne ke liye dabayein`}
               className="rounded-xl p-2 text-ink2 hover:bg-surface2 transition"
             >
-              {settings.theme === 'amoled' ? <Sun size={18} /> : <Moon size={18} />}
+              {settings.theme === 'amoled' ? <Moon size={18} />
+                : settings.theme === 'midnight' ? <MoonStar size={18} />
+                : settings.theme === 'light' ? <Sun size={18} />
+                : <Sunset size={18} />}
             </button>
 
             {/* Offline / Online icon */}
@@ -401,7 +419,7 @@ export default function AppShell() {
         </header>
 
         {/* Main Content Viewport */}
-        <main className="no-scrollbar flex-1 overflow-y-auto bg-black">
+        <main className="no-scrollbar flex-1 overflow-y-auto bg-canvas">
           <div key={loc.pathname} className="page-in mx-auto w-full max-w-[1680px] p-2.5 pb-28 sm:p-4 lg:pb-24">
             {routeAllowed(loc.pathname, system.screens, settings.showAllScreens) && roleAllowed ? (
               <Outlet />

@@ -14,7 +14,7 @@ export default class ErrorBoundary extends Component<{ children: ReactNode }, { 
     if (!this.state.error) return this.props.children;
     const err = this.state.error as Error;
     return (
-      <div className="grid min-h-[100dvh] place-items-center bg-black p-6 text-center">
+      <div className="grid min-h-[100dvh] place-items-center bg-canvas p-6 text-center">
         <div className="max-w-md space-y-3">
           <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-bad/15 text-bad"><AlertTriangle size={26} /></div>
           <h1 className="text-lg font-extrabold text-ink">Something went wrong</h1>

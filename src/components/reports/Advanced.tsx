@@ -5,6 +5,7 @@ import { money, moneyShort, num, pct, cx, dayKey } from '@/lib/format';
 import { downloadCSV } from '@/lib/csv';
 import { Card, SectionTitle, Empty, Badge, Stat } from '@/components/ui';
 import { useSettings } from '@/store/settings';
+import { useChartTheme, tooltipStyle } from '@/lib/chartColors';
 import { useAnalytics } from '@/hooks/useAnalytics';
 
 const COLORS = ['#22d3ee', '#a78bfa', '#f472b6', '#34d399', '#fbbf24', '#60a5fa', '#fb7185', '#4ade80', '#c084fc', '#facc15'];
@@ -12,6 +13,7 @@ const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 /** ABC (Pareto) inventory classification — where your money actually lives. */
 export function ABCReport({ sales, products }: { sales: any[]; products: any[] }) {
+  const ct = useChartTheme();
   const s = useSettings();
   const { data: worker, busy } = useAnalytics('abc', sales);
   const local = useMemo(() => {
@@ -72,6 +74,7 @@ export function ABCReport({ sales, products }: { sales: any[]; products: any[] }
 
 /** Category mix + day-of-week + hour-of-day demand patterns. */
 export function MixReport({ sales }: { sales: any[] }) {
+  const ct = useChartTheme();
   const s = useSettings();
   const byCat = useMemo(() => {
     const m = new Map<string, number>();
@@ -106,11 +109,11 @@ export function MixReport({ sales }: { sales: any[] }) {
           <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={byDay}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#1f2937" />
-                <XAxis dataKey="day" stroke="#6b7280" fontSize={11} />
-                <YAxis stroke="#6b7280" fontSize={11} tickFormatter={(v) => moneyShort(v, s.currency)} />
-                <Tooltip contentStyle={{ background: '#0a0a0a', border: '1px solid #1f2937', borderRadius: 12 }} formatter={(v: any) => money(v, s.currency)} />
-                <Bar dataKey="revenue" fill="#22d3ee" radius={[6, 6, 0, 0]} />
+                <CartesianGrid strokeDasharray="3 3" stroke={ct.grid} />
+                <XAxis dataKey="day" stroke={ct.tick} fontSize={11} />
+                <YAxis stroke={ct.tick} fontSize={11} tickFormatter={(v) => moneyShort(v, s.currency)} />
+                <Tooltip contentStyle={tooltipStyle(ct)} formatter={(v: any) => money(v, s.currency)} />
+                <Bar dataKey="revenue" fill={ct.brand} radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -123,7 +126,7 @@ export function MixReport({ sales }: { sales: any[] }) {
                 <Pie data={byCat} dataKey="value" nameKey="name" innerRadius={45} outerRadius={80} paddingAngle={2}>
                   {byCat.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
                 </Pie>
-                <Tooltip contentStyle={{ background: '#0a0a0a', border: '1px solid #1f2937', borderRadius: 12 }} formatter={(v: any) => money(v, s.currency)} />
+                <Tooltip contentStyle={tooltipStyle(ct)} formatter={(v: any) => money(v, s.currency)} />
                 <Legend wrapperStyle={{ fontSize: 10 }} />
               </PieChart>
             </ResponsiveContainer>
@@ -135,11 +138,11 @@ export function MixReport({ sales }: { sales: any[] }) {
         <div className="h-52">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={byHour}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#1f2937" />
-              <XAxis dataKey="hour" stroke="#6b7280" fontSize={10} />
-              <YAxis stroke="#6b7280" fontSize={10} tickFormatter={(v) => moneyShort(v, s.currency)} />
-              <Tooltip contentStyle={{ background: '#0a0a0a', border: '1px solid #1f2937', borderRadius: 12 }} formatter={(v: any) => money(v, s.currency)} />
-              <Bar dataKey="revenue" fill="#a78bfa" radius={[4, 4, 0, 0]} />
+              <CartesianGrid strokeDasharray="3 3" stroke={ct.grid} />
+              <XAxis dataKey="hour" stroke={ct.tick} fontSize={10} />
+              <YAxis stroke={ct.tick} fontSize={10} tickFormatter={(v) => moneyShort(v, s.currency)} />
+              <Tooltip contentStyle={tooltipStyle(ct)} formatter={(v: any) => money(v, s.currency)} />
+              <Bar dataKey="revenue" fill={ct.brand2} radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -150,6 +153,7 @@ export function MixReport({ sales }: { sales: any[] }) {
 
 /** Market-basket affinity — "customers who buy X also buy Y". */
 export function BasketReport({ sales }: { sales: any[] }) {
+  const ct = useChartTheme();
   const s = useSettings();
   const { data: workerPairs } = useAnalytics('basket', sales);
   const localPairs = useMemo(() => {
@@ -198,6 +202,7 @@ export function BasketReport({ sales }: { sales: any[] }) {
 
 /** Simple moving-average sales forecast + reorder suggestions. */
 export function ForecastReport({ sales, products }: { sales: any[]; products: any[] }) {
+  const ct = useChartTheme();
   const s = useSettings();
 
   const daily = useMemo(() => {
@@ -243,12 +248,12 @@ export function ForecastReport({ sales, products }: { sales: any[]; products: an
         <div className="h-60">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={ma}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#1f2937" />
-              <XAxis dataKey="day" stroke="#6b7280" fontSize={10} />
-              <YAxis stroke="#6b7280" fontSize={10} tickFormatter={(v) => moneyShort(v, s.currency)} />
-              <Tooltip contentStyle={{ background: '#0a0a0a', border: '1px solid #1f2937', borderRadius: 12 }} formatter={(v: any) => money(v, s.currency)} />
-              <Line type="monotone" dataKey="revenue" stroke="#22d3ee" dot={false} strokeWidth={2} />
-              <Line type="monotone" dataKey="trend" stroke="#a78bfa" dot={false} strokeWidth={2} strokeDasharray="4 4" />
+              <CartesianGrid strokeDasharray="3 3" stroke={ct.grid} />
+              <XAxis dataKey="day" stroke={ct.tick} fontSize={10} />
+              <YAxis stroke={ct.tick} fontSize={10} tickFormatter={(v) => moneyShort(v, s.currency)} />
+              <Tooltip contentStyle={tooltipStyle(ct)} formatter={(v: any) => money(v, s.currency)} />
+              <Line type="monotone" dataKey="revenue" stroke={ct.brand} dot={false} strokeWidth={2} />
+              <Line type="monotone" dataKey="trend" stroke={ct.brand2} dot={false} strokeWidth={2} strokeDasharray="4 4" />
             </LineChart>
           </ResponsiveContainer>
         </div>

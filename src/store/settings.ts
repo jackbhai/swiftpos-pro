@@ -29,6 +29,24 @@ export interface BankAccount {
   id: string; label: string; accountName: string; accountNo: string; ifsc: string; bank: string; active: boolean;
 }
 
+/* ── Themes — kul 4 (owner ka hukum, 2026-11-30): har rang index.css ke
+   tokens se aata hai, theme sirf token-values badalti hai.
+   1) amoled  — AMOLED Black (true black dark)
+   2) midnight — gehra neela dark
+   3) light   — Day Light (saaf safed light)
+   4) warm    — halki garam cream light
+   bg/surface/ink yahan sirf theme-picker ke chhote preview dabbo aur
+   switch-ripple ke liye hain — asal app hamesha CSS tokens se rangti hai. */
+export type ThemeId = 'amoled' | 'midnight' | 'light' | 'warm';
+export const THEME_ORDER: ThemeId[] = ['amoled', 'midnight', 'light', 'warm'];
+export const THEME_META: Record<ThemeId, { label: string; desc: string; themeColor: string; bg: string; surface: string; ink: string }> = {
+  amoled: { label: 'AMOLED Black', desc: 'True black — raat aur battery ke liye', themeColor: '#000000', bg: '#000000', surface: '#141418', ink: '#f5f8ff' },
+  midnight: { label: 'Midnight', desc: 'Gehra neela dark — shaant aur gehra', themeColor: '#030711', bg: '#030711', surface: '#0d182c', ink: '#ebf2ff' },
+  light: { label: 'Day Light', desc: 'Saaf safed — din ki roshni ke liye', themeColor: '#f0f3f8', bg: '#f0f3f8', surface: '#ffffff', ink: '#0a0e16' },
+  warm: { label: 'Warm', desc: 'Halki garam cream — naram roshni', themeColor: '#faf6ee', bg: '#faf6ee', surface: '#fffcf6', ink: '#221a12' },
+};
+export const isThemeId = (v: unknown): v is ThemeId => typeof v === 'string' && (THEME_ORDER as string[]).includes(v);
+
 export interface Settings {
   /* identity */
   systemId: SystemId;
@@ -121,7 +139,7 @@ export interface Settings {
   notifyLowStock: boolean; notifyExpiry: boolean; notifyDues: boolean; dailySummary: boolean;
 
   /* appearance */
-  theme: 'amoled' | 'light'; accent: 'cyan' | 'mint' | 'violet' | 'amber' | 'rose' | 'lime';
+  theme: ThemeId; accent: 'cyan' | 'mint' | 'violet' | 'amber' | 'rose' | 'lime';
   density: 'compact' | 'normal' | 'cozy'; fontScale: number; animations: boolean;
 
   /* system */
@@ -292,12 +310,13 @@ export const useSettings = create<SettingsStore>()(
 
 export function applyTheme(s: Pick<Settings, 'theme' | 'accent' | 'density' | 'fontScale'>) {
   const el = document.documentElement;
-  el.dataset.theme = s.theme === 'light' ? 'light' : 'amoled';
+  const theme: ThemeId = isThemeId(s.theme) ? s.theme : 'amoled';
+  el.dataset.theme = theme;
   el.dataset.accent = s.accent;
   el.dataset.density = s.density;
   el.style.setProperty('--font-scale', String(s.fontScale ?? 1));
   const meta = document.querySelector('meta[name=theme-color]');
-  if (meta) meta.setAttribute('content', s.theme === 'light' ? '#eef1f6' : '#000000');
+  if (meta) meta.setAttribute('content', THEME_META[theme].themeColor);
 }
 
 export function useShop() {

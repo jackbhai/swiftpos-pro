@@ -4,7 +4,8 @@ import {
   Image as ImageIcon, Trash2, Info, ShieldCheck, MessageSquare, Printer, Bell, Percent,
 } from 'lucide-react';
 import { Card, Field, Input, Select, Textarea, Toggle, Tabs, SectionTitle, Badge, ConfirmBtn } from '@/components/ui';
-import { useSettings, useShop } from '@/store/settings';
+import { useSettings, useShop, THEME_ORDER, THEME_META, type ThemeId } from '@/store/settings';
+import { beginThemeTransition } from '@/lib/themeAnim';
 import { toast } from '@/store/ui';
 import { cx, money } from '@/lib/format';
 import { ShopTypeTab, JsonTab, BackupTab } from './settings/DataTabs';
@@ -439,17 +440,67 @@ function SecurityTab() {
 }
 
 /* ── APPEARANCE ────────────────────────────────────────── */
+
+/** 4-theme picker — har card apni theme ka chhota asal preview dikhata
+ *  hai; chuni hui theme par ek highlight frame smooth slide karke
+ *  aata hai (transform/width/height transition, layout nahi hilta). */
+function ThemePicker({ value, onPick }: { value: ThemeId; onPick: (t: ThemeId, e: React.MouseEvent) => void }) {
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const btnRefs = useRef<Partial<Record<ThemeId, HTMLButtonElement | null>>>({});
+  const [hl, setHl] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+
+  const measure = () => {
+    const wrap = wrapRef.current; const btn = btnRefs.current[value];
+    if (!wrap || !btn) return;
+    const wr = wrap.getBoundingClientRect(); const br = btn.getBoundingClientRect();
+    setHl({ x: br.left - wr.left, y: br.top - wr.top, w: br.width, h: br.height });
+  };
+  useEffect(measure, [value]);
+  useEffect(() => {
+    measure();
+    const onR = () => measure();
+    window.addEventListener('resize', onR);
+    const t = window.setTimeout(measure, 350);
+    return () => { window.removeEventListener('resize', onR); window.clearTimeout(t); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  return (
+    <div ref={wrapRef} className="relative grid grid-cols-2 gap-2 xl:grid-cols-4">
+      {hl && (
+        <div aria-hidden className="pointer-events-none absolute left-0 top-0 z-10 rounded-2xl border-2 border-brand bg-brand/10 shadow-glow"
+          style={{ transform: `translate(${hl.x}px, ${hl.y}px)`, width: hl.w, height: hl.h, transition: 'transform .35s cubic-bezier(0.22,1,0.36,1), width .35s cubic-bezier(0.22,1,0.36,1), height .35s cubic-bezier(0.22,1,0.36,1)' }} />
+      )}
+      {THEME_ORDER.map((t) => {
+        const m = THEME_META[t];
+        const active = value === t;
+        return (
+          <button key={t} ref={(el) => { btnRefs.current[t] = el; }} onClick={(e) => onPick(t, e)}
+            className={cx('rounded-2xl border p-2.5 text-left transition active:scale-[.98]', active ? 'border-transparent' : 'border-line hover:border-brand/50')}
+            aria-pressed={active}>
+            <span className="block overflow-hidden rounded-lg border" style={{ background: m.bg, borderColor: 'rgba(128,128,128,0.35)' }}>
+              <span className="m-1.5 block rounded-md px-2 py-1.5" style={{ background: m.surface }}>
+                <span className="block h-1.5 w-3/4 rounded-full" style={{ background: m.ink, opacity: 0.9 }} />
+                <span className="mt-1 block h-1.5 w-1/2 rounded-full" style={{ background: m.ink, opacity: 0.45 }} />
+              </span>
+            </span>
+            <span className={cx('mt-2 block text-xs font-extrabold', active ? 'text-brand' : 'text-ink')}>{m.label}</span>
+            <span className="block text-[10px] leading-tight text-ink3">{m.desc}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 function AppearanceTab() {
   const s = useSettings();
   return (
     <Card className="space-y-4">
       <div>
-        <p className="label">Theme</p>
-        <div className="flex gap-2">
-          {(['amoled', 'light'] as const).map((t) => (
-            <button key={t} onClick={() => s.set({ theme: t })} className={cx('chip capitalize', s.theme === t && 'chip-on')}>{t === 'amoled' ? 'AMOLED black' : 'Light'}</button>
-          ))}
-        </div>
+        <p className="label">Theme — 4 themes</p>
+        <ThemePicker value={s.theme} onPick={(t, e) => { beginThemeTransition({ x: e.clientX, y: e.clientY }, THEME_META[t].bg); s.set({ theme: t }); }} />
+        <p className="mt-1.5 text-[11px] text-ink3">Theme badalte hi poori app naram roshni ke saath naye rangon me badal jati hai — choice yaad rehti hai. Print hone wali receipt hamesha safed kagaz par hi rehti hai.</p>
       </div>
       <div>
         <p className="label">Accent colour</p>

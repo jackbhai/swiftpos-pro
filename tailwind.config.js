@@ -5,6 +5,8 @@ export default {
     extend: {
       colors: {
         amoled: '#000000',
+        canvas: 'rgb(var(--bg) / <alpha-value>)',
+        scrim: 'rgb(var(--scrim) / <alpha-value>)',
         surface: 'rgb(var(--surface) / <alpha-value>)',
         surface2: 'rgb(var(--surface2) / <alpha-value>)',
         surface3: 'rgb(var(--surface3) / <alpha-value>)',
@@ -14,9 +16,9 @@ export default {
         ink3: 'rgb(var(--ink3) / <alpha-value>)',
         brand: 'rgb(var(--brand) / <alpha-value>)',
         brand2: 'rgb(var(--brand2) / <alpha-value>)',
-        ok: '#10b981',
-        warn: '#f59e0b',
-        bad: '#ef4444',
+        ok: 'rgb(var(--ok) / <alpha-value>)',
+        warn: 'rgb(var(--warn) / <alpha-value>)',
+        bad: 'rgb(var(--bad) / <alpha-value>)',
       },
       fontFamily: {
         sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
@@ -25,11 +27,11 @@ export default {
       boxShadow: {
         glow: '0 0 0 1px rgb(var(--brand)/0.4), 0 0 24px -4px rgb(var(--brand)/0.45)',
         'glow-lg': '0 0 0 1px rgb(var(--brand)/0.5), 0 0 36px -4px rgb(var(--brand)/0.65)',
-        'glow-ok': '0 0 0 1px rgba(16, 185, 129, 0.4), 0 0 24px -4px rgba(16, 185, 129, 0.45)',
-        'glow-warn': '0 0 0 1px rgba(245, 158, 11, 0.4), 0 0 24px -4px rgba(245, 158, 11, 0.45)',
-        'glow-bad': '0 0 0 1px rgba(239, 68, 68, 0.4), 0 0 24px -4px rgba(239, 68, 68, 0.45)',
-        card: '0 4px 20px -2px rgba(0, 0, 0, 0.5), 0 0 0 1px rgb(var(--line))',
-        floating: '0 12px 40px -8px rgba(0, 0, 0, 0.8), 0 0 0 1px rgb(var(--line))',
+        'glow-ok': '0 0 0 1px rgb(var(--ok)/0.4), 0 0 24px -4px rgb(var(--ok)/0.45)',
+        'glow-warn': '0 0 0 1px rgb(var(--warn)/0.4), 0 0 24px -4px rgb(var(--warn)/0.45)',
+        'glow-bad': '0 0 0 1px rgb(var(--bad)/0.4), 0 0 24px -4px rgb(var(--bad)/0.45)',
+        card: 'var(--shadow-card)',
+        floating: 'var(--shadow-floating)',
       },
       keyframes: {
         fadein: { '0%': { opacity: '0' }, '100%': { opacity: '1' } },

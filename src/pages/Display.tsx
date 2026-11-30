@@ -92,7 +92,7 @@ export default function Display() {
         </div>
       </Card>
 
-      <div id="cfd-root" className="overflow-hidden rounded-2xl border border-line bg-black">
+      <div id="cfd-root" className="overflow-hidden rounded-2xl border border-line bg-canvas">
         <div className="flex items-center justify-between border-b border-line px-5 py-3">
           <div>
             <p className="text-lg font-extrabold tracking-tight text-ink">{s.shopName || 'SwiftPOS'}</p>

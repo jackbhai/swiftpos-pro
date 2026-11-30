@@ -16,6 +16,7 @@ import { salesInRange, dailySeries, topProducts as topProductsOf, customerStats 
 import { doctorSales, expiryReturnList } from '@/lib/pharmacy';
 import { channelProfit } from '@/lib/foodcost';
 import { printHTML } from '@/lib/receipt';
+import { useChartTheme, tooltipStyle } from '@/lib/chartColors';
 import { ABCReport, MixReport, BasketReport, ForecastReport } from '@/components/reports/Advanced';
 
 const TABS = [
@@ -124,7 +125,8 @@ export default function Reports() {
     return products.filter((p: any) => !sold.has(p.id) && p.stock > 0).sort((a: any, b: any) => b.stock * b.cost - a.stock * a.cost);
   }, [products, list]);
 
-  const chartTip = { contentStyle: { background: '#0b0b0d', border: '1px solid #222', borderRadius: 12, fontSize: 12 } };
+  const ct = useChartTheme();
+  const chartTip = { contentStyle: tooltipStyle(ct) };
 
   return (
     <div className="space-y-3">
@@ -150,13 +152,13 @@ export default function Reports() {
             <div className="h-64">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={daily} margin={{ left: -20, right: 6 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#1c1c22" vertical={false} />
-                  <XAxis dataKey="day" tick={{ fontSize: 10, fill: '#667' }} axisLine={false} tickLine={false} minTickGap={16} />
-                  <YAxis tick={{ fontSize: 10, fill: '#667' }} axisLine={false} tickLine={false} tickFormatter={(v) => moneyShort(v, '')} />
+                  <CartesianGrid strokeDasharray="3 3" stroke={ct.grid} vertical={false} />
+                  <XAxis dataKey="day" tick={{ fontSize: 10, fill: ct.tick }} axisLine={false} tickLine={false} minTickGap={16} />
+                  <YAxis tick={{ fontSize: 10, fill: ct.tick }} axisLine={false} tickLine={false} tickFormatter={(v) => moneyShort(v, '')} />
                   <Tooltip {...chartTip} formatter={(v: any) => money(v as number, s.currency)} />
                   <Legend wrapperStyle={{ fontSize: 11 }} />
-                  <Bar dataKey="revenue" fill="#00e5ff" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="profit" fill="#10b981" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="revenue" fill={ct.brand} radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="profit" fill={ct.ok} radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -166,11 +168,11 @@ export default function Reports() {
             <div className="h-48">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={daily} margin={{ left: -26, right: 6 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#1c1c22" vertical={false} />
-                  <XAxis dataKey="day" tick={{ fontSize: 10, fill: '#667' }} axisLine={false} tickLine={false} minTickGap={16} />
-                  <YAxis tick={{ fontSize: 10, fill: '#667' }} axisLine={false} tickLine={false} />
+                  <CartesianGrid strokeDasharray="3 3" stroke={ct.grid} vertical={false} />
+                  <XAxis dataKey="day" tick={{ fontSize: 10, fill: ct.tick }} axisLine={false} tickLine={false} minTickGap={16} />
+                  <YAxis tick={{ fontSize: 10, fill: ct.tick }} axisLine={false} tickLine={false} />
                   <Tooltip {...chartTip} />
-                  <Line type="monotone" dataKey="orders" stroke="#7c3aed" strokeWidth={2} dot={false} />
+                  <Line type="monotone" dataKey="orders" stroke={ct.brand2} strokeWidth={2} dot={false} />
                 </LineChart>
               </ResponsiveContainer>
             </div>

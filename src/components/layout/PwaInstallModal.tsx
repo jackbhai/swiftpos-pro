@@ -37,7 +37,7 @@ export default function PwaInstallModal({ open, onClose }: { open: boolean; onCl
       <div className="space-y-4">
         {/* App Hero Card */}
         <div className="relative overflow-hidden rounded-2xl border border-brand/30 bg-gradient-to-br from-brand/15 via-surface2/60 to-brand2/15 p-4 text-center">
-          <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-black border border-brand/40 shadow-glow">
+          <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-surface2 border border-brand/40 shadow-glow">
             <img src="./icons/icon-192.png" alt="SwiftPOS Icon" className="h-12 w-12 rounded-xl object-contain" />
           </div>
           <h3 className="text-base font-extrabold text-ink">SwiftPOS Pro Mobile & Desktop App</h3>

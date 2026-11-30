@@ -10,6 +10,7 @@ import { useCatalog } from '@/hooks/useCatalog';
 import { money, moneyShort, num, pct, ago, cx } from '@/lib/format';
 import { Card, Stat, Badge, SectionTitle, Empty } from '@/components/ui';
 import { useSettings } from '@/store/settings';
+import { useChartTheme } from '@/lib/chartColors';
 import { stockState, expiryState } from '@/lib/calc';
 import type { Sale, Customer } from '@/db/types';
 
@@ -20,6 +21,7 @@ interface Insight {
 
 /** Insights — a rules engine that reads your data and tells you what to do next. */
 export default function Insights() {
+  const ct = useChartTheme();
   const sales = useSales() || [];
   const customers = useCustomers() || [];
   const expenses = useExpenses() || [];
@@ -120,7 +122,7 @@ export default function Insights() {
             <svg viewBox="0 0 100 100" className="absolute inset-0 -rotate-90">
               <circle cx="50" cy="50" r="42" fill="none" stroke="currentColor" strokeWidth="9" className="text-surface2" />
               <circle cx="50" cy="50" r="42" fill="none" strokeWidth="9" strokeLinecap="round"
-                stroke={score >= 80 ? '#34d399' : score >= 60 ? '#fbbf24' : '#fb7185'}
+                stroke={score >= 80 ? ct.ok : score >= 60 ? ct.warn : ct.bad}
                 strokeDasharray={`${(score / 100) * 264} 264`} />
             </svg>
             <div className="text-center">

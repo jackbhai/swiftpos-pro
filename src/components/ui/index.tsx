@@ -91,7 +91,7 @@ export const Modal: React.FC<{ open: boolean; onClose: () => void; title?: strin
   }, [open, onClose]);
   if (!open) return null;
   return createPortal(
-    <div className="animate-fadein fixed inset-0 z-[80] flex items-end justify-center bg-black/80 p-0 backdrop-blur-sm sm:items-center sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="animate-fadein fixed inset-0 z-[80] flex items-end justify-center bg-scrim/80 p-0 backdrop-blur-sm sm:items-center sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div ref={panelRef} role="dialog" aria-modal="true" aria-label={title}
         className={cx('animate-modalin flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-line bg-surface shadow-2xl sm:rounded-2xl', wide ? 'sm:max-w-4xl' : 'sm:max-w-lg')}>
         {title && (
@@ -136,7 +136,7 @@ export const Toggle: React.FC<{ checked: boolean; onChange: (v: boolean) => void
       {hint && <span className="block text-[11px] text-ink3">{hint}</span>}
     </span>
     <span className={cx('relative h-6 w-11 shrink-0 rounded-full transition', checked ? 'bg-brand' : 'bg-line')}>
-      <span className={cx('absolute top-0.5 h-5 w-5 rounded-full bg-black transition', checked ? 'left-[22px]' : 'left-0.5', checked ? '' : 'bg-ink3')} />
+      <span className={cx('absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition', checked ? 'left-[22px]' : 'left-0.5', checked ? '' : 'bg-ink3')} />
     </span>
   </button>
 );
