@@ -84,12 +84,13 @@ export default function Vendors() {
 
 function VendorEditor({ vendor, onClose, onSave }: any) {
   const [f, setF] = useState<Vendor | null>(vendor);
+  const [busy, setBusy] = useState(false);
   useMemo(() => setF(vendor), [vendor]);
   if (!f) return null;
   const up = (k: keyof Vendor, v: any) => setF({ ...f, [k]: v } as Vendor);
   return (
     <Modal open={!!vendor} onClose={onClose} title={f.id ? 'Edit vendor' : 'New vendor'}
-      footer={<div className="flex gap-2"><button className="btn-ghost flex-1" onClick={onClose}>Cancel</button><button className="btn-primary flex-1" onClick={() => onSave(f)}>Save</button></div>}>
+      footer={<div className="flex gap-2"><button className="btn-ghost flex-1" onClick={onClose}>Cancel</button><button className="btn-primary flex-1" disabled={busy} onClick={async () => { if (busy) return; setBusy(true); try { await onSave(f); } finally { setBusy(false); } }}>{busy ? 'Saving…' : 'Save'}</button></div>}>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Name" className="sm:col-span-2"><Input value={f.name} onChange={(e) => up('name', e.target.value)} autoFocus /></Field>
         <Field label="Phone"><Input value={f.phone ?? ''} onChange={(e) => up('phone', e.target.value)} /></Field>

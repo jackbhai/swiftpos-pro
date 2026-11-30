@@ -35,11 +35,14 @@ export default function WeightPicker({ product, onClose, onConfirm }: Props) {
     setCustomUnit(nextUnits[0]?.id ?? 'g');
   }, [product?.id, product?.unit]);
 
-  if (!product) return null;
-
   // Phase G5 — tarazu (Web Serial scale) juda ho to live wazan yahin aata hai.
+  // NOTE: ye hooks early-return se UPAR hi rahenge — neeche hote hi hooks
+  // ki ginati badal jaati thi aur React error #310 se crash hota tha
+  // (weight wala item click karte hi error screen, owner-reported).
   const scaleWeight = useHardware((x) => x.scaleWeight);
   const scaleReady = useHardware((x) => x.scaleReady);
+
+  if (!product) return null;
 
   const customQty = custom.trim() ? parseCustomWeight(`${custom} ${customUnit}`, product.unit) : null;
   const preset = presets.find((p) => p.id === picked);

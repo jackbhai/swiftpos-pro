@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { UserPlus, Download, MessageCircle, Pencil, Trash2, Crown, Gift, Wallet } from 'lucide-react';
 import { useCustomers, useSales, usePackageAccounts, useCustomerNotes } from '@/hooks/useData';
 import { freezeResult, packageFrozen, transferPackage, packageDunning } from '@/lib/salon';
@@ -11,6 +11,7 @@ import { useCart } from '@/store/cart';
 import { toast } from '@/store/ui';
 import { waLink } from '@/lib/receipt';
 import { customerStats } from '@/lib/analytics';
+import { exactCustomerDupCount, dupNeedsConfirm } from '@/lib/duplicates';
 import ShareBillModal from '@/components/pos/ShareBillModal';
 import { useNavigate } from 'react-router-dom';
 import type { Customer } from '@/db/types';
@@ -55,10 +56,28 @@ export default function Customers() {
   const totalDue = customers.reduce((t: number, c: Customer) => t + c.credit, 0);
   const totalPoints = customers.reduce((t: number, c: Customer) => t + c.points, 0);
 
+  const savingRef = useRef(false);
   const save = async (c: Customer) => {
+    // Double-tap guard + exact-duplicate niyam (owner, 2026-11-30):
+    // naam (+ phone) bilkul same wale 2 se zyada par pehle confirmation.
+    if (savingRef.current) return;
     if (!c.name.trim()) return toast('Name required', 'err');
-    if (c.id) await db.customers.put(c); else await db.customers.add({ ...c, id: uid('c_'), createdAt: Date.now() });
-    toast(`${terms.customer} saved`); setEdit(null);
+    if (!c.id) {
+      const dups = exactCustomerDupCount(customers as Customer[], c.name, c.phone);
+      if (dupNeedsConfirm(dups) && !window.confirm(
+        `Bilkul isi naam${c.phone ? ' aur phone' : ''} ka ${terms.customer.toLowerCase()} pehle se ${dups} baar bana hua hai.\nPhir bhi ek aur banana hai?`,
+      )) {
+        toast('Naya record nahi bana — pehle wala hi istemal karein', 'info');
+        return;
+      }
+    }
+    savingRef.current = true;
+    try {
+      if (c.id) await db.customers.put(c); else await db.customers.add({ ...c, id: uid('c_'), createdAt: Date.now() });
+      toast(`✓ ${terms.customer} saved — ${c.name}`); setEdit(null);
+    } finally {
+      savingRef.current = false;
+    }
   };
 
   return (
@@ -269,7 +288,7 @@ function FormulaNotes({ customerId, notes }: { customerId: string; notes: any[] 
             <span>{n.kind === 'formula' ? '🎨' : '📝'}</span>
             <span className="min-w-0 flex-1 text-ink">{n.text}</span>
             <span className="shrink-0 text-ink3">{dt(n.ts)}</span>
-            <button className="text-ink3 hover:text-bad" onClick={async () => { await db.customerNotes.delete(n.id); }}><Trash2 size={12} /></button>
+            <button className="text-ink3 hover:text-bad" onClick={async () => { await db.customerNotes.delete(n.id); toast('Note hataya'); }}><Trash2 size={12} /></button>
           </div>
         ))}
         {notes.length === 0 && <p className="text-[11px] text-ink3">Abhi koi formula note nahi — pehla formula yahan likhein, agli visit par yahi khulega.</p>}
@@ -280,12 +299,13 @@ function FormulaNotes({ customerId, notes }: { customerId: string; notes: any[] 
 
 function CustomerEditor({ customer, onClose, onSave }: any) {
   const [f, setF] = useState<Customer | null>(customer);
+  const [busy, setBusy] = useState(false);
   useMemo(() => setF(customer), [customer]);
   if (!f) return null;
   const up = (k: keyof Customer, v: any) => setF({ ...f, [k]: v } as Customer);
   return (
     <Modal open={!!customer} onClose={onClose} title={f.id ? 'Edit' : 'New customer'}
-      footer={<div className="flex gap-2"><button className="btn-ghost flex-1" onClick={onClose}>Cancel</button><button className="btn-primary flex-1" onClick={() => onSave(f)}>Save</button></div>}>
+      footer={<div className="flex gap-2"><button className="btn-ghost flex-1" onClick={onClose}>Cancel</button><button className="btn-primary flex-1" disabled={busy} onClick={async () => { if (busy) return; setBusy(true); try { await onSave(f); } finally { setBusy(false); } }}>{busy ? 'Saving…' : 'Save'}</button></div>}>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Name"><Input value={f.name} onChange={(e) => up('name', e.target.value)} autoFocus /></Field>
         <Field label="Phone"><Input value={f.phone} onChange={(e) => up('phone', e.target.value)} inputMode="tel" /></Field>

@@ -18,7 +18,12 @@ export const useUI = create<UIStore>((set) => ({
   toasts: [],
   toast: (msg, kind = 'ok') => {
     const id = Math.random().toString(36).slice(2);
-    set((s) => ({ toasts: [...s.toasts, { id, msg, kind }] }));
+    // Ek hi message baar-baar aaye (jaise POS par tez add) to stack ki
+    // jagah wahi toast refresh ho — screen par ek hi dikhe, ginati
+    // message ke andar hi badalti hai. Kul toasts bhi 3 par cap.
+    set((s) => ({
+      toasts: [...s.toasts.filter((t) => !(t.msg === msg && t.kind === kind && !t.undo)), { id, msg, kind }].slice(-3),
+    }));
     setTimeout(() => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })), 2600);
   },
   toastUndo: (msg, undo, kind = 'warn') => {

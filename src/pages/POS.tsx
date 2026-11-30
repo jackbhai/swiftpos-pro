@@ -209,6 +209,15 @@ export default function POS() {
       return false;
     }
     if (r === 'capped') toast(`Bas itna hi stock bacha tha — cart me utna hi add hua`);
+    else {
+      // Owner bug (2026-11-30): add par koi popup nahi aata tha — item
+      // chup-chaap background me jud jata tha. Ab har add par saaf
+      // feedback, cart ki kul ginati ke saath.
+      const qtyNow = useCart.getState().lines
+        .filter((l) => l.productId === p.id)
+        .reduce((a, l) => a + l.qty, 0);
+      toast(`✓ ${p.name} jud gaya — cart me ${qtyNow} ${p.unit || 'pcs'}`);
+    }
     session.pushRecent(p.id);
     clickSound();
     buzz('light');
@@ -241,6 +250,7 @@ export default function POS() {
       return toast(`${p.name} (${variantName}) — Out of Stock`, 'err');
     }
     if (r === 'capped') toast(`Bas itna hi stock bacha tha — cart me utna hi add hua`);
+    else toast(`✓ ${p.name} (${variantName}) jud gaya`);
     session.pushRecent(p.id);
     clickSound();
     buzz('light');
@@ -272,10 +282,10 @@ export default function POS() {
     }
     const p = products.find((x: Product) => x.barcode === code || x.sku === code);
     if (p) {
-      const askWeight = needsWeightPopup(system.id, profile.id, p.unit);
-      const added = addProduct(p);
+      // Feedback addProduct ke andar hi hai (✓ jud gaya) — yahan dobara
+      // toast karne se ek hi scan par do popup aate the.
+      addProduct(p);
       beep();
-      if (added && !askWeight) toast(`Added: ${p.name}`);
     } else {
       errorSound();
       buzz('warning');
@@ -536,6 +546,7 @@ export default function POS() {
                       cart.remove(l.id);
                       clickSound();
                       buzz('light');
+                      toast(`${l.name} cart se hataya`, 'info');
                     }}
                     className="shrink-0 rounded-lg p-1 text-ink3 hover:text-bad hover:bg-bad/10 transition"
                   >

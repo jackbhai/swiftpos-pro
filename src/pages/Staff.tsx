@@ -220,8 +220,10 @@ function StaffForm({ staff, rule, workerOn, term, onClose }: {
     active: staff?.active ?? true,
   });
   const up = (k: string, v: any) => setF((x) => ({ ...x, [k]: v }));
+  const [busy, setBusy] = useState(false);
 
   const save = async () => {
+    if (busy) return; // double-tap = duplicate staff (owner bug class)
     if (!f.name.trim()) return toast('Name required', 'err');
     if (!staff && f.pin.length < 4) return toast('Naye staff ke liye 4–6 digit PIN required', 'err');
     if (staff && f.pin && f.pin.length < 4) return toast('PIN kam se kam 4 digit ka rakho', 'err');
@@ -243,20 +245,25 @@ function StaffForm({ staff, rule, workerOn, term, onClose }: {
       bankAccount: f.bankAccount || undefined, bankIfsc: f.bankIfsc || undefined,
       fnfAt: staff?.fnfAt, fnfNote: staff?.fnfNote,
     };
-    await db.staff.put(rec);
-    // Salary + commission rule lives in the payroll table (Attendance uses it too).
-    await db.payroll.put({
-      id: rule?.id ?? uid('pr_'), staffId: rec.id,
-      monthlySalary: +f.monthlySalary || 0, hourlyRate: rule?.hourlyRate ?? 0,
-      commissionPct: +f.commissionPct || 0, paidTill: rule?.paidTill, note: rule?.note,
-    });
-    toast(staff ? 'Profile updated' : 'Staff added');
-    onClose();
+    setBusy(true);
+    try {
+      await db.staff.put(rec);
+      // Salary + commission rule lives in the payroll table (Attendance uses it too).
+      await db.payroll.put({
+        id: rule?.id ?? uid('pr_'), staffId: rec.id,
+        monthlySalary: +f.monthlySalary || 0, hourlyRate: rule?.hourlyRate ?? 0,
+        commissionPct: +f.commissionPct || 0, paidTill: rule?.paidTill, note: rule?.note,
+      });
+      toast(staff ? 'Profile updated' : '✓ Staff jud gaya');
+      onClose();
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
     <Modal open onClose={onClose} title={staff ? `${staff.name} — profile` : 'Add staff'} wide
-      footer={<button className="btn-primary w-full" onClick={save}>{staff ? 'Save profile' : 'Add'}</button>}>
+      footer={<button className="btn-primary w-full" disabled={busy} onClick={save}>{busy ? 'Saving…' : staff ? 'Save profile' : 'Add'}</button>}>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Name"><Input value={f.name} onChange={(e) => up('name', e.target.value)} autoFocus /></Field>
         <Field label={staff ? 'PIN badlo (4–6 digit)' : 'PIN (4–6 digit)'} hint={staff ? 'Khali chhodo = purana PIN rahega. PIN surakshit hash me save hota hai.' : 'PIN surakshit hash me save hota hai'}><Input inputMode="numeric" maxLength={6} value={f.pin} onChange={(e) => up('pin', e.target.value.replace(/\D/g, ''))} placeholder={staff ? '••••' : ''} /></Field>

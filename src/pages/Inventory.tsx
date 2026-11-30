@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   Plus, Filter, Download, Upload, Star, Pencil, Trash2, PackagePlus, ArrowUpDown,
   AlertTriangle, CalendarClock, Boxes, Search, Grid3x3, List, ChevronDown, Camera, Image as ImageIcon,
@@ -19,6 +19,7 @@ import { toast, toastUndo } from '@/store/ui';
 import ProductImage from '@/components/ui/ProductImage';
 import { Sparkles } from 'lucide-react';
 import { useUnlocked } from '@/lib/integrations';
+import { exactProductDupCount, dupNeedsConfirm } from '@/lib/duplicates';
 import { aiVisionJson } from '@/lib/integrationsActions';
 import ImagePickerModal from '@/components/ui/ImagePickerModal';
 import type { Product } from '@/db/types';
@@ -102,12 +103,40 @@ export default function Inventory() {
   const lowCount = products.filter((p: Product) => stockState(p) === 'low').length;
   const outCount = products.filter((p: Product) => stockState(p) === 'out').length;
 
+  const savingRef = useRef(false);
   const save = async (p: Product) => {
+    // Double-tap guard: Save par tez do click = pehle background me do
+    // record ban jate the (owner bug, 2026-11-30). Dusra click ignore.
+    if (savingRef.current) return;
     if (!p.name.trim()) return toast('Name is required', 'err');
-    const rec = { ...p, updatedAt: Date.now(), sku: p.sku || 'SKU' + Date.now().toString().slice(-6) };
-    if (p.id) { await db.products.put(rec); toast(`${terms.product} updated`); }
-    else { rec.id = uid('p_'); await db.products.add(rec); await logActivity('product', `Added ${rec.name}`); toast(`${terms.product} added`); }
+    // Exact-duplicate niyam: naam + rate bilkul same wale 2 se zyada
+    // banane se pehle confirmation (sirf naya record, edit par nahi).
+    if (!p.id) {
+      const dups = exactProductDupCount(products as Product[], p.name, p.price);
+      if (dupNeedsConfirm(dups) && !window.confirm(
+        `Bilkul aisa hi ${terms.product.toLowerCase()} (naam + rate ${p.price}) pehle se ${dups} baar bana hua hai.\nPhir bhi ek aur banana hai?`,
+      )) {
+        toast('Naya record nahi bana — pehle wala hi istemal karein', 'info');
+        return;
+      }
+    }
+    savingRef.current = true;
+    try {
+      const rec = { ...p, updatedAt: Date.now(), sku: p.sku || 'SKU' + Date.now().toString().slice(-6) };
+      if (p.id) { await db.products.put(rec); toast(`${terms.product} updated`); }
+      else { rec.id = uid('p_'); await db.products.add(rec); await logActivity('product', `Added ${rec.name}`); toast(`✓ ${terms.product} jud gaya — ${rec.name}`); }
+      setEdit(null);
+    } finally {
+      savingRef.current = false;
+    }
+  };
+
+  const deleteProduct = async (p: Product) => {
+    if (!p.id) return;
+    const backup = await db.products.get(p.id);
+    await db.products.delete(p.id);
     setEdit(null);
+    toastUndo(`${p.name} deleted`, async () => { if (backup) { await db.products.put(backup); toast('Restored'); } });
   };
 
   const exportAll = () => downloadCSV(`inventory-${Date.now()}.csv`, filtered.map((p) => ({
@@ -226,7 +255,7 @@ export default function Inventory() {
 
       <BulkEdit open={bulkOpen} onClose={() => setBulkOpen(false)} ids={[...selected]} onDone={() => { setSelected(new Set()); setBulkOpen(false); }} />
 
-      <ProductEditor product={edit} onClose={() => setEdit(null)} onSave={save} vendors={vendors} modules={modules} terms={terms} />
+      <ProductEditor product={edit} onClose={() => setEdit(null)} onSave={save} onDelete={deleteProduct} vendors={vendors} modules={modules} terms={terms} />
       <AdjustModal product={adjust} onClose={() => setAdjust(null)} />
       <Scanner
         open={scannerOpen}
@@ -252,9 +281,10 @@ export default function Inventory() {
   );
 }
 
-function ProductEditor({ product, onClose, onSave, vendors, modules, terms }: any) {
+function ProductEditor({ product, onClose, onSave, onDelete, vendors, modules, terms }: any) {
   const [f, setF] = useState<Product | null>(product);
   const [imageModalOpen, setImageModalOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
   const aiOn = useUnlocked('gemini') || useUnlocked('openai');
   const s = useSettings();
   const { profile } = useShop();
@@ -283,8 +313,17 @@ function ProductEditor({ product, onClose, onSave, vendors, modules, terms }: an
             <button className="btn-ghost flex-1" onClick={onClose}>
               Cancel
             </button>
-            <button className="btn-primary flex-1" onClick={() => onSave(f)}>
-              Save {terms.product}
+            {/* Grid view / editor se delete ka raasta pehle tha hi nahi —
+                sirf list view ke chhote icon se hota tha (owner bug). */}
+            {f.id && onDelete && (
+              <button className="btn-ghost flex-1 border-bad/40 text-bad" disabled={busy}
+                onClick={() => { if (window.confirm(`${f.name} delete karein? (Undo toast se wapas aa jayega)`)) onDelete(f); }}>
+                <Trash2 size={14} className="mr-1 inline" />Delete
+              </button>
+            )}
+            <button className="btn-primary flex-1" disabled={busy}
+              onClick={async () => { if (busy) return; setBusy(true); try { await onSave(f); } finally { setBusy(false); } }}>
+              {busy ? 'Saving…' : `Save ${terms.product}`}
             </button>
           </div>
         }

@@ -17,6 +17,7 @@ export default function Expenses() {
   const s = useSettings();
   const [period, setPeriod] = useState<'today' | '7d' | '30d' | 'month' | 'all'>('30d');
   const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [f, setF] = useState({ title: '', amount: '', category: 'Misc', payMode: 'cash', note: '', recurring: false });
 
   const [from, to] = rangeFor(period as any);
@@ -32,9 +33,15 @@ export default function Expenses() {
   }, [list]);
 
   const save = async () => {
+    if (busy) return; // double-tap = duplicate expense (owner bug class)
     if (!f.title.trim() || !+f.amount) return toast('Title & amount required', 'err');
-    await db.expenses.add({ id: uid('e_'), title: f.title, amount: +f.amount, category: f.category, ts: Date.now(), payMode: f.payMode as any, note: f.note, recurring: f.recurring });
-    toast('Expense recorded'); setOpen(false); setF({ title: '', amount: '', category: 'Misc', payMode: 'cash', note: '', recurring: false });
+    setBusy(true);
+    try {
+      await db.expenses.add({ id: uid('e_'), title: f.title, amount: +f.amount, category: f.category, ts: Date.now(), payMode: f.payMode as any, note: f.note, recurring: f.recurring });
+      toast('✓ Expense jud gaya'); setOpen(false); setF({ title: '', amount: '', category: 'Misc', payMode: 'cash', note: '', recurring: false });
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -85,7 +92,7 @@ export default function Expenses() {
       )}
 
       <Modal open={open} onClose={() => setOpen(false)} title="Record expense"
-        footer={<button className="btn-primary w-full" onClick={save}>Save expense</button>}>
+        footer={<button className="btn-primary w-full" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save expense'}</button>}>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Title" className="sm:col-span-2"><Input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} autoFocus /></Field>
           <Field label="Amount"><Input inputMode="decimal" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} /></Field>

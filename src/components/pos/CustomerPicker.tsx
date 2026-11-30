@@ -6,23 +6,36 @@ import { db, uid, logActivity } from '@/db/db';
 import { useCart } from '@/store/cart';
 import { money, initials } from '@/lib/format';
 import { toast } from '@/store/ui';
+import { exactCustomerDupCount, dupNeedsConfirm } from '@/lib/duplicates';
 
 export default function CustomerPicker({ open, onClose }: { open: boolean; onClose: () => void }) {
   const customers = useCustomers() || [];
   const cart = useCart();
   const [q, setQ] = useState('');
   const [creating, setCreating] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [form, setForm] = useState({ name: '', phone: '' });
 
   const list = customers.filter((c: any) =>
     !q || c.name.toLowerCase().includes(q.toLowerCase()) || c.phone.includes(q)).slice(0, 40);
 
   const create = async () => {
+    if (busy) return; // double-tap = duplicate customer (owner bug)
     if (!form.name.trim() || form.phone.replace(/\D/g, '').length < 6) return toast('Name & valid phone required', 'err');
-    const c = { id: uid('c_'), name: form.name.trim(), phone: form.phone.trim(), points: 0, credit: 0, totalSpend: 0, visits: 0, createdAt: Date.now() };
-    await db.customers.add(c as any);
-    await logActivity('customer', `Added ${c.name}`);
-    cart.setCustomer(c.id, c.name); toast('Customer added & attached'); onClose(); setCreating(false); setForm({ name: '', phone: '' });
+    // Exact-duplicate niyam: naam + phone same wale 2 se zyada par confirmation.
+    const dups = exactCustomerDupCount(customers as any[], form.name, form.phone);
+    if (dupNeedsConfirm(dups) && !window.confirm(
+      `Bilkul isi naam aur phone ka customer pehle se ${dups} baar bana hua hai.\nPhir bhi ek aur banana hai?`,
+    )) return toast('Naya customer nahi bana — pehle wala hi chunein', 'info');
+    setBusy(true);
+    try {
+      const c = { id: uid('c_'), name: form.name.trim(), phone: form.phone.trim(), points: 0, credit: 0, totalSpend: 0, visits: 0, createdAt: Date.now() };
+      await db.customers.add(c as any);
+      await logActivity('customer', `Added ${c.name}`);
+      cart.setCustomer(c.id, c.name); toast('✓ Customer jud gaya aur bill se attach ho gaya'); onClose(); setCreating(false); setForm({ name: '', phone: '' });
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -31,7 +44,7 @@ export default function CustomerPicker({ open, onClose }: { open: boolean; onClo
         <div className="space-y-3">
           <Field label="Name"><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} autoFocus /></Field>
           <Field label="Phone"><Input inputMode="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></Field>
-          <div className="flex gap-2"><button className="btn-ghost flex-1" onClick={() => setCreating(false)}>Back</button><button className="btn-primary flex-1" onClick={create}>Save</button></div>
+          <div className="flex gap-2"><button className="btn-ghost flex-1" onClick={() => setCreating(false)}>Back</button><button className="btn-primary flex-1" disabled={busy} onClick={create}>{busy ? 'Saving…' : 'Save'}</button></div>
         </div>
       ) : (
         <>

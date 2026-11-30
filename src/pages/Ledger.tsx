@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react';
-import { BookUser, Plus, Download, Printer, MessageCircle, ArrowDownLeft, ArrowUpRight, Wallet } from 'lucide-react';
+import { BookUser, Plus, Download, Printer, MessageCircle, ArrowDownLeft, ArrowUpRight, Wallet, Trash2 } from 'lucide-react';
 import { useCustomers, useVendors, useLedger } from '@/hooks/useData';
 import { db, uid, logActivity } from '@/db/db';
 import { money, num, dt, dOnly, cx } from '@/lib/format';
 import { downloadCSV } from '@/lib/csv';
 import { Card, Stat, Modal, Field, Input, Select, Textarea, Empty, SearchBar, Badge, Tabs, SectionTitle } from '@/components/ui';
 import { useSettings } from '@/store/settings';
-import { toast } from '@/store/ui';
+import { toast, toastUndo } from '@/store/ui';
+import { ledgerDeleteReversal, ledgerRestoreReversal } from '@/lib/ledger';
 import { printHTML, waLink } from '@/lib/receipt';
 import type { LedgerEntry } from '@/db/types';
 
@@ -37,6 +38,35 @@ export default function Ledger() {
   const remind = (c: any) => {
     const text = `Namaste ${c.name}, ${s.shopName} par aapka balance ${money(c.credit, s.currency)} pending hai. Kripya settle kar dijiye. Dhanyavaad!`;
     window.open(waLink(c.phone || '', text), '_blank');
+  };
+
+  // Khata entry delete — pehle ye raasta tha hi nahi (owner bug:
+  // "kuch delete nahi ho raha"). Delete par party ka balance ulta
+  // asar se wapas badhta hai; Undo par entry + katauti dono restore.
+  const applyBalance = async (rev: ReturnType<typeof ledgerDeleteReversal>, partyId: string) => {
+    if (rev.table === 'customers') await db.customers.update(partyId, { credit: rev.next });
+    else await db.vendors.update(partyId, { payable: rev.next });
+  };
+  const deleteEntry = async (e: LedgerEntry) => {
+    if (!window.confirm(`${e.partyName} ki ${money(e.amount, s.currency)} wali khata entry delete karein? Balance bhi wapas purana ho jayega.`)) return;
+    const partyRow: any = e.party === 'customer'
+      ? await db.customers.get(e.partyId)
+      : await db.vendors.get(e.partyId);
+    const cur = partyRow ? (e.party === 'customer' ? partyRow.credit : partyRow.payable) ?? 0 : 0;
+    await db.ledger.delete(e.id);
+    if (partyRow) await applyBalance(ledgerDeleteReversal(e, cur), e.partyId);
+    await logActivity('ledger', `Deleted entry ${money(e.amount, s.currency)} · ${e.partyName}`);
+    toastUndo(`Khata entry deleted — ${e.partyName} ${money(e.amount, s.currency)}`, async () => {
+      await db.ledger.put(e);
+      const row: any = e.party === 'customer'
+        ? await db.customers.get(e.partyId)
+        : await db.vendors.get(e.partyId);
+      if (row) {
+        const c2 = (e.party === 'customer' ? row.credit : row.payable) ?? 0;
+        await applyBalance(ledgerRestoreReversal(e, c2), e.partyId);
+      }
+      toast('Entry wapas aa gayi');
+    });
   };
 
   return (
@@ -119,6 +149,8 @@ export default function Ledger() {
               <span className={cx('font-mono font-bold', e.direction === 'in' ? 'text-ok' : 'text-bad')}>
                 {e.direction === 'in' ? '+' : '−'}{money(e.amount, s.currency)}
               </span>
+              <button className="shrink-0 rounded-lg p-1.5 text-ink3 hover:text-bad" title="Entry delete karein"
+                onClick={() => deleteEntry(e)}><Trash2 size={14} /></button>
             </div>
           ))}
         </Card>
@@ -138,6 +170,7 @@ function PaymentEntry({ init, customers, vendors, onClose }:
   const [amount, setAmount] = useState(init.balance > 0 ? String(Math.abs(init.balance)) : '');
   const [mode, setMode] = useState('cash');
   const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
 
   const options = party === 'customer' ? customers : vendors;
   const selected = options.find((o: any) => o.id === id);
@@ -145,24 +178,32 @@ function PaymentEntry({ init, customers, vendors, onClose }:
   const direction: 'in' | 'out' = party === 'customer' ? 'in' : 'out';
 
   const save = async () => {
+    // Double-tap guard: pehle do tez click par entry do baar judti thi
+    // aur balance do baar kat jata tha (owner bug class).
+    if (busy) return;
     const amt = +amount;
     if (!id) return toast('Select a party', 'err');
     if (!amt || amt <= 0) return toast('Enter an amount', 'err');
-    const after = +(balance - amt).toFixed(2);
-    await db.ledger.add({
-      id: uid('lg_'), ts: Date.now(), party, partyId: id, partyName: selected.name,
-      direction, amount: amt, mode: mode as any, note, balanceAfter: after,
-    });
-    if (party === 'customer') await db.customers.update(id, { credit: after });
-    else await db.vendors.update(id, { payable: after });
-    await logActivity('ledger', `${direction === 'in' ? 'Received' : 'Paid'} ${money(amt, s.currency)} ${direction === 'in' ? 'from' : 'to'} ${selected.name}`);
-    toast(`${direction === 'in' ? 'Received' : 'Paid'} ${money(amt, s.currency)}`);
-    onClose();
+    setBusy(true);
+    try {
+      const after = +(balance - amt).toFixed(2);
+      await db.ledger.add({
+        id: uid('lg_'), ts: Date.now(), party, partyId: id, partyName: selected.name,
+        direction, amount: amt, mode: mode as any, note, balanceAfter: after,
+      });
+      if (party === 'customer') await db.customers.update(id, { credit: after });
+      else await db.vendors.update(id, { payable: after });
+      await logActivity('ledger', `${direction === 'in' ? 'Received' : 'Paid'} ${money(amt, s.currency)} ${direction === 'in' ? 'from' : 'to'} ${selected.name}`);
+      toast(`✓ ${direction === 'in' ? 'Received' : 'Paid'} ${money(amt, s.currency)} — entry jud gayi`);
+      onClose();
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
     <Modal open onClose={onClose} title={direction === 'in' ? 'Receive payment' : 'Pay vendor'}
-      footer={<button className="btn-primary w-full" onClick={save}>Save entry</button>}>
+      footer={<button className="btn-primary w-full" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save entry'}</button>}>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Party type">
           <Select value={party} onChange={(e) => { setParty(e.target.value as any); setId(''); }}>
