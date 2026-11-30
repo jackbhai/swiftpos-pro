@@ -25,6 +25,15 @@ export async function getTemplate(id: string): Promise<TemplateDef> {
   return TEMPLATES[0];
 }
 
+/** Void sale ki dobara print par bada VOID stamp — template chahe
+ *  koi bhi ho, stamp hamesha dikhega (body ke bilkul upar ghusaya
+ *  jata hai, template HTML ko chheda nahi jata). */
+export function withVoidStamp(html: string, sale: Sale): string {
+  if (sale.status !== 'void') return html;
+  const stamp = `<div style="border:4px solid #b91c1c;color:#b91c1c;font-weight:900;text-align:center;font-size:30px;letter-spacing:6px;padding:8px 4px;margin:8px 0;font-family:Arial,sans-serif">✕ VOID ✕</div>`;
+  return /<body[^>]*>/i.test(html) ? html.replace(/<body[^>]*>/i, (m) => m + stamp) : stamp + html;
+}
+
 /** Render a sale into printable HTML using a template id. */
 export function metaText(sale: Sale): string {
   if (!sale.meta) return '';
@@ -48,7 +57,7 @@ export async function renderReceipt(sale: Sale, s: Settings, templateId?: string
   let html = renderTemplate(tpl.html, { ...ctx, margin: s.printMargin });
   const scale = s.printFontScale ?? 1;
   if (scale !== 1) html = html.replace('</style>', `body{font-size:calc(1em * ${scale}) !important;zoom:${scale}}</style>`);
-  return html;
+  return withVoidStamp(html, sale);
 }
 
 /** Legacy helper kept for quick prints. */
@@ -56,7 +65,7 @@ export function receiptHTML(sale: Sale, s: Settings, size: '58mm' | '80mm' | 'a4
   const tpl = size === 'a4' ? TEMPLATES.find((t) => t.id === s.a4Template) ?? TEMPLATES[12]
     : size === '58mm' ? TEMPLATES.find((t) => t.paper === '58mm')!
     : TEMPLATES.find((t) => t.id === s.defaultTemplate) ?? TEMPLATES[0];
-  return renderTemplate(tpl.html, { ...buildContext(sale, s, { logo: s.logoDataUrl }), margin: s.printMargin });
+  return withVoidStamp(renderTemplate(tpl.html, { ...buildContext(sale, s, { logo: s.logoDataUrl }), margin: s.printMargin }), sale);
 }
 
 export function printHTML(html: string, copies = 1) {
@@ -83,7 +92,8 @@ export function saleText(sale: Sale, s: Settings) {
     ? [`Products:`, ...prods.map(line), `Services:`, ...svcs.map(line)].join('\n')
     : sale.lines.map(line).join('\n');
   const upi = s.upiAccounts.find((u) => u.isDefault && u.active);
-  return (s.waBillTemplate || 'Hi {customer}, bill {invoice} of {total} from {shop}.')
+  return (sale.status === 'void' ? '✕ VOID — ye bill radd ho gaya hai ✕\n' : '')
+    + (s.waBillTemplate || 'Hi {customer}, bill {invoice} of {total} from {shop}.')
     .replace('{customer}', sale.customerName ?? 'there')
     .replace('{shop}', s.shopName)
     .replace('{invoice}', sale.invoiceNo)

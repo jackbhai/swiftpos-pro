@@ -273,3 +273,101 @@ export async function refundSale(saleId: string, amount?: number, restock = true
   });
   await logActivity('refund', `Refund ${sale.invoiceNo} · ₹${amt}`);
 }
+
+/**
+ * Sale VOID (delete) — record mita nahi, `status: 'void'` mark hota hai
+ * aur finalizeSale ka har hisaab ulta ho jata hai:
+ *  1. Tracked items ka stock wapas (+ service consumables bhi wapas).
+ *  2. Khata: credit portion ka ulta asar — customer.credit ghata aur
+ *     ek reversal ledger entry (direction 'in', ref = invoiceNo).
+ *  3. Customer ke totalSpend / visits / loyalty points ulta
+ *     (earned points wapas kate, redeemed points wapas mile).
+ *  4. Worker commission entries (is sale ki) hat jati hain, package
+ *     accounts (is sale se bane) hat-te hain, package redemption ke
+ *     usedVisits wapas ghate hain, coupon ka used count −1.
+ * Reports / Dashboard / GST pehle se hi `status === 'void'` ko gin-te
+ * nahi hain (analytics.ts, Dashboard, gst.ts…) — void sale wahan se
+ * khud gayab ho jati hai.
+ *
+ * Sirf 'completed' sale void ho sakti hai: pehle se void par dobara
+ * void nahi, aur refunded / partial-refund sale void nahi hogi
+ * (us par refund ka hisaab pehle hi ulta ho chuka hai — dobara ulta
+ * karna galat ginati dega).
+ */
+export async function voidSale(saleId: string, reason?: string): Promise<Sale> {
+  const sale = await db.sales.get(saleId);
+  if (!sale) throw new Error('Sale not found');
+  if (sale.status === 'void') throw new Error('Ye sale pehle se void hai');
+  if (sale.status !== 'completed') throw new Error('Refunded sale void nahi ho sakti — uska hisaab refund se pehle hi ulta ho chuka hai');
+
+  const creditPortion = creditPortionOf(sale.payMode, sale.total, sale.splits);
+  const pkgRedeems = redemptionsForSale(sale);
+
+  await db.transaction('rw', [db.sales, db.products, db.customers, db.stockLogs, db.ledger, db.workerLedger, db.packageAccounts, db.coupons], async () => {
+    await db.sales.update(saleId, {
+      status: 'void', voidedAt: Date.now(),
+      voidReason: reason?.trim() ? reason.trim() : undefined,
+    });
+
+    // 1) Stock wapas — sold lines (refundSale wala hi pattern).
+    for (const l of sale.lines) {
+      const p = await db.products.get(l.productId);
+      if (!p) continue;
+      if (lineMovesStock(p)) {
+        const after = +(p.stock + l.qty).toFixed(3);
+        await db.products.update(p.id, { stock: after, updatedAt: Date.now() });
+        await addStockLog(p.id, p.name, 'return', l.qty, p.stock, after, sale.invoiceNo);
+      }
+      // Service ne jo consumables kharch kiye the, wo bhi wapas —
+      // void ka matlab bill bana hi nahi tha.
+      for (const mv of consumablesForLine(p, l.qty)) {
+        const cp = await db.products.get(mv.productId);
+        if (!cp || !cp.trackStock) continue;
+        const after = +(cp.stock + mv.qty).toFixed(3);
+        await db.products.update(cp.id, { stock: after, updatedAt: Date.now() });
+        await addStockLog(cp.id, cp.name, 'adjust', mv.qty, cp.stock, after, sale.invoiceNo);
+      }
+    }
+
+    // 2) Worker commission — is sale ki entries hi hatengi.
+    await db.workerLedger.where('saleId').equals(saleId).delete();
+
+    // 3) Packages — is sale se bane accounts delete; redemption ulta.
+    const created = await db.packageAccounts.filter((a) => a.saleId === saleId).toArray();
+    for (const acc of created) await db.packageAccounts.delete(acc.id);
+    for (const r of pkgRedeems) {
+      const acc = await db.packageAccounts.get(r.accountId);
+      if (acc) await db.packageAccounts.update(acc.id, { usedVisits: Math.max(0, acc.usedVisits - r.visits) });
+    }
+
+    // 4) Coupon ka used count wapas.
+    if (sale.couponCode) {
+      const cp = await db.coupons.where('code').equals(sale.couponCode).first().catch(() => undefined);
+      if (cp) await db.coupons.update(cp.id, { used: Math.max(0, cp.used - 1) });
+    }
+
+    // 5) Customer — khata + spend + visits + points, sab ulta.
+    if (sale.customerId) {
+      const c = await db.customers.get(sale.customerId);
+      if (c) {
+        const newCredit = Math.max(0, +(c.credit - creditPortion).toFixed(2));
+        await db.customers.update(c.id, {
+          totalSpend: Math.max(0, +(c.totalSpend - sale.total).toFixed(2)),
+          visits: Math.max(0, c.visits - 1),
+          credit: newCredit,
+          points: Math.max(0, c.points - (sale.pointsEarned || 0) + (sale.pointsRedeemed || 0)),
+        });
+        if (creditPortion > 0) {
+          await db.ledger.add({
+            id: uid('lg_'), ts: Date.now(), party: 'customer', partyId: c.id, partyName: sale.customerName ?? c.name,
+            direction: 'in', amount: creditPortion, mode: 'credit', ref: sale.invoiceNo,
+            note: 'Sale void — udhaar ka ulta asar', balanceAfter: newCredit,
+          });
+        }
+      }
+    }
+  });
+
+  await logActivity('void', `Sale ${sale.invoiceNo} void ki gayi · ₹${sale.total}${reason?.trim() ? ' · ' + reason.trim() : ''}`);
+  return { ...sale, status: 'void' as const, voidedAt: Date.now(), voidReason: reason?.trim() || undefined };
+}

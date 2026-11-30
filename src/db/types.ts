@@ -127,6 +127,10 @@ export interface Sale {
   note?: string;
   status: 'completed' | 'refunded' | 'partial-refund' | 'void';
   refundedAmount?: number;
+  /** Sale void (delete) ka record — sale mit-ti nahi, VOID mark hoti
+   *  hai aur saara hisaab (stock/khata/points) ulta ho jata hai. */
+  voidedAt?: number;
+  voidReason?: string;
   pointsEarned?: number;
   pointsRedeemed?: number;
   /** Exchange / buyback: an old item taken back against this bill. Its

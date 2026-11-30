@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Download, Printer, RotateCcw, Search, Eye, MessageCircle, Trash2 } from 'lucide-react';
 import { useSales } from '@/hooks/useData';
 import { VirtualList } from '@/components/ui/Virtual';
@@ -10,7 +10,7 @@ import { downloadCSV } from '@/lib/csv';
 import { Card, Stat, Modal, Empty, SearchBar, Badge, Tabs, Field, Input } from '@/components/ui';
 import { useSettings, useShop } from '@/store/settings';
 import { receiptHTML, printHTML, saleText, waLink } from '@/lib/receipt';
-import { refundSale } from '@/lib/sale';
+import { refundSale, voidSale } from '@/lib/sale';
 import { toast } from '@/store/ui';
 import { razorpayCheckLink, cashfreeCheckLink, bridgeCheckLink } from '@/lib/integrationsActions';
 import { useSession } from '@/store/session';
@@ -30,6 +30,7 @@ export default function SalesPage() {
   const [mode, setMode] = useState('all');
   const [view, setView] = useState<Sale | null>(null);
   const [refund, setRefund] = useState<Sale | null>(null);
+  const [voiding, setVoiding] = useState<Sale | null>(null);
   const [limit, setLimit] = useState(40);
   const [share, setShare] = useState<Sale | null>(null);
   const [receiptView, setReceiptView] = useState<{ sale: Sale; tpl: string } | null>(null);
@@ -46,8 +47,9 @@ export default function SalesPage() {
     return true;
   }), [sales, from, to, mode, q]);
 
-  const revenue = list.reduce((t: number, x: Sale) => t + (x.status === 'refunded' ? 0 : x.total), 0);
-  const profit = list.reduce((t: number, x: Sale) => t + x.profit, 0);
+  // Void sale revenue/profit me NAHI gini jati (refunded bhi revenue me nahi).
+  const revenue = list.reduce((t: number, x: Sale) => t + (x.status === 'refunded' || x.status === 'void' ? 0 : x.total), 0);
+  const profit = list.reduce((t: number, x: Sale) => t + (x.status === 'void' ? 0 : x.profit), 0);
 
   return (
     <div className="space-y-3">
@@ -102,6 +104,7 @@ export default function SalesPage() {
                   <button className="btn-ghost px-2 py-1.5" onClick={() => printHTML(receiptHTML(x, s, '80mm'))}><Printer size={14} /></button>
                   <button className="btn-ghost px-2 py-1.5" onClick={() => setShare(x)} title="Share / WhatsApp"><MessageCircle size={14} /></button>
                   <button className="btn-ghost px-2 py-1.5" onClick={() => { if (!canRefund) { toast('Refund ki ijazat is role ko nahi hai', 'warn'); return; } setRefund(x); }} disabled={x.status !== 'completed'}><RotateCcw size={14} /></button>
+                  <button className="btn-ghost px-2 py-1.5 text-bad" title="Sale void / delete karo" onClick={() => { if (!canRefund) { toast('Sale void ki ijazat is role ko nahi hai', 'warn'); return; } setVoiding(x); }} disabled={x.status !== 'completed'}><Trash2 size={14} /></button>
                 </div>
               </div>
             )}
@@ -122,6 +125,11 @@ export default function SalesPage() {
         </div>}>
         {view && (
           <div className="space-y-3">
+            {view.status === 'void' && (
+              <p className="rounded-lg border border-bad/50 bg-bad/10 px-3 py-2 text-center text-sm font-black tracking-widest text-bad">
+                ✕ VOID ✕{view.voidedAt ? <span className="block text-[11px] font-semibold normal-case tracking-normal">Ye sale void hai — {dt(view.voidedAt)}{view.voidReason ? ' · ' + view.voidReason : ''}. Iska stock wapas aa gaya hai aur ye reports me nahi gini jati.</span> : null}
+              </p>
+            )}
             <div className="grid grid-cols-2 gap-2 text-xs">
               <Info label="Date" value={dt(view.ts)} /><Info label="Customer" value={view.customerName ?? 'Walk-in'} />
               <Info label="Payment" value={view.payMode.toUpperCase()} /><Info label="Billed by" value={view.staffName ?? '—'} />
@@ -153,6 +161,7 @@ export default function SalesPage() {
       </Modal>
 
       <RefundModal sale={refund} onClose={() => setRefund(null)} />
+      {voiding && <VoidModal key={voiding.id} sale={voiding} onClose={() => setVoiding(null)} />}
     </div>
   );
 }
@@ -191,6 +200,46 @@ const Line = ({ label, v }: any) => {
   const s = useSettings();
   return <div className="flex justify-between text-ink2"><span>{label}</span><span className="font-mono">{money(v, s.currency)}</span></div>;
 };
+
+/** Sale VOID (delete) — confirm ke bina kuch ulta nahi hota. Confirm par
+ *  voidSale() stock wapas, khata ulta, points ulta kar deta hai; sale
+ *  record VOID badge ke saath rehta hai, mit-ta nahi. */
+function VoidModal({ sale, onClose }: { sale: Sale; onClose: () => void }) {
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
+  const s = useSettings();
+  const confirm = async () => {
+    if (busyRef.current) return; // double-tap guard — void ek hi baar
+    busyRef.current = true; setBusy(true);
+    try {
+      await voidSale(sale.id, reason.trim() || undefined);
+      toast(`Sale ${sale.invoiceNo} void ho gayi — stock wapas, khata ulta kar diya gaya`);
+      onClose();
+    } catch (e: any) {
+      toast(e?.message || 'Sale void nahi ho payi', 'err');
+      busyRef.current = false; setBusy(false);
+    }
+  };
+  return (
+    <Modal open onClose={onClose} title={`Sale void karo — ${sale.invoiceNo}`}
+      footer={<div className="flex gap-2">
+        <button className="btn-ghost flex-1" onClick={onClose} disabled={busy}>Cancel</button>
+        <button className="btn-danger flex-1" onClick={confirm} disabled={busy}>{busy ? 'Void ho rahi…' : 'Haan, void karo'}</button>
+      </div>}>
+      <div className="space-y-2 text-sm text-ink2">
+        <p>Sale <b className="text-ink">{sale.invoiceNo}</b> · <b className="text-ink">{money(sale.total, s.currency)}</b>{sale.customerName ? <> · {sale.customerName}</> : null}</p>
+        <ul className="list-disc space-y-1 rounded-xl border border-warn/30 bg-warn/10 p-3 pl-7 text-[13px]">
+          <li>Is sale ka <b>stock wapas</b> aa jayega.</li>
+          <li><b>Khata ka asar ulta</b> ho jayega (udhaar aur points dono).</li>
+          <li>Ye sale <b>reports me nahi gini jayegi</b>.</li>
+          <li>Sale ka record delete nahi hoga — <b>VOID</b> mark ke saath rahega, taaki hisaab hamesha mile.</li>
+        </ul>
+        <Field label="Wajah (chaaho to)"><Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. galat bill ban gaya tha" /></Field>
+      </div>
+    </Modal>
+  );
+}
 
 function RefundModal({ sale, onClose }: { sale: Sale | null; onClose: () => void }) {
   const [amt, setAmt] = useState('');
