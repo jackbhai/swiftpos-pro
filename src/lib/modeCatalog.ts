@@ -10,6 +10,21 @@ import type { SystemId } from './systems';
  */
 export const modeTag = (id: SystemId) => `sys:${id}`;
 
+/** POS "sirf is mode ke items" wali pasand ki localStorage chaabi (per-system). */
+export const posModeOnlyKey = (id: SystemId) => `swiftpos-pos-modeonly:${id}`;
+
+/**
+ * Trade ke apne (mode-tagged) items pehle, baaki saare uske baad —
+ * order ke andar purani tartib barkarar (stable sort). Owner ka niyam:
+ * billing par default SAB active items dikhte hain, trade wale bas
+ * upar rehte hain — chhupata kuch nahi.
+ */
+export function sortModeFirst<T extends { tags?: string[] }>(list: T[], systemId: SystemId): T[] {
+  const tag = modeTag(systemId);
+  const rank = (p: T) => (p.tags?.includes(tag) ? 0 : 1);
+  return [...list].sort((a, b) => rank(a) - rank(b));
+}
+
 interface SeedItem {
   name: string; hindi?: string; category: string; price: number; cost: number;
   unit?: string; gst?: number; stock?: number;

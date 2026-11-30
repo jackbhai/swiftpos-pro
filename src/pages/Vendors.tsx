@@ -9,7 +9,7 @@ import { Card, Stat, Modal, Field, Input, Empty, SearchBar, Badge, Textarea } fr
 import { useSettings, useShop } from '@/store/settings';
 import { toast } from '@/store/ui';
 import { waLink } from '@/lib/receipt';
-import { licenceState } from '@/lib/pharmacy';
+import { licenceState, vendorLicenceApplies } from '@/lib/pharmacy';
 import type { Vendor } from '@/db/types';
 
 export default function Vendors() {
@@ -84,6 +84,7 @@ export default function Vendors() {
 
 function VendorEditor({ vendor, onClose, onSave }: any) {
   const [f, setF] = useState<Vendor | null>(vendor);
+  const { system } = useShop();
   const [busy, setBusy] = useState(false);
   useMemo(() => setF(vendor), [vendor]);
   if (!f) return null;
@@ -96,12 +97,17 @@ function VendorEditor({ vendor, onClose, onSave }: any) {
         <Field label="Phone"><Input value={f.phone ?? ''} onChange={(e) => up('phone', e.target.value)} /></Field>
         <Field label="Email"><Input value={f.email ?? ''} onChange={(e) => up('email', e.target.value)} /></Field>
         <Field label="GSTIN"><Input value={f.gstin ?? ''} onChange={(e) => up('gstin', e.target.value)} /></Field>
-        <Field label="Drug licence no." hint="Pharmacy — distributor ka licence">
-          <Input value={f.licenceNo ?? ''} onChange={(e) => up('licenceNo', e.target.value)} placeholder="e.g. DL-12345" />
-        </Field>
-        <Field label="Licence valid till">
-          <Input type="date" value={f.licenceValidTill ?? ''} onChange={(e) => up('licenceValidTill', e.target.value)} />
-        </Field>
+        {/* Drug licence sirf pharmacy ke distributor ka matlab hai —
+            dusri dukaanon ke supplier form me ye fields nahi dikhte
+            (jis vendor par pehle se licence data ho, use hamesha dikhenge). */}
+        {vendorLicenceApplies(system.id, f) && <>
+          <Field label="Drug licence no." hint="Pharmacy — distributor ka licence">
+            <Input value={f.licenceNo ?? ''} onChange={(e) => up('licenceNo', e.target.value)} placeholder="e.g. DL-12345" />
+          </Field>
+          <Field label="Licence valid till">
+            <Input type="date" value={f.licenceValidTill ?? ''} onChange={(e) => up('licenceValidTill', e.target.value)} />
+          </Field>
+        </>}
         <Field label="Payable"><Input inputMode="decimal" value={f.payable} onChange={(e) => up('payable', +e.target.value || 0)} /></Field>
         <Field label="Address" className="sm:col-span-2"><Textarea value={f.address ?? ''} onChange={(e) => up('address', e.target.value)} /></Field>
       </div>

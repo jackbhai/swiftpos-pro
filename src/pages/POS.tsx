@@ -24,7 +24,7 @@ import { useBillMeta } from '@/store/billMeta';
 import Scanner from '@/components/pos/Scanner';
 import WeightPicker from '@/components/pos/WeightPicker';
 import { needsWeightPopup, weightPresets } from '@/lib/weight';
-import { loadModeCatalog, modeCatalogItems, modeTag } from '@/lib/modeCatalog';
+import { loadModeCatalog, modeCatalogItems, modeTag, posModeOnlyKey, sortModeFirst } from '@/lib/modeCatalog';
 import { itemKind, systemHasServices, defaultKindTab } from '@/lib/itemKind';
 import { workerServiceOn, workerTerm } from '@/lib/workers';
 import { fefoPick, findSubstitutes, scheduleOf, rxGate } from '@/lib/pharmacy';
@@ -78,7 +78,21 @@ export default function POS() {
   const [receipt, setReceipt] = useState<Sale | null>(null);
   const [weigh, setWeigh] = useState<Product | null>(null);
   const [variantFor, setVariantFor] = useState<Product | null>(null);
-  const [showAllItems, setShowAllItems] = useState(false);
+  // Billing scope: DEFAULT = saare active items (owner ka pakka niyam —
+  // pehle mode-catalogue hote hi baaki items chhup jate the, seed wale
+  // 100 items billing par gayab the). "Sirf mode items" sirf tab jab
+  // dukaan-daar khud chune; pasand per-system localStorage me yaad
+  // rehti hai, par pehli baar hamesha SAB dikhta hai.
+  const [modeOnly, setModeOnly] = useState<boolean>(() => {
+    try { return localStorage.getItem(posModeOnlyKey(system.id)) === '1'; } catch { return false; }
+  });
+  useEffect(() => {
+    try { setModeOnly(localStorage.getItem(posModeOnlyKey(system.id)) === '1'); } catch { setModeOnly(false); }
+  }, [system.id]);
+  const toggleModeOnly = (v: boolean) => {
+    setModeOnly(v);
+    try { localStorage.setItem(posModeOnlyKey(system.id), v ? '1' : '0'); } catch { /* private mode */ }
+  };
   const [catalogPromptOff, setCatalogPromptOff] = useState(false);
   const hasServices = systemHasServices(system.id);
   const [kindTab, setKindTab] = useState<'all' | 'services' | 'products'>(() => defaultKindTab(system.id));
@@ -94,7 +108,8 @@ export default function POS() {
     () => products.filter((p) => p.active && p.tags?.includes(modeTag(system.id))),
     [products, system.id],
   );
-  const modeScoped = modeItems.length > 0 && !showAllItems;
+  const modeScoped = modeItems.length > 0 && modeOnly;
+  const activeTotal = useMemo(() => products.filter((p) => p.active).length, [products]);
   const showCatalogPrompt = !catalogPromptOff && modeItems.length === 0 && products.length > 0
     && modeCatalogItems(system.id).length > 0;
 
@@ -120,7 +135,10 @@ export default function POS() {
     }
     if (!recentOnly && cat !== 'All') list = list.filter((p) => p.category === cat);
     if (dq.trim()) return searchProducts(list as any, dq, 400) as any[];
-    return list;
+    if (recentOnly) return list;
+    // Trade ke apne items pehle/upar, baaki saare uske baad — default
+    // view me kuch chhupa nahi (ginati Inventory se milti hai).
+    return sortModeFirst(list, system.id);
   }, [products, dq, cat, favOnly, recentOnly, session.recentProductIds, modeScoped, system.id, kindTab, hasServices]);
 
   const totals = computeTotals(cart.lines, {
@@ -813,8 +831,8 @@ export default function POS() {
         )}
         {modeItems.length > 0 && (
           <div className="flex items-center gap-2 text-[11px] text-ink3">
-            <span>{modeScoped ? `${system.short} catalogue (${modeItems.length} items)` : 'Showing all items'}</span>
-            <button className="chip py-0.5 text-[11px]" onClick={() => setShowAllItems(!showAllItems)}>
+            <span>{modeScoped ? `${system.short} catalogue (${modeItems.length} items)` : `Showing all items (${activeTotal})`}</span>
+            <button className="chip py-0.5 text-[11px]" onClick={() => toggleModeOnly(!modeOnly)}>
               {modeScoped ? 'Show all items' : `Only ${system.short} items`}
             </button>
           </div>

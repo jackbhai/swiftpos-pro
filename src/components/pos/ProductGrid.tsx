@@ -5,6 +5,7 @@ import { money, cx } from '@/lib/format';
 import { stockState } from '@/lib/calc';
 import { isServiceItem } from '@/lib/itemKind';
 import { useSettings } from '@/store/settings';
+import { displayBrand } from '@/lib/productFormFields';
 import ProductImage from '@/components/ui/ProductImage';
 
 interface Props {
@@ -58,7 +59,7 @@ export const ProductRow = memo(function ProductRow({
           )}
         </div>
         <p className="truncate text-[10px] sm:text-[11px] text-ink3 font-medium">
-          {p.brand ? p.brand + ' · ' : ''}
+          {displayBrand(p, s.systemId, s.shopName) ? displayBrand(p, s.systemId, s.shopName) + ' · ' : ''}
           {p.category}
           {p.barcode ? ' · ' + p.barcode : ''}
           {p.batch ? ' · B:' + p.batch : ''}

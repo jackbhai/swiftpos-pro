@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { Plus, Download, Upload, Star, Pencil, Trash2, PackagePlus, ArrowUpDown, AlertTriangle, CalendarClock, Boxes, Grid3x3, List, Camera } from 'lucide-react';
+import { Plus, Download, Upload, Star, Pencil, Trash2, PackagePlus, ArrowUpDown, AlertTriangle, CalendarClock, Boxes, Grid3x3, List, Camera, ChevronDown, Tags } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useVendors, useStockLogs, usePOs } from '@/hooks/useData';
 import { purchaseHistory } from '@/lib/kirana';
@@ -17,6 +17,12 @@ import ProductImage from '@/components/ui/ProductImage';
 import { Sparkles } from 'lucide-react';
 import { useUnlocked } from '@/lib/integrations';
 import { exactProductDupCount, dupNeedsConfirm } from '@/lib/duplicates';
+import {
+  productFormLayout, filledMoreFields, productFieldLabel, scheduleTagOf, withScheduleTag,
+  displayBrand, type ProductFormField,
+} from '@/lib/productFormFields';
+import { useManagedCategories } from '@/lib/categoryCatalog';
+import CategoryManager from '@/components/CategoryManager';
 import { aiVisionJson } from '@/lib/integrationsActions';
 import ImagePickerModal from '@/components/ui/ImagePickerModal';
 import type { Product } from '@/db/types';
@@ -46,6 +52,10 @@ export default function Inventory() {
   const [adjust, setAdjust] = useState<Product | null>(null);
   const [view, setView] = useState<'list' | 'grid'>('list');
   const [logsOpen, setLogsOpen] = useState(false);
+  const [catMgrOpen, setCatMgrOpen] = useState(false);
+  // Khud-banane wale trades (mithai/bakery/cafe/restaurant) me brand
+  // khaali ho to dukaan ka naam hi brand dikhta hai — DB me kuch nahi likhta.
+  const brandText = (p: Product) => displayBrand(p, s.systemId, s.shopName);
   const [scannerOpen, setScannerOpen] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkOpen, setBulkOpen] = useState(false);
@@ -161,6 +171,7 @@ export default function Inventory() {
         <div className="flex flex-wrap items-center gap-2">
           <SearchBar value={q} onChange={setQ} placeholder={`Search ${terms.products.toLowerCase()}…`} />
           <button className="btn-primary" onClick={() => setEdit(blank(s.defaultGst))}><Plus size={16} /> Add</button>
+          <button className="btn-soft" onClick={() => setCatMgrOpen(true)} title="Categories manage karein — nayi banao, naam badlo, hatao"><Tags size={15} /> Categories</button>
           <button className="btn-soft" onClick={() => setScannerOpen(true)} title="Scan product box with camera to auto-intake"><Camera size={15} /> Camera Intake</button>
           <Link className="btn-ghost" to="/settings?tab=json"><Upload size={15} /> Import</Link>
           <button className="btn-ghost" onClick={exportAll}><Download size={15} /> CSV</button>
@@ -220,7 +231,7 @@ export default function Inventory() {
             height="calc(100dvh - 330px)"
             className={view === 'grid' ? 'p-3' : ''}
             render={(p: any) => view === 'list' ? (
-              <InvRow p={p} currency={s.currency} expiryDays={s.expiryAlertDays} hideCost={s.hideCostPrices}
+              <InvRow p={p} brandText={brandText(p)} currency={s.currency} expiryDays={s.expiryAlertDays} hideCost={s.hideCostPrices}
                 checked={selected.has(p.id)}
                 onCheck={(v: boolean) => setSelected((prev) => { const n = new Set(prev); v ? n.add(p.id) : n.delete(p.id); return n; })}
                 onEdit={() => setEdit(p)} onAdjust={() => setAdjust(p)}
@@ -237,7 +248,7 @@ export default function Inventory() {
                     <ProductImage src={p.image} alt={p.name} emojiClassName="text-3xl" />
                   </div>
                   <p className="line-clamp-2 text-xs font-bold text-ink leading-tight">{p.name}</p>
-                  <p className="text-[10px] text-ink3 truncate mt-0.5">{p.category}{p.brand ? ' · ' + p.brand : ''}</p>
+                  <p className="text-[10px] text-ink3 truncate mt-0.5">{p.category}{brandText(p) ? ' · ' + brandText(p) : ''}</p>
                 </div>
                 <div className="mt-1 pt-1 border-t border-line/40 flex items-end justify-between w-full">
                   <span className="font-mono text-xs sm:text-sm font-extrabold text-brand">{money(p.price, s.currency)}</span>
@@ -252,6 +263,7 @@ export default function Inventory() {
       <BulkEdit open={bulkOpen} onClose={() => setBulkOpen(false)} ids={[...selected]} onDone={() => { setSelected(new Set()); setBulkOpen(false); }} />
 
       <ProductEditor product={edit} onClose={() => setEdit(null)} onSave={save} onDelete={deleteProduct} vendors={vendors} modules={modules} terms={terms} />
+      <CategoryManager open={catMgrOpen} onClose={() => setCatMgrOpen(false)} />
       <AdjustModal product={adjust} onClose={() => setAdjust(null)} />
       <Scanner
         open={scannerOpen}
@@ -277,9 +289,10 @@ export default function Inventory() {
   );
 }
 
-function ProductEditor({ product, onClose, onSave, onDelete, vendors, modules, terms }: any) {
+function ProductEditor({ product, onClose, onSave, onDelete, vendors, terms }: any) {
   const [f, setF] = useState<Product | null>(product);
   const [imageModalOpen, setImageModalOpen] = useState(false);
+  const [catMgrOpen, setCatMgrOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const aiOn = useUnlocked('gemini') || useUnlocked('openai');
   const s = useSettings();
@@ -288,10 +301,22 @@ function ProductEditor({ product, onClose, onSave, onDelete, vendors, modules, t
   const purch = f?.id ? purchaseHistory(allPOs as any, f.id) : null;
   const { products: catalogAll } = useCatalog();
   const { system, caps } = useShop();
+  const { list: managedCats } = useManagedCategories();
   const serviceOptions = (catalogAll as Product[]).filter((p) => p.active && (p.kind === 'service' || p.unit === 'service'));
   const stockOptions = (catalogAll as Product[]).filter((p) => p.active && p.kind !== 'service' && p.unit !== 'service');
 
   useMemo(() => setF(product), [product]);
+
+  // Trade-aware layout: core sabke liye, trade sirf is dukaan ke matlab
+  // ke fields, baaki sab "Aur details" band dibbe me (lib/productFormFields).
+  const layout = productFormLayout(system.id);
+  const [moreOpen, setMoreOpen] = useState(false);
+  useMemo(() => {
+    // Edit par dibba khud khule agar uske kisi field me pehle se value
+    // saved hai — data kabhi chhupa nahi rehta. Naya product: band.
+    setMoreOpen(!!product?.id && filledMoreFields(product, productFormLayout(system.id)).length > 0);
+  }, [product?.id]);
+
   if (!f) return null;
 
   // Functional setState lazmi hai: kuch handlers ek saath do-teen up()
@@ -301,6 +326,115 @@ function ProductEditor({ product, onClose, onSave, onDelete, vendors, modules, t
   // hi reh jata tha (verify-fix, 2026-11-30).
   const up = (k: keyof Product, v: any) => setF((prev) => (prev ? ({ ...prev, [k]: v } as Product) : prev));
   const margin = f.price > 0 ? ((f.price - f.cost) / f.price) * 100 : 0;
+  const filledMore = filledMoreFields(f, layout);
+  const L = (field: ProductFormField) => productFieldLabel(system.id, field, terms.vendor);
+
+  const renderField = (field: ProductFormField) => {
+    switch (field) {
+      case 'category':
+        return (
+          <Field key={field} label={L(field)}>
+            <div className="flex gap-1.5">
+              <Input list="cats" className="min-w-0 flex-1" value={f.category} onChange={(e) => up('category', e.target.value)} />
+              <button type="button" className="btn-ghost shrink-0 px-2" title="Categories manage karein — nayi banao, naam badlo, hatao"
+                onClick={() => setCatMgrOpen(true)}>
+                <Tags size={14} />
+              </button>
+            </div>
+            <datalist id="cats">
+              {[...new Set([...managedCats, f.category].filter(Boolean))].map((c: string) => <option key={c} value={c} />)}
+            </datalist>
+          </Field>
+        );
+      case 'price':
+        return <Field key={field} label={`${L(field)} · margin ${margin.toFixed(0)}%`}><Input inputMode="decimal" value={f.price} onChange={(e) => up('price', +e.target.value || 0)} /></Field>;
+      case 'cost':
+        return <Field key={field} label={L(field)}><Input inputMode="decimal" value={f.cost} onChange={(e) => up('cost', +e.target.value || 0)} /></Field>;
+      case 'stock':
+        return <Field key={field} label={terms.stock}><Input inputMode="decimal" value={f.stock} onChange={(e) => up('stock', +e.target.value || 0)} /></Field>;
+      case 'unit':
+        return (
+          <Field key={field} label={L(field)}>
+            <Select value={f.unit} onChange={(e) => up('unit', e.target.value)}>
+              {[...new Set([...profile.units, 'pc', 'kg', 'g', 'l', 'ml', 'box', 'pack', 'dozen'])].map((u) => <option key={u} value={u}>{u}</option>)}
+            </Select>
+          </Field>
+        );
+      case 'gst':
+        return <Field key={field} label={L(field)}><Input inputMode="decimal" value={f.gst} onChange={(e) => up('gst', +e.target.value || 0)} /></Field>;
+      case 'mrp':
+        return <Field key={field} label={L(field)}><Input inputMode="decimal" value={f.mrp ?? 0} onChange={(e) => up('mrp', +e.target.value || 0)} /></Field>;
+      case 'lowStock':
+        return <Field key={field} label={L(field)}><Input inputMode="decimal" value={f.lowStock} onChange={(e) => up('lowStock', +e.target.value || 0)} /></Field>;
+      case 'brand':
+        return <Field key={field} label={L(field)}><Input value={f.brand ?? ''} onChange={(e) => up('brand', e.target.value)} /></Field>;
+      case 'barcode':
+        return <Field key={field} label={L(field)}><Input value={f.barcode ?? ''} onChange={(e) => up('barcode', e.target.value)} /></Field>;
+      case 'sku':
+        return <Field key={field} label={L(field)}><Input value={f.sku} onChange={(e) => up('sku', e.target.value)} /></Field>;
+      case 'hsn':
+        return <Field key={field} label={L(field)}><Input value={f.hsn ?? ''} onChange={(e) => up('hsn', e.target.value)} /></Field>;
+      case 'vendor':
+        return (
+          <Field key={field} label={L(field)}>
+            <Select value={f.vendorId ?? ''} onChange={(e) => up('vendorId', e.target.value)}>
+              <option value="">—</option>{vendors.map((v: any) => <option key={v.id} value={v.id}>{v.name}</option>)}
+            </Select>
+          </Field>
+        );
+      case 'rack':
+        return <Field key={field} label={L(field)}><Input value={f.rack ?? ''} onChange={(e) => up('rack', e.target.value)} /></Field>;
+      case 'station':
+        return <Field key={field} label={L(field)} hint="Kitchen / Tandoor / Mithai Counter / Packing — live screens par item yahi jayega"><Input value={f.station ?? ''} onChange={(e) => up('station', e.target.value)} placeholder="Kitchen" /></Field>;
+      case 'salt':
+        return <Field key={field} label={L(field)}><Input value={f.salt ?? ''} onChange={(e) => up('salt', e.target.value)} placeholder="Paracetamol, Amoxicillin…" /></Field>;
+      case 'batch':
+        return <Field key={field} label={L(field)}><Input value={f.batch ?? ''} onChange={(e) => up('batch', e.target.value)} /></Field>;
+      case 'expiry':
+        return <Field key={field} label={L(field)}><Input type="date" value={f.expiry ?? ''} onChange={(e) => up('expiry', e.target.value)} /></Field>;
+      case 'daysSupply':
+        return <Field key={field} label={L(field)}><Input inputMode="numeric" value={f.daysSupply ?? ''} onChange={(e) => up('daysSupply', +e.target.value || undefined)} placeholder="30" /></Field>;
+      case 'schedule':
+        return (
+          <Field key={field} label={L(field)} hint="H / H1 / X wali dawai par bill par prescription (Rx) ka nishan lagega">
+            <Select value={scheduleTagOf(f.tags)} onChange={(e) => up('tags', withScheduleTag(f.tags, e.target.value))}>
+              <option value="">Koi flag nahi — aam dawai</option>
+              <option value="OTC">OTC — bina prescription aam bikri</option>
+              <option value="H">Schedule H — prescription jaruri</option>
+              <option value="H1">Schedule H1 — register me entry jaruri</option>
+              <option value="X">Schedule X — sakht niyam</option>
+            </Select>
+          </Field>
+        );
+      case 'warranty':
+        return <Field key={field} label={L(field)} hint="Bill par is item ki warranty itne mahine default milegi"><Input inputMode="numeric" value={f.warrantyMonths ?? ''} onChange={(e) => up('warrantyMonths', +e.target.value || undefined)} placeholder="12" /></Field>;
+      case 'variants': {
+        // Variants editor sirf un systems me jahan variants chalte hain —
+        // ya jahan product par pehle se variants saved hain (data hamesha dikhe).
+        if (!caps('variants') && !(f.variants?.length)) return null;
+        return (
+          <div key={field} className="sm:col-span-2 rounded-xl border border-line p-3">
+            <div className="mb-2 flex items-center justify-between">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-ink3">{L(field)}</p>
+              <button type="button" className="btn-soft px-2 py-1 text-[11px]" onClick={() => up('variants', [...(f.variants ?? []), { name: '', price: f.price, stock: f.stock }])}>+ Add</button>
+            </div>
+            {(f.variants ?? []).length === 0 && <p className="text-[11px] text-ink3">Jaise Size: S / M / L / XL, Colour: Red / Blue, ya Pack: Half / Full — har variant ka apna rate.</p>}
+            {(f.variants ?? []).map((v, i) => (
+              <div key={i} className="mb-1.5 flex items-center gap-2">
+                <Input className="h-8 min-w-0 flex-1 text-xs" placeholder="Variant naam — M, Red, Large…" value={v.name}
+                  onChange={(e) => up('variants', (f.variants ?? []).map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />
+                <Input className="h-8 w-24 text-center font-mono text-xs" inputMode="decimal" value={v.price}
+                  onChange={(e) => up('variants', (f.variants ?? []).map((x, j) => (j === i ? { ...x, price: +e.target.value || 0 } : x)))} />
+                <button type="button" className="rounded-lg p-1 text-ink3 hover:text-bad" onClick={() => up('variants', (f.variants ?? []).filter((_, j) => j !== i))}><Trash2 size={13} /></button>
+              </div>
+            ))}
+          </div>
+        );
+      }
+      default:
+        return null;
+    }
+  };
 
   return (
     <>
@@ -388,11 +522,6 @@ function ProductEditor({ product, onClose, onSave, onDelete, vendors, modules, t
           <Field label="Name" className="sm:col-span-2">
             <Input value={f.name} onChange={(e) => up('name', e.target.value)} autoFocus />
           </Field>
-          <Field label="Category">
-            <Input list="cats" value={f.category} onChange={(e) => up('category', e.target.value)} />
-            <datalist id="cats">{profile.categories.map((c: string) => <option key={c} value={c} />)}</datalist>
-          </Field>
-          <Field label="Brand"><Input value={f.brand ?? ''} onChange={(e) => up('brand', e.target.value)} /></Field>
           <Field label="Item type">
             <Select
               value={f.kind ?? 'product'}
@@ -406,6 +535,9 @@ function ProductEditor({ product, onClose, onSave, onDelete, vendors, modules, t
               <option value="service">Service — no stock (haircut, repair, labour)</option>
             </Select>
           </Field>
+          <div className="hidden sm:block" />
+          {/* ── CORE — har dukaan ke buniyadi fields ── */}
+          {layout.core.map(renderField)}
           {(f.kind ?? 'product') === 'service' && (
             <>
               <Field label="Duration (minutes)"><Input inputMode="numeric" value={f.durationMin ?? ''} onChange={(e) => up('durationMin', +e.target.value || undefined)} placeholder="30" /></Field>
@@ -445,39 +577,20 @@ function ProductEditor({ product, onClose, onSave, onDelete, vendors, modules, t
               </Field>
             </>
           )}
-          <Field label="SKU"><Input value={f.sku} onChange={(e) => up('sku', e.target.value)} /></Field>
-          <Field label="Barcode / EAN"><Input value={f.barcode ?? ''} onChange={(e) => up('barcode', e.target.value)} /></Field>
-          <Field label="Cost price"><Input inputMode="decimal" value={f.cost} onChange={(e) => up('cost', +e.target.value || 0)} /></Field>
-          <Field label={`Selling price · margin ${margin.toFixed(0)}%`}><Input inputMode="decimal" value={f.price} onChange={(e) => up('price', +e.target.value || 0)} /></Field>
-          <Field label="MRP"><Input inputMode="decimal" value={f.mrp ?? 0} onChange={(e) => up('mrp', +e.target.value || 0)} /></Field>
-          <Field label="GST %"><Input inputMode="decimal" value={f.gst} onChange={(e) => up('gst', +e.target.value || 0)} /></Field>
-          <Field label={terms.stock}><Input inputMode="decimal" value={f.stock} onChange={(e) => up('stock', +e.target.value || 0)} /></Field>
-          <Field label="Low stock alert at"><Input inputMode="decimal" value={f.lowStock} onChange={(e) => up('lowStock', +e.target.value || 0)} /></Field>
-          <Field label="Unit">
-            <Select value={f.unit} onChange={(e) => up('unit', e.target.value)}>
-              {[...new Set([...profile.units, 'pc', 'kg', 'g', 'l', 'ml', 'box', 'pack', 'dozen'])].map((u) => <option key={u} value={u}>{u}</option>)}
-            </Select>
-          </Field>
+          {/* ── TRADE — sirf is dukaan ke matlab ke fields ── */}
+          {layout.trade.length > 0 && (
+            <div className="sm:col-span-2 mt-1 flex items-center gap-2">
+              <span className="text-[11px] font-bold uppercase tracking-wide text-brand">{system.short} ke khaas fields</span>
+              <span className="h-px flex-1 bg-line" />
+            </div>
+          )}
+          {layout.trade.map(renderField)}
           {['kg', 'g', 'l', 'ml'].includes(String(f.unit)) && (
             <div className="sm:col-span-2 rounded-xl border border-brand/30 bg-brand/5 p-3 text-[11px] text-ink2">
               <p className="font-bold text-ink">POS weight packs</p>
               Kirana aur sweets billing par 250 gram / 500 gram / 750 gram / 1 kg (ya ml / liter) ke buttons aaenge. Custom wazan bhi type ho sakta hai.
             </div>
           )}
-          <Field label="HSN / SAC"><Input value={f.hsn ?? ''} onChange={(e) => up('hsn', e.target.value)} /></Field>
-          <Field label={terms.vendor}>
-            <Select value={f.vendorId ?? ''} onChange={(e) => up('vendorId', e.target.value)}>
-              <option value="">—</option>{vendors.map((v: any) => <option key={v.id} value={v.id}>{v.name}</option>)}
-            </Select>
-          </Field>
-          {modules.batchExpiry && <>
-            <Field label="Batch no."><Input value={f.batch ?? ''} onChange={(e) => up('batch', e.target.value)} /></Field>
-            <Field label="Expiry date"><Input type="date" value={f.expiry ?? ''} onChange={(e) => up('expiry', e.target.value)} /></Field>
-            <Field label="Salt / composition"><Input value={f.salt ?? ''} onChange={(e) => up('salt', e.target.value)} placeholder="Paracetamol, Amoxicillin…" /></Field>
-            <Field label="Days supply (refill)"><Input inputMode="numeric" value={f.daysSupply ?? ''} onChange={(e) => up('daysSupply', +e.target.value || undefined)} placeholder="30" /></Field>
-          </>}
-          <Field label="Rack / shelf"><Input value={f.rack ?? ''} onChange={(e) => up('rack', e.target.value)} /></Field>
-          <Field label="Live station" hint="Kitchen / Tandoor / Mithai Counter / Packing — live screens par item yahi jayega"><Input value={f.station ?? ''} onChange={(e) => up('station', e.target.value)} placeholder="Kitchen" /></Field>
           {purch && (
             <div className="sm:col-span-2 rounded-xl border border-line bg-surface2/40 p-3 text-[11px] text-ink2">
               <p className="font-bold text-ink">Supplier rate memory</p>
@@ -488,6 +601,23 @@ function ProductEditor({ product, onClose, onSave, onDelete, vendors, modules, t
               </p>
             </div>
           )}
+          {/* ── AUR DETAILS — band dibba; bhare hue fields header me dikhte hain ── */}
+          <div className="sm:col-span-2 rounded-xl border border-line">
+            <button type="button" className="flex w-full items-center gap-2 px-3 py-2.5 text-left" onClick={() => setMoreOpen(!moreOpen)}>
+              <ChevronDown size={15} className={cx('shrink-0 text-ink3 transition-transform', moreOpen && 'rotate-180')} />
+              <span className="text-xs font-bold text-ink">Aur details <span className="font-medium text-ink3">(chaaho to)</span></span>
+              {!moreOpen && filledMore.length > 0 && (
+                <span className="ml-auto truncate text-[11px] text-ink3">
+                  {filledMore.length} bhare hue: {filledMore.map((x) => L(x)).join(', ')}
+                </span>
+              )}
+            </button>
+            {moreOpen && (
+              <div className="grid gap-3 border-t border-line p-3 sm:grid-cols-2">
+                {layout.more.map(renderField)}
+              </div>
+            )}
+          </div>
           <div className="space-y-2 sm:col-span-2 pt-2 border-t border-line">
             <Toggle checked={f.active} onChange={(v) => up('active', v)} label="Active in POS" hint="Visible on terminal billing screen" />
             <Toggle checked={f.trackStock} onChange={(v) => up('trackStock', v)} label="Track stock" hint="Deduct quantity automatically on each sale" />
@@ -496,6 +626,7 @@ function ProductEditor({ product, onClose, onSave, onDelete, vendors, modules, t
         </div>
       </Modal>
 
+      <CategoryManager open={catMgrOpen} onClose={() => setCatMgrOpen(false)} />
       <ImagePickerModal
         open={imageModalOpen}
         onClose={() => setImageModalOpen(false)}
@@ -538,7 +669,7 @@ function AdjustModal({ product, onClose }: { product: Product | null; onClose: (
   );
 }
 
-function InvRow({ p, currency, expiryDays, hideCost, checked, onCheck, onEdit, onAdjust, onFav, onDelete }: any) {
+function InvRow({ p, brandText, currency, expiryDays, hideCost, checked, onCheck, onEdit, onAdjust, onFav, onDelete }: any) {
   const st = stockState(p); const ex = expiryState(p, expiryDays);
   const margin = p.price > 0 ? ((p.price - p.cost) / p.price) * 100 : 0;
   return (
@@ -550,7 +681,7 @@ function InvRow({ p, currency, expiryDays, hideCost, checked, onCheck, onEdit, o
       </div>
       <button onClick={onEdit} className="min-w-0 flex-1 text-left">
         <p className="truncate text-sm font-semibold text-ink">{p.name}</p>
-        <p className="truncate text-[11px] text-ink3">{p.sku}{p.brand ? ' · ' + p.brand : ''} · {p.category}{p.batch ? ' · B:' + p.batch : ''}</p>
+        <p className="truncate text-[11px] text-ink3">{p.sku}{brandText ? ' · ' + brandText : ''} · {p.category}{p.batch ? ' · B:' + p.batch : ''}</p>
       </button>
       {ex === 'expired' && <Badge tone="bad">expired</Badge>}
       {ex === 'soon' && <Badge tone="warn">expiring</Badge>}

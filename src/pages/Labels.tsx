@@ -3,6 +3,7 @@ import { Printer, Tag, Plus, Minus, Trash2, Download, Sparkles, Sliders, FileTex
 import { useCatalog } from '@/hooks/useCatalog';
 import { Card, SectionTitle, Field, Input, Select, Empty, SearchBar, Toggle, Tabs, Badge } from '@/components/ui';
 import { useSettings } from '@/store/settings';
+import { displayBrand } from '@/lib/productFormFields';
 import { code128SVG } from '@/lib/barcode';
 import { printHTML } from '@/lib/receipt';
 import { money } from '@/lib/format';
@@ -163,7 +164,7 @@ export default function Labels() {
         ${
           showProductName
             ? `<div class="product-name ${productNameSize} lines-${productNameLines}">
-                ${showBrand && p.brand ? `<span class="brand">${p.brand} </span>` : ''}${p.name}
+                ${showBrand && displayBrand(p, s.systemId, s.shopName) ? `<span class="brand">${displayBrand(p, s.systemId, s.shopName)} </span>` : ''}${p.name}
               </div>`
             : ''
         }

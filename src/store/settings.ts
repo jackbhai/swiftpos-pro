@@ -52,6 +52,9 @@ export interface Settings {
   systemId: SystemId;
   showAllScreens: boolean;
   capOverrides: Partial<Record<CapKey, boolean>>;
+  /** Per-system managed category lists (Category Manager) — key = SystemId.
+   *  Khaali/absent = us system ki pre-loaded list (lib/categoryCatalog). */
+  categoriesBySystem: Record<string, string[]>;
   shopType: ShopTypeId;
   moduleOverrides: Partial<ShopProfile['modules']>;
   shopName: string; tagline: string; address: string; phone: string; phone2: string; email: string;
@@ -174,7 +177,7 @@ export interface IntegrationState {
 }
 
 export const defaultSettings: Settings = {
-  systemId: 'kirana', showAllScreens: false, capOverrides: {},
+  systemId: 'kirana', showAllScreens: false, capOverrides: {}, categoriesBySystem: {},
   shopType: 'grocery', moduleOverrides: {},
   shopName: 'SwiftPOS Store', tagline: 'Fast. Offline. Yours.',
   address: 'Connaught Place, New Delhi 110001', phone: '+91 98100 00000', phone2: '',
@@ -248,6 +251,7 @@ interface SettingsStore extends Settings {
   applyShopType: (id: ShopTypeId, adoptDefaults?: boolean) => void;
   applySystem: (id: SystemId, adoptDefaults?: boolean) => void;
   toggleCap: (cap: CapKey, on: boolean) => void;
+  setSystemCategories: (id: SystemId, list: string[]) => void;
   addUpi: (a: Omit<UpiAccount, 'id'>) => void;
   updateUpi: (id: string, p: Partial<UpiAccount>) => void;
   removeUpi: (id: string) => void;
@@ -296,6 +300,7 @@ export const useSettings = create<SettingsStore>()(
         } as any);
       },
       toggleCap: (cap, on) => set({ capOverrides: { ...get().capOverrides, [cap]: on } } as any),
+      setSystemCategories: (id, list) => set({ categoriesBySystem: { ...get().categoriesBySystem, [id]: list } } as any),
       addUpi: (a) => {
         const list = get().upiAccounts;
         set({ upiAccounts: [...list, { ...a, id: rid(), isDefault: a.isDefault || list.length === 0 }] } as any);

@@ -231,6 +231,20 @@ export type LicenceState = 'ok' | 'expiring' | 'expired' | 'unknown';
 
 /** Distributor ke drug licence ki haalat — hamesha sirf jaankari /
  *  warning ke liye; receiving kabhi isse block nahi hoti. */
+/**
+ * Vendor form me drug-licence wale fields kisko dikhen — sirf pharmacy ko,
+ * ya jis vendor par pehle se licence data saved hai use (data kabhi
+ * chhupa nahi rehta). Mithai/kirana ke supplier form me drug licence ka
+ * matlab hi nahi banta — wahi bimaari jo product form me theek hui.
+ */
+export function vendorLicenceApplies(
+  systemId: string,
+  v: Pick<Vendor, 'licenceNo' | 'licenceValidTill'> | null | undefined,
+): boolean {
+  if (systemId === 'pharmacy') return true;
+  return !!(v?.licenceNo?.trim() || v?.licenceValidTill?.trim());
+}
+
 export function licenceState(v: Pick<Vendor, 'licenceValidTill'>, now = Date.now()): LicenceState {
   if (!v.licenceValidTill) return 'unknown';
   const till = new Date(v.licenceValidTill + 'T23:59:59').getTime();
