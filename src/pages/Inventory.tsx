@@ -294,7 +294,12 @@ function ProductEditor({ product, onClose, onSave, onDelete, vendors, modules, t
   useMemo(() => setF(product), [product]);
   if (!f) return null;
 
-  const up = (k: keyof Product, v: any) => setF({ ...f, [k]: v } as Product);
+  // Functional setState lazmi hai: kuch handlers ek saath do-teen up()
+  // chalate hain (Item type → kind + trackStock; AI photo → name/category/
+  // price). Purana `{...f}` wala roop stale snapshot par har baad wali
+  // call se pehli ko mita deta tha — Service chunne par kind 'product'
+  // hi reh jata tha (verify-fix, 2026-11-30).
+  const up = (k: keyof Product, v: any) => setF((prev) => (prev ? ({ ...prev, [k]: v } as Product) : prev));
   const margin = f.price > 0 ? ((f.price - f.cost) / f.price) * 100 : 0;
 
   return (
