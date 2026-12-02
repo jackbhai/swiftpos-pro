@@ -33,6 +33,22 @@ export function amountDue(total: number, usedAmt: number): number {
 }
 
 /**
+ * Cart stage par ummeed wala adjustment — billing screen par rakam
+ * tay karne se pehle hi "customer payable" dikhana ho to yahi hisaab:
+ * graahak ki jama is bill me poori adjust hogi (bill tak seemit).
+ * POS ki customer strip yahi wada karti hai ("will be adjusted in
+ * this bill") aur PaymentModal bhi toggle dabane par yahi rakam
+ * pehle se bhar deta hai — isiliye POS ka Total Payable, Pay & Settle
+ * button aur customer display ka Total payable/QR teeno yahi
+ * helper istemal karte hain. Modal ke andar asal rakam cashier ke
+ * toggle/rakam se banti hai (usedBalanceAmount), ye uska cart-stage
+ * wala purvanuman hai — do hisaab nahi, ek hi jad.
+ */
+export function expectedBalanceUse(advance: number, total: number): number {
+  return usedBalanceAmount({ enabled: true, amount: advance, advance, total });
+}
+
+/**
  * Cash Tendered ka default: khana khaali ho (cashier ne haath se kuch
  * na dala ho) to pura bacha-hua due hi diya mana jata hai — isiliye
  * adjustment badalte hi default khud due ke saath badal jata hai.

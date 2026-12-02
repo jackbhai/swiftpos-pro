@@ -129,10 +129,16 @@ export interface CartMirror {
   lines: { name: string; qty: number; unit: string; price: number; discount?: number }[];
   total: number;
   itemCount: number;
+  /** Jama wale graahak ka asal customer-payable (lib/payDue se gin
+   *  kar bhejne wala hi bhar sakta hai) + kitna khata se adjust hoga.
+   *  Na ho to display kul total hi dikhayega (purana bartav). */
+  payable?: number;
+  balanceAdjust?: number;
 }
 
 export function buildCartMirror(
   lines: CartLine[], total: number, deviceId?: string, shopName?: string, now = Date.now(),
+  due?: { payable: number; balanceAdjust: number },
 ): CartMirror {
   return {
     id: 'cart_main',
@@ -141,6 +147,7 @@ export function buildCartMirror(
     lines: lines.map((l) => ({ name: l.name, qty: l.qty, unit: l.unit, price: l.price, discount: l.discount })),
     total,
     itemCount: lines.length,
+    ...(due && due.balanceAdjust > 0 ? { payable: due.payable, balanceAdjust: due.balanceAdjust } : {}),
   };
 }
 

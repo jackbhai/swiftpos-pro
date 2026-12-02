@@ -10,6 +10,9 @@ import { beginThemeTransition } from '@/lib/themeAnim';
 import { useCloud } from '@/store/cloud';
 import { startAutoSync, stopAutoSync, heartbeat } from '@/lib/cloud/engine';
 import { useCart } from '@/store/cart';
+import { useCustomers } from '@/hooks/useData';
+import { advanceOf } from '@/lib/khata';
+import { expectedBalanceUse, amountDue } from '@/lib/payDue';
 import { canInstall, hasUpdate, applyUpdate, onPwaChange, isStandalone } from '@/lib/pwa';
 import AlertsBell from '@/components/AlertsPanel';
 import { idle } from '@/lib/perf';
@@ -80,6 +83,7 @@ export default function AppShell() {
   }, []);
 
   const cart = useCart();
+  const customers = useCustomers() || [];
   const cloudConnectedFlag = useCloud((c) => c.connected);
   const cloudProvider = useCloud((c) => c.cfg.provider);
 
@@ -105,10 +109,16 @@ export default function AppShell() {
           serviceChargePct: cart.serviceChargePct, deliveryCharge: cart.deliveryCharge,
           packagingCharge: cart.packagingCharge, tip: cart.tip,
         });
-        m.publishCartMirror(st.buildCartMirror(cart.lines, t.total, undefined, settings.shopName));
+        // Customer payable bhi mirror me — jama wale graahak par
+        // display ka Total payable/QR kul total nahi, adjustment ke
+        // baad wala asal due dikhayega (wahi payDue helper).
+        const cust = customers.find((c: any) => c.id === cart.customerId);
+        const adj = cust ? expectedBalanceUse(advanceOf(cust.credit), t.total) : 0;
+        m.publishCartMirror(st.buildCartMirror(cart.lines, t.total, undefined, settings.shopName, Date.now(),
+          adj > 0 ? { payable: amountDue(t.total, adj), balanceAdjust: adj } : undefined));
       });
     });
-  }, [liveConnected, cart.lines, cart.billDiscount, cart.coupon]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [liveConnected, cart.lines, cart.billDiscount, cart.coupon, cart.customerId, customers]); // eslint-disable-line react-hooks/exhaustive-deps
   const { system } = useShop();
   const sessionStaff = useSession((x) => x.staff);
   const enforceRoles = useSettings((x) => x.enforceRoles);

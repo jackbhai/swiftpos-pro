@@ -2,7 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { usedBalanceAmount, amountDue, effectiveTendered } from '../src/lib/payDue';
+import { usedBalanceAmount, amountDue, effectiveTendered, expectedBalanceUse } from '../src/lib/payDue';
+import { buildCartMirror, parseCartMirror } from '../src/lib/live/stations';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const src = (p: string) => readFileSync(path.join(ROOT, 'src', p), 'utf8');
@@ -47,6 +48,78 @@ describe('payDue — Amount Due = bill − balance adjustment', () => {
     expect(effectiveTendered('500', 0)).toBe(500);
     expect(effectiveTendered('500', 130)).toBe(500);
     expect(effectiveTendered('50', 130)).toBe(50); // kam dala to wahi — shortfall khata wala rasta chalega
+  });
+});
+
+/* Dusri baar wahi jad, ek screen pehle (owner: "Customer payable me
+ * abhi bhi wohi aa raha hai"): POS cart ka Total Payable aur customer
+ * display ka Total payable/QR ab bhi pura bill dikhate the, jabki
+ * upar wali strip wada karti thi "will be adjusted in this bill".
+ * Ab cart-stage ka payable bhi wahi payDue jad se banta hai. */
+describe('payDue — cart-stage customer payable (POS + Display)', () => {
+  it('owner wala case: bill 230 + jama 270 → expected use 230, payable ₹0', () => {
+    const used = expectedBalanceUse(270, 230);
+    expect(used).toBe(230);
+    expect(amountDue(230, used)).toBe(0);
+  });
+
+  it('partial: bill 230 + jama 100 → use 100, payable ₹130', () => {
+    const used = expectedBalanceUse(100, 230);
+    expect(used).toBe(100);
+    expect(amountDue(230, used)).toBe(130);
+  });
+
+  it('jama nahi / graahak nahi → use 0, payable = pura bill', () => {
+    expect(expectedBalanceUse(0, 230)).toBe(0);
+    expect(expectedBalanceUse(-50, 230)).toBe(0);
+    expect(amountDue(230, expectedBalanceUse(0, 230))).toBe(230);
+  });
+
+  it('cart mirror payable saath le jata hai — display wahi dikhayega', () => {
+    const m = buildCartMirror(
+      [{ id: 'l1', productId: 'p1', name: 'Atta', qty: 1, price: 230, basePrice: 230, cost: 0, gst: 0, unit: 'pc' } as any],
+      230, undefined, 'Sharma General Store', 1_000_000,
+      { payable: 0, balanceAdjust: 230 },
+    );
+    expect(m.payable).toBe(0);
+    expect(m.balanceAdjust).toBe(230);
+    const back = parseCartMirror(JSON.parse(JSON.stringify(m)), 1_000_500);
+    expect(back?.payable).toBe(0);
+    expect(back?.balanceAdjust).toBe(230);
+  });
+
+  it('adjustment na ho to mirror me payable ghusta hi nahi (purana bartav)', () => {
+    const m = buildCartMirror([], 230, undefined, 'Shop', 1_000_000, { payable: 230, balanceAdjust: 0 });
+    expect(m.payable).toBeUndefined();
+    expect(m.balanceAdjust).toBeUndefined();
+  });
+});
+
+describe('POS cart + Display — payable wahi helper se', () => {
+  const pos = src('pages/POS.tsx');
+  const display = src('pages/Display.tsx');
+  const shell = src('components/layout/AppShell.tsx');
+
+  it('POS Total Payable aur Pay & Settle button custPayable dikhate hain', () => {
+    expect(pos).toContain("from '@/lib/payDue'");
+    expect(pos).toContain('const custPayable = amountDue(totals.total, cartAdjUsed)');
+    expect(pos).toContain('const cartAdjUsed = expectedBalanceUse(custAdvance, totals.total)');
+    expect(pos).toContain('{money(custPayable, s.currency)}');
+    expect(pos).not.toContain('({money(totals.total, s.currency)})');
+  });
+
+  it('POS breakdown me adjust ki saaf line dikhti hai', () => {
+    expect(pos).toContain("tt('Khata balance adjust')");
+  });
+
+  it('Display cloud mirror ka payable istemal karta hai, local par khud gin leta hai', () => {
+    expect(display).toContain('cloudMirror.payable ?? cloudMirror.total');
+    expect(display).toContain('expectedBalanceUse(advanceOf(localCust.credit), t.total)');
+  });
+
+  it('AppShell mirror bhejte waqt payable gin kar saath bhejta hai', () => {
+    expect(shell).toContain('expectedBalanceUse(advanceOf(cust.credit), t.total)');
+    expect(shell).toContain('payable: amountDue(t.total, adj), balanceAdjust: adj');
   });
 });
 

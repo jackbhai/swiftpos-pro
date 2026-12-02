@@ -7,6 +7,9 @@ import { isCloudConnected } from '@/lib/cloud/status';
 import { pullCartMirror } from '@/lib/live/engine';
 import type { CartMirror } from '@/lib/live/stations';
 import { computeTotals } from '@/lib/calc';
+import { useCustomers } from '@/hooks/useData';
+import { advanceOf } from '@/lib/khata';
+import { expectedBalanceUse, amountDue } from '@/lib/payDue';
 import { money, num } from '@/lib/format';
 import { useT, tf } from '@/lib/i18n';
 import { qrDataUrl, upiLink } from '@/lib/upi';
@@ -62,7 +65,15 @@ export default function Display() {
     serviceChargePct: state.serviceChargePct, deliveryCharge: state.deliveryCharge, packagingCharge: state.packagingCharge, tip: state.tip,
   }), [lines, state, s]);
 
-  const displayTotal = cloudMirror ? cloudMirror.total : t.total;
+  // Customer payable — jama wale graahak par display ka bada ank aur
+  // UPI QR kul total par nahi, khata-adjust ke baad wale asal due par
+  // hoga (wahi lib/payDue hisaab; cloud mirror payable saath bheja
+  // hai, local cart par graahak yahin dekh kar gin lete hain).
+  const customers = useCustomers() || [];
+  const localCust = !cloudMirror ? customers.find((c: any) => c.id === (state as any)?.customerId) : undefined;
+  const localAdj = localCust ? expectedBalanceUse(advanceOf(localCust.credit), t.total) : 0;
+  const displayAdjust = cloudMirror ? (cloudMirror.balanceAdjust ?? 0) : localAdj;
+  const displayTotal = cloudMirror ? (cloudMirror.payable ?? cloudMirror.total) : amountDue(t.total, localAdj);
   const acc = (s.upiAccounts || []).find((a: any) => a.primary) || (s.upiAccounts || [])[0];
   useEffect(() => {
     if (!acc || displayTotal <= 0) { setQr(''); return; }
@@ -139,6 +150,7 @@ export default function Display() {
             <div className="space-y-1 text-xs text-ink3">
               <Row k={tf('Items ({count})', { count: num(lines.length) })} v={money(t.subTotal, s.currency)} />
               {t.itemDiscount + t.billDiscount + t.couponValue > 0 && <Row k={tt('Discount')} v={'- ' + money(t.itemDiscount + t.billDiscount + t.couponValue, s.currency)} tone="ok" />}
+              {displayAdjust > 0 && <Row k={tt('Khata balance adjust')} v={'- ' + money(displayAdjust, s.currency)} tone="ok" />}
               {t.gstAmount > 0 && <Row k={tt('Tax (GST)')} v={money(t.gstAmount, s.currency)} />}
               {!!t.roundOff && <Row k={tt('Round off')} v={money(t.roundOff, s.currency)} />}
             </div>

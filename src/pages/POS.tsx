@@ -37,6 +37,8 @@ import { packageBalance, usableAccounts } from '@/lib/packages';
 import { creditCheck, productForWeighCode } from '@/lib/kirana';
 import { convertToProductUnit } from '@/lib/weight';
 import { creditPortionOf } from '@/lib/sale';
+import { advanceOf } from '@/lib/khata';
+import { expectedBalanceUse, amountDue } from '@/lib/payDue';
 import type { Product, Sale } from '@/db/types';
 
 const CHANNELS = [
@@ -166,6 +168,15 @@ export default function POS() {
   });
 
   const customer = customers.find((c: any) => c.id === cart.customerId);
+
+  // Customer payable (owner ne live par pakda): jama wale graahak par
+  // upar wali strip wada karti hai "will be adjusted in this bill",
+  // par neeche Total Payable ab bhi pura bill dikhata tha — modal ke
+  // Amount Due wali hi jad, ek screen pehle. Ab cart ka payable bhi
+  // wahi payDue helper se: jama poori adjust (bill tak) ghat kar.
+  const custAdvance = customer ? advanceOf(customer.credit) : 0;
+  const cartAdjUsed = expectedBalanceUse(custAdvance, totals.total);
+  const custPayable = amountDue(totals.total, cartAdjUsed);
 
   const [vw, setVw] = useState(typeof window === 'undefined' ? 1200 : window.innerWidth);
   useEffect(() => {
@@ -833,6 +844,9 @@ export default function POS() {
             value={money(totals.gstAmount, s.currency)}
           />
           {!!totals.roundOff && <Row label={tt('Round off')} value={money(totals.roundOff, s.currency)} />}
+          {cartAdjUsed > 0 && (
+            <Row label={tt('Khata balance adjust')} value={'−' + money(cartAdjUsed, s.currency)} tone="ok" />
+          )}
           {cart.lines.length > 0 && (
             <Row
               label={tt('Profit (live)')}
@@ -849,7 +863,7 @@ export default function POS() {
             <p className="text-[11px] text-ink2">{tf('{count} items', { count: totals.qty })}</p>
           </div>
           <span className="font-mono text-3xl font-extrabold tracking-tight text-brand drop-shadow-sm">
-            {money(totals.total, s.currency)}
+            {money(custPayable, s.currency)}
           </span>
         </div>
 
@@ -877,7 +891,7 @@ export default function POS() {
           className="btn-primary w-full py-3.5 text-base flex items-center justify-center gap-2 shadow-glow active:scale-[0.98]"
         >
           <span>{tt('Pay & Settle')}</span>
-          <span className="font-mono font-extrabold">({money(totals.total, s.currency)})</span>
+          <span className="font-mono font-extrabold">({money(custPayable, s.currency)})</span>
         </button>
       </div>
     </div>
