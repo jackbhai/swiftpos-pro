@@ -32,10 +32,10 @@ describe('NIYAM 1 — starting me kuch nahi, Settings me dono raaste', () => {
 
   it('Settings me DONO options saaf alag labels ke saath maujood', () => {
     const d = src('pages/settings/DataTabs.tsx');
-    expect(d).toContain('Testing: 100 main items jodo');
-    expect(d).toContain('Poora demo store load karo (purana wala)');
+    expect(d).toContain("tt('Testing: add 100 main items')"); // L4: label ab shabdkosh (i18n) me — teeno bhashaon me wahi button
+    expect(d).toContain("tt('Load the full demo store (old one)')");
     expect(d).toContain('seedIfEmpty(true)'); // purana poora demo barkarar
-    expect(d).toContain('Seed wale items hatao');
+    expect(d).toContain('Remove seed items');
     expect(d).not.toContain('Reload demo store'); // purana dhundhla label gaya
   });
 });

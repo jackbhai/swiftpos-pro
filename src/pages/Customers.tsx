@@ -80,14 +80,14 @@ export default function Customers() {
 
       {dunning.length > 0 && (
         <Card className="border-warn/40 bg-warn/5">
-          <p className="text-xs font-bold text-ink"> Package due reminders — visits bachi hain, customer 30+ din se nahi aaya</p>
+          <p className="text-xs font-bold text-ink">{tt('Package due reminders — visits left, the customer has not come for 30+ days')}</p>
           <div className="mt-2 space-y-1.5">
             {dunning.slice(0, 8).map(({ account: a, daysSince, remaining }: any) => {
               const c = customers.find((x: any) => x.id === a.customerId);
               return (
                 <div key={a.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-line px-3 py-2 text-xs">
-                  <span className="min-w-0 flex-1 truncate text-ink"><b>{a.customerName}</b> · {a.packageName} — {remaining} visits bache · {daysSince} din se gayab</span>
-                  {c?.phone && <button className="btn-soft px-2 py-1 text-[11px]" onClick={() => window.open(waLink(c.phone, `Namaste ${a.customerName}, ${s.shopName} se — aapke package me ${remaining} visits bachi hain! Slot book karne ke liye reply karein, hum aapka intezaar kar rahe hain.`), '_blank')}><WhatsAppGlyph size={13} /> Yaad dilao</button>}
+                  <span className="min-w-0 flex-1 truncate text-ink"><b>{a.customerName}</b> · {tf('{package} — {remaining} visits left · away for {days} days', { package: a.packageName, remaining, days: daysSince })}</span>
+                  {c?.phone && <button className="btn-soft px-2 py-1 text-[11px]" onClick={() => window.open(waLink(c.phone, `Namaste ${a.customerName}, ${s.shopName} se — aapke package me ${remaining} visits bachi hain! Slot book karne ke liye reply karein, hum aapka intezaar kar rahe hain.`), '_blank')}><WhatsAppGlyph size={13} /> {tt('Remind')}</button>}
                 </div>
               );
             })}

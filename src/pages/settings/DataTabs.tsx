@@ -315,13 +315,13 @@ export function JsonTab() {
       <ShopFormatCard copied={copied} setCopied={setCopied} onLoad={(t) => { setText(t); analyse(t); }} />
 
       <Card>
-        <SectionTitle title={tt('Customers, vendors & full backup')} sub="Ye formats har shop type ke liye same rehte hain." />
+        <SectionTitle title={tt('Customers, vendors & full backup')} sub={tt('These formats stay the same for every shop type.')} />
         <div className="space-y-3">
           {SAMPLE_FORMATS.map((f) => (
             <div key={f.id} className="rounded-xl border border-line">
               <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2">
                 <p className="flex-1 text-sm font-bold text-ink">{f.title}</p>
-                <button className="btn-ghost px-2 py-1 text-xs" onClick={async () => { if (await copyText(JSON.stringify(f.sample, null, 2))) { setCopied(f.id); setTimeout(() => setCopied(''), 1500); } else toast('Copy nahi ho paya', 'err'); }}>
+                <button className="btn-ghost px-2 py-1 text-xs" onClick={async () => { if (await copyText(JSON.stringify(f.sample, null, 2))) { setCopied(f.id); setTimeout(() => setCopied(''), 1500); } else toast(tt('Copy failed'), 'err'); }}>
                   {copied === f.id ? <Check size={13} /> : <Copy size={13} />} {tt('Copy')}
                 </button>
                 <button className="btn-ghost px-2 py-1 text-xs" onClick={() => download(`swiftpos-${f.id}-template.json`, JSON.stringify(f.sample, null, 2), 'application/json')}>
@@ -358,7 +358,7 @@ function ShopFormatCard({ copied, setCopied, onLoad }: { copied: string; setCopi
     <Card>
       <SectionTitle
         title={tt('Shop-wise JSON catalogue format')}
-        sub="Har tarah ki dukaan ka import/export alag hai — kirana, pharmacy, mithai, restaurant, cafe…"
+        sub={tt('Every kind of shop has its own import/export — kirana, pharmacy, mithai, restaurant, cafe…')}
       />
       <div className="mb-3 flex flex-wrap gap-2">
         <button className="btn-primary" onClick={exportLive}><Download size={15} /> {tf('Export my catalogue ({id})', { id: active.id })}</button>
@@ -375,7 +375,7 @@ function ShopFormatCard({ copied, setCopied, onLoad }: { copied: string; setCopi
         <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2">
           <p className="flex flex-1 items-center gap-1.5 text-sm font-bold text-ink"><TradeIcon id={fmt.icon} size={16} /> {fmt.title}</p>
           <Badge tone="brand">{fmt.formatVersion}</Badge>
-          <button className="btn-ghost px-2 py-1 text-xs" onClick={async () => { if (await copyText(JSON.stringify(wrapped, null, 2))) { setCopied(fmt.id); setTimeout(() => setCopied(''), 1500); } else toast('Copy nahi ho paya', 'err'); }}>
+          <button className="btn-ghost px-2 py-1 text-xs" onClick={async () => { if (await copyText(JSON.stringify(wrapped, null, 2))) { setCopied(fmt.id); setTimeout(() => setCopied(''), 1500); } else toast(tt('Copy failed'), 'err'); }}>
             {copied === fmt.id ? <Check size={13} /> : <Copy size={13} />} {tt('Copy')}
           </button>
           <button className="btn-ghost px-2 py-1 text-xs" onClick={() => download(`swiftpos-${fmt.id}-template.json`, JSON.stringify(wrapped, null, 2), 'application/json')}>
@@ -424,8 +424,8 @@ export function BackupTab() {
     try {
       const r = await seed100Items();
       toast(r.added > 0
-        ? `Testing items: ${r.added} jude, ${r.skipped} pehle se the`
-        : 'Saare 100 items pehle se maujood hain — kuch nahi joda', r.added > 0 ? 'ok' : 'warn');
+        ? tf('Testing items: {added} added, {skipped} were already there', { added: r.added, skipped: r.skipped })
+        : tt('All 100 items are already present — nothing added'), r.added > 0 ? 'ok' : 'warn');
       setConfirm100(false);
       await refreshSeedCount();
     } finally { seedBusyRef.current = false; setSeedBusy(false); }
@@ -447,53 +447,50 @@ export function BackupTab() {
         </div>
       </Card>
       <Card>
-        <SectionTitle title={tt('Auto backup')} sub="App khulne par samay ho gaya ho to backup khud download ho jata hai (aur Google Drive juda ho to wahan bhi jata hai)." />
+        <SectionTitle title={tt('Auto backup')} sub={tt('When the app opens and it is time, the backup downloads on its own (and also goes to Google Drive when it is connected).')} />
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Auto backup kitni baar">
+          <Field label={tt('How often to auto backup')}>
             <Select value={s.autoBackupFreq} onChange={(e) => s.set({ autoBackupFreq: e.target.value as any })}>
-              <option value="off">Band</option>
-              <option value="daily">Roz (daily)</option>
-              <option value="weekly">Har hafte (weekly)</option>
+              <option value="off">{tt('Off')}</option>
+              <option value="daily">{tt('Daily')}</option>
+              <option value="weekly">{tt('Weekly')}</option>
             </Select>
           </Field>
-          <div className="flex items-end pb-1 text-xs text-ink3">{s.lastAutoBackup ? `Aakhri auto backup: ${dt(s.lastAutoBackup)}` : 'Abhi tak koi auto backup nahi hua'}</div>
+          <div className="flex items-end pb-1 text-xs text-ink3">{s.lastAutoBackup ? tf('Last auto backup: {date}', { date: dt(s.lastAutoBackup) }) : tt('No auto backup yet')}</div>
         </div>
       </Card>
       <Card>
-        <SectionTitle title={tt('Integration keys in backup')} sub="Default: backup file me kisi bhi integration ki key/token NAHI jati — restore ke baad keys phir bharni padti hain. Yahi surakshit tareeka hai." />
+        <SectionTitle title={tt('Integration keys in backup')} sub={tt('Default: no integration key/token goes into the backup file — after a restore the keys must be filled again. This is the safe way.')} />
         <Toggle checked={s.includeSecretsInBackup} onChange={(v) => s.set({ includeSecretsInBackup: v })}
-          label="Keys bhi backup me shamil karo (khatra hai)"
-          hint="ON karne par backup file me Razorpay/WhatsApp jaisi secret keys saaf dikhengi — file jiske haath lagi, wo aapke accounts use kar sakta hai. Sirf tab ON karo jab file sirf aapke paas rehti ho." />
+          label={tt('Include the keys in the backup too (risky)')}
+          hint={tt('When ON, secret keys like Razorpay/WhatsApp show in plain text in the backup file — whoever gets the file can use your accounts. Turn ON only when the file stays only with you.')} />
       </Card>
       <Card>
-        <SectionTitle title={tt('Testing & demo data')} sub="Do alag raaste hain: halka testing pack (sirf 100 aam items) ya poora purana demo store (nakli customers/sales ke saath). Dukaan ki asal shuruaat hamesha 0 se hoti hai — ye dono sirf yahin, aapke dabane par aate hain." />
+        <SectionTitle title={tt('Testing & demo data')} sub={tt('Two separate routes: a light testing pack (only 100 common items) or the full old demo store (with fake customers/sales). A real shop always starts from 0 — both of these come only from here, when you press.')} />
         <div className="flex flex-wrap items-center gap-2">
-          <button className="btn-soft" onClick={() => setConfirm100(true)}><ListPlus size={15} /> Testing: 100 main items jodo</button>
+          <button className="btn-soft" onClick={() => setConfirm100(true)}><ListPlus size={15} /> {tt('Testing: add 100 main items')}</button>
           {seedCount > 0 && (
-            <ConfirmBtn onConfirm={async () => { const n = await removeSeed100Items(); await refreshSeedCount(); toast(`${n} seed wale items hataye gaye — aapke apne items salamat hain`); }}>
-              <Trash2 size={15} /> Seed wale items hatao ({seedCount})
+            <ConfirmBtn onConfirm={async () => { const n = await removeSeed100Items(); await refreshSeedCount(); toast(tf('{n} seed items removed — your own items are safe', { n })); }}>
+              <Trash2 size={15} /> {tf('Remove seed items ({n})', { n: seedCount })}
             </ConfirmBtn>
           )}
-          <button className="btn-soft" onClick={async () => { await seedIfEmpty(true); toast('Poora demo store load ho gaya'); }}><Sparkles size={15} /> Poora demo store load karo (purana wala)</button>
+          <button className="btn-soft" onClick={async () => { await seedIfEmpty(true); toast(tt('Full demo store loaded')); }}><Sparkles size={15} /> {tt('Load the full demo store (old one)')}</button>
         </div>
-        {seedCount > 0 && <p className="mt-2 text-[11px] text-ink3">Abhi {seedCount} testing (seed) items maujood hain — ye sirf upar wale pehle button se aaye the.</p>}
+        {seedCount > 0 && <p className="mt-2 text-[11px] text-ink3">{tf('{n} testing (seed) items are present right now — they came only from the first button above.', { n: seedCount })}</p>}
         <div className="mt-3 flex flex-wrap gap-2 border-t border-line pt-3">
           <ConfirmBtn onConfirm={async () => { await wipeAll(); toast(tt('All data erased')); }}><Trash2 size={15} /> {tt('Erase all data')}</ConfirmBtn>
           <ConfirmBtn onConfirm={() => { useSettings.getState().reset(); toast(tt('Settings reset')); }}><RefreshCw size={15} /> {tt('Reset settings')}</ConfirmBtn>
         </div>
-        <Modal open={confirm100} onClose={() => !seedBusy && setConfirm100(false)} title="Testing ke liye 100 main items?"
+        <Modal open={confirm100} onClose={() => !seedBusy && setConfirm100(false)} title={tt('100 main items for testing?')}
           footer={<div className="flex gap-2">
-            <button className="btn-ghost flex-1" disabled={seedBusy} onClick={() => setConfirm100(false)}>Rehne do</button>
-            <button className="btn-primary flex-1" disabled={seedBusy} onClick={runSeed100}>{seedBusy ? 'Jud rahe hain…' : 'Haan, 100 items jodo'}</button>
+            <button className="btn-ghost flex-1" disabled={seedBusy} onClick={() => setConfirm100(false)}>{tt('Leave it')}</button>
+            <button className="btn-primary flex-1" disabled={seedBusy} onClick={runSeed100}>{seedBusy ? tt('Adding…') : tt('Yes, add 100 items')}</button>
           </div>}>
           <p className="text-sm leading-relaxed text-ink2">
-            Ye <b className="text-ink">sirf testing ke liye</b> hai — chini, atta, maida, chawal, dalen, tel, sabun jaise
-            <b className="text-ink"> 100 aam items</b> aam rate ke saath jud jayenge, taaki billing parkhi ja sake.
+            {tt('This is only for testing — 100 common items like sugar, flour, rice, pulses, oil and soap will be added at common rates, so that billing can be tried.')}
           </p>
           <p className="mt-2 text-sm leading-relaxed text-ink2">
-            <b className="text-ink">Koi nakli customer, sale ya khata entry NAHI banegi.</b> Jo item naam se pehle se maujood
-            hai wo skip ho jayega. Baad me yahin se <b className="text-ink">"Seed wale items hatao"</b> dabakar sirf yehi
-            items hataye ja sakte hain — aapke apne items ko haath nahi lagega.
+            {tt('No fake customer, sale or khata entry will be created. An item that already exists by name will be skipped. Later, from right here, pressing "Remove seed items" removes only these items — your own items will not be touched.')}
           </p>
         </Modal>
       </Card>

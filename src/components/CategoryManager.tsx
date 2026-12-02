@@ -41,24 +41,24 @@ export default function CategoryManager({ open, onClose }: { open: boolean; onCl
 
   const add = () => {
     const n = newName.trim();
-    if (!n) return toast('Category ka naam likho', 'err');
-    if (categoryExists(list, n)) return toast(`'${n}' pehle se list me hai`, 'err');
+    if (!n) return toast(tt('Enter a category name'), 'err');
+    if (categoryExists(list, n)) return toast(tf('{name} is already in the list', { name: `'${n}'` }), 'err');
     save(addToList(list, n));
     setNewName('');
-    toast(`✓ Category jud gayi — ${n}`);
+    toast(tf('✓ Category added — {name}', { name: n }));
   };
 
   const commitRename = async (oldName: string) => {
     const n = draft.trim();
-    if (!n) return toast('Naam khaali nahi ho sakta', 'err');
+    if (!n) return toast(tt('Name cannot be empty'), 'err');
     if (n.toLowerCase() === oldName.toLowerCase()) { setRenaming(null); return; }
-    if (categoryExists(list, n)) return toast(`'${n}' pehle se list me hai`, 'err');
+    if (categoryExists(list, n)) return toast(tf('{name} is already in the list', { name: `'${n}'` }), 'err');
     setBusy(true);
     try {
       const moved = await applyCategoryRename(oldName, n);
       save(renameInList(list, oldName, n));
       await logActivity('category', `Category renamed ${oldName} → ${n} (${moved} products)`);
-      toast(`✓ '${oldName}' ab '${n}' hai — ${moved} ${terms.products.toLowerCase()} saath badal gaye`);
+      toast(tf("✓ '{old}' is now '{name}' — {count} {products} moved along", { old: oldName, name: n, count: moved, products: terms.products.toLowerCase() }));
       setRenaming(null);
     } finally { setBusy(false); }
   };
@@ -70,22 +70,21 @@ export default function CategoryManager({ open, onClose }: { open: boolean; onCl
       const moved = await applyCategoryMove(name, target);
       save(removeFromList(list, name));
       await logActivity('category', `Category deleted ${name} → products moved to ${target} (${moved})`);
-      toast(`✓ '${name}' hat gayi — ${moved} ${terms.products.toLowerCase()} '${target}' me salamat hain`);
+      toast(tf("✓ '{name}' removed — {count} {products} are safe in '{target}'", { name, count: moved, products: terms.products.toLowerCase(), target }));
       setDeleting(null);
     } finally { setBusy(false); }
   };
 
   return (
     <Modal open={open} onClose={onClose} title={tf('Categories — {shop}', { shop: system.short })}
-      footer={<button className="btn-primary w-full" onClick={onClose}>Ho gaya</button>}>
+      footer={<button className="btn-primary w-full" onClick={onClose}>{tt('Done')}</button>}>
       <p className="mb-3 text-[11px] text-ink3">
-        Ye list sirf <b className="text-ink2">{system.short}</b> dukaan ki hai — dusri dukaan ki list alag rehti hai.
-        Naam badalne par us category ke saare {terms.products.toLowerCase()} apne aap naye naam par chale jayenge.
+        {tf('This list is only for the {shop} shop — another shop keeps its own list. When you rename a category, all its {products} move to the new name automatically.', { shop: system.short, products: terms.products.toLowerCase() })}
       </p>
 
       {/* Nayi category */}
       <div className="mb-3 flex gap-2">
-        <Input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Nayi category — jaise Gift Pack"
+        <Input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder={tt('New category — e.g. Gift Pack')}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } }} />
         <button type="button" className="btn-primary shrink-0 px-3" onClick={add}><Plus size={15} /> {tt('Add')}</button>
       </div>
@@ -104,33 +103,32 @@ export default function CategoryManager({ open, onClose }: { open: boolean; onCl
               <div className="flex items-center gap-2">
                 <span className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">{c}</span>
                 <span className="shrink-0 rounded-full bg-surface2 px-2 py-0.5 font-mono text-[10px] text-ink3">{countOf(c)} {terms.products.toLowerCase()}</span>
-                <button type="button" className="rounded-lg p-1.5 text-ink3 hover:text-brand" title="Naam badlo"
+                <button type="button" className="rounded-lg p-1.5 text-ink3 hover:text-brand" title={tt('Rename')}
                   onClick={() => { setRenaming(c); setDraft(c); setDeleting(null); }}><Pencil size={14} /></button>
-                <button type="button" className="rounded-lg p-1.5 text-ink3 hover:text-bad" title="Category hatao"
+                <button type="button" className="rounded-lg p-1.5 text-ink3 hover:text-bad" title={tt('Delete category')}
                   onClick={() => { setDeleting(deleting === c ? null : c); setMoveTo(CATEGORY_FALLBACK); setRenaming(null); }}><Trash2 size={14} /></button>
               </div>
             )}
             {deleting === c && renaming !== c && (
               <div className="mt-2 rounded-lg border border-bad/30 bg-bad/5 p-2.5 text-[11px] text-ink2">
-                <p><b className="text-ink">'{c}' delete karein?</b> Iske {countOf(c)} {terms.products.toLowerCase()} gayab nahi honge — chun lo kahan jayein:</p>
+                <p>{tf("Delete '{name}'? Its {count} {products} will not disappear — choose where they go:", { name: c, count: countOf(c), products: terms.products.toLowerCase() })}</p>
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   <Select className="h-8 flex-1 text-xs" value={moveTo} onChange={(e) => setMoveTo(e.target.value)}>
-                    <option value={CATEGORY_FALLBACK}>{CATEGORY_FALLBACK} (bina category)</option>
+                    <option value={CATEGORY_FALLBACK}>{tf('{name} (no category)', { name: CATEGORY_FALLBACK })}</option>
                     {list.filter((x) => x !== c).map((x) => <option key={x} value={x}>{x}</option>)}
                   </Select>
-                  <button type="button" className="btn-danger px-3 py-1.5 text-xs" disabled={busy} onClick={() => commitDelete(c)}>Delete pakka</button>
+                  <button type="button" className="btn-danger px-3 py-1.5 text-xs" disabled={busy} onClick={() => commitDelete(c)}>{tt('Confirm delete')}</button>
                   <button type="button" className="btn-ghost px-3 py-1.5 text-xs" onClick={() => setDeleting(null)}>{tt('Cancel')}</button>
                 </div>
               </div>
             )}
           </div>
         ))}
-        {list.length === 0 && <p className="py-4 text-center text-xs text-ink3">Ek bhi category nahi — upar se pehli banao.</p>}
+        {list.length === 0 && <p className="py-4 text-center text-xs text-ink3">{tt('No categories yet — create the first one above.')}</p>}
       </div>
 
       <p className="mt-3 text-[11px] text-ink3">
-        Note: import/seed se aaye {terms.products.toLowerCase()} ki category is list me na ho to wo apni
-        category ke saath salamat rehte hain — list sirf chunne aur sambhalne ke liye hai.
+        {tf('Note: {products} that came from import/seed keep their own category, even if it is not in this list — the list is only for choosing and managing.', { products: terms.products.toLowerCase() })}
       </p>
     </Modal>
   );

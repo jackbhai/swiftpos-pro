@@ -53,7 +53,7 @@ export default function Ledger() {
     else await db.vendors.update(partyId, { payable: rev.next });
   };
   const deleteEntry = async (e: LedgerEntry) => {
-    if (!window.confirm(`${e.partyName} ki ${money(e.amount, s.currency)} wali khata entry delete karein? Balance bhi wapas purana ho jayega.`)) return;
+    if (!window.confirm(tf('Delete the {amount} khata entry of {name}? The balance will also go back to what it was.', { amount: money(e.amount, s.currency), name: e.partyName }))) return;
     const partyRow: any = e.party === 'customer'
       ? await db.customers.get(e.partyId)
       : await db.vendors.get(e.partyId);
@@ -61,7 +61,7 @@ export default function Ledger() {
     await db.ledger.delete(e.id);
     if (partyRow) await applyBalance(ledgerDeleteReversal(e, cur), e.partyId);
     await logActivity('ledger', `Deleted entry ${money(e.amount, s.currency)} · ${e.partyName}`);
-    toastUndo(`Khata entry deleted — ${e.partyName} ${money(e.amount, s.currency)}`, async () => {
+    toastUndo(tf('Khata entry deleted — {name} {amount}', { name: e.partyName, amount: money(e.amount, s.currency) }), async () => {
       await db.ledger.put(e);
       const row: any = e.party === 'customer'
         ? await db.customers.get(e.partyId)
@@ -70,7 +70,7 @@ export default function Ledger() {
         const c2 = (e.party === 'customer' ? row.credit : row.payable) ?? 0;
         await applyBalance(ledgerRestoreReversal(e, c2), e.partyId);
       }
-      toast('Entry wapas aa gayi');
+      toast(tt('Entry restored'));
     });
   };
 
@@ -84,7 +84,7 @@ export default function Ledger() {
       </div>
 
       <Card>
-        <SectionTitle title="Khata / ledger" sub="Har udhaar, har payment — ek jagah, printable statement ke saath"
+        <SectionTitle title={tt('Khata / ledger')} sub={tt('Every due, every payment — in one place, with a printable statement')}
           right={<button className="btn-primary" onClick={() => setPay({ party: 'customer', id: '', name: '', balance: 0 })}><Plus size={15} /> {tt('Record payment')}</button>} />
         <Tabs active={tab} onChange={(t) => setTab(t as any)} tabs={[
           { id: 'customer', label: tt('Customer dues'), count: custRows.length },
@@ -94,7 +94,7 @@ export default function Ledger() {
         <div className="mt-2"><SearchBar value={q} onChange={setQ} placeholder={tt('Name or phone…')} /></div>
       </Card>
 
-      {tab === 'customer' && (custRows.length === 0 ? <Empty title={tt('No outstanding balances')} sub="Sab hisaab clear hai " icon={<BookUser size={22} />} /> : (
+      {tab === 'customer' && (custRows.length === 0 ? <Empty title={tt('No outstanding balances')} sub={tt('All accounts are clear')} icon={<BookUser size={22} />} /> : (
         <Card pad={false}>
           {custRows.map((c: any) => (
             <div key={c.id} className="flex items-center gap-2 border-b border-line px-3 py-2.5 last:border-0">
@@ -154,7 +154,7 @@ export default function Ledger() {
               <span className={cx('font-mono font-bold', e.direction === 'in' ? 'text-ok' : 'text-bad')}>
                 {e.direction === 'in' ? '+' : '−'}{money(e.amount, s.currency)}
               </span>
-              <button className="shrink-0 rounded-lg p-1.5 text-ink3 hover:text-bad" title="Entry delete karein"
+              <button className="shrink-0 rounded-lg p-1.5 text-ink3 hover:text-bad" title={tt('Delete entry')}
                 onClick={() => deleteEntry(e)}><Trash2 size={14} /></button>
             </div>
           ))}

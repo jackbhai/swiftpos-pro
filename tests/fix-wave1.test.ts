@@ -61,7 +61,7 @@ describe('FIX 1 — silent seed band', () => {
   it('Settings ka poora demo store BARKARAR hai (naye label ke saath)', () => {
     const d = src('pages/settings/DataTabs.tsx');
     expect(d).toContain('seedIfEmpty(true)');
-    expect(d).toContain('Poora demo store load karo (purana wala)');
+    expect(d).toContain("tt('Load the full demo store (old one)')"); // L4: label shabdkosh me gaya
   });
 });
 

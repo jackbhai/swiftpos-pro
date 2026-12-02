@@ -168,6 +168,6 @@ describe('Bonus — React #310 (WeightPicker hooks) jad fix', () => {
   it('Ledger entries par delete button maujood hai', () => {
     const src = fs.readFileSync(path.join(ROOT, 'src/pages/Ledger.tsx'), 'utf8');
     expect(src).toContain('deleteEntry');
-    expect(src).toContain('Entry delete karein');
+    expect(src).toContain("tt('Delete entry')"); // L4: title shabdkosh me gaya (pehle 'Entry delete karein')
   });
 });
