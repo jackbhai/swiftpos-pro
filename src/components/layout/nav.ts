@@ -11,6 +11,7 @@ export interface NavItem { path: string; label: string; icon: any; group: string
 
 export const NAV: NavItem[] = [
   { path: '/', label: 'Dashboard', icon: LayoutDashboard, group: 'Main', hint: 'KPIs & live overview' },
+  { path: '/overview', label: 'All Branches', icon: Store, group: 'Main', hint: 'Consolidated — every branch on one screen' },
   { path: '/pos', label: 'Billing', icon: ShoppingCart, group: 'Main', hint: 'Point of sale terminal' },
   { path: '/inventory', label: 'Inventory', icon: Package, group: 'Main', hint: 'Products & stock' },
   { path: '/sales', label: 'Sales', icon: ReceiptText, group: 'Main', hint: 'Invoice history' },
@@ -76,12 +77,12 @@ export const LIVE_NAV: NavItem[] = [
 /** Screens allowed by the active business system (System screen can force-show all). */
 export function visibleNav(screens: string[], showAll: boolean) {
   if (showAll) return NAV;
-  const allow = new Set([...screens, '/systems', '/settings', '/help', '/features', '/cloud', '/diagnostics', '/legal', '/']);
+  const allow = new Set([...screens, '/systems', '/settings', '/help', '/features', '/cloud', '/diagnostics', '/legal', '/', '/overview']);
   return NAV.filter((n) => allow.has(n.path));
 }
 
 /** Routes that stay reachable in every system (shell, help, system switcher). */
-export const ALWAYS_ALLOWED = ['/systems', '/settings', '/help', '/features', '/cloud', '/diagnostics', '/legal', '/', '/welcome'];
+export const ALWAYS_ALLOWED = ['/systems', '/settings', '/help', '/features', '/cloud', '/diagnostics', '/legal', '/', '/overview', '/welcome'];
 
 /**
  * Router-level whitelist: a module outside the active system's screens is

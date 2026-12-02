@@ -3307,6 +3307,21 @@ const HI: Record<string, string> = {
   'Remove {name}': '{name} हटाएँ',
   'Less': 'कम',
   'More': 'ज़्यादा',
+  // L3 — consolidated dashboard (All Branches)
+  'All Branches': 'सभी शाखाएँ',
+  'Every branch on one screen — today, dues, stock and health together.': 'हर branch एक ही screen पर — आज की बिक्री, बकाया, stock और health एक साथ।',
+  'Total sales today (all branches)': 'आज की कुल बिक्री (सभी branches)',
+  'All time {amount}': 'कुल मिलाकर {amount}',
+  'Bills today': 'आज के bills',
+  '{n} bills all time': 'कुल {n} bills',
+  'Low / out of stock': 'कम / ख़त्म stock',
+  'Same score as Dashboard and Insights — one shop, one number.': 'Dashboard और Insights वाला ही score — एक दुकान, एक number।',
+  'Add branches from the Branches page — till then the whole shop counts as one.': 'Branches page से branches जोड़ें — तब तक पूरी दुकान एक ही गिनी जाएगी।',
+  'Unstamped sales': 'बिना stamp की बिक्री',
+  'Sales without a branch stamp (older bills)': 'जिन bills पर branch stamp नहीं (पुरानी बिक्री)',
+  'This device': 'यह device',
+  'Sales today': 'आज की बिक्री',
+  '{n} bills today': 'आज {n} bills',
 };
 
 /** Romanised Hindi — the way shopkeepers actually type and talk. */
@@ -6603,6 +6618,21 @@ const HINGLISH: Record<string, string> = {
   'Remove {name}': '{name} hatao',
   'Less': 'Kam',
   'More': 'Zyada',
+  // L3 — consolidated dashboard (All Branches)
+  'All Branches': 'Sab branches',
+  'Every branch on one screen — today, dues, stock and health together.': 'Har branch ek hi screen par — aaj ki bikri, bakaya, stock aur health ek saath.',
+  'Total sales today (all branches)': 'Aaj ki kul bikri (sab branches)',
+  'All time {amount}': 'Kul milakar {amount}',
+  'Bills today': 'Aaj ke bills',
+  '{n} bills all time': 'Kul {n} bills',
+  'Low / out of stock': 'Kam / khatm stock',
+  'Same score as Dashboard and Insights — one shop, one number.': 'Dashboard aur Insights wala hi score — ek dukaan, ek number.',
+  'Add branches from the Branches page — till then the whole shop counts as one.': 'Branches page se branches jodein — tab tak poori dukaan ek hi gini jayegi.',
+  'Unstamped sales': 'Bina stamp ki bikri',
+  'Sales without a branch stamp (older bills)': 'Jin bills par branch stamp nahi (purani bikri)',
+  'This device': 'Ye device',
+  'Sales today': 'Aaj ki bikri',
+  '{n} bills today': 'Aaj {n} bills',
 };
 
 const DICTS = { hi: HI, hinglish: HINGLISH } as const;

@@ -4,6 +4,7 @@ import AppShell from '@/components/layout/AppShell';
 import { Spinner } from '@/components/ui';
 
 const Dashboard = lazy(() => import('@/pages/Dashboard'));
+const Overview = lazy(() => import('@/pages/Overview'));
 const POS = lazy(() => import('@/pages/POS'));
 const Inventory = lazy(() => import('@/pages/Inventory'));
 const Sales = lazy(() => import('@/pages/Sales'));
@@ -67,6 +68,7 @@ export default function App() {
         <Route path="/order" element={<QrOrder />} />
         <Route element={<AppShell />}>
           <Route index element={<Dashboard />} />
+          <Route path="/overview" element={<Overview />} />
           <Route path="/pos" element={<POS />} />
           <Route path="/inventory" element={<Inventory />} />
           <Route path="/sales" element={<Sales />} />
