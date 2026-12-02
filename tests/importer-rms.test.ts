@@ -14,7 +14,9 @@ import { resolve } from 'node:path';
 import { db } from '../src/db/db';
 import { importData, mapProduct, defaultImportOptions } from '../src/lib/importer';
 
-const menuV2 = JSON.parse(readFileSync(resolve(process.cwd(), '../zaffraan-dilli-menu.json'), 'utf8'));
+// Canonical file ~/workspace/zaffraan-dilli-menu.json ki hu-ba-hu copy
+// (repo ke bahar wali file CI me nahi milti, isliye fixture repo me hai).
+const menuV2 = JSON.parse(readFileSync(resolve(process.cwd(), 'tests/fixtures/zaffraan-dilli-menu.json'), 'utf8'));
 
 const EGG_NAMES = ['Egg Pakora', 'Masala Boiled Egg', 'Egg Fried Rice', 'Egg Curry', 'Anda Masala', 'Egg Biryani'];
 

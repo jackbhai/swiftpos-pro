@@ -1,0 +1,10793 @@
+{
+ "app": "SwiftPOS Pro",
+ "format": "restaurant-menu-v2",
+ "shop_type": "restaurant",
+ "system": "rms",
+ "shop_name": "Zaffraan Dilli — Fine Dine",
+ "count": 407,
+ "menu": [
+  {
+   "dish_name": "Tomato Shorba",
+   "course": "Soups",
+   "unit": "bowl",
+   "price": 245,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 10,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Cream",
+     "price": 30
+    },
+    {
+     "name": "Extra Butter",
+     "price": 25
+    }
+   ]
+  },
+  {
+   "dish_name": "Cream of Tomato Soup",
+   "course": "Soups",
+   "unit": "bowl",
+   "price": 285,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Cream",
+     "price": 30
+    },
+    {
+     "name": "Extra Butter",
+     "price": 25
+    }
+   ]
+  },
+  {
+   "dish_name": "Broccoli Almond Soup",
+   "course": "Soups",
+   "unit": "bowl",
+   "price": 315,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Cream",
+     "price": 30
+    },
+    {
+     "name": "Extra Butter",
+     "price": 25
+    }
+   ]
+  },
+  {
+   "dish_name": "Sweet Corn Soup Veg",
+   "course": "Soups",
+   "unit": "bowl",
+   "price": 265,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 10,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Cream",
+     "price": 30
+    },
+    {
+     "name": "Extra Butter",
+     "price": 25
+    }
+   ]
+  },
+  {
+   "dish_name": "Hot & Sour Soup Veg",
+   "course": "Soups",
+   "unit": "bowl",
+   "price": 275,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 10,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Cream",
+     "price": 30
+    },
+    {
+     "name": "Extra Butter",
+     "price": 25
+    }
+   ]
+  },
+  {
+   "dish_name": "Manchow Soup Veg",
+   "course": "Soups",
+   "unit": "bowl",
+   "price": 275,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 10,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Cream",
+     "price": 30
+    },
+    {
+     "name": "Extra Butter",
+     "price": 25
+    }
+   ]
+  },
+  {
+   "dish_name": "Cream of Mushroom Soup",
+   "course": "Soups",
+   "unit": "bowl",
+   "price": 295,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Cream",
+     "price": 30
+    },
+    {
+     "name": "Extra Butter",
+     "price": 25
+    }
+   ]
+  },
+  {
+   "dish_name": "Lemon Coriander Soup",
+   "course": "Soups",
+   "unit": "bowl",
+   "price": 265,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 10,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Cream",
+     "price": 30
+    },
+    {
+     "name": "Extra Butter",
+     "price": 25
+    }
+   ]
+  },
+  {
+   "dish_name": "Mulligatawny Soup",
+   "course": "Soups",
+   "unit": "bowl",
+   "price": 295,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Cream",
+     "price": 30
+    },
+    {
+     "name": "Extra Butter",
+     "price": 25
+    }
+   ]
+  },
+  {
+   "dish_name": "Chicken Shorba",
+   "course": "Soups",
+   "unit": "bowl",
+   "price": 325,
+   "veg": false,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Cream",
+     "price": 30
+    },
+    {
+     "name": "Extra Butter",
+     "price": 25
+    }
+   ]
+  },
+  {
+   "dish_name": "Sweet Corn Chicken Soup",
+   "course": "Soups",
+   "unit": "bowl",
+   "price": 315,
+   "veg": false,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 10,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Cream",
+     "price": 30
+    },
+    {
+     "name": "Extra Butter",
+     "price": 25
+    }
+   ]
+  },
+  {
+   "dish_name": "Chicken Manchow Soup",
+   "course": "Soups",
+   "unit": "bowl",
+   "price": 325,
+   "veg": false,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 10,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Cream",
+     "price": 30
+    },
+    {
+     "name": "Extra Butter",
+     "price": 25
+    }
+   ]
+  },
+  {
+   "dish_name": "Chicken Hot & Sour Soup",
+   "course": "Soups",
+   "unit": "bowl",
+   "price": 325,
+   "veg": false,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 10,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Cream",
+     "price": 30
+    },
+    {
+     "name": "Extra Butter",
+     "price": 25
+    }
+   ]
+  },
+  {
+   "dish_name": "Green Salad",
+   "course": "Salads & Raita",
+   "unit": "plate",
+   "price": 195,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "veg"
+  },
+  {
+   "dish_name": "Kachumber Salad",
+   "course": "Salads & Raita",
+   "unit": "plate",
+   "price": 225,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "food_type": "veg"
+  },
+  {
+   "dish_name": "Caesar Salad Veg",
+   "course": "Salads & Raita",
+   "unit": "plate",
+   "price": 345,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 8,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg"
+  },
+  {
+   "dish_name": "Grilled Chicken Caesar Salad",
+   "course": "Salads & Raita",
+   "unit": "plate",
+   "price": 445,
+   "veg": false,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 10,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "nonveg"
+  },
+  {
+   "dish_name": "Greek Salad",
+   "course": "Salads & Raita",
+   "unit": "plate",
+   "price": 365,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 8,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg"
+  },
+  {
+   "dish_name": "Sprout & Peanut Salad",
+   "course": "Salads & Raita",
+   "unit": "plate",
+   "price": 245,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "veg"
+  },
+  {
+   "dish_name": "Fruit & Nut Salad",
+   "course": "Salads & Raita",
+   "unit": "plate",
+   "price": 295,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg"
+  },
+  {
+   "dish_name": "Mix Veg Raita",
+   "course": "Salads & Raita",
+   "unit": "bowl",
+   "price": 145,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg"
+  },
+  {
+   "dish_name": "Boondi Raita",
+   "course": "Salads & Raita",
+   "unit": "bowl",
+   "price": 155,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "veg"
+  },
+  {
+   "dish_name": "Burhani Raita",
+   "course": "Salads & Raita",
+   "unit": "bowl",
+   "price": 165,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "veg"
+  },
+  {
+   "dish_name": "Pineapple Raita",
+   "course": "Salads & Raita",
+   "unit": "bowl",
+   "price": 175,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg"
+  },
+  {
+   "dish_name": "Golgappe (6 Pc)",
+   "course": "Chaat",
+   "unit": "plate",
+   "price": 149,
+   "veg": true,
+   "kitchen_station": "Chaat Counter",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Dahi",
+     "price": 30
+    },
+    {
+     "name": "Extra Papdi (4 pc)",
+     "price": 25
+    },
+    {
+     "name": "Extra Meethi Chutney",
+     "price": 20
+    }
+   ]
+  },
+  {
+   "dish_name": "Dahi Golgappe",
+   "course": "Chaat",
+   "unit": "plate",
+   "price": 199,
+   "veg": true,
+   "kitchen_station": "Chaat Counter",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Dahi",
+     "price": 30
+    },
+    {
+     "name": "Extra Papdi (4 pc)",
+     "price": 25
+    },
+    {
+     "name": "Extra Meethi Chutney",
+     "price": 20
+    }
+   ]
+  },
+  {
+   "dish_name": "Aloo Tikki Chaat",
+   "course": "Chaat",
+   "unit": "plate",
+   "price": 199,
+   "veg": true,
+   "kitchen_station": "Chaat Counter",
+   "prep_minutes": 10,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Dahi",
+     "price": 30
+    },
+    {
+     "name": "Extra Papdi (4 pc)",
+     "price": 25
+    },
+    {
+     "name": "Extra Meethi Chutney",
+     "price": 20
+    }
+   ]
+  },
+  {
+   "dish_name": "Chole Tikki",
+   "course": "Chaat",
+   "unit": "plate",
+   "price": 229,
+   "veg": true,
+   "kitchen_station": "Chaat Counter",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Dahi",
+     "price": 30
+    },
+    {
+     "name": "Extra Papdi (4 pc)",
+     "price": 25
+    },
+    {
+     "name": "Extra Meethi Chutney",
+     "price": 20
+    }
+   ]
+  },
+  {
+   "dish_name": "Dahi Bhalla",
+   "course": "Chaat",
+   "unit": "plate",
+   "price": 219,
+   "veg": true,
+   "kitchen_station": "Chaat Counter",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Dahi",
+     "price": 30
+    },
+    {
+     "name": "Extra Papdi (4 pc)",
+     "price": 25
+    },
+    {
+     "name": "Extra Meethi Chutney",
+     "price": 20
+    }
+   ]
+  },
+  {
+   "dish_name": "Papdi Chaat",
+   "course": "Chaat",
+   "unit": "plate",
+   "price": 189,
+   "veg": true,
+   "kitchen_station": "Chaat Counter",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Dahi",
+     "price": 30
+    },
+    {
+     "name": "Extra Papdi (4 pc)",
+     "price": 25
+    },
+    {
+     "name": "Extra Meethi Chutney",
+     "price": 20
+    }
+   ]
+  },
+  {
+   "dish_name": "Raj Kachori",
+   "course": "Chaat",
+   "unit": "plate",
+   "price": 249,
+   "veg": true,
+   "kitchen_station": "Chaat Counter",
+   "prep_minutes": 8,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "food_type": "veg",
+   "chef_special": true,
+   "addons": [
+    {
+     "name": "Extra Dahi",
+     "price": 30
+    },
+    {
+     "name": "Extra Papdi (4 pc)",
+     "price": 25
+    },
+    {
+     "name": "Extra Meethi Chutney",
+     "price": 20
+    }
+   ]
+  },
+  {
+   "dish_name": "Samosa Chaat",
+   "course": "Chaat",
+   "unit": "plate",
+   "price": 219,
+   "veg": true,
+   "kitchen_station": "Chaat Counter",
+   "prep_minutes": 10,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Dahi",
+     "price": 30
+    },
+    {
+     "name": "Extra Papdi (4 pc)",
+     "price": 25
+    },
+    {
+     "name": "Extra Meethi Chutney",
+     "price": 20
+    }
+   ]
+  },
+  {
+   "dish_name": "Dahi Puri",
+   "course": "Chaat",
+   "unit": "plate",
+   "price": 199,
+   "veg": true,
+   "kitchen_station": "Chaat Counter",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Dahi",
+     "price": 30
+    },
+    {
+     "name": "Extra Papdi (4 pc)",
+     "price": 25
+    },
+    {
+     "name": "Extra Meethi Chutney",
+     "price": 20
+    }
+   ]
+  },
+  {
+   "dish_name": "Bhel Puri",
+   "course": "Chaat",
+   "unit": "plate",
+   "price": 169,
+   "veg": true,
+   "kitchen_station": "Chaat Counter",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Dahi",
+     "price": 30
+    },
+    {
+     "name": "Extra Papdi (4 pc)",
+     "price": 25
+    },
+    {
+     "name": "Extra Meethi Chutney",
+     "price": 20
+    }
+   ]
+  },
+  {
+   "dish_name": "Palak Patta Chaat",
+   "course": "Chaat",
+   "unit": "plate",
+   "price": 229,
+   "veg": true,
+   "kitchen_station": "Chaat Counter",
+   "prep_minutes": 8,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "veg",
+   "chef_special": true,
+   "addons": [
+    {
+     "name": "Extra Dahi",
+     "price": 30
+    },
+    {
+     "name": "Extra Papdi (4 pc)",
+     "price": 25
+    },
+    {
+     "name": "Extra Meethi Chutney",
+     "price": 20
+    }
+   ]
+  },
+  {
+   "dish_name": "Delhi Aloo Chaat",
+   "course": "Chaat",
+   "unit": "plate",
+   "price": 179,
+   "veg": true,
+   "kitchen_station": "Chaat Counter",
+   "prep_minutes": 8,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 3,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Dahi",
+     "price": 30
+    },
+    {
+     "name": "Extra Papdi (4 pc)",
+     "price": 25
+    },
+    {
+     "name": "Extra Meethi Chutney",
+     "price": 20
+    }
+   ]
+  },
+  {
+   "dish_name": "Matar Kulcha",
+   "course": "Chaat",
+   "unit": "plate",
+   "price": 199,
+   "veg": true,
+   "kitchen_station": "Chaat Counter",
+   "prep_minutes": 10,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Dahi",
+     "price": 30
+    },
+    {
+     "name": "Extra Papdi (4 pc)",
+     "price": 25
+    },
+    {
+     "name": "Extra Meethi Chutney",
+     "price": 20
+    }
+   ]
+  },
+  {
+   "dish_name": "Ram Laddu",
+   "course": "Chaat",
+   "unit": "plate",
+   "price": 149,
+   "veg": true,
+   "kitchen_station": "Chaat Counter",
+   "prep_minutes": 8,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Dahi",
+     "price": 30
+    },
+    {
+     "name": "Extra Papdi (4 pc)",
+     "price": 25
+    },
+    {
+     "name": "Extra Meethi Chutney",
+     "price": 20
+    }
+   ]
+  },
+  {
+   "dish_name": "Fruit Chaat",
+   "course": "Chaat",
+   "unit": "plate",
+   "price": 189,
+   "veg": true,
+   "kitchen_station": "Chaat Counter",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Dahi",
+     "price": 30
+    },
+    {
+     "name": "Extra Papdi (4 pc)",
+     "price": 25
+    },
+    {
+     "name": "Extra Meethi Chutney",
+     "price": 20
+    }
+   ]
+  },
+  {
+   "dish_name": "Katori Chaat",
+   "course": "Chaat",
+   "unit": "plate",
+   "price": 239,
+   "veg": true,
+   "kitchen_station": "Chaat Counter",
+   "prep_minutes": 8,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Dahi",
+     "price": 30
+    },
+    {
+     "name": "Extra Papdi (4 pc)",
+     "price": 25
+    },
+    {
+     "name": "Extra Meethi Chutney",
+     "price": 20
+    }
+   ]
+  },
+  {
+   "dish_name": "Basket Chaat",
+   "course": "Chaat",
+   "unit": "plate",
+   "price": 259,
+   "veg": true,
+   "kitchen_station": "Chaat Counter",
+   "prep_minutes": 8,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Dahi",
+     "price": 30
+    },
+    {
+     "name": "Extra Papdi (4 pc)",
+     "price": 25
+    },
+    {
+     "name": "Extra Meethi Chutney",
+     "price": 20
+    }
+   ]
+  },
+  {
+   "dish_name": "Paneer Tikka Angara",
+   "course": "Starters Veg",
+   "unit": "plate",
+   "price": 445,
+   "veg": true,
+   "kitchen_station": "Tandoor",
+   "prep_minutes": 15,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 3,
+   "half_price": 255,
+   "food_type": "veg",
+   "chef_special": true,
+   "addons": [
+    {
+     "name": "Extra Mint Chutney",
+     "price": 30
+    },
+    {
+     "name": "Cheese Dip",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Paneer Malai Tikka",
+   "course": "Starters Veg",
+   "unit": "plate",
+   "price": 465,
+   "veg": true,
+   "kitchen_station": "Tandoor",
+   "prep_minutes": 15,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "half_price": 265,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Mint Chutney",
+     "price": 30
+    },
+    {
+     "name": "Cheese Dip",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Paneer Shashlik",
+   "course": "Starters Veg",
+   "unit": "plate",
+   "price": 425,
+   "veg": true,
+   "kitchen_station": "Tandoor",
+   "prep_minutes": 15,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "half_price": 245,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Mint Chutney",
+     "price": 30
+    },
+    {
+     "name": "Cheese Dip",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Malai Broccoli",
+   "course": "Starters Veg",
+   "unit": "plate",
+   "price": 385,
+   "veg": true,
+   "kitchen_station": "Tandoor",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "half_price": 220,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Mint Chutney",
+     "price": 30
+    },
+    {
+     "name": "Cheese Dip",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Tandoori Mushroom",
+   "course": "Starters Veg",
+   "unit": "plate",
+   "price": 365,
+   "veg": true,
+   "kitchen_station": "Tandoor",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "half_price": 210,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Mint Chutney",
+     "price": 30
+    },
+    {
+     "name": "Cheese Dip",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Soya Chaap Malai",
+   "course": "Starters Veg",
+   "unit": "plate",
+   "price": 345,
+   "veg": true,
+   "kitchen_station": "Tandoor",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "half_price": 200,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Mint Chutney",
+     "price": 30
+    },
+    {
+     "name": "Cheese Dip",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Soya Chaap Achari",
+   "course": "Starters Veg",
+   "unit": "plate",
+   "price": 335,
+   "veg": true,
+   "kitchen_station": "Tandoor",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "half_price": 195,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Mint Chutney",
+     "price": 30
+    },
+    {
+     "name": "Cheese Dip",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Veg Seekh Kebab",
+   "course": "Starters Veg",
+   "unit": "plate",
+   "price": 335,
+   "veg": true,
+   "kitchen_station": "Tandoor",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "half_price": 195,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Mint Chutney",
+     "price": 30
+    },
+    {
+     "name": "Cheese Dip",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Stuffed Tandoori Aloo",
+   "course": "Starters Veg",
+   "unit": "plate",
+   "price": 325,
+   "veg": true,
+   "kitchen_station": "Tandoor",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "half_price": 185,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Mint Chutney",
+     "price": 30
+    },
+    {
+     "name": "Cheese Dip",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Aloo Nazakat",
+   "course": "Starters Veg",
+   "unit": "plate",
+   "price": 295,
+   "veg": true,
+   "kitchen_station": "Tandoor",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "half_price": 170,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Mint Chutney",
+     "price": 30
+    },
+    {
+     "name": "Cheese Dip",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Bharwan Mirch Kebab",
+   "course": "Starters Veg",
+   "unit": "plate",
+   "price": 295,
+   "veg": true,
+   "kitchen_station": "Tandoor",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 3,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Mint Chutney",
+     "price": 30
+    },
+    {
+     "name": "Cheese Dip",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Hara Bhara Kebab",
+   "course": "Starters Veg",
+   "unit": "plate",
+   "price": 345,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "half_price": 200,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Mint Chutney",
+     "price": 30
+    },
+    {
+     "name": "Cheese Dip",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Dahi Ke Kebab",
+   "course": "Starters Veg",
+   "unit": "plate",
+   "price": 365,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 10,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "half_price": 210,
+   "food_type": "veg",
+   "chef_special": true,
+   "addons": [
+    {
+     "name": "Extra Mint Chutney",
+     "price": 30
+    },
+    {
+     "name": "Cheese Dip",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Crispy Corn Salt & Pepper",
+   "course": "Starters Veg",
+   "unit": "plate",
+   "price": 315,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 10,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "half_price": 180,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Mint Chutney",
+     "price": 30
+    },
+    {
+     "name": "Cheese Dip",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Mushroom Duplex",
+   "course": "Starters Veg",
+   "unit": "plate",
+   "price": 355,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 10,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "half_price": 205,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Mint Chutney",
+     "price": 30
+    },
+    {
+     "name": "Cheese Dip",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Beetroot Galouti",
+   "course": "Starters Veg",
+   "unit": "plate",
+   "price": 345,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 10,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "half_price": 200,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Mint Chutney",
+     "price": 30
+    },
+    {
+     "name": "Cheese Dip",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Subz Miloni Kebab",
+   "course": "Starters Veg",
+   "unit": "plate",
+   "price": 325,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Mint Chutney",
+     "price": 30
+    },
+    {
+     "name": "Cheese Dip",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Kurkuri Bhindi",
+   "course": "Starters Veg",
+   "unit": "plate",
+   "price": 275,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 10,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Mint Chutney",
+     "price": 30
+    },
+    {
+     "name": "Cheese Dip",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Cheese Corn Balls",
+   "course": "Starters Veg",
+   "unit": "plate",
+   "price": 335,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 10,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "half_price": 195,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Mint Chutney",
+     "price": 30
+    },
+    {
+     "name": "Cheese Dip",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Paneer Pakora",
+   "course": "Starters Veg",
+   "unit": "plate",
+   "price": 315,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 10,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Mint Chutney",
+     "price": 30
+    },
+    {
+     "name": "Cheese Dip",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Kamal Kakdi Ke Kebab",
+   "course": "Starters Veg",
+   "unit": "plate",
+   "price": 315,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Mint Chutney",
+     "price": 30
+    },
+    {
+     "name": "Cheese Dip",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Chicken Tikka Angara",
+   "course": "Starters Non-Veg",
+   "unit": "plate",
+   "price": 495,
+   "veg": false,
+   "kitchen_station": "Tandoor",
+   "prep_minutes": 15,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 3,
+   "half_price": 285,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Mint Chutney",
+     "price": 30
+    },
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Onion Salad",
+     "price": 25
+    }
+   ]
+  },
+  {
+   "dish_name": "Murgh Malai Kebab",
+   "course": "Starters Non-Veg",
+   "unit": "plate",
+   "price": 525,
+   "veg": false,
+   "kitchen_station": "Tandoor",
+   "prep_minutes": 15,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "half_price": 300,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Mint Chutney",
+     "price": 30
+    },
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Onion Salad",
+     "price": 25
+    }
+   ]
+  },
+  {
+   "dish_name": "Chicken Seekh Kebab",
+   "course": "Starters Non-Veg",
+   "unit": "plate",
+   "price": 485,
+   "veg": false,
+   "kitchen_station": "Tandoor",
+   "prep_minutes": 15,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "half_price": 280,
+   "food_type": "nonveg",
+   "chef_special": true,
+   "addons": [
+    {
+     "name": "Extra Mint Chutney",
+     "price": 30
+    },
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Onion Salad",
+     "price": 25
+    }
+   ]
+  },
+  {
+   "dish_name": "Tangri Kebab",
+   "course": "Starters Non-Veg",
+   "unit": "plate",
+   "price": 465,
+   "veg": false,
+   "kitchen_station": "Tandoor",
+   "prep_minutes": 15,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "half_price": 265,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Mint Chutney",
+     "price": 30
+    },
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Onion Salad",
+     "price": 25
+    }
+   ]
+  },
+  {
+   "dish_name": "Chicken Shashlik",
+   "course": "Starters Non-Veg",
+   "unit": "plate",
+   "price": 505,
+   "veg": false,
+   "kitchen_station": "Tandoor",
+   "prep_minutes": 15,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "half_price": 290,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Mint Chutney",
+     "price": 30
+    },
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Onion Salad",
+     "price": 25
+    }
+   ]
+  },
+  {
+   "dish_name": "Murgh Banjara Kebab",
+   "course": "Starters Non-Veg",
+   "unit": "plate",
+   "price": 515,
+   "veg": false,
+   "kitchen_station": "Tandoor",
+   "prep_minutes": 15,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "half_price": 295,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Mint Chutney",
+     "price": 30
+    },
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Onion Salad",
+     "price": 25
+    }
+   ]
+  },
+  {
+   "dish_name": "Afghani Chicken",
+   "course": "Starters Non-Veg",
+   "unit": "plate",
+   "price": 545,
+   "veg": false,
+   "kitchen_station": "Tandoor",
+   "prep_minutes": 18,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "half_price": 315,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Mint Chutney",
+     "price": 30
+    },
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Onion Salad",
+     "price": 25
+    }
+   ]
+  },
+  {
+   "dish_name": "Lasooni Chicken Tikka",
+   "course": "Starters Non-Veg",
+   "unit": "plate",
+   "price": 515,
+   "veg": false,
+   "kitchen_station": "Tandoor",
+   "prep_minutes": 15,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "half_price": 295,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Mint Chutney",
+     "price": 30
+    },
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Onion Salad",
+     "price": 25
+    }
+   ]
+  },
+  {
+   "dish_name": "Chicken Reshmi Kebab",
+   "course": "Starters Non-Veg",
+   "unit": "plate",
+   "price": 535,
+   "veg": false,
+   "kitchen_station": "Tandoor",
+   "prep_minutes": 15,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "half_price": 310,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Mint Chutney",
+     "price": 30
+    },
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Onion Salad",
+     "price": 25
+    }
+   ]
+  },
+  {
+   "dish_name": "Mutton Seekh Kebab",
+   "course": "Starters Non-Veg",
+   "unit": "plate",
+   "price": 595,
+   "veg": false,
+   "kitchen_station": "Tandoor",
+   "prep_minutes": 15,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "half_price": 340,
+   "food_type": "nonveg",
+   "chef_special": true,
+   "addons": [
+    {
+     "name": "Extra Mint Chutney",
+     "price": 30
+    },
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Onion Salad",
+     "price": 25
+    }
+   ]
+  },
+  {
+   "dish_name": "Chicken 65",
+   "course": "Starters Non-Veg",
+   "unit": "plate",
+   "price": 445,
+   "veg": false,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 3,
+   "half_price": 255,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Mint Chutney",
+     "price": 30
+    },
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Onion Salad",
+     "price": 25
+    }
+   ]
+  },
+  {
+   "dish_name": "Pepper Chicken Dry",
+   "course": "Starters Non-Veg",
+   "unit": "plate",
+   "price": 475,
+   "veg": false,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 3,
+   "half_price": 275,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Mint Chutney",
+     "price": 30
+    },
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Onion Salad",
+     "price": 25
+    }
+   ]
+  },
+  {
+   "dish_name": "Chicken Lollipop",
+   "course": "Starters Non-Veg",
+   "unit": "plate",
+   "price": 395,
+   "veg": false,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "half_price": 225,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Mint Chutney",
+     "price": 30
+    },
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Onion Salad",
+     "price": 25
+    }
+   ]
+  },
+  {
+   "dish_name": "Chicken Wings Peri Peri",
+   "course": "Starters Non-Veg",
+   "unit": "plate",
+   "price": 425,
+   "veg": false,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "half_price": 245,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Mint Chutney",
+     "price": 30
+    },
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Onion Salad",
+     "price": 25
+    }
+   ]
+  },
+  {
+   "dish_name": "Amritsari Chicken Pakora",
+   "course": "Starters Non-Veg",
+   "unit": "plate",
+   "price": 415,
+   "veg": false,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Mint Chutney",
+     "price": 30
+    },
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Onion Salad",
+     "price": 25
+    }
+   ]
+  },
+  {
+   "dish_name": "Mutton Galouti Kebab",
+   "course": "Starters Non-Veg",
+   "unit": "plate",
+   "price": 575,
+   "veg": false,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "half_price": 330,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Mint Chutney",
+     "price": 30
+    },
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Onion Salad",
+     "price": 25
+    }
+   ]
+  },
+  {
+   "dish_name": "Keema Pav",
+   "course": "Starters Non-Veg",
+   "unit": "plate",
+   "price": 445,
+   "veg": false,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 15,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "half_price": 255,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Mint Chutney",
+     "price": 30
+    },
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Onion Salad",
+     "price": 25
+    }
+   ]
+  },
+  {
+   "dish_name": "Chicken Satay",
+   "course": "Starters Non-Veg",
+   "unit": "plate",
+   "price": 465,
+   "veg": false,
+   "kitchen_station": "Grill",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "half_price": 265,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Mint Chutney",
+     "price": 30
+    },
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Onion Salad",
+     "price": 25
+    }
+   ]
+  },
+  {
+   "dish_name": "Egg Pakora",
+   "course": "Starters Non-Veg",
+   "unit": "plate",
+   "price": 245,
+   "veg": false,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 10,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "egg",
+   "addons": [
+    {
+     "name": "Extra Mint Chutney",
+     "price": 30
+    },
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Onion Salad",
+     "price": 25
+    }
+   ]
+  },
+  {
+   "dish_name": "Masala Boiled Egg",
+   "course": "Starters Non-Veg",
+   "unit": "plate",
+   "price": 195,
+   "veg": false,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "food_type": "egg",
+   "addons": [
+    {
+     "name": "Extra Mint Chutney",
+     "price": 30
+    },
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Onion Salad",
+     "price": 25
+    }
+   ]
+  },
+  {
+   "dish_name": "Tandoori Chicken",
+   "course": "Tandoor",
+   "unit": "plate",
+   "price": 895,
+   "veg": false,
+   "kitchen_station": "Tandoor",
+   "prep_minutes": 25,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "half_price": 545,
+   "food_type": "nonveg",
+   "chef_special": true,
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Mint Chutney",
+     "price": 30
+    },
+    {
+     "name": "Onion Salad",
+     "price": 25
+    }
+   ]
+  },
+  {
+   "dish_name": "Tandoori Wings",
+   "course": "Tandoor",
+   "unit": "plate",
+   "price": 425,
+   "veg": false,
+   "kitchen_station": "Tandoor",
+   "prep_minutes": 15,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "half_price": 245,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Mint Chutney",
+     "price": 30
+    },
+    {
+     "name": "Onion Salad",
+     "price": 25
+    }
+   ]
+  },
+  {
+   "dish_name": "Tandoori Lamb Chops",
+   "course": "Tandoor",
+   "unit": "plate",
+   "price": 845,
+   "veg": false,
+   "kitchen_station": "Tandoor",
+   "prep_minutes": 20,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "half_price": 485,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Mint Chutney",
+     "price": 30
+    },
+    {
+     "name": "Onion Salad",
+     "price": 25
+    }
+   ]
+  },
+  {
+   "dish_name": "Tandoori Bataer (Quail)",
+   "course": "Tandoor",
+   "unit": "plate",
+   "price": 645,
+   "veg": false,
+   "kitchen_station": "Tandoor",
+   "prep_minutes": 20,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Mint Chutney",
+     "price": 30
+    },
+    {
+     "name": "Onion Salad",
+     "price": 25
+    }
+   ]
+  },
+  {
+   "dish_name": "Kebab-e-Khas (Mix Seekh)",
+   "course": "Tandoor",
+   "unit": "plate",
+   "price": 555,
+   "veg": false,
+   "kitchen_station": "Tandoor",
+   "prep_minutes": 15,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "half_price": 320,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Mint Chutney",
+     "price": 30
+    },
+    {
+     "name": "Onion Salad",
+     "price": 25
+    }
+   ]
+  },
+  {
+   "dish_name": "Tandoori Chaap Tikka",
+   "course": "Tandoor",
+   "unit": "plate",
+   "price": 355,
+   "veg": true,
+   "kitchen_station": "Tandoor",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "half_price": 205,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Mint Chutney",
+     "price": 30
+    },
+    {
+     "name": "Onion Salad",
+     "price": 25
+    }
+   ]
+  },
+  {
+   "dish_name": "Tandoori Gobhi",
+   "course": "Tandoor",
+   "unit": "plate",
+   "price": 295,
+   "veg": true,
+   "kitchen_station": "Tandoor",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Mint Chutney",
+     "price": 30
+    },
+    {
+     "name": "Onion Salad",
+     "price": 25
+    }
+   ]
+  },
+  {
+   "dish_name": "Tandoori Aloo Bukhara",
+   "course": "Tandoor",
+   "unit": "plate",
+   "price": 335,
+   "veg": true,
+   "kitchen_station": "Tandoor",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Mint Chutney",
+     "price": 30
+    },
+    {
+     "name": "Onion Salad",
+     "price": 25
+    }
+   ]
+  },
+  {
+   "dish_name": "Tandoori Ananas",
+   "course": "Tandoor",
+   "unit": "plate",
+   "price": 265,
+   "veg": true,
+   "kitchen_station": "Tandoor",
+   "prep_minutes": 10,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Mint Chutney",
+     "price": 30
+    },
+    {
+     "name": "Onion Salad",
+     "price": 25
+    }
+   ]
+  },
+  {
+   "dish_name": "Tandoori Khumb",
+   "course": "Tandoor",
+   "unit": "plate",
+   "price": 365,
+   "veg": true,
+   "kitchen_station": "Tandoor",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "half_price": 210,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Mint Chutney",
+     "price": 30
+    },
+    {
+     "name": "Onion Salad",
+     "price": 25
+    }
+   ]
+  },
+  {
+   "dish_name": "Veg Tandoor Platter",
+   "course": "Tandoor",
+   "unit": "plate",
+   "price": 695,
+   "veg": true,
+   "kitchen_station": "Tandoor",
+   "prep_minutes": 20,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Mint Chutney",
+     "price": 30
+    },
+    {
+     "name": "Onion Salad",
+     "price": 25
+    }
+   ]
+  },
+  {
+   "dish_name": "Non-Veg Tandoor Platter",
+   "course": "Tandoor",
+   "unit": "plate",
+   "price": 995,
+   "veg": false,
+   "kitchen_station": "Tandoor",
+   "prep_minutes": 25,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Mint Chutney",
+     "price": 30
+    },
+    {
+     "name": "Onion Salad",
+     "price": 25
+    }
+   ]
+  },
+  {
+   "dish_name": "Tandoori Raan (Sharing)",
+   "course": "Tandoor",
+   "unit": "plate",
+   "price": 1495,
+   "veg": false,
+   "kitchen_station": "Tandoor",
+   "prep_minutes": 40,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Mint Chutney",
+     "price": 30
+    },
+    {
+     "name": "Onion Salad",
+     "price": 25
+    }
+   ]
+  },
+  {
+   "dish_name": "Tandoori Bharwan Simla Mirch",
+   "course": "Tandoor",
+   "unit": "plate",
+   "price": 315,
+   "veg": true,
+   "kitchen_station": "Tandoor",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Mint Chutney",
+     "price": 30
+    },
+    {
+     "name": "Onion Salad",
+     "price": 25
+    }
+   ]
+  },
+  {
+   "dish_name": "Amritsari Fish Fry",
+   "course": "Seafood",
+   "unit": "plate",
+   "price": 545,
+   "veg": false,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 15,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "half_price": 315,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Tartar Dip",
+     "price": 50
+    },
+    {
+     "name": "Onion Salad",
+     "price": 25
+    }
+   ]
+  },
+  {
+   "dish_name": "Fish Fingers",
+   "course": "Seafood",
+   "unit": "plate",
+   "price": 495,
+   "veg": false,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "half_price": 285,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Tartar Dip",
+     "price": 50
+    },
+    {
+     "name": "Onion Salad",
+     "price": 25
+    }
+   ]
+  },
+  {
+   "dish_name": "Fish Tikka Ajwain",
+   "course": "Seafood",
+   "unit": "plate",
+   "price": 595,
+   "veg": false,
+   "kitchen_station": "Tandoor",
+   "prep_minutes": 15,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "half_price": 340,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Tartar Dip",
+     "price": 50
+    },
+    {
+     "name": "Onion Salad",
+     "price": 25
+    }
+   ]
+  },
+  {
+   "dish_name": "Tandoori Pomfret",
+   "course": "Seafood",
+   "unit": "plate",
+   "price": 795,
+   "veg": false,
+   "kitchen_station": "Tandoor",
+   "prep_minutes": 20,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Tartar Dip",
+     "price": 50
+    },
+    {
+     "name": "Onion Salad",
+     "price": 25
+    }
+   ]
+  },
+  {
+   "dish_name": "Apollo Fish",
+   "course": "Seafood",
+   "unit": "plate",
+   "price": 595,
+   "veg": false,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 15,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 3,
+   "half_price": 340,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Tartar Dip",
+     "price": 50
+    },
+    {
+     "name": "Onion Salad",
+     "price": 25
+    }
+   ]
+  },
+  {
+   "dish_name": "Tandoori Prawns",
+   "course": "Seafood",
+   "unit": "plate",
+   "price": 845,
+   "veg": false,
+   "kitchen_station": "Tandoor",
+   "prep_minutes": 18,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "half_price": 485,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Tartar Dip",
+     "price": 50
+    },
+    {
+     "name": "Onion Salad",
+     "price": 25
+    }
+   ]
+  },
+  {
+   "dish_name": "Prawn Koliwada",
+   "course": "Seafood",
+   "unit": "plate",
+   "price": 645,
+   "veg": false,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 3,
+   "half_price": 370,
+   "food_type": "nonveg",
+   "chef_special": true,
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Tartar Dip",
+     "price": 50
+    },
+    {
+     "name": "Onion Salad",
+     "price": 25
+    }
+   ]
+  },
+  {
+   "dish_name": "Butter Garlic Prawns",
+   "course": "Seafood",
+   "unit": "plate",
+   "price": 695,
+   "veg": false,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "half_price": 400,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Tartar Dip",
+     "price": 50
+    },
+    {
+     "name": "Onion Salad",
+     "price": 25
+    }
+   ]
+  },
+  {
+   "dish_name": "Salt & Pepper Squid",
+   "course": "Seafood",
+   "unit": "plate",
+   "price": 595,
+   "veg": false,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Tartar Dip",
+     "price": 50
+    },
+    {
+     "name": "Onion Salad",
+     "price": 25
+    }
+   ]
+  },
+  {
+   "dish_name": "Prawn Cocktail",
+   "course": "Seafood",
+   "unit": "plate",
+   "price": 545,
+   "veg": false,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 8,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Tartar Dip",
+     "price": 50
+    },
+    {
+     "name": "Onion Salad",
+     "price": 25
+    }
+   ]
+  },
+  {
+   "dish_name": "Crab Masala",
+   "course": "Seafood",
+   "unit": "plate",
+   "price": 895,
+   "veg": false,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 20,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Tartar Dip",
+     "price": 50
+    },
+    {
+     "name": "Onion Salad",
+     "price": 25
+    }
+   ]
+  },
+  {
+   "dish_name": "Seafood Grill Platter",
+   "course": "Seafood",
+   "unit": "plate",
+   "price": 1295,
+   "veg": false,
+   "kitchen_station": "Grill",
+   "prep_minutes": 25,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Tartar Dip",
+     "price": 50
+    },
+    {
+     "name": "Onion Salad",
+     "price": 25
+    }
+   ]
+  },
+  {
+   "dish_name": "Veg Spring Rolls",
+   "course": "Chinese",
+   "unit": "plate",
+   "price": 295,
+   "veg": true,
+   "kitchen_station": "Chinese Wok",
+   "prep_minutes": 10,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Sauce",
+     "price": 30
+    },
+    {
+     "name": "Extra Veggies",
+     "price": 50
+    },
+    {
+     "name": "Extra Chicken",
+     "price": 120
+    }
+   ]
+  },
+  {
+   "dish_name": "Chicken Spring Rolls",
+   "course": "Chinese",
+   "unit": "plate",
+   "price": 375,
+   "veg": false,
+   "kitchen_station": "Chinese Wok",
+   "prep_minutes": 10,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Sauce",
+     "price": 30
+    },
+    {
+     "name": "Extra Veggies",
+     "price": 50
+    },
+    {
+     "name": "Extra Chicken",
+     "price": 120
+    }
+   ]
+  },
+  {
+   "dish_name": "Crispy Chilli Potato",
+   "course": "Chinese",
+   "unit": "plate",
+   "price": 295,
+   "veg": true,
+   "kitchen_station": "Chinese Wok",
+   "prep_minutes": 10,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Sauce",
+     "price": 30
+    },
+    {
+     "name": "Extra Veggies",
+     "price": 50
+    },
+    {
+     "name": "Extra Chicken",
+     "price": 120
+    }
+   ]
+  },
+  {
+   "dish_name": "Honey Chilli Potato",
+   "course": "Chinese",
+   "unit": "plate",
+   "price": 315,
+   "veg": true,
+   "kitchen_station": "Chinese Wok",
+   "prep_minutes": 10,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Sauce",
+     "price": 30
+    },
+    {
+     "name": "Extra Veggies",
+     "price": 50
+    },
+    {
+     "name": "Extra Chicken",
+     "price": 120
+    }
+   ]
+  },
+  {
+   "dish_name": "Chilli Paneer Dry",
+   "course": "Chinese",
+   "unit": "plate",
+   "price": 395,
+   "veg": true,
+   "kitchen_station": "Chinese Wok",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 3,
+   "half_price": 225,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Sauce",
+     "price": 30
+    },
+    {
+     "name": "Extra Veggies",
+     "price": 50
+    },
+    {
+     "name": "Extra Chicken",
+     "price": 120
+    }
+   ]
+  },
+  {
+   "dish_name": "Chilli Chicken Dry",
+   "course": "Chinese",
+   "unit": "plate",
+   "price": 475,
+   "veg": false,
+   "kitchen_station": "Chinese Wok",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 3,
+   "half_price": 275,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Sauce",
+     "price": 30
+    },
+    {
+     "name": "Extra Veggies",
+     "price": 50
+    },
+    {
+     "name": "Extra Chicken",
+     "price": 120
+    }
+   ]
+  },
+  {
+   "dish_name": "Hakka Chilli Mushroom",
+   "course": "Chinese",
+   "unit": "plate",
+   "price": 345,
+   "veg": true,
+   "kitchen_station": "Chinese Wok",
+   "prep_minutes": 10,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Sauce",
+     "price": 30
+    },
+    {
+     "name": "Extra Veggies",
+     "price": 50
+    },
+    {
+     "name": "Extra Chicken",
+     "price": 120
+    }
+   ]
+  },
+  {
+   "dish_name": "Salt & Pepper Prawns",
+   "course": "Chinese",
+   "unit": "plate",
+   "price": 695,
+   "veg": false,
+   "kitchen_station": "Chinese Wok",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Sauce",
+     "price": 30
+    },
+    {
+     "name": "Extra Veggies",
+     "price": 50
+    },
+    {
+     "name": "Extra Chicken",
+     "price": 120
+    }
+   ]
+  },
+  {
+   "dish_name": "Veg Wontons (Steamed)",
+   "course": "Chinese",
+   "unit": "plate",
+   "price": 295,
+   "veg": true,
+   "kitchen_station": "Chinese Wok",
+   "prep_minutes": 10,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Sauce",
+     "price": 30
+    },
+    {
+     "name": "Extra Veggies",
+     "price": 50
+    },
+    {
+     "name": "Extra Chicken",
+     "price": 120
+    }
+   ]
+  },
+  {
+   "dish_name": "Chicken Wontons (Steamed)",
+   "course": "Chinese",
+   "unit": "plate",
+   "price": 345,
+   "veg": false,
+   "kitchen_station": "Chinese Wok",
+   "prep_minutes": 10,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Sauce",
+     "price": 30
+    },
+    {
+     "name": "Extra Veggies",
+     "price": 50
+    },
+    {
+     "name": "Extra Chicken",
+     "price": 120
+    }
+   ]
+  },
+  {
+   "dish_name": "Drums of Heaven",
+   "course": "Chinese",
+   "unit": "plate",
+   "price": 425,
+   "veg": false,
+   "kitchen_station": "Chinese Wok",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Sauce",
+     "price": 30
+    },
+    {
+     "name": "Extra Veggies",
+     "price": 50
+    },
+    {
+     "name": "Extra Chicken",
+     "price": 120
+    }
+   ]
+  },
+  {
+   "dish_name": "Crispy Veg Salt & Pepper",
+   "course": "Chinese",
+   "unit": "plate",
+   "price": 315,
+   "veg": true,
+   "kitchen_station": "Chinese Wok",
+   "prep_minutes": 10,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Sauce",
+     "price": 30
+    },
+    {
+     "name": "Extra Veggies",
+     "price": 50
+    },
+    {
+     "name": "Extra Chicken",
+     "price": 120
+    }
+   ]
+  },
+  {
+   "dish_name": "Veg Hakka Noodles",
+   "course": "Chinese",
+   "unit": "plate",
+   "price": 325,
+   "veg": true,
+   "kitchen_station": "Chinese Wok",
+   "prep_minutes": 10,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Sauce",
+     "price": 30
+    },
+    {
+     "name": "Extra Veggies",
+     "price": 50
+    },
+    {
+     "name": "Extra Chicken",
+     "price": 120
+    }
+   ]
+  },
+  {
+   "dish_name": "Chicken Hakka Noodles",
+   "course": "Chinese",
+   "unit": "plate",
+   "price": 395,
+   "veg": false,
+   "kitchen_station": "Chinese Wok",
+   "prep_minutes": 10,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Sauce",
+     "price": 30
+    },
+    {
+     "name": "Extra Veggies",
+     "price": 50
+    },
+    {
+     "name": "Extra Chicken",
+     "price": 120
+    }
+   ]
+  },
+  {
+   "dish_name": "Paneer Hakka Noodles",
+   "course": "Chinese",
+   "unit": "plate",
+   "price": 375,
+   "veg": true,
+   "kitchen_station": "Chinese Wok",
+   "prep_minutes": 10,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Sauce",
+     "price": 30
+    },
+    {
+     "name": "Extra Veggies",
+     "price": 50
+    },
+    {
+     "name": "Extra Chicken",
+     "price": 120
+    }
+   ]
+  },
+  {
+   "dish_name": "Burnt Garlic Noodles",
+   "course": "Chinese",
+   "unit": "plate",
+   "price": 345,
+   "veg": true,
+   "kitchen_station": "Chinese Wok",
+   "prep_minutes": 10,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Sauce",
+     "price": 30
+    },
+    {
+     "name": "Extra Veggies",
+     "price": 50
+    },
+    {
+     "name": "Extra Chicken",
+     "price": 120
+    }
+   ]
+  },
+  {
+   "dish_name": "American Chopsuey Veg",
+   "course": "Chinese",
+   "unit": "plate",
+   "price": 365,
+   "veg": true,
+   "kitchen_station": "Chinese Wok",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Sauce",
+     "price": 30
+    },
+    {
+     "name": "Extra Veggies",
+     "price": 50
+    },
+    {
+     "name": "Extra Chicken",
+     "price": 120
+    }
+   ]
+  },
+  {
+   "dish_name": "Chicken Chopsuey",
+   "course": "Chinese",
+   "unit": "plate",
+   "price": 445,
+   "veg": false,
+   "kitchen_station": "Chinese Wok",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Sauce",
+     "price": 30
+    },
+    {
+     "name": "Extra Veggies",
+     "price": 50
+    },
+    {
+     "name": "Extra Chicken",
+     "price": 120
+    }
+   ]
+  },
+  {
+   "dish_name": "Veg Fried Rice",
+   "course": "Chinese",
+   "unit": "plate",
+   "price": 315,
+   "veg": true,
+   "kitchen_station": "Chinese Wok",
+   "prep_minutes": 10,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Sauce",
+     "price": 30
+    },
+    {
+     "name": "Extra Veggies",
+     "price": 50
+    },
+    {
+     "name": "Extra Chicken",
+     "price": 120
+    }
+   ]
+  },
+  {
+   "dish_name": "Chicken Fried Rice",
+   "course": "Chinese",
+   "unit": "plate",
+   "price": 375,
+   "veg": false,
+   "kitchen_station": "Chinese Wok",
+   "prep_minutes": 10,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Sauce",
+     "price": 30
+    },
+    {
+     "name": "Extra Veggies",
+     "price": 50
+    },
+    {
+     "name": "Extra Chicken",
+     "price": 120
+    }
+   ]
+  },
+  {
+   "dish_name": "Egg Fried Rice",
+   "course": "Chinese",
+   "unit": "plate",
+   "price": 345,
+   "veg": false,
+   "kitchen_station": "Chinese Wok",
+   "prep_minutes": 10,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "egg",
+   "addons": [
+    {
+     "name": "Extra Sauce",
+     "price": 30
+    },
+    {
+     "name": "Extra Veggies",
+     "price": 50
+    },
+    {
+     "name": "Extra Chicken",
+     "price": 120
+    }
+   ]
+  },
+  {
+   "dish_name": "Schezwan Fried Rice Veg",
+   "course": "Chinese",
+   "unit": "plate",
+   "price": 345,
+   "veg": true,
+   "kitchen_station": "Chinese Wok",
+   "prep_minutes": 10,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 3,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Sauce",
+     "price": 30
+    },
+    {
+     "name": "Extra Veggies",
+     "price": 50
+    },
+    {
+     "name": "Extra Chicken",
+     "price": 120
+    }
+   ]
+  },
+  {
+   "dish_name": "Schezwan Chicken Fried Rice",
+   "course": "Chinese",
+   "unit": "plate",
+   "price": 425,
+   "veg": false,
+   "kitchen_station": "Chinese Wok",
+   "prep_minutes": 10,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 3,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Sauce",
+     "price": 30
+    },
+    {
+     "name": "Extra Veggies",
+     "price": 50
+    },
+    {
+     "name": "Extra Chicken",
+     "price": 120
+    }
+   ]
+  },
+  {
+   "dish_name": "Veg Manchurian (Gravy)",
+   "course": "Chinese",
+   "unit": "bowl",
+   "price": 345,
+   "veg": true,
+   "kitchen_station": "Chinese Wok",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "half_price": 200,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Sauce",
+     "price": 30
+    },
+    {
+     "name": "Extra Veggies",
+     "price": 50
+    },
+    {
+     "name": "Extra Chicken",
+     "price": 120
+    }
+   ]
+  },
+  {
+   "dish_name": "Chicken Manchurian (Gravy)",
+   "course": "Chinese",
+   "unit": "bowl",
+   "price": 445,
+   "veg": false,
+   "kitchen_station": "Chinese Wok",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "half_price": 255,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Sauce",
+     "price": 30
+    },
+    {
+     "name": "Extra Veggies",
+     "price": 50
+    },
+    {
+     "name": "Extra Chicken",
+     "price": 120
+    }
+   ]
+  },
+  {
+   "dish_name": "Kung Pao Chicken",
+   "course": "Chinese",
+   "unit": "plate",
+   "price": 495,
+   "veg": false,
+   "kitchen_station": "Chinese Wok",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "half_price": 285,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Sauce",
+     "price": 30
+    },
+    {
+     "name": "Extra Veggies",
+     "price": 50
+    },
+    {
+     "name": "Extra Chicken",
+     "price": 120
+    }
+   ]
+  },
+  {
+   "dish_name": "Sweet & Sour Vegetables",
+   "course": "Chinese",
+   "unit": "bowl",
+   "price": 345,
+   "veg": true,
+   "kitchen_station": "Chinese Wok",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "half_price": 200,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Sauce",
+     "price": 30
+    },
+    {
+     "name": "Extra Veggies",
+     "price": 50
+    },
+    {
+     "name": "Extra Chicken",
+     "price": 120
+    }
+   ]
+  },
+  {
+   "dish_name": "Sweet & Sour Chicken",
+   "course": "Chinese",
+   "unit": "bowl",
+   "price": 445,
+   "veg": false,
+   "kitchen_station": "Chinese Wok",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "half_price": 255,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Sauce",
+     "price": 30
+    },
+    {
+     "name": "Extra Veggies",
+     "price": 50
+    },
+    {
+     "name": "Extra Chicken",
+     "price": 120
+    }
+   ]
+  },
+  {
+   "dish_name": "Schezwan Chicken (Gravy)",
+   "course": "Chinese",
+   "unit": "bowl",
+   "price": 475,
+   "veg": false,
+   "kitchen_station": "Chinese Wok",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 3,
+   "half_price": 275,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Sauce",
+     "price": 30
+    },
+    {
+     "name": "Extra Veggies",
+     "price": 50
+    },
+    {
+     "name": "Extra Chicken",
+     "price": 120
+    }
+   ]
+  },
+  {
+   "dish_name": "Thai Green Curry Veg",
+   "course": "Chinese",
+   "unit": "bowl",
+   "price": 495,
+   "veg": true,
+   "kitchen_station": "Chinese Wok",
+   "prep_minutes": 15,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "half_price": 285,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Sauce",
+     "price": 30
+    },
+    {
+     "name": "Extra Veggies",
+     "price": 50
+    },
+    {
+     "name": "Extra Chicken",
+     "price": 120
+    }
+   ]
+  },
+  {
+   "dish_name": "Thai Red Curry Chicken",
+   "course": "Chinese",
+   "unit": "bowl",
+   "price": 545,
+   "veg": false,
+   "kitchen_station": "Chinese Wok",
+   "prep_minutes": 15,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "half_price": 315,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Sauce",
+     "price": 30
+    },
+    {
+     "name": "Extra Veggies",
+     "price": 50
+    },
+    {
+     "name": "Extra Chicken",
+     "price": 120
+    }
+   ]
+  },
+  {
+   "dish_name": "Alfredo Pasta Veg",
+   "course": "Italian",
+   "unit": "plate",
+   "price": 495,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 15,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "half_price": 285,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Cheese",
+     "price": 70
+    },
+    {
+     "name": "Garlic Bread (2 pc)",
+     "price": 90
+    },
+    {
+     "name": "Extra Chicken",
+     "price": 130
+    }
+   ]
+  },
+  {
+   "dish_name": "Arrabbiata Pasta Veg",
+   "course": "Italian",
+   "unit": "plate",
+   "price": 465,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 15,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "half_price": 265,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Cheese",
+     "price": 70
+    },
+    {
+     "name": "Garlic Bread (2 pc)",
+     "price": 90
+    },
+    {
+     "name": "Extra Chicken",
+     "price": 130
+    }
+   ]
+  },
+  {
+   "dish_name": "Aglio e Olio Pasta",
+   "course": "Italian",
+   "unit": "plate",
+   "price": 445,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Cheese",
+     "price": 70
+    },
+    {
+     "name": "Garlic Bread (2 pc)",
+     "price": 90
+    },
+    {
+     "name": "Extra Chicken",
+     "price": 130
+    }
+   ]
+  },
+  {
+   "dish_name": "Pesto Genovese Pasta",
+   "course": "Italian",
+   "unit": "plate",
+   "price": 545,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 15,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Cheese",
+     "price": 70
+    },
+    {
+     "name": "Garlic Bread (2 pc)",
+     "price": 90
+    },
+    {
+     "name": "Extra Chicken",
+     "price": 130
+    }
+   ]
+  },
+  {
+   "dish_name": "Pink Sauce Pasta",
+   "course": "Italian",
+   "unit": "plate",
+   "price": 515,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 15,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "half_price": 295,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Cheese",
+     "price": 70
+    },
+    {
+     "name": "Garlic Bread (2 pc)",
+     "price": 90
+    },
+    {
+     "name": "Extra Chicken",
+     "price": 130
+    }
+   ]
+  },
+  {
+   "dish_name": "Chicken Alfredo Pasta",
+   "course": "Italian",
+   "unit": "plate",
+   "price": 595,
+   "veg": false,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 15,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "half_price": 340,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Cheese",
+     "price": 70
+    },
+    {
+     "name": "Garlic Bread (2 pc)",
+     "price": 90
+    },
+    {
+     "name": "Extra Chicken",
+     "price": 130
+    }
+   ]
+  },
+  {
+   "dish_name": "Chicken Arrabbiata Pasta",
+   "course": "Italian",
+   "unit": "plate",
+   "price": 565,
+   "veg": false,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 15,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "half_price": 325,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Cheese",
+     "price": 70
+    },
+    {
+     "name": "Garlic Bread (2 pc)",
+     "price": 90
+    },
+    {
+     "name": "Extra Chicken",
+     "price": 130
+    }
+   ]
+  },
+  {
+   "dish_name": "Seafood Linguine",
+   "course": "Italian",
+   "unit": "plate",
+   "price": 695,
+   "veg": false,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 18,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Cheese",
+     "price": 70
+    },
+    {
+     "name": "Garlic Bread (2 pc)",
+     "price": 90
+    },
+    {
+     "name": "Extra Chicken",
+     "price": 130
+    }
+   ]
+  },
+  {
+   "dish_name": "Veg Lasagna",
+   "course": "Italian",
+   "unit": "plate",
+   "price": 545,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 20,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Cheese",
+     "price": 70
+    },
+    {
+     "name": "Garlic Bread (2 pc)",
+     "price": 90
+    },
+    {
+     "name": "Extra Chicken",
+     "price": 130
+    }
+   ]
+  },
+  {
+   "dish_name": "Chicken Lasagna",
+   "course": "Italian",
+   "unit": "plate",
+   "price": 645,
+   "veg": false,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 20,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Cheese",
+     "price": 70
+    },
+    {
+     "name": "Garlic Bread (2 pc)",
+     "price": 90
+    },
+    {
+     "name": "Extra Chicken",
+     "price": 130
+    }
+   ]
+  },
+  {
+   "dish_name": "Mushroom Risotto",
+   "course": "Italian",
+   "unit": "plate",
+   "price": 595,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 20,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Cheese",
+     "price": 70
+    },
+    {
+     "name": "Garlic Bread (2 pc)",
+     "price": 90
+    },
+    {
+     "name": "Extra Chicken",
+     "price": 130
+    }
+   ]
+  },
+  {
+   "dish_name": "Chicken Risotto",
+   "course": "Italian",
+   "unit": "plate",
+   "price": 695,
+   "veg": false,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 20,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Cheese",
+     "price": 70
+    },
+    {
+     "name": "Garlic Bread (2 pc)",
+     "price": 90
+    },
+    {
+     "name": "Extra Chicken",
+     "price": 130
+    }
+   ]
+  },
+  {
+   "dish_name": "Margherita Pizza",
+   "course": "Italian",
+   "unit": "plate",
+   "price": 445,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 15,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Cheese",
+     "price": 70
+    },
+    {
+     "name": "Extra Olives",
+     "price": 60
+    },
+    {
+     "name": "Extra Chicken",
+     "price": 130
+    }
+   ]
+  },
+  {
+   "dish_name": "Veg Extravaganza Pizza",
+   "course": "Italian",
+   "unit": "plate",
+   "price": 545,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 15,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Cheese",
+     "price": 70
+    },
+    {
+     "name": "Extra Olives",
+     "price": 60
+    },
+    {
+     "name": "Extra Chicken",
+     "price": 130
+    }
+   ]
+  },
+  {
+   "dish_name": "Paneer Tikka Pizza",
+   "course": "Italian",
+   "unit": "plate",
+   "price": 565,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 15,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Cheese",
+     "price": 70
+    },
+    {
+     "name": "Extra Olives",
+     "price": 60
+    },
+    {
+     "name": "Extra Chicken",
+     "price": 130
+    }
+   ]
+  },
+  {
+   "dish_name": "BBQ Chicken Pizza",
+   "course": "Italian",
+   "unit": "plate",
+   "price": 645,
+   "veg": false,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 15,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Cheese",
+     "price": 70
+    },
+    {
+     "name": "Extra Olives",
+     "price": 60
+    },
+    {
+     "name": "Extra Chicken",
+     "price": 130
+    }
+   ]
+  },
+  {
+   "dish_name": "Garlic Bread",
+   "course": "Italian",
+   "unit": "plate",
+   "price": 195,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 8,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Cheese",
+     "price": 70
+    },
+    {
+     "name": "Garlic Bread (2 pc)",
+     "price": 90
+    },
+    {
+     "name": "Extra Chicken",
+     "price": 130
+    }
+   ]
+  },
+  {
+   "dish_name": "Cheese Garlic Bread",
+   "course": "Italian",
+   "unit": "plate",
+   "price": 245,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 8,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Cheese",
+     "price": 70
+    },
+    {
+     "name": "Garlic Bread (2 pc)",
+     "price": 90
+    },
+    {
+     "name": "Extra Chicken",
+     "price": 130
+    }
+   ]
+  },
+  {
+   "dish_name": "Tomato Bruschetta",
+   "course": "Italian",
+   "unit": "plate",
+   "price": 295,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 8,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Cheese",
+     "price": 70
+    },
+    {
+     "name": "Garlic Bread (2 pc)",
+     "price": 90
+    },
+    {
+     "name": "Extra Chicken",
+     "price": 130
+    }
+   ]
+  },
+  {
+   "dish_name": "Grilled Chicken Steak",
+   "course": "Continental",
+   "unit": "plate",
+   "price": 645,
+   "veg": false,
+   "kitchen_station": "Grill",
+   "prep_minutes": 20,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "half_price": 370,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Cheese",
+     "price": 70
+    },
+    {
+     "name": "Extra Fries",
+     "price": 80
+    },
+    {
+     "name": "Garlic Bread (2 pc)",
+     "price": 90
+    }
+   ]
+  },
+  {
+   "dish_name": "Grilled Fish in Lemon Butter",
+   "course": "Continental",
+   "unit": "plate",
+   "price": 695,
+   "veg": false,
+   "kitchen_station": "Grill",
+   "prep_minutes": 18,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "half_price": 400,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Cheese",
+     "price": 70
+    },
+    {
+     "name": "Extra Fries",
+     "price": 80
+    },
+    {
+     "name": "Garlic Bread (2 pc)",
+     "price": 90
+    }
+   ]
+  },
+  {
+   "dish_name": "Herb Grilled Paneer Steak",
+   "course": "Continental",
+   "unit": "plate",
+   "price": 545,
+   "veg": true,
+   "kitchen_station": "Grill",
+   "prep_minutes": 15,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "half_price": 315,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Cheese",
+     "price": 70
+    },
+    {
+     "name": "Extra Fries",
+     "price": 80
+    },
+    {
+     "name": "Garlic Bread (2 pc)",
+     "price": 90
+    }
+   ]
+  },
+  {
+   "dish_name": "Cottage Cheese Steak",
+   "course": "Continental",
+   "unit": "plate",
+   "price": 525,
+   "veg": true,
+   "kitchen_station": "Grill",
+   "prep_minutes": 15,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Cheese",
+     "price": 70
+    },
+    {
+     "name": "Extra Fries",
+     "price": 80
+    },
+    {
+     "name": "Garlic Bread (2 pc)",
+     "price": 90
+    }
+   ]
+  },
+  {
+   "dish_name": "Chicken Sizzler",
+   "course": "Continental",
+   "unit": "plate",
+   "price": 695,
+   "veg": false,
+   "kitchen_station": "Grill",
+   "prep_minutes": 20,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "half_price": 400,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Cheese",
+     "price": 70
+    },
+    {
+     "name": "Extra Fries",
+     "price": 80
+    },
+    {
+     "name": "Garlic Bread (2 pc)",
+     "price": 90
+    }
+   ]
+  },
+  {
+   "dish_name": "Veg Sizzler",
+   "course": "Continental",
+   "unit": "plate",
+   "price": 545,
+   "veg": true,
+   "kitchen_station": "Grill",
+   "prep_minutes": 18,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "half_price": 315,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Cheese",
+     "price": 70
+    },
+    {
+     "name": "Extra Fries",
+     "price": 80
+    },
+    {
+     "name": "Garlic Bread (2 pc)",
+     "price": 90
+    }
+   ]
+  },
+  {
+   "dish_name": "Peri Peri Grilled Chicken",
+   "course": "Continental",
+   "unit": "plate",
+   "price": 625,
+   "veg": false,
+   "kitchen_station": "Grill",
+   "prep_minutes": 18,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 3,
+   "half_price": 360,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Cheese",
+     "price": 70
+    },
+    {
+     "name": "Extra Fries",
+     "price": 80
+    },
+    {
+     "name": "Garlic Bread (2 pc)",
+     "price": 90
+    }
+   ]
+  },
+  {
+   "dish_name": "Grilled Veg Platter",
+   "course": "Continental",
+   "unit": "plate",
+   "price": 495,
+   "veg": true,
+   "kitchen_station": "Grill",
+   "prep_minutes": 15,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Cheese",
+     "price": 70
+    },
+    {
+     "name": "Extra Fries",
+     "price": 80
+    },
+    {
+     "name": "Garlic Bread (2 pc)",
+     "price": 90
+    }
+   ]
+  },
+  {
+   "dish_name": "Chicken Stroganoff",
+   "course": "Continental",
+   "unit": "bowl",
+   "price": 625,
+   "veg": false,
+   "kitchen_station": "Grill",
+   "prep_minutes": 18,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Cheese",
+     "price": 70
+    },
+    {
+     "name": "Extra Fries",
+     "price": 80
+    },
+    {
+     "name": "Garlic Bread (2 pc)",
+     "price": 90
+    }
+   ]
+  },
+  {
+   "dish_name": "Fish & Chips",
+   "course": "Continental",
+   "unit": "plate",
+   "price": 595,
+   "veg": false,
+   "kitchen_station": "Grill",
+   "prep_minutes": 15,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Cheese",
+     "price": 70
+    },
+    {
+     "name": "Extra Fries",
+     "price": 80
+    },
+    {
+     "name": "Garlic Bread (2 pc)",
+     "price": 90
+    }
+   ]
+  },
+  {
+   "dish_name": "Stuffed Chicken Breast",
+   "course": "Continental",
+   "unit": "plate",
+   "price": 675,
+   "veg": false,
+   "kitchen_station": "Grill",
+   "prep_minutes": 20,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Cheese",
+     "price": 70
+    },
+    {
+     "name": "Extra Fries",
+     "price": 80
+    },
+    {
+     "name": "Garlic Bread (2 pc)",
+     "price": 90
+    }
+   ]
+  },
+  {
+   "dish_name": "Grilled Lamb Steak",
+   "course": "Continental",
+   "unit": "plate",
+   "price": 845,
+   "veg": false,
+   "kitchen_station": "Grill",
+   "prep_minutes": 20,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Cheese",
+     "price": 70
+    },
+    {
+     "name": "Extra Fries",
+     "price": 80
+    },
+    {
+     "name": "Garlic Bread (2 pc)",
+     "price": 90
+    }
+   ]
+  },
+  {
+   "dish_name": "Paneer Butter Masala",
+   "course": "Main Course Veg",
+   "unit": "bowl",
+   "price": 445,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 15,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "half_price": 255,
+   "food_type": "veg",
+   "chef_special": true,
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Gravy",
+     "price": 80
+    },
+    {
+     "name": "Extra Paneer",
+     "price": 110
+    }
+   ]
+  },
+  {
+   "dish_name": "Paneer Lababdar",
+   "course": "Main Course Veg",
+   "unit": "bowl",
+   "price": 465,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 15,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "half_price": 265,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Gravy",
+     "price": 80
+    },
+    {
+     "name": "Extra Paneer",
+     "price": 110
+    }
+   ]
+  },
+  {
+   "dish_name": "Kadhai Paneer",
+   "course": "Main Course Veg",
+   "unit": "bowl",
+   "price": 435,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 15,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "half_price": 250,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Gravy",
+     "price": 80
+    },
+    {
+     "name": "Extra Paneer",
+     "price": 110
+    }
+   ]
+  },
+  {
+   "dish_name": "Shahi Paneer",
+   "course": "Main Course Veg",
+   "unit": "bowl",
+   "price": 425,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 15,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "half_price": 245,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Gravy",
+     "price": 80
+    },
+    {
+     "name": "Extra Paneer",
+     "price": 110
+    }
+   ]
+  },
+  {
+   "dish_name": "Paneer Bhurji",
+   "course": "Main Course Veg",
+   "unit": "bowl",
+   "price": 455,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "half_price": 260,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Gravy",
+     "price": 80
+    },
+    {
+     "name": "Extra Paneer",
+     "price": 110
+    }
+   ]
+  },
+  {
+   "dish_name": "Paneer Pasanda",
+   "course": "Main Course Veg",
+   "unit": "bowl",
+   "price": 475,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 15,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "half_price": 275,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Gravy",
+     "price": 80
+    },
+    {
+     "name": "Extra Paneer",
+     "price": 110
+    }
+   ]
+  },
+  {
+   "dish_name": "Palak Paneer",
+   "course": "Main Course Veg",
+   "unit": "bowl",
+   "price": 395,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 15,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "half_price": 225,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Gravy",
+     "price": 80
+    },
+    {
+     "name": "Extra Paneer",
+     "price": 110
+    }
+   ]
+  },
+  {
+   "dish_name": "Malai Kofta",
+   "course": "Main Course Veg",
+   "unit": "bowl",
+   "price": 445,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 15,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "half_price": 255,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Gravy",
+     "price": 80
+    },
+    {
+     "name": "Extra Paneer",
+     "price": 110
+    }
+   ]
+  },
+  {
+   "dish_name": "Navratan Korma",
+   "course": "Main Course Veg",
+   "unit": "bowl",
+   "price": 425,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 15,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "half_price": 245,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Gravy",
+     "price": 80
+    },
+    {
+     "name": "Extra Paneer",
+     "price": 110
+    }
+   ]
+  },
+  {
+   "dish_name": "Kaju Curry",
+   "course": "Main Course Veg",
+   "unit": "bowl",
+   "price": 495,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 15,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "half_price": 285,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Gravy",
+     "price": 80
+    },
+    {
+     "name": "Extra Paneer",
+     "price": 110
+    }
+   ]
+  },
+  {
+   "dish_name": "Dal Makhani",
+   "course": "Main Course Veg",
+   "unit": "bowl",
+   "price": 375,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 18,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "half_price": 215,
+   "food_type": "veg",
+   "chef_special": true,
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Gravy",
+     "price": 80
+    },
+    {
+     "name": "Extra Paneer",
+     "price": 110
+    }
+   ]
+  },
+  {
+   "dish_name": "Dal-e-Zaffraan",
+   "course": "Main Course Veg",
+   "unit": "bowl",
+   "price": 395,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 18,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "half_price": 225,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Gravy",
+     "price": 80
+    },
+    {
+     "name": "Extra Paneer",
+     "price": 110
+    }
+   ]
+  },
+  {
+   "dish_name": "Dal Tadka",
+   "course": "Main Course Veg",
+   "unit": "bowl",
+   "price": 325,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "half_price": 185,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Gravy",
+     "price": 80
+    },
+    {
+     "name": "Extra Paneer",
+     "price": 110
+    }
+   ]
+  },
+  {
+   "dish_name": "Dum Aloo Kashmiri",
+   "course": "Main Course Veg",
+   "unit": "bowl",
+   "price": 365,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 15,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "half_price": 210,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Gravy",
+     "price": 80
+    },
+    {
+     "name": "Extra Paneer",
+     "price": 110
+    }
+   ]
+  },
+  {
+   "dish_name": "Baingan Bharta",
+   "course": "Main Course Veg",
+   "unit": "bowl",
+   "price": 345,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 15,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "half_price": 200,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Gravy",
+     "price": 80
+    },
+    {
+     "name": "Extra Paneer",
+     "price": 110
+    }
+   ]
+  },
+  {
+   "dish_name": "Bhindi Masala",
+   "course": "Main Course Veg",
+   "unit": "bowl",
+   "price": 335,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Gravy",
+     "price": 80
+    },
+    {
+     "name": "Extra Paneer",
+     "price": 110
+    }
+   ]
+  },
+  {
+   "dish_name": "Bhindi Do Pyaza",
+   "course": "Main Course Veg",
+   "unit": "bowl",
+   "price": 345,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Gravy",
+     "price": 80
+    },
+    {
+     "name": "Extra Paneer",
+     "price": 110
+    }
+   ]
+  },
+  {
+   "dish_name": "Veg Kolhapuri",
+   "course": "Main Course Veg",
+   "unit": "bowl",
+   "price": 365,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 15,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 3,
+   "half_price": 210,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Gravy",
+     "price": 80
+    },
+    {
+     "name": "Extra Paneer",
+     "price": 110
+    }
+   ]
+  },
+  {
+   "dish_name": "Subz Miloni",
+   "course": "Main Course Veg",
+   "unit": "bowl",
+   "price": 355,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Gravy",
+     "price": 80
+    },
+    {
+     "name": "Extra Paneer",
+     "price": 110
+    }
+   ]
+  },
+  {
+   "dish_name": "Methi Matar Malai",
+   "course": "Main Course Veg",
+   "unit": "bowl",
+   "price": 375,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 15,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "half_price": 215,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Gravy",
+     "price": 80
+    },
+    {
+     "name": "Extra Paneer",
+     "price": 110
+    }
+   ]
+  },
+  {
+   "dish_name": "Mushroom Matar",
+   "course": "Main Course Veg",
+   "unit": "bowl",
+   "price": 385,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 15,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "half_price": 220,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Gravy",
+     "price": 80
+    },
+    {
+     "name": "Extra Paneer",
+     "price": 110
+    }
+   ]
+  },
+  {
+   "dish_name": "Mushroom Do Pyaza",
+   "course": "Main Course Veg",
+   "unit": "bowl",
+   "price": 395,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 15,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Gravy",
+     "price": 80
+    },
+    {
+     "name": "Extra Paneer",
+     "price": 110
+    }
+   ]
+  },
+  {
+   "dish_name": "Chole Amritsari",
+   "course": "Main Course Veg",
+   "unit": "bowl",
+   "price": 345,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 15,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "half_price": 200,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Gravy",
+     "price": 80
+    },
+    {
+     "name": "Extra Paneer",
+     "price": 110
+    }
+   ]
+  },
+  {
+   "dish_name": "Rajma Masala",
+   "course": "Main Course Veg",
+   "unit": "bowl",
+   "price": 335,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 15,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Gravy",
+     "price": 80
+    },
+    {
+     "name": "Extra Paneer",
+     "price": 110
+    }
+   ]
+  },
+  {
+   "dish_name": "Sarson Da Saag",
+   "course": "Main Course Veg",
+   "unit": "bowl",
+   "price": 395,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 18,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Gravy",
+     "price": 80
+    },
+    {
+     "name": "Extra Paneer",
+     "price": 110
+    }
+   ]
+  },
+  {
+   "dish_name": "Veg Jhalfrezi",
+   "course": "Main Course Veg",
+   "unit": "bowl",
+   "price": 365,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Gravy",
+     "price": 80
+    },
+    {
+     "name": "Extra Paneer",
+     "price": 110
+    }
+   ]
+  },
+  {
+   "dish_name": "Aloo Gobhi Adraki",
+   "course": "Main Course Veg",
+   "unit": "bowl",
+   "price": 325,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Gravy",
+     "price": 80
+    },
+    {
+     "name": "Extra Paneer",
+     "price": 110
+    }
+   ]
+  },
+  {
+   "dish_name": "Butter Chicken",
+   "course": "Main Course Non-Veg",
+   "unit": "bowl",
+   "price": 545,
+   "veg": false,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 18,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "half_price": 315,
+   "food_type": "nonveg",
+   "chef_special": true,
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Gravy",
+     "price": 80
+    },
+    {
+     "name": "Extra Chicken Piece",
+     "price": 150
+    }
+   ]
+  },
+  {
+   "dish_name": "Old Delhi Butter Chicken",
+   "course": "Main Course Non-Veg",
+   "unit": "bowl",
+   "price": 565,
+   "veg": false,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 18,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "half_price": 325,
+   "food_type": "nonveg",
+   "chef_special": true,
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Gravy",
+     "price": 80
+    },
+    {
+     "name": "Extra Chicken Piece",
+     "price": 150
+    }
+   ]
+  },
+  {
+   "dish_name": "Chicken Tikka Masala",
+   "course": "Main Course Non-Veg",
+   "unit": "bowl",
+   "price": 525,
+   "veg": false,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 15,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "half_price": 300,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Gravy",
+     "price": 80
+    },
+    {
+     "name": "Extra Chicken Piece",
+     "price": 150
+    }
+   ]
+  },
+  {
+   "dish_name": "Kadhai Chicken",
+   "course": "Main Course Non-Veg",
+   "unit": "bowl",
+   "price": 495,
+   "veg": false,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 15,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 3,
+   "half_price": 285,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Gravy",
+     "price": 80
+    },
+    {
+     "name": "Extra Chicken Piece",
+     "price": 150
+    }
+   ]
+  },
+  {
+   "dish_name": "Chicken Curry (Home Style)",
+   "course": "Main Course Non-Veg",
+   "unit": "bowl",
+   "price": 475,
+   "veg": false,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 15,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "half_price": 275,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Gravy",
+     "price": 80
+    },
+    {
+     "name": "Extra Chicken Piece",
+     "price": 150
+    }
+   ]
+  },
+  {
+   "dish_name": "Murgh Handi Lazeez",
+   "course": "Main Course Non-Veg",
+   "unit": "bowl",
+   "price": 515,
+   "veg": false,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 18,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "half_price": 295,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Gravy",
+     "price": 80
+    },
+    {
+     "name": "Extra Chicken Piece",
+     "price": 150
+    }
+   ]
+  },
+  {
+   "dish_name": "Chicken Chettinad",
+   "course": "Main Course Non-Veg",
+   "unit": "bowl",
+   "price": 525,
+   "veg": false,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 18,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 3,
+   "half_price": 300,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Gravy",
+     "price": 80
+    },
+    {
+     "name": "Extra Chicken Piece",
+     "price": 150
+    }
+   ]
+  },
+  {
+   "dish_name": "Chicken Kolhapuri",
+   "course": "Main Course Non-Veg",
+   "unit": "bowl",
+   "price": 505,
+   "veg": false,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 15,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 3,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Gravy",
+     "price": 80
+    },
+    {
+     "name": "Extra Chicken Piece",
+     "price": 150
+    }
+   ]
+  },
+  {
+   "dish_name": "Chicken Vindaloo",
+   "course": "Main Course Non-Veg",
+   "unit": "bowl",
+   "price": 545,
+   "veg": false,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 18,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 3,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Gravy",
+     "price": 80
+    },
+    {
+     "name": "Extra Chicken Piece",
+     "price": 150
+    }
+   ]
+  },
+  {
+   "dish_name": "Chicken Saagwala",
+   "course": "Main Course Non-Veg",
+   "unit": "bowl",
+   "price": 495,
+   "veg": false,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 15,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Gravy",
+     "price": 80
+    },
+    {
+     "name": "Extra Chicken Piece",
+     "price": 150
+    }
+   ]
+  },
+  {
+   "dish_name": "Rara Chicken",
+   "course": "Main Course Non-Veg",
+   "unit": "bowl",
+   "price": 545,
+   "veg": false,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 18,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Gravy",
+     "price": 80
+    },
+    {
+     "name": "Extra Chicken Piece",
+     "price": 150
+    }
+   ]
+  },
+  {
+   "dish_name": "Murgh Musallam (Whole)",
+   "course": "Main Course Non-Veg",
+   "unit": "bowl",
+   "price": 795,
+   "veg": false,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 30,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Gravy",
+     "price": 80
+    },
+    {
+     "name": "Extra Chicken Piece",
+     "price": 150
+    }
+   ]
+  },
+  {
+   "dish_name": "Rogan Josh",
+   "course": "Main Course Non-Veg",
+   "unit": "bowl",
+   "price": 645,
+   "veg": false,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 20,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "half_price": 370,
+   "food_type": "nonveg",
+   "chef_special": true,
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Gravy",
+     "price": 80
+    },
+    {
+     "name": "Extra Mutton Piece",
+     "price": 180
+    }
+   ]
+  },
+  {
+   "dish_name": "Mutton Nihari",
+   "course": "Main Course Non-Veg",
+   "unit": "bowl",
+   "price": 695,
+   "veg": false,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 25,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "half_price": 400,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Gravy",
+     "price": 80
+    },
+    {
+     "name": "Extra Mutton Piece",
+     "price": 180
+    }
+   ]
+  },
+  {
+   "dish_name": "Keema Matar",
+   "course": "Main Course Non-Veg",
+   "unit": "bowl",
+   "price": 595,
+   "veg": false,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 18,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "half_price": 340,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Gravy",
+     "price": 80
+    },
+    {
+     "name": "Extra Mutton Piece",
+     "price": 180
+    }
+   ]
+  },
+  {
+   "dish_name": "Keema Kaleji",
+   "course": "Main Course Non-Veg",
+   "unit": "bowl",
+   "price": 575,
+   "veg": false,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 18,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Gravy",
+     "price": 80
+    },
+    {
+     "name": "Extra Mutton Piece",
+     "price": 180
+    }
+   ]
+  },
+  {
+   "dish_name": "Mutton Do Pyaza",
+   "course": "Main Course Non-Veg",
+   "unit": "bowl",
+   "price": 675,
+   "veg": false,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 20,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "half_price": 390,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Gravy",
+     "price": 80
+    },
+    {
+     "name": "Extra Mutton Piece",
+     "price": 180
+    }
+   ]
+  },
+  {
+   "dish_name": "Mutton Curry (Home Style)",
+   "course": "Main Course Non-Veg",
+   "unit": "bowl",
+   "price": 655,
+   "veg": false,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 20,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "half_price": 375,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Gravy",
+     "price": 80
+    },
+    {
+     "name": "Extra Mutton Piece",
+     "price": 180
+    }
+   ]
+  },
+  {
+   "dish_name": "Bhuna Gosht",
+   "course": "Main Course Non-Veg",
+   "unit": "bowl",
+   "price": 685,
+   "veg": false,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 20,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "half_price": 395,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Gravy",
+     "price": 80
+    },
+    {
+     "name": "Extra Mutton Piece",
+     "price": 180
+    }
+   ]
+  },
+  {
+   "dish_name": "Rara Gosht",
+   "course": "Main Course Non-Veg",
+   "unit": "bowl",
+   "price": 665,
+   "veg": false,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 20,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Gravy",
+     "price": 80
+    },
+    {
+     "name": "Extra Mutton Piece",
+     "price": 180
+    }
+   ]
+  },
+  {
+   "dish_name": "Goan Fish Curry",
+   "course": "Main Course Non-Veg",
+   "unit": "bowl",
+   "price": 595,
+   "veg": false,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 18,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "half_price": 340,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Gravy",
+     "price": 80
+    },
+    {
+     "name": "Extra Chicken Piece",
+     "price": 150
+    }
+   ]
+  },
+  {
+   "dish_name": "Fish Moilee",
+   "course": "Main Course Non-Veg",
+   "unit": "bowl",
+   "price": 625,
+   "veg": false,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 18,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Gravy",
+     "price": 80
+    },
+    {
+     "name": "Extra Chicken Piece",
+     "price": 150
+    }
+   ]
+  },
+  {
+   "dish_name": "Egg Curry",
+   "course": "Main Course Non-Veg",
+   "unit": "bowl",
+   "price": 345,
+   "veg": false,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 15,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "half_price": 200,
+   "food_type": "egg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Gravy",
+     "price": 80
+    },
+    {
+     "name": "Extra Chicken Piece",
+     "price": 150
+    }
+   ]
+  },
+  {
+   "dish_name": "Anda Masala",
+   "course": "Main Course Non-Veg",
+   "unit": "bowl",
+   "price": 325,
+   "veg": false,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "food_type": "egg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Gravy",
+     "price": 80
+    },
+    {
+     "name": "Extra Chicken Piece",
+     "price": 150
+    }
+   ]
+  },
+  {
+   "dish_name": "Dal Baati Churma (Rajasthan)",
+   "course": "Regional Specials",
+   "unit": "plate",
+   "price": 445,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 20,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Gravy",
+     "price": 80
+    }
+   ]
+  },
+  {
+   "dish_name": "Gatte Ki Sabzi",
+   "course": "Regional Specials",
+   "unit": "bowl",
+   "price": 365,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 15,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Gravy",
+     "price": 80
+    }
+   ]
+  },
+  {
+   "dish_name": "Ker Sangri",
+   "course": "Regional Specials",
+   "unit": "bowl",
+   "price": 425,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 15,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Gravy",
+     "price": 80
+    }
+   ]
+  },
+  {
+   "dish_name": "Mirchi Vada (Jodhpur)",
+   "course": "Regional Specials",
+   "unit": "plate",
+   "price": 245,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 10,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 3,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Gravy",
+     "price": 80
+    }
+   ]
+  },
+  {
+   "dish_name": "Pyaaz Kachori (Jaipur)",
+   "course": "Regional Specials",
+   "unit": "plate",
+   "price": 195,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 8,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Gravy",
+     "price": 80
+    }
+   ]
+  },
+  {
+   "dish_name": "Laal Maas (Rajasthan)",
+   "course": "Regional Specials",
+   "unit": "bowl",
+   "price": 695,
+   "veg": false,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 20,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 3,
+   "half_price": 400,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Gravy",
+     "price": 80
+    }
+   ]
+  },
+  {
+   "dish_name": "Banarasi Dum Aloo",
+   "course": "Regional Specials",
+   "unit": "bowl",
+   "price": 345,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 15,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Gravy",
+     "price": 80
+    }
+   ]
+  },
+  {
+   "dish_name": "Litti Chokha (Bihar)",
+   "course": "Regional Specials",
+   "unit": "plate",
+   "price": 295,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 15,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Gravy",
+     "price": 80
+    }
+   ]
+  },
+  {
+   "dish_name": "Sarson Saag Makki Roti (Punjab)",
+   "course": "Regional Specials",
+   "unit": "plate",
+   "price": 445,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 18,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Gravy",
+     "price": 80
+    }
+   ]
+  },
+  {
+   "dish_name": "Bedmi Aloo (Agra)",
+   "course": "Regional Specials",
+   "unit": "plate",
+   "price": 245,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Gravy",
+     "price": 80
+    }
+   ]
+  },
+  {
+   "dish_name": "Amritsari Kulcha Chole",
+   "course": "Regional Specials",
+   "unit": "plate",
+   "price": 345,
+   "veg": true,
+   "kitchen_station": "Tandoor",
+   "prep_minutes": 15,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 40
+    },
+    {
+     "name": "Extra Gravy",
+     "price": 80
+    }
+   ]
+  },
+  {
+   "dish_name": "Idli Sambar (4 Pc)",
+   "course": "South Indian",
+   "unit": "plate",
+   "price": 195,
+   "veg": true,
+   "kitchen_station": "Dosa Tawa",
+   "prep_minutes": 10,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Sambar",
+     "price": 40
+    },
+    {
+     "name": "Extra Coconut Chutney",
+     "price": 25
+    },
+    {
+     "name": "Extra Ghee",
+     "price": 30
+    }
+   ]
+  },
+  {
+   "dish_name": "Sambar Vada",
+   "course": "South Indian",
+   "unit": "plate",
+   "price": 205,
+   "veg": true,
+   "kitchen_station": "Dosa Tawa",
+   "prep_minutes": 10,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Sambar",
+     "price": 40
+    },
+    {
+     "name": "Extra Coconut Chutney",
+     "price": 25
+    },
+    {
+     "name": "Extra Ghee",
+     "price": 30
+    }
+   ]
+  },
+  {
+   "dish_name": "Medu Vada",
+   "course": "South Indian",
+   "unit": "plate",
+   "price": 195,
+   "veg": true,
+   "kitchen_station": "Dosa Tawa",
+   "prep_minutes": 10,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Sambar",
+     "price": 40
+    },
+    {
+     "name": "Extra Coconut Chutney",
+     "price": 25
+    },
+    {
+     "name": "Extra Ghee",
+     "price": 30
+    }
+   ]
+  },
+  {
+   "dish_name": "Masala Dosa",
+   "course": "South Indian",
+   "unit": "plate",
+   "price": 245,
+   "veg": true,
+   "kitchen_station": "Dosa Tawa",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Sambar",
+     "price": 40
+    },
+    {
+     "name": "Extra Coconut Chutney",
+     "price": 25
+    },
+    {
+     "name": "Extra Ghee",
+     "price": 30
+    }
+   ]
+  },
+  {
+   "dish_name": "Mysore Masala Dosa",
+   "course": "South Indian",
+   "unit": "plate",
+   "price": 265,
+   "veg": true,
+   "kitchen_station": "Dosa Tawa",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 3,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Sambar",
+     "price": 40
+    },
+    {
+     "name": "Extra Coconut Chutney",
+     "price": 25
+    },
+    {
+     "name": "Extra Ghee",
+     "price": 30
+    }
+   ]
+  },
+  {
+   "dish_name": "Rava Masala Dosa",
+   "course": "South Indian",
+   "unit": "plate",
+   "price": 275,
+   "veg": true,
+   "kitchen_station": "Dosa Tawa",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Sambar",
+     "price": 40
+    },
+    {
+     "name": "Extra Coconut Chutney",
+     "price": 25
+    },
+    {
+     "name": "Extra Ghee",
+     "price": 30
+    }
+   ]
+  },
+  {
+   "dish_name": "Onion Rava Dosa",
+   "course": "South Indian",
+   "unit": "plate",
+   "price": 255,
+   "veg": true,
+   "kitchen_station": "Dosa Tawa",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Sambar",
+     "price": 40
+    },
+    {
+     "name": "Extra Coconut Chutney",
+     "price": 25
+    },
+    {
+     "name": "Extra Ghee",
+     "price": 30
+    }
+   ]
+  },
+  {
+   "dish_name": "Paper Dosa",
+   "course": "South Indian",
+   "unit": "plate",
+   "price": 225,
+   "veg": true,
+   "kitchen_station": "Dosa Tawa",
+   "prep_minutes": 10,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Sambar",
+     "price": 40
+    },
+    {
+     "name": "Extra Coconut Chutney",
+     "price": 25
+    },
+    {
+     "name": "Extra Ghee",
+     "price": 30
+    }
+   ]
+  },
+  {
+   "dish_name": "Set Dosa",
+   "course": "South Indian",
+   "unit": "plate",
+   "price": 235,
+   "veg": true,
+   "kitchen_station": "Dosa Tawa",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Sambar",
+     "price": 40
+    },
+    {
+     "name": "Extra Coconut Chutney",
+     "price": 25
+    },
+    {
+     "name": "Extra Ghee",
+     "price": 30
+    }
+   ]
+  },
+  {
+   "dish_name": "Paneer Dosa",
+   "course": "South Indian",
+   "unit": "plate",
+   "price": 295,
+   "veg": true,
+   "kitchen_station": "Dosa Tawa",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Sambar",
+     "price": 40
+    },
+    {
+     "name": "Extra Coconut Chutney",
+     "price": 25
+    },
+    {
+     "name": "Extra Ghee",
+     "price": 30
+    }
+   ]
+  },
+  {
+   "dish_name": "Cheese Dosa",
+   "course": "South Indian",
+   "unit": "plate",
+   "price": 285,
+   "veg": true,
+   "kitchen_station": "Dosa Tawa",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Sambar",
+     "price": 40
+    },
+    {
+     "name": "Extra Coconut Chutney",
+     "price": 25
+    },
+    {
+     "name": "Extra Ghee",
+     "price": 30
+    }
+   ]
+  },
+  {
+   "dish_name": "Pesarattu Dosa",
+   "course": "South Indian",
+   "unit": "plate",
+   "price": 265,
+   "veg": true,
+   "kitchen_station": "Dosa Tawa",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Sambar",
+     "price": 40
+    },
+    {
+     "name": "Extra Coconut Chutney",
+     "price": 25
+    },
+    {
+     "name": "Extra Ghee",
+     "price": 30
+    }
+   ]
+  },
+  {
+   "dish_name": "Onion Uttapam",
+   "course": "South Indian",
+   "unit": "plate",
+   "price": 245,
+   "veg": true,
+   "kitchen_station": "Dosa Tawa",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Sambar",
+     "price": 40
+    },
+    {
+     "name": "Extra Coconut Chutney",
+     "price": 25
+    },
+    {
+     "name": "Extra Ghee",
+     "price": 30
+    }
+   ]
+  },
+  {
+   "dish_name": "Mix Veg Uttapam",
+   "course": "South Indian",
+   "unit": "plate",
+   "price": 265,
+   "veg": true,
+   "kitchen_station": "Dosa Tawa",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Sambar",
+     "price": 40
+    },
+    {
+     "name": "Extra Coconut Chutney",
+     "price": 25
+    },
+    {
+     "name": "Extra Ghee",
+     "price": 30
+    }
+   ]
+  },
+  {
+   "dish_name": "Tomato Uttapam",
+   "course": "South Indian",
+   "unit": "plate",
+   "price": 255,
+   "veg": true,
+   "kitchen_station": "Dosa Tawa",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Sambar",
+     "price": 40
+    },
+    {
+     "name": "Extra Coconut Chutney",
+     "price": 25
+    },
+    {
+     "name": "Extra Ghee",
+     "price": 30
+    }
+   ]
+  },
+  {
+   "dish_name": "Ven Pongal",
+   "course": "South Indian",
+   "unit": "bowl",
+   "price": 215,
+   "veg": true,
+   "kitchen_station": "Dosa Tawa",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Sambar",
+     "price": 40
+    },
+    {
+     "name": "Extra Coconut Chutney",
+     "price": 25
+    },
+    {
+     "name": "Extra Ghee",
+     "price": 30
+    }
+   ]
+  },
+  {
+   "dish_name": "Upma",
+   "course": "South Indian",
+   "unit": "plate",
+   "price": 195,
+   "veg": true,
+   "kitchen_station": "Dosa Tawa",
+   "prep_minutes": 10,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Sambar",
+     "price": 40
+    },
+    {
+     "name": "Extra Coconut Chutney",
+     "price": 25
+    },
+    {
+     "name": "Extra Ghee",
+     "price": 30
+    }
+   ]
+  },
+  {
+   "dish_name": "Tomato Rasam",
+   "course": "South Indian",
+   "unit": "bowl",
+   "price": 145,
+   "veg": true,
+   "kitchen_station": "Dosa Tawa",
+   "prep_minutes": 8,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 3,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Sambar",
+     "price": 40
+    },
+    {
+     "name": "Extra Coconut Chutney",
+     "price": 25
+    },
+    {
+     "name": "Extra Ghee",
+     "price": 30
+    }
+   ]
+  },
+  {
+   "dish_name": "Tandoori Roti",
+   "course": "Breads",
+   "unit": "pc",
+   "price": 55,
+   "veg": true,
+   "kitchen_station": "Tandoor",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 20
+    },
+    {
+     "name": "Extra Ghee",
+     "price": 30
+    }
+   ]
+  },
+  {
+   "dish_name": "Butter Roti",
+   "course": "Breads",
+   "unit": "pc",
+   "price": 65,
+   "veg": true,
+   "kitchen_station": "Tandoor",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 20
+    },
+    {
+     "name": "Extra Ghee",
+     "price": 30
+    }
+   ]
+  },
+  {
+   "dish_name": "Roomali Roti",
+   "course": "Breads",
+   "unit": "pc",
+   "price": 65,
+   "veg": true,
+   "kitchen_station": "Tandoor",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 20
+    },
+    {
+     "name": "Extra Ghee",
+     "price": 30
+    }
+   ]
+  },
+  {
+   "dish_name": "Butter Naan",
+   "course": "Breads",
+   "unit": "pc",
+   "price": 85,
+   "veg": true,
+   "kitchen_station": "Tandoor",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 20
+    },
+    {
+     "name": "Extra Ghee",
+     "price": 30
+    }
+   ]
+  },
+  {
+   "dish_name": "Garlic Naan",
+   "course": "Breads",
+   "unit": "pc",
+   "price": 105,
+   "veg": true,
+   "kitchen_station": "Tandoor",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 20
+    },
+    {
+     "name": "Extra Ghee",
+     "price": 30
+    }
+   ]
+  },
+  {
+   "dish_name": "Cheese Naan",
+   "course": "Breads",
+   "unit": "pc",
+   "price": 145,
+   "veg": true,
+   "kitchen_station": "Tandoor",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 20
+    },
+    {
+     "name": "Extra Ghee",
+     "price": 30
+    }
+   ]
+  },
+  {
+   "dish_name": "Chilli Garlic Naan",
+   "course": "Breads",
+   "unit": "pc",
+   "price": 115,
+   "veg": true,
+   "kitchen_station": "Tandoor",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 20
+    },
+    {
+     "name": "Extra Ghee",
+     "price": 30
+    }
+   ]
+  },
+  {
+   "dish_name": "Lachha Paratha",
+   "course": "Breads",
+   "unit": "pc",
+   "price": 85,
+   "veg": true,
+   "kitchen_station": "Tandoor",
+   "prep_minutes": 8,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 20
+    },
+    {
+     "name": "Extra Ghee",
+     "price": 30
+    }
+   ]
+  },
+  {
+   "dish_name": "Mirchi Paratha",
+   "course": "Breads",
+   "unit": "pc",
+   "price": 95,
+   "veg": true,
+   "kitchen_station": "Tandoor",
+   "prep_minutes": 8,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 3,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 20
+    },
+    {
+     "name": "Extra Ghee",
+     "price": 30
+    }
+   ]
+  },
+  {
+   "dish_name": "Pudina Paratha",
+   "course": "Breads",
+   "unit": "pc",
+   "price": 85,
+   "veg": true,
+   "kitchen_station": "Tandoor",
+   "prep_minutes": 8,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 20
+    },
+    {
+     "name": "Extra Ghee",
+     "price": 30
+    }
+   ]
+  },
+  {
+   "dish_name": "Ajwain Paratha",
+   "course": "Breads",
+   "unit": "pc",
+   "price": 75,
+   "veg": true,
+   "kitchen_station": "Tandoor",
+   "prep_minutes": 8,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 20
+    },
+    {
+     "name": "Extra Ghee",
+     "price": 30
+    }
+   ]
+  },
+  {
+   "dish_name": "Missi Roti",
+   "course": "Breads",
+   "unit": "pc",
+   "price": 75,
+   "veg": true,
+   "kitchen_station": "Tandoor",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 20
+    },
+    {
+     "name": "Extra Ghee",
+     "price": 30
+    }
+   ]
+  },
+  {
+   "dish_name": "Aloo Paratha",
+   "course": "Breads",
+   "unit": "pc",
+   "price": 125,
+   "veg": true,
+   "kitchen_station": "Tandoor",
+   "prep_minutes": 10,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 20
+    },
+    {
+     "name": "Extra Ghee",
+     "price": 30
+    }
+   ]
+  },
+  {
+   "dish_name": "Gobhi Paratha",
+   "course": "Breads",
+   "unit": "pc",
+   "price": 125,
+   "veg": true,
+   "kitchen_station": "Tandoor",
+   "prep_minutes": 10,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 20
+    },
+    {
+     "name": "Extra Ghee",
+     "price": 30
+    }
+   ]
+  },
+  {
+   "dish_name": "Paneer Paratha",
+   "course": "Breads",
+   "unit": "pc",
+   "price": 155,
+   "veg": true,
+   "kitchen_station": "Tandoor",
+   "prep_minutes": 10,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 20
+    },
+    {
+     "name": "Extra Ghee",
+     "price": 30
+    }
+   ]
+  },
+  {
+   "dish_name": "Amritsari Aloo Kulcha",
+   "course": "Breads",
+   "unit": "pc",
+   "price": 145,
+   "veg": true,
+   "kitchen_station": "Tandoor",
+   "prep_minutes": 10,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 20
+    },
+    {
+     "name": "Extra Ghee",
+     "price": 30
+    }
+   ]
+  },
+  {
+   "dish_name": "Onion Kulcha",
+   "course": "Breads",
+   "unit": "pc",
+   "price": 125,
+   "veg": true,
+   "kitchen_station": "Tandoor",
+   "prep_minutes": 10,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 20
+    },
+    {
+     "name": "Extra Ghee",
+     "price": 30
+    }
+   ]
+  },
+  {
+   "dish_name": "Assorted Bread Basket",
+   "course": "Breads",
+   "unit": "basket",
+   "price": 249,
+   "veg": true,
+   "kitchen_station": "Tandoor",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Butter",
+     "price": 20
+    },
+    {
+     "name": "Extra Ghee",
+     "price": 30
+    }
+   ]
+  },
+  {
+   "dish_name": "Chicken Dum Biryani",
+   "course": "Rice & Biryani",
+   "unit": "plate",
+   "price": 495,
+   "veg": false,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 25,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "half_price": 285,
+   "food_type": "nonveg",
+   "chef_special": true,
+   "addons": [
+    {
+     "name": "Extra Raita",
+     "price": 40
+    },
+    {
+     "name": "Extra Mirchi ka Salan",
+     "price": 50
+    },
+    {
+     "name": "Extra Egg",
+     "price": 40
+    },
+    {
+     "name": "Extra Chicken Piece",
+     "price": 150
+    }
+   ]
+  },
+  {
+   "dish_name": "Mutton Dum Biryani",
+   "course": "Rice & Biryani",
+   "unit": "plate",
+   "price": 645,
+   "veg": false,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 25,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "half_price": 370,
+   "food_type": "nonveg",
+   "chef_special": true,
+   "addons": [
+    {
+     "name": "Extra Raita",
+     "price": 40
+    },
+    {
+     "name": "Extra Mirchi ka Salan",
+     "price": 50
+    },
+    {
+     "name": "Extra Egg",
+     "price": 40
+    },
+    {
+     "name": "Extra Mutton Piece",
+     "price": 180
+    }
+   ]
+  },
+  {
+   "dish_name": "Hyderabadi Chicken Biryani",
+   "course": "Rice & Biryani",
+   "unit": "plate",
+   "price": 545,
+   "veg": false,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 25,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 3,
+   "half_price": 315,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Raita",
+     "price": 40
+    },
+    {
+     "name": "Extra Mirchi ka Salan",
+     "price": 50
+    },
+    {
+     "name": "Extra Egg",
+     "price": 40
+    },
+    {
+     "name": "Extra Chicken Piece",
+     "price": 150
+    }
+   ]
+  },
+  {
+   "dish_name": "Hyderabadi Mutton Biryani",
+   "course": "Rice & Biryani",
+   "unit": "plate",
+   "price": 695,
+   "veg": false,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 25,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 3,
+   "half_price": 400,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Raita",
+     "price": 40
+    },
+    {
+     "name": "Extra Mirchi ka Salan",
+     "price": 50
+    },
+    {
+     "name": "Extra Egg",
+     "price": 40
+    },
+    {
+     "name": "Extra Mutton Piece",
+     "price": 180
+    }
+   ]
+  },
+  {
+   "dish_name": "Awadhi Gosht Biryani",
+   "course": "Rice & Biryani",
+   "unit": "plate",
+   "price": 675,
+   "veg": false,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 25,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "half_price": 390,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Raita",
+     "price": 40
+    },
+    {
+     "name": "Extra Mirchi ka Salan",
+     "price": 50
+    },
+    {
+     "name": "Extra Egg",
+     "price": 40
+    }
+   ]
+  },
+  {
+   "dish_name": "Veg Dum Biryani",
+   "course": "Rice & Biryani",
+   "unit": "plate",
+   "price": 395,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 20,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "half_price": 225,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Raita",
+     "price": 40
+    },
+    {
+     "name": "Extra Mirchi ka Salan",
+     "price": 50
+    },
+    {
+     "name": "Extra Egg",
+     "price": 40
+    }
+   ]
+  },
+  {
+   "dish_name": "Paneer Tikka Biryani",
+   "course": "Rice & Biryani",
+   "unit": "plate",
+   "price": 445,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 20,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "half_price": 255,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Raita",
+     "price": 40
+    },
+    {
+     "name": "Extra Mirchi ka Salan",
+     "price": 50
+    },
+    {
+     "name": "Extra Egg",
+     "price": 40
+    }
+   ]
+  },
+  {
+   "dish_name": "Kathal Biryani",
+   "course": "Rice & Biryani",
+   "unit": "plate",
+   "price": 425,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 20,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "half_price": 245,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Raita",
+     "price": 40
+    },
+    {
+     "name": "Extra Mirchi ka Salan",
+     "price": 50
+    },
+    {
+     "name": "Extra Egg",
+     "price": 40
+    }
+   ]
+  },
+  {
+   "dish_name": "Egg Biryani",
+   "course": "Rice & Biryani",
+   "unit": "plate",
+   "price": 345,
+   "veg": false,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 20,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "half_price": 200,
+   "food_type": "egg",
+   "addons": [
+    {
+     "name": "Extra Raita",
+     "price": 40
+    },
+    {
+     "name": "Extra Mirchi ka Salan",
+     "price": 50
+    },
+    {
+     "name": "Extra Egg",
+     "price": 40
+    }
+   ]
+  },
+  {
+   "dish_name": "Prawn Biryani",
+   "course": "Rice & Biryani",
+   "unit": "plate",
+   "price": 745,
+   "veg": false,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 25,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "half_price": 430,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Raita",
+     "price": 40
+    },
+    {
+     "name": "Extra Mirchi ka Salan",
+     "price": 50
+    },
+    {
+     "name": "Extra Egg",
+     "price": 40
+    }
+   ]
+  },
+  {
+   "dish_name": "Family Biryani Handi (Serves 4)",
+   "course": "Rice & Biryani",
+   "unit": "handi",
+   "price": 1495,
+   "veg": false,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 35,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Raita",
+     "price": 40
+    },
+    {
+     "name": "Extra Mirchi ka Salan",
+     "price": 50
+    },
+    {
+     "name": "Extra Egg",
+     "price": 40
+    }
+   ]
+  },
+  {
+   "dish_name": "Subz Pulao",
+   "course": "Rice & Biryani",
+   "unit": "plate",
+   "price": 295,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 15,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Raita",
+     "price": 40
+    },
+    {
+     "name": "Extra Mirchi ka Salan",
+     "price": 50
+    },
+    {
+     "name": "Extra Egg",
+     "price": 40
+    }
+   ]
+  },
+  {
+   "dish_name": "Peas Pulao",
+   "course": "Rice & Biryani",
+   "unit": "plate",
+   "price": 275,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 15,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Raita",
+     "price": 40
+    },
+    {
+     "name": "Extra Mirchi ka Salan",
+     "price": 50
+    },
+    {
+     "name": "Extra Egg",
+     "price": 40
+    }
+   ]
+  },
+  {
+   "dish_name": "Kashmiri Pulao",
+   "course": "Rice & Biryani",
+   "unit": "plate",
+   "price": 345,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 15,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Raita",
+     "price": 40
+    },
+    {
+     "name": "Extra Mirchi ka Salan",
+     "price": 50
+    },
+    {
+     "name": "Extra Egg",
+     "price": 40
+    }
+   ]
+  },
+  {
+   "dish_name": "Jeera Rice",
+   "course": "Rice & Biryani",
+   "unit": "bowl",
+   "price": 245,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 10,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Raita",
+     "price": 40
+    },
+    {
+     "name": "Extra Mirchi ka Salan",
+     "price": 50
+    },
+    {
+     "name": "Extra Egg",
+     "price": 40
+    }
+   ]
+  },
+  {
+   "dish_name": "Steamed Basmati Rice",
+   "course": "Rice & Biryani",
+   "unit": "bowl",
+   "price": 195,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 10,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Raita",
+     "price": 40
+    },
+    {
+     "name": "Extra Mirchi ka Salan",
+     "price": 50
+    },
+    {
+     "name": "Extra Egg",
+     "price": 40
+    }
+   ]
+  },
+  {
+   "dish_name": "Lemon Rice",
+   "course": "Rice & Biryani",
+   "unit": "bowl",
+   "price": 265,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 12,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Raita",
+     "price": 40
+    },
+    {
+     "name": "Extra Mirchi ka Salan",
+     "price": 50
+    },
+    {
+     "name": "Extra Egg",
+     "price": 40
+    }
+   ]
+  },
+  {
+   "dish_name": "Curd Rice",
+   "course": "Rice & Biryani",
+   "unit": "bowl",
+   "price": 225,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 10,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Raita",
+     "price": 40
+    },
+    {
+     "name": "Extra Mirchi ka Salan",
+     "price": 50
+    },
+    {
+     "name": "Extra Egg",
+     "price": 40
+    }
+   ]
+  },
+  {
+   "dish_name": "Zaffraan Veg Thali",
+   "course": "Thali",
+   "unit": "thali",
+   "price": 595,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 20,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Roti (2 pc)",
+     "price": 40
+    },
+    {
+     "name": "Extra Dessert",
+     "price": 60
+    }
+   ]
+  },
+  {
+   "dish_name": "Zaffraan Non-Veg Thali",
+   "course": "Thali",
+   "unit": "thali",
+   "price": 795,
+   "veg": false,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 25,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Roti (2 pc)",
+     "price": 40
+    },
+    {
+     "name": "Extra Dessert",
+     "price": 60
+    }
+   ]
+  },
+  {
+   "dish_name": "Delhi Special Thali",
+   "course": "Thali",
+   "unit": "thali",
+   "price": 695,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 20,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Roti (2 pc)",
+     "price": 40
+    },
+    {
+     "name": "Extra Dessert",
+     "price": 60
+    }
+   ]
+  },
+  {
+   "dish_name": "Jain Thali (No Onion-Garlic)",
+   "course": "Thali",
+   "unit": "thali",
+   "price": 545,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 20,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Roti (2 pc)",
+     "price": 40
+    },
+    {
+     "name": "Extra Dessert",
+     "price": 60
+    }
+   ]
+  },
+  {
+   "dish_name": "South Indian Meals Thali",
+   "course": "Thali",
+   "unit": "thali",
+   "price": 395,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 18,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Roti (2 pc)",
+     "price": 40
+    },
+    {
+     "name": "Extra Dessert",
+     "price": 60
+    }
+   ]
+  },
+  {
+   "dish_name": "Mini Thali",
+   "course": "Thali",
+   "unit": "thali",
+   "price": 395,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 15,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Roti (2 pc)",
+     "price": 40
+    },
+    {
+     "name": "Extra Dessert",
+     "price": 60
+    }
+   ]
+  },
+  {
+   "dish_name": "Roasted Papad",
+   "course": "Papad & Sides",
+   "unit": "pc",
+   "price": 45,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 3,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg"
+  },
+  {
+   "dish_name": "Fried Papad",
+   "course": "Papad & Sides",
+   "unit": "pc",
+   "price": 55,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 3,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg"
+  },
+  {
+   "dish_name": "Masala Papad",
+   "course": "Papad & Sides",
+   "unit": "pc",
+   "price": 85,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "food_type": "veg"
+  },
+  {
+   "dish_name": "Papad Basket (4 Pc)",
+   "course": "Papad & Sides",
+   "unit": "basket",
+   "price": 149,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "veg"
+  },
+  {
+   "dish_name": "Sirka Pyaaz",
+   "course": "Papad & Sides",
+   "unit": "bowl",
+   "price": 49,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 3,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "food_type": "veg"
+  },
+  {
+   "dish_name": "Masala Onions",
+   "course": "Papad & Sides",
+   "unit": "bowl",
+   "price": 59,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 3,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "food_type": "veg"
+  },
+  {
+   "dish_name": "Mixed Pickle",
+   "course": "Papad & Sides",
+   "unit": "bowl",
+   "price": 49,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 3,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 3,
+   "food_type": "veg"
+  },
+  {
+   "dish_name": "French Fries",
+   "course": "Papad & Sides",
+   "unit": "plate",
+   "price": 195,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 10,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg"
+  },
+  {
+   "dish_name": "Masala Fries",
+   "course": "Papad & Sides",
+   "unit": "plate",
+   "price": 215,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 10,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "food_type": "veg"
+  },
+  {
+   "dish_name": "Peri Peri Fries",
+   "course": "Papad & Sides",
+   "unit": "plate",
+   "price": 225,
+   "veg": true,
+   "kitchen_station": "Kitchen",
+   "prep_minutes": 10,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "food_type": "veg"
+  },
+  {
+   "dish_name": "Gulab Jamun (2 Pc)",
+   "course": "Desserts",
+   "unit": "plate",
+   "price": 165,
+   "veg": true,
+   "kitchen_station": "Dessert Counter",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Rabri",
+     "price": 60
+    },
+    {
+     "name": "Extra Nuts",
+     "price": 50
+    },
+    {
+     "name": "Chocolate Sauce",
+     "price": 40
+    }
+   ]
+  },
+  {
+   "dish_name": "Gulab Jamun with Rabri",
+   "course": "Desserts",
+   "unit": "plate",
+   "price": 215,
+   "veg": true,
+   "kitchen_station": "Dessert Counter",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Rabri",
+     "price": 60
+    },
+    {
+     "name": "Extra Nuts",
+     "price": 50
+    },
+    {
+     "name": "Chocolate Sauce",
+     "price": 40
+    }
+   ]
+  },
+  {
+   "dish_name": "Rasmalai (2 Pc)",
+   "course": "Desserts",
+   "unit": "plate",
+   "price": 195,
+   "veg": true,
+   "kitchen_station": "Dessert Counter",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Rabri",
+     "price": 60
+    },
+    {
+     "name": "Extra Nuts",
+     "price": 50
+    },
+    {
+     "name": "Chocolate Sauce",
+     "price": 40
+    }
+   ]
+  },
+  {
+   "dish_name": "Kesar Rasmalai",
+   "course": "Desserts",
+   "unit": "plate",
+   "price": 225,
+   "veg": true,
+   "kitchen_station": "Dessert Counter",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Rabri",
+     "price": 60
+    },
+    {
+     "name": "Extra Nuts",
+     "price": 50
+    },
+    {
+     "name": "Chocolate Sauce",
+     "price": 40
+    }
+   ]
+  },
+  {
+   "dish_name": "Shahi Tukda",
+   "course": "Desserts",
+   "unit": "plate",
+   "price": 225,
+   "veg": true,
+   "kitchen_station": "Dessert Counter",
+   "prep_minutes": 8,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "chef_special": true,
+   "addons": [
+    {
+     "name": "Extra Rabri",
+     "price": 60
+    },
+    {
+     "name": "Extra Nuts",
+     "price": 50
+    },
+    {
+     "name": "Chocolate Sauce",
+     "price": 40
+    }
+   ]
+  },
+  {
+   "dish_name": "Kesari Phirni",
+   "course": "Desserts",
+   "unit": "bowl",
+   "price": 175,
+   "veg": true,
+   "kitchen_station": "Dessert Counter",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Rabri",
+     "price": 60
+    },
+    {
+     "name": "Extra Nuts",
+     "price": 50
+    },
+    {
+     "name": "Chocolate Sauce",
+     "price": 40
+    }
+   ]
+  },
+  {
+   "dish_name": "Moong Dal Halwa",
+   "course": "Desserts",
+   "unit": "bowl",
+   "price": 245,
+   "veg": true,
+   "kitchen_station": "Dessert Counter",
+   "prep_minutes": 10,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Rabri",
+     "price": 60
+    },
+    {
+     "name": "Extra Nuts",
+     "price": 50
+    },
+    {
+     "name": "Chocolate Sauce",
+     "price": 40
+    }
+   ]
+  },
+  {
+   "dish_name": "Gajar Ka Halwa",
+   "course": "Desserts",
+   "unit": "bowl",
+   "price": 235,
+   "veg": true,
+   "kitchen_station": "Dessert Counter",
+   "prep_minutes": 10,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Rabri",
+     "price": 60
+    },
+    {
+     "name": "Extra Nuts",
+     "price": 50
+    },
+    {
+     "name": "Chocolate Sauce",
+     "price": 40
+    }
+   ]
+  },
+  {
+   "dish_name": "Anjeer Halwa",
+   "course": "Desserts",
+   "unit": "bowl",
+   "price": 265,
+   "veg": true,
+   "kitchen_station": "Dessert Counter",
+   "prep_minutes": 10,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Rabri",
+     "price": 60
+    },
+    {
+     "name": "Extra Nuts",
+     "price": 50
+    },
+    {
+     "name": "Chocolate Sauce",
+     "price": 40
+    }
+   ]
+  },
+  {
+   "dish_name": "Malpua with Rabri",
+   "course": "Desserts",
+   "unit": "plate",
+   "price": 245,
+   "veg": true,
+   "kitchen_station": "Dessert Counter",
+   "prep_minutes": 8,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Rabri",
+     "price": 60
+    },
+    {
+     "name": "Extra Nuts",
+     "price": 50
+    },
+    {
+     "name": "Chocolate Sauce",
+     "price": 40
+    }
+   ]
+  },
+  {
+   "dish_name": "Shrikhand",
+   "course": "Desserts",
+   "unit": "bowl",
+   "price": 195,
+   "veg": true,
+   "kitchen_station": "Dessert Counter",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Rabri",
+     "price": 60
+    },
+    {
+     "name": "Extra Nuts",
+     "price": 50
+    },
+    {
+     "name": "Chocolate Sauce",
+     "price": 40
+    }
+   ]
+  },
+  {
+   "dish_name": "Basundi",
+   "course": "Desserts",
+   "unit": "bowl",
+   "price": 215,
+   "veg": true,
+   "kitchen_station": "Dessert Counter",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Rabri",
+     "price": 60
+    },
+    {
+     "name": "Extra Nuts",
+     "price": 50
+    },
+    {
+     "name": "Chocolate Sauce",
+     "price": 40
+    }
+   ]
+  },
+  {
+   "dish_name": "Fruit Cream",
+   "course": "Desserts",
+   "unit": "bowl",
+   "price": 225,
+   "veg": true,
+   "kitchen_station": "Dessert Counter",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Rabri",
+     "price": 60
+    },
+    {
+     "name": "Extra Nuts",
+     "price": 50
+    },
+    {
+     "name": "Chocolate Sauce",
+     "price": 40
+    }
+   ]
+  },
+  {
+   "dish_name": "Brownie (Eggless)",
+   "course": "Desserts",
+   "unit": "plate",
+   "price": 245,
+   "veg": true,
+   "kitchen_station": "Dessert Counter",
+   "prep_minutes": 8,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Rabri",
+     "price": 60
+    },
+    {
+     "name": "Extra Nuts",
+     "price": 50
+    },
+    {
+     "name": "Chocolate Sauce",
+     "price": 40
+    }
+   ]
+  },
+  {
+   "dish_name": "Brownie with Ice Cream",
+   "course": "Desserts",
+   "unit": "plate",
+   "price": 325,
+   "veg": true,
+   "kitchen_station": "Dessert Counter",
+   "prep_minutes": 8,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Rabri",
+     "price": 60
+    },
+    {
+     "name": "Extra Nuts",
+     "price": 50
+    },
+    {
+     "name": "Chocolate Sauce",
+     "price": 40
+    }
+   ]
+  },
+  {
+   "dish_name": "Basque Cheesecake",
+   "course": "Desserts",
+   "unit": "plate",
+   "price": 345,
+   "veg": false,
+   "kitchen_station": "Dessert Counter",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Rabri",
+     "price": 60
+    },
+    {
+     "name": "Extra Nuts",
+     "price": 50
+    },
+    {
+     "name": "Chocolate Sauce",
+     "price": 40
+    }
+   ]
+  },
+  {
+   "dish_name": "Tiramisu",
+   "course": "Desserts",
+   "unit": "plate",
+   "price": 375,
+   "veg": false,
+   "kitchen_station": "Dessert Counter",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Rabri",
+     "price": 60
+    },
+    {
+     "name": "Extra Nuts",
+     "price": 50
+    },
+    {
+     "name": "Chocolate Sauce",
+     "price": 40
+    }
+   ]
+  },
+  {
+   "dish_name": "Chocolate Truffle Pastry",
+   "course": "Desserts",
+   "unit": "plate",
+   "price": 195,
+   "veg": false,
+   "kitchen_station": "Dessert Counter",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Rabri",
+     "price": 60
+    },
+    {
+     "name": "Extra Nuts",
+     "price": 50
+    },
+    {
+     "name": "Chocolate Sauce",
+     "price": 40
+    }
+   ]
+  },
+  {
+   "dish_name": "Red Velvet Pastry",
+   "course": "Desserts",
+   "unit": "plate",
+   "price": 215,
+   "veg": false,
+   "kitchen_station": "Dessert Counter",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "nonveg",
+   "addons": [
+    {
+     "name": "Extra Rabri",
+     "price": 60
+    },
+    {
+     "name": "Extra Nuts",
+     "price": 50
+    },
+    {
+     "name": "Chocolate Sauce",
+     "price": 40
+    }
+   ]
+  },
+  {
+   "dish_name": "Seasonal Fruit Platter",
+   "course": "Desserts",
+   "unit": "plate",
+   "price": 295,
+   "veg": true,
+   "kitchen_station": "Dessert Counter",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Rabri",
+     "price": 60
+    },
+    {
+     "name": "Extra Nuts",
+     "price": 50
+    },
+    {
+     "name": "Chocolate Sauce",
+     "price": 40
+    }
+   ]
+  },
+  {
+   "dish_name": "Malai Kulfi",
+   "course": "Kulfi",
+   "unit": "pc",
+   "price": 165,
+   "veg": true,
+   "kitchen_station": "Dessert Counter",
+   "prep_minutes": 3,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Rabri",
+     "price": 60
+    },
+    {
+     "name": "Falooda Add-on",
+     "price": 70
+    },
+    {
+     "name": "Extra Nuts",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Kesar Pista Kulfi",
+   "course": "Kulfi",
+   "unit": "pc",
+   "price": 185,
+   "veg": true,
+   "kitchen_station": "Dessert Counter",
+   "prep_minutes": 3,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Rabri",
+     "price": 60
+    },
+    {
+     "name": "Falooda Add-on",
+     "price": 70
+    },
+    {
+     "name": "Extra Nuts",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Mango Kulfi",
+   "course": "Kulfi",
+   "unit": "pc",
+   "price": 185,
+   "veg": true,
+   "kitchen_station": "Dessert Counter",
+   "prep_minutes": 3,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Rabri",
+     "price": 60
+    },
+    {
+     "name": "Falooda Add-on",
+     "price": 70
+    },
+    {
+     "name": "Extra Nuts",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Paan Kulfi",
+   "course": "Kulfi",
+   "unit": "pc",
+   "price": 195,
+   "veg": true,
+   "kitchen_station": "Dessert Counter",
+   "prep_minutes": 3,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Rabri",
+     "price": 60
+    },
+    {
+     "name": "Falooda Add-on",
+     "price": 70
+    },
+    {
+     "name": "Extra Nuts",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Rose Kulfi",
+   "course": "Kulfi",
+   "unit": "pc",
+   "price": 175,
+   "veg": true,
+   "kitchen_station": "Dessert Counter",
+   "prep_minutes": 3,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Rabri",
+     "price": 60
+    },
+    {
+     "name": "Falooda Add-on",
+     "price": 70
+    },
+    {
+     "name": "Extra Nuts",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Matka Kulfi",
+   "course": "Kulfi",
+   "unit": "pc",
+   "price": 225,
+   "veg": true,
+   "kitchen_station": "Dessert Counter",
+   "prep_minutes": 3,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Rabri",
+     "price": 60
+    },
+    {
+     "name": "Falooda Add-on",
+     "price": 70
+    },
+    {
+     "name": "Extra Nuts",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Kulfi Falooda",
+   "course": "Kulfi",
+   "unit": "bowl",
+   "price": 245,
+   "veg": true,
+   "kitchen_station": "Dessert Counter",
+   "prep_minutes": 8,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "chef_special": true,
+   "addons": [
+    {
+     "name": "Extra Rabri",
+     "price": 60
+    },
+    {
+     "name": "Falooda Add-on",
+     "price": 70
+    },
+    {
+     "name": "Extra Nuts",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Kesar Kulfi Falooda",
+   "course": "Kulfi",
+   "unit": "bowl",
+   "price": 265,
+   "veg": true,
+   "kitchen_station": "Dessert Counter",
+   "prep_minutes": 8,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "chef_special": true,
+   "addons": [
+    {
+     "name": "Extra Rabri",
+     "price": 60
+    },
+    {
+     "name": "Falooda Add-on",
+     "price": 70
+    },
+    {
+     "name": "Extra Nuts",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Vanilla Bean Ice Cream",
+   "course": "Ice Cream",
+   "unit": "bowl",
+   "price": 145,
+   "veg": true,
+   "kitchen_station": "Dessert Counter",
+   "prep_minutes": 3,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "variants": [
+    {
+     "name": "1 Scoop",
+     "price": 145
+    },
+    {
+     "name": "2 Scoop",
+     "price": 275
+    },
+    {
+     "name": "3 Scoop",
+     "price": 390
+    }
+   ],
+   "addons": [
+    {
+     "name": "Extra Scoop",
+     "price": 90
+    },
+    {
+     "name": "Chocolate Sauce",
+     "price": 40
+    },
+    {
+     "name": "Extra Nuts",
+     "price": 50
+    },
+    {
+     "name": "Whipped Cream",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Belgian Chocolate Ice Cream",
+   "course": "Ice Cream",
+   "unit": "bowl",
+   "price": 185,
+   "veg": true,
+   "kitchen_station": "Dessert Counter",
+   "prep_minutes": 3,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "variants": [
+    {
+     "name": "1 Scoop",
+     "price": 185
+    },
+    {
+     "name": "2 Scoop",
+     "price": 350
+    },
+    {
+     "name": "3 Scoop",
+     "price": 500
+    }
+   ],
+   "addons": [
+    {
+     "name": "Extra Scoop",
+     "price": 90
+    },
+    {
+     "name": "Chocolate Sauce",
+     "price": 40
+    },
+    {
+     "name": "Extra Nuts",
+     "price": 50
+    },
+    {
+     "name": "Whipped Cream",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Butterscotch Crunch Ice Cream",
+   "course": "Ice Cream",
+   "unit": "bowl",
+   "price": 165,
+   "veg": true,
+   "kitchen_station": "Dessert Counter",
+   "prep_minutes": 3,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "variants": [
+    {
+     "name": "1 Scoop",
+     "price": 165
+    },
+    {
+     "name": "2 Scoop",
+     "price": 315
+    },
+    {
+     "name": "3 Scoop",
+     "price": 445
+    }
+   ],
+   "addons": [
+    {
+     "name": "Extra Scoop",
+     "price": 90
+    },
+    {
+     "name": "Chocolate Sauce",
+     "price": 40
+    },
+    {
+     "name": "Extra Nuts",
+     "price": 50
+    },
+    {
+     "name": "Whipped Cream",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Kesar Badam Ice Cream",
+   "course": "Ice Cream",
+   "unit": "bowl",
+   "price": 195,
+   "veg": true,
+   "kitchen_station": "Dessert Counter",
+   "prep_minutes": 3,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "variants": [
+    {
+     "name": "1 Scoop",
+     "price": 195
+    },
+    {
+     "name": "2 Scoop",
+     "price": 370
+    },
+    {
+     "name": "3 Scoop",
+     "price": 525
+    }
+   ],
+   "addons": [
+    {
+     "name": "Extra Scoop",
+     "price": 90
+    },
+    {
+     "name": "Chocolate Sauce",
+     "price": 40
+    },
+    {
+     "name": "Extra Nuts",
+     "price": 50
+    },
+    {
+     "name": "Whipped Cream",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Tender Coconut Ice Cream",
+   "course": "Ice Cream",
+   "unit": "bowl",
+   "price": 185,
+   "veg": true,
+   "kitchen_station": "Dessert Counter",
+   "prep_minutes": 3,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "variants": [
+    {
+     "name": "1 Scoop",
+     "price": 185
+    },
+    {
+     "name": "2 Scoop",
+     "price": 350
+    },
+    {
+     "name": "3 Scoop",
+     "price": 500
+    }
+   ],
+   "addons": [
+    {
+     "name": "Extra Scoop",
+     "price": 90
+    },
+    {
+     "name": "Chocolate Sauce",
+     "price": 40
+    },
+    {
+     "name": "Extra Nuts",
+     "price": 50
+    },
+    {
+     "name": "Whipped Cream",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Coffee Crunch Ice Cream",
+   "course": "Ice Cream",
+   "unit": "bowl",
+   "price": 185,
+   "veg": true,
+   "kitchen_station": "Dessert Counter",
+   "prep_minutes": 3,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "variants": [
+    {
+     "name": "1 Scoop",
+     "price": 185
+    },
+    {
+     "name": "2 Scoop",
+     "price": 350
+    },
+    {
+     "name": "3 Scoop",
+     "price": 500
+    }
+   ],
+   "addons": [
+    {
+     "name": "Extra Scoop",
+     "price": 90
+    },
+    {
+     "name": "Chocolate Sauce",
+     "price": 40
+    },
+    {
+     "name": "Extra Nuts",
+     "price": 50
+    },
+    {
+     "name": "Whipped Cream",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Strawberry Ice Cream",
+   "course": "Ice Cream",
+   "unit": "bowl",
+   "price": 165,
+   "veg": true,
+   "kitchen_station": "Dessert Counter",
+   "prep_minutes": 3,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "variants": [
+    {
+     "name": "1 Scoop",
+     "price": 165
+    },
+    {
+     "name": "2 Scoop",
+     "price": 315
+    },
+    {
+     "name": "3 Scoop",
+     "price": 445
+    }
+   ],
+   "addons": [
+    {
+     "name": "Extra Scoop",
+     "price": 90
+    },
+    {
+     "name": "Chocolate Sauce",
+     "price": 40
+    },
+    {
+     "name": "Extra Nuts",
+     "price": 50
+    },
+    {
+     "name": "Whipped Cream",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Paan Ice Cream",
+   "course": "Ice Cream",
+   "unit": "bowl",
+   "price": 195,
+   "veg": true,
+   "kitchen_station": "Dessert Counter",
+   "prep_minutes": 3,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "variants": [
+    {
+     "name": "1 Scoop",
+     "price": 195
+    },
+    {
+     "name": "2 Scoop",
+     "price": 370
+    },
+    {
+     "name": "3 Scoop",
+     "price": 525
+    }
+   ],
+   "addons": [
+    {
+     "name": "Extra Scoop",
+     "price": 90
+    },
+    {
+     "name": "Chocolate Sauce",
+     "price": 40
+    },
+    {
+     "name": "Extra Nuts",
+     "price": 50
+    },
+    {
+     "name": "Whipped Cream",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Rum & Raisin Ice Cream",
+   "course": "Ice Cream",
+   "unit": "bowl",
+   "price": 195,
+   "veg": true,
+   "kitchen_station": "Dessert Counter",
+   "prep_minutes": 3,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "variants": [
+    {
+     "name": "1 Scoop",
+     "price": 195
+    },
+    {
+     "name": "2 Scoop",
+     "price": 370
+    },
+    {
+     "name": "3 Scoop",
+     "price": 525
+    }
+   ],
+   "addons": [
+    {
+     "name": "Extra Scoop",
+     "price": 90
+    },
+    {
+     "name": "Chocolate Sauce",
+     "price": 40
+    },
+    {
+     "name": "Extra Nuts",
+     "price": 50
+    },
+    {
+     "name": "Whipped Cream",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Mango Sorbet",
+   "course": "Ice Cream",
+   "unit": "bowl",
+   "price": 175,
+   "veg": true,
+   "kitchen_station": "Dessert Counter",
+   "prep_minutes": 3,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "variants": [
+    {
+     "name": "1 Scoop",
+     "price": 175
+    },
+    {
+     "name": "2 Scoop",
+     "price": 330
+    },
+    {
+     "name": "3 Scoop",
+     "price": 475
+    }
+   ],
+   "addons": [
+    {
+     "name": "Extra Scoop",
+     "price": 90
+    },
+    {
+     "name": "Chocolate Sauce",
+     "price": 40
+    },
+    {
+     "name": "Extra Nuts",
+     "price": 50
+    },
+    {
+     "name": "Whipped Cream",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Cassata",
+   "course": "Ice Cream",
+   "unit": "plate",
+   "price": 245,
+   "veg": true,
+   "kitchen_station": "Dessert Counter",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Scoop",
+     "price": 90
+    },
+    {
+     "name": "Chocolate Sauce",
+     "price": 40
+    },
+    {
+     "name": "Extra Nuts",
+     "price": 50
+    },
+    {
+     "name": "Whipped Cream",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Tutti Frutti Sundae",
+   "course": "Ice Cream",
+   "unit": "bowl",
+   "price": 225,
+   "veg": true,
+   "kitchen_station": "Dessert Counter",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Scoop",
+     "price": 90
+    },
+    {
+     "name": "Chocolate Sauce",
+     "price": 40
+    },
+    {
+     "name": "Extra Nuts",
+     "price": 50
+    },
+    {
+     "name": "Whipped Cream",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Hot Chocolate Fudge Sundae",
+   "course": "Ice Cream",
+   "unit": "bowl",
+   "price": 295,
+   "veg": true,
+   "kitchen_station": "Dessert Counter",
+   "prep_minutes": 8,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Scoop",
+     "price": 90
+    },
+    {
+     "name": "Chocolate Sauce",
+     "price": 40
+    },
+    {
+     "name": "Extra Nuts",
+     "price": 50
+    },
+    {
+     "name": "Whipped Cream",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Banana Split",
+   "course": "Ice Cream",
+   "unit": "bowl",
+   "price": 345,
+   "veg": true,
+   "kitchen_station": "Dessert Counter",
+   "prep_minutes": 8,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Scoop",
+     "price": 90
+    },
+    {
+     "name": "Chocolate Sauce",
+     "price": 40
+    },
+    {
+     "name": "Extra Nuts",
+     "price": 50
+    },
+    {
+     "name": "Whipped Cream",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Brownie Sundae",
+   "course": "Ice Cream",
+   "unit": "bowl",
+   "price": 315,
+   "veg": true,
+   "kitchen_station": "Dessert Counter",
+   "prep_minutes": 8,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Scoop",
+     "price": 90
+    },
+    {
+     "name": "Chocolate Sauce",
+     "price": 40
+    },
+    {
+     "name": "Extra Nuts",
+     "price": 50
+    },
+    {
+     "name": "Whipped Cream",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Sada Paan",
+   "course": "Paan",
+   "unit": "pc",
+   "price": 79,
+   "veg": true,
+   "kitchen_station": "Paan Counter",
+   "prep_minutes": 3,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg"
+  },
+  {
+   "dish_name": "Meetha Paan",
+   "course": "Paan",
+   "unit": "pc",
+   "price": 99,
+   "veg": true,
+   "kitchen_station": "Paan Counter",
+   "prep_minutes": 3,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg"
+  },
+  {
+   "dish_name": "Banarasi Meetha Paan",
+   "course": "Paan",
+   "unit": "pc",
+   "price": 129,
+   "veg": true,
+   "kitchen_station": "Paan Counter",
+   "prep_minutes": 3,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg"
+  },
+  {
+   "dish_name": "Chocolate Paan",
+   "course": "Paan",
+   "unit": "pc",
+   "price": 179,
+   "veg": true,
+   "kitchen_station": "Paan Counter",
+   "prep_minutes": 3,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg"
+  },
+  {
+   "dish_name": "Fire Paan",
+   "course": "Paan",
+   "unit": "pc",
+   "price": 249,
+   "veg": true,
+   "kitchen_station": "Paan Counter",
+   "prep_minutes": 3,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg"
+  },
+  {
+   "dish_name": "Paan Shot",
+   "course": "Paan",
+   "unit": "glass",
+   "price": 149,
+   "veg": true,
+   "kitchen_station": "Paan Counter",
+   "prep_minutes": 3,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg"
+  },
+  {
+   "dish_name": "Silver Vark Paan",
+   "course": "Paan",
+   "unit": "pc",
+   "price": 299,
+   "veg": true,
+   "kitchen_station": "Paan Counter",
+   "prep_minutes": 3,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg"
+  },
+  {
+   "dish_name": "Paan Platter (4 Pc)",
+   "course": "Paan",
+   "unit": "plate",
+   "price": 349,
+   "veg": true,
+   "kitchen_station": "Paan Counter",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg"
+  },
+  {
+   "dish_name": "Virgin Mint Mojito",
+   "course": "Mocktails",
+   "unit": "glass",
+   "price": 195,
+   "veg": true,
+   "kitchen_station": "Beverage Counter",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "variants": [
+    {
+     "name": "250 ml",
+     "price": 135
+    },
+    {
+     "name": "500 ml",
+     "price": 195
+    },
+    {
+     "name": "1 Ltr",
+     "price": 350
+    }
+   ]
+  },
+  {
+   "dish_name": "Virgin Watermelon Mojito",
+   "course": "Mocktails",
+   "unit": "glass",
+   "price": 215,
+   "veg": true,
+   "kitchen_station": "Beverage Counter",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "variants": [
+    {
+     "name": "250 ml",
+     "price": 150
+    },
+    {
+     "name": "500 ml",
+     "price": 215
+    },
+    {
+     "name": "1 Ltr",
+     "price": 385
+    }
+   ]
+  },
+  {
+   "dish_name": "Virgin Pina Colada",
+   "course": "Mocktails",
+   "unit": "glass",
+   "price": 245,
+   "veg": true,
+   "kitchen_station": "Beverage Counter",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "variants": [
+    {
+     "name": "250 ml",
+     "price": 170
+    },
+    {
+     "name": "500 ml",
+     "price": 245
+    },
+    {
+     "name": "1 Ltr",
+     "price": 440
+    }
+   ]
+  },
+  {
+   "dish_name": "Blue Lagoon",
+   "course": "Mocktails",
+   "unit": "glass",
+   "price": 195,
+   "veg": true,
+   "kitchen_station": "Beverage Counter",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "variants": [
+    {
+     "name": "250 ml",
+     "price": 135
+    },
+    {
+     "name": "500 ml",
+     "price": 195
+    },
+    {
+     "name": "1 Ltr",
+     "price": 350
+    }
+   ]
+  },
+  {
+   "dish_name": "Shirley Temple",
+   "course": "Mocktails",
+   "unit": "glass",
+   "price": 195,
+   "veg": true,
+   "kitchen_station": "Beverage Counter",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "variants": [
+    {
+     "name": "250 ml",
+     "price": 135
+    },
+    {
+     "name": "500 ml",
+     "price": 195
+    },
+    {
+     "name": "1 Ltr",
+     "price": 350
+    }
+   ]
+  },
+  {
+   "dish_name": "Fruit Punch",
+   "course": "Mocktails",
+   "unit": "glass",
+   "price": 225,
+   "veg": true,
+   "kitchen_station": "Beverage Counter",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "variants": [
+    {
+     "name": "250 ml",
+     "price": 160
+    },
+    {
+     "name": "500 ml",
+     "price": 225
+    },
+    {
+     "name": "1 Ltr",
+     "price": 405
+    }
+   ]
+  },
+  {
+   "dish_name": "Kiwi Cooler",
+   "course": "Mocktails",
+   "unit": "glass",
+   "price": 225,
+   "veg": true,
+   "kitchen_station": "Beverage Counter",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "variants": [
+    {
+     "name": "250 ml",
+     "price": 160
+    },
+    {
+     "name": "500 ml",
+     "price": 225
+    },
+    {
+     "name": "1 Ltr",
+     "price": 405
+    }
+   ]
+  },
+  {
+   "dish_name": "Orange Sunrise",
+   "course": "Mocktails",
+   "unit": "glass",
+   "price": 215,
+   "veg": true,
+   "kitchen_station": "Beverage Counter",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "variants": [
+    {
+     "name": "250 ml",
+     "price": 150
+    },
+    {
+     "name": "500 ml",
+     "price": 215
+    },
+    {
+     "name": "1 Ltr",
+     "price": 385
+    }
+   ]
+  },
+  {
+   "dish_name": "Cucumber Mint Cooler",
+   "course": "Mocktails",
+   "unit": "glass",
+   "price": 195,
+   "veg": true,
+   "kitchen_station": "Beverage Counter",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "variants": [
+    {
+     "name": "250 ml",
+     "price": 135
+    },
+    {
+     "name": "500 ml",
+     "price": 195
+    },
+    {
+     "name": "1 Ltr",
+     "price": 350
+    }
+   ]
+  },
+  {
+   "dish_name": "Berry Blast Cooler",
+   "course": "Mocktails",
+   "unit": "glass",
+   "price": 245,
+   "veg": true,
+   "kitchen_station": "Beverage Counter",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "variants": [
+    {
+     "name": "250 ml",
+     "price": 170
+    },
+    {
+     "name": "500 ml",
+     "price": 245
+    },
+    {
+     "name": "1 Ltr",
+     "price": 440
+    }
+   ]
+  },
+  {
+   "dish_name": "Masala Cola",
+   "course": "Mocktails",
+   "unit": "glass",
+   "price": 145,
+   "veg": true,
+   "kitchen_station": "Beverage Counter",
+   "prep_minutes": 3,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "veg",
+   "variants": [
+    {
+     "name": "250 ml",
+     "price": 100
+    },
+    {
+     "name": "500 ml",
+     "price": 145
+    },
+    {
+     "name": "1 Ltr",
+     "price": 260
+    }
+   ]
+  },
+  {
+   "dish_name": "Virgin Mary",
+   "course": "Mocktails",
+   "unit": "glass",
+   "price": 195,
+   "veg": true,
+   "kitchen_station": "Beverage Counter",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "food_type": "veg",
+   "variants": [
+    {
+     "name": "250 ml",
+     "price": 135
+    },
+    {
+     "name": "500 ml",
+     "price": 195
+    },
+    {
+     "name": "1 Ltr",
+     "price": 350
+    }
+   ]
+  },
+  {
+   "dish_name": "Cold Coffee",
+   "course": "Shakes",
+   "unit": "glass",
+   "price": 225,
+   "veg": true,
+   "kitchen_station": "Beverage Counter",
+   "prep_minutes": 8,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "variants": [
+    {
+     "name": "250 ml",
+     "price": 160
+    },
+    {
+     "name": "500 ml",
+     "price": 225
+    },
+    {
+     "name": "1 Ltr",
+     "price": 405
+    }
+   ],
+   "addons": [
+    {
+     "name": "Extra Ice Cream Scoop",
+     "price": 80
+    },
+    {
+     "name": "Whipped Cream",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "KitKat Shake",
+   "course": "Shakes",
+   "unit": "glass",
+   "price": 295,
+   "veg": true,
+   "kitchen_station": "Beverage Counter",
+   "prep_minutes": 8,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "variants": [
+    {
+     "name": "250 ml",
+     "price": 205
+    },
+    {
+     "name": "500 ml",
+     "price": 295
+    },
+    {
+     "name": "1 Ltr",
+     "price": 530
+    }
+   ],
+   "addons": [
+    {
+     "name": "Extra Ice Cream Scoop",
+     "price": 80
+    },
+    {
+     "name": "Whipped Cream",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Oreo Shake",
+   "course": "Shakes",
+   "unit": "glass",
+   "price": 285,
+   "veg": true,
+   "kitchen_station": "Beverage Counter",
+   "prep_minutes": 8,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "variants": [
+    {
+     "name": "250 ml",
+     "price": 200
+    },
+    {
+     "name": "500 ml",
+     "price": 285
+    },
+    {
+     "name": "1 Ltr",
+     "price": 515
+    }
+   ],
+   "addons": [
+    {
+     "name": "Extra Ice Cream Scoop",
+     "price": 80
+    },
+    {
+     "name": "Whipped Cream",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Mango Shake",
+   "course": "Shakes",
+   "unit": "glass",
+   "price": 265,
+   "veg": true,
+   "kitchen_station": "Beverage Counter",
+   "prep_minutes": 8,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "variants": [
+    {
+     "name": "250 ml",
+     "price": 185
+    },
+    {
+     "name": "500 ml",
+     "price": 265
+    },
+    {
+     "name": "1 Ltr",
+     "price": 475
+    }
+   ],
+   "addons": [
+    {
+     "name": "Extra Ice Cream Scoop",
+     "price": 80
+    },
+    {
+     "name": "Whipped Cream",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Banana Shake",
+   "course": "Shakes",
+   "unit": "glass",
+   "price": 245,
+   "veg": true,
+   "kitchen_station": "Beverage Counter",
+   "prep_minutes": 8,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "variants": [
+    {
+     "name": "250 ml",
+     "price": 170
+    },
+    {
+     "name": "500 ml",
+     "price": 245
+    },
+    {
+     "name": "1 Ltr",
+     "price": 440
+    }
+   ],
+   "addons": [
+    {
+     "name": "Extra Ice Cream Scoop",
+     "price": 80
+    },
+    {
+     "name": "Whipped Cream",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Strawberry Shake",
+   "course": "Shakes",
+   "unit": "glass",
+   "price": 265,
+   "veg": true,
+   "kitchen_station": "Beverage Counter",
+   "prep_minutes": 8,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "variants": [
+    {
+     "name": "250 ml",
+     "price": 185
+    },
+    {
+     "name": "500 ml",
+     "price": 265
+    },
+    {
+     "name": "1 Ltr",
+     "price": 475
+    }
+   ],
+   "addons": [
+    {
+     "name": "Extra Ice Cream Scoop",
+     "price": 80
+    },
+    {
+     "name": "Whipped Cream",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Butterscotch Shake",
+   "course": "Shakes",
+   "unit": "glass",
+   "price": 275,
+   "veg": true,
+   "kitchen_station": "Beverage Counter",
+   "prep_minutes": 8,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "variants": [
+    {
+     "name": "250 ml",
+     "price": 190
+    },
+    {
+     "name": "500 ml",
+     "price": 275
+    },
+    {
+     "name": "1 Ltr",
+     "price": 495
+    }
+   ],
+   "addons": [
+    {
+     "name": "Extra Ice Cream Scoop",
+     "price": 80
+    },
+    {
+     "name": "Whipped Cream",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Chocolate Shake",
+   "course": "Shakes",
+   "unit": "glass",
+   "price": 275,
+   "veg": true,
+   "kitchen_station": "Beverage Counter",
+   "prep_minutes": 8,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "variants": [
+    {
+     "name": "250 ml",
+     "price": 190
+    },
+    {
+     "name": "500 ml",
+     "price": 275
+    },
+    {
+     "name": "1 Ltr",
+     "price": 495
+    }
+   ],
+   "addons": [
+    {
+     "name": "Extra Ice Cream Scoop",
+     "price": 80
+    },
+    {
+     "name": "Whipped Cream",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Badam Milk Shake",
+   "course": "Shakes",
+   "unit": "glass",
+   "price": 295,
+   "veg": true,
+   "kitchen_station": "Beverage Counter",
+   "prep_minutes": 8,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "variants": [
+    {
+     "name": "250 ml",
+     "price": 205
+    },
+    {
+     "name": "500 ml",
+     "price": 295
+    },
+    {
+     "name": "1 Ltr",
+     "price": 530
+    }
+   ],
+   "addons": [
+    {
+     "name": "Extra Ice Cream Scoop",
+     "price": 80
+    },
+    {
+     "name": "Whipped Cream",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Fresh Orange Juice",
+   "course": "Juices & Coolers",
+   "unit": "glass",
+   "price": 175,
+   "veg": true,
+   "kitchen_station": "Beverage Counter",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "variants": [
+    {
+     "name": "250 ml",
+     "price": 120
+    },
+    {
+     "name": "500 ml",
+     "price": 175
+    },
+    {
+     "name": "1 Ltr",
+     "price": 315
+    }
+   ]
+  },
+  {
+   "dish_name": "Watermelon Juice",
+   "course": "Juices & Coolers",
+   "unit": "glass",
+   "price": 165,
+   "veg": true,
+   "kitchen_station": "Beverage Counter",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "variants": [
+    {
+     "name": "250 ml",
+     "price": 115
+    },
+    {
+     "name": "500 ml",
+     "price": 165
+    },
+    {
+     "name": "1 Ltr",
+     "price": 295
+    }
+   ]
+  },
+  {
+   "dish_name": "Pomegranate Juice",
+   "course": "Juices & Coolers",
+   "unit": "glass",
+   "price": 245,
+   "veg": true,
+   "kitchen_station": "Beverage Counter",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "variants": [
+    {
+     "name": "250 ml",
+     "price": 170
+    },
+    {
+     "name": "500 ml",
+     "price": 245
+    },
+    {
+     "name": "1 Ltr",
+     "price": 440
+    }
+   ]
+  },
+  {
+   "dish_name": "Pineapple Juice",
+   "course": "Juices & Coolers",
+   "unit": "glass",
+   "price": 185,
+   "veg": true,
+   "kitchen_station": "Beverage Counter",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "variants": [
+    {
+     "name": "250 ml",
+     "price": 130
+    },
+    {
+     "name": "500 ml",
+     "price": 185
+    },
+    {
+     "name": "1 Ltr",
+     "price": 335
+    }
+   ]
+  },
+  {
+   "dish_name": "Mixed Fruit Juice",
+   "course": "Juices & Coolers",
+   "unit": "glass",
+   "price": 195,
+   "veg": true,
+   "kitchen_station": "Beverage Counter",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "variants": [
+    {
+     "name": "250 ml",
+     "price": 135
+    },
+    {
+     "name": "500 ml",
+     "price": 195
+    },
+    {
+     "name": "1 Ltr",
+     "price": 350
+    }
+   ]
+  },
+  {
+   "dish_name": "Fresh Lime Soda",
+   "course": "Juices & Coolers",
+   "unit": "glass",
+   "price": 99,
+   "veg": true,
+   "kitchen_station": "Beverage Counter",
+   "prep_minutes": 3,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "variants": [
+    {
+     "name": "250 ml",
+     "price": 70
+    },
+    {
+     "name": "500 ml",
+     "price": 99
+    },
+    {
+     "name": "1 Ltr",
+     "price": 180
+    }
+   ]
+  },
+  {
+   "dish_name": "Fresh Lime Water",
+   "course": "Juices & Coolers",
+   "unit": "glass",
+   "price": 79,
+   "veg": true,
+   "kitchen_station": "Beverage Counter",
+   "prep_minutes": 3,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "variants": [
+    {
+     "name": "250 ml",
+     "price": 55
+    },
+    {
+     "name": "500 ml",
+     "price": 79
+    },
+    {
+     "name": "1 Ltr",
+     "price": 140
+    }
+   ]
+  },
+  {
+   "dish_name": "Masala Shikanji",
+   "course": "Juices & Coolers",
+   "unit": "glass",
+   "price": 119,
+   "veg": true,
+   "kitchen_station": "Beverage Counter",
+   "prep_minutes": 3,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "veg",
+   "variants": [
+    {
+     "name": "250 ml",
+     "price": 85
+    },
+    {
+     "name": "500 ml",
+     "price": 119
+    },
+    {
+     "name": "1 Ltr",
+     "price": 215
+    }
+   ]
+  },
+  {
+   "dish_name": "Jaljeera",
+   "course": "Juices & Coolers",
+   "unit": "glass",
+   "price": 99,
+   "veg": true,
+   "kitchen_station": "Beverage Counter",
+   "prep_minutes": 3,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "food_type": "veg",
+   "variants": [
+    {
+     "name": "250 ml",
+     "price": 70
+    },
+    {
+     "name": "500 ml",
+     "price": 99
+    },
+    {
+     "name": "1 Ltr",
+     "price": 180
+    }
+   ]
+  },
+  {
+   "dish_name": "Aam Panna",
+   "course": "Juices & Coolers",
+   "unit": "glass",
+   "price": 149,
+   "veg": true,
+   "kitchen_station": "Beverage Counter",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "veg",
+   "variants": [
+    {
+     "name": "250 ml",
+     "price": 105
+    },
+    {
+     "name": "500 ml",
+     "price": 149
+    },
+    {
+     "name": "1 Ltr",
+     "price": 270
+    }
+   ]
+  },
+  {
+   "dish_name": "Sweet Punjabi Lassi",
+   "course": "Lassi & Dairy",
+   "unit": "glass",
+   "price": 149,
+   "veg": true,
+   "kitchen_station": "Beverage Counter",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "variants": [
+    {
+     "name": "250 ml",
+     "price": 105
+    },
+    {
+     "name": "500 ml",
+     "price": 149
+    },
+    {
+     "name": "1 Ltr",
+     "price": 270
+    }
+   ],
+   "addons": [
+    {
+     "name": "Extra Malai",
+     "price": 40
+    },
+    {
+     "name": "Extra Nuts",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Mango Lassi",
+   "course": "Lassi & Dairy",
+   "unit": "glass",
+   "price": 179,
+   "veg": true,
+   "kitchen_station": "Beverage Counter",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "variants": [
+    {
+     "name": "250 ml",
+     "price": 125
+    },
+    {
+     "name": "500 ml",
+     "price": 179
+    },
+    {
+     "name": "1 Ltr",
+     "price": 320
+    }
+   ],
+   "addons": [
+    {
+     "name": "Extra Malai",
+     "price": 40
+    },
+    {
+     "name": "Extra Nuts",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Rose Lassi",
+   "course": "Lassi & Dairy",
+   "unit": "glass",
+   "price": 169,
+   "veg": true,
+   "kitchen_station": "Beverage Counter",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "variants": [
+    {
+     "name": "250 ml",
+     "price": 120
+    },
+    {
+     "name": "500 ml",
+     "price": 169
+    },
+    {
+     "name": "1 Ltr",
+     "price": 305
+    }
+   ],
+   "addons": [
+    {
+     "name": "Extra Malai",
+     "price": 40
+    },
+    {
+     "name": "Extra Nuts",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Kesar Lassi",
+   "course": "Lassi & Dairy",
+   "unit": "glass",
+   "price": 189,
+   "veg": true,
+   "kitchen_station": "Beverage Counter",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "variants": [
+    {
+     "name": "250 ml",
+     "price": 130
+    },
+    {
+     "name": "500 ml",
+     "price": 189
+    },
+    {
+     "name": "1 Ltr",
+     "price": 340
+    }
+   ],
+   "addons": [
+    {
+     "name": "Extra Malai",
+     "price": 40
+    },
+    {
+     "name": "Extra Nuts",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Namkeen Chaas",
+   "course": "Lassi & Dairy",
+   "unit": "glass",
+   "price": 99,
+   "veg": true,
+   "kitchen_station": "Beverage Counter",
+   "prep_minutes": 3,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "veg",
+   "variants": [
+    {
+     "name": "250 ml",
+     "price": 70
+    },
+    {
+     "name": "500 ml",
+     "price": 99
+    },
+    {
+     "name": "1 Ltr",
+     "price": 180
+    }
+   ],
+   "addons": [
+    {
+     "name": "Extra Malai",
+     "price": 40
+    },
+    {
+     "name": "Extra Nuts",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Masala Chaas",
+   "course": "Lassi & Dairy",
+   "unit": "glass",
+   "price": 119,
+   "veg": true,
+   "kitchen_station": "Beverage Counter",
+   "prep_minutes": 3,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 2,
+   "food_type": "veg",
+   "variants": [
+    {
+     "name": "250 ml",
+     "price": 85
+    },
+    {
+     "name": "500 ml",
+     "price": 119
+    },
+    {
+     "name": "1 Ltr",
+     "price": 215
+    }
+   ],
+   "addons": [
+    {
+     "name": "Extra Malai",
+     "price": 40
+    },
+    {
+     "name": "Extra Nuts",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Masala Chai",
+   "course": "Chai & Coffee",
+   "unit": "cup",
+   "price": 79,
+   "veg": true,
+   "kitchen_station": "Beverage Counter",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "veg"
+  },
+  {
+   "dish_name": "Adrak Elaichi Chai",
+   "course": "Chai & Coffee",
+   "unit": "cup",
+   "price": 89,
+   "veg": true,
+   "kitchen_station": "Beverage Counter",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "veg"
+  },
+  {
+   "dish_name": "Kulhad Chai",
+   "course": "Chai & Coffee",
+   "unit": "cup",
+   "price": 99,
+   "veg": true,
+   "kitchen_station": "Beverage Counter",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 1,
+   "food_type": "veg"
+  },
+  {
+   "dish_name": "Filter Coffee",
+   "course": "Chai & Coffee",
+   "unit": "cup",
+   "price": 119,
+   "veg": true,
+   "kitchen_station": "Beverage Counter",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Shot",
+     "price": 60
+    },
+    {
+     "name": "Whipped Cream",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Cappuccino",
+   "course": "Chai & Coffee",
+   "unit": "cup",
+   "price": 149,
+   "veg": true,
+   "kitchen_station": "Beverage Counter",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Shot",
+     "price": 60
+    },
+    {
+     "name": "Whipped Cream",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Cafe Latte",
+   "course": "Chai & Coffee",
+   "unit": "cup",
+   "price": 169,
+   "veg": true,
+   "kitchen_station": "Beverage Counter",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Shot",
+     "price": 60
+    },
+    {
+     "name": "Whipped Cream",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Espresso",
+   "course": "Chai & Coffee",
+   "unit": "cup",
+   "price": 119,
+   "veg": true,
+   "kitchen_station": "Beverage Counter",
+   "prep_minutes": 3,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Shot",
+     "price": 60
+    },
+    {
+     "name": "Whipped Cream",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Black Coffee",
+   "course": "Chai & Coffee",
+   "unit": "cup",
+   "price": 129,
+   "veg": true,
+   "kitchen_station": "Beverage Counter",
+   "prep_minutes": 3,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "addons": [
+    {
+     "name": "Extra Shot",
+     "price": 60
+    },
+    {
+     "name": "Whipped Cream",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Hot Chocolate",
+   "course": "Chai & Coffee",
+   "unit": "cup",
+   "price": 189,
+   "veg": true,
+   "kitchen_station": "Beverage Counter",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg"
+  },
+  {
+   "dish_name": "Green Tea",
+   "course": "Chai & Coffee",
+   "unit": "cup",
+   "price": 99,
+   "veg": true,
+   "kitchen_station": "Beverage Counter",
+   "prep_minutes": 3,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg"
+  },
+  {
+   "dish_name": "Banana Oat Smoothie",
+   "course": "Smoothies & More",
+   "unit": "glass",
+   "price": 245,
+   "veg": true,
+   "kitchen_station": "Beverage Counter",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "variants": [
+    {
+     "name": "250 ml",
+     "price": 170
+    },
+    {
+     "name": "500 ml",
+     "price": 245
+    },
+    {
+     "name": "1 Ltr",
+     "price": 440
+    }
+   ],
+   "addons": [
+    {
+     "name": "Extra Honey",
+     "price": 30
+    },
+    {
+     "name": "Extra Nuts",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Berry Smoothie",
+   "course": "Smoothies & More",
+   "unit": "glass",
+   "price": 265,
+   "veg": true,
+   "kitchen_station": "Beverage Counter",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "variants": [
+    {
+     "name": "250 ml",
+     "price": 185
+    },
+    {
+     "name": "500 ml",
+     "price": 265
+    },
+    {
+     "name": "1 Ltr",
+     "price": 475
+    }
+   ],
+   "addons": [
+    {
+     "name": "Extra Honey",
+     "price": 30
+    },
+    {
+     "name": "Extra Nuts",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Green Detox Smoothie",
+   "course": "Smoothies & More",
+   "unit": "glass",
+   "price": 265,
+   "veg": true,
+   "kitchen_station": "Beverage Counter",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "variants": [
+    {
+     "name": "250 ml",
+     "price": 185
+    },
+    {
+     "name": "500 ml",
+     "price": 265
+    },
+    {
+     "name": "1 Ltr",
+     "price": 475
+    }
+   ],
+   "addons": [
+    {
+     "name": "Extra Honey",
+     "price": 30
+    },
+    {
+     "name": "Extra Nuts",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Mango Smoothie",
+   "course": "Smoothies & More",
+   "unit": "glass",
+   "price": 245,
+   "veg": true,
+   "kitchen_station": "Beverage Counter",
+   "prep_minutes": 5,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "variants": [
+    {
+     "name": "250 ml",
+     "price": 170
+    },
+    {
+     "name": "500 ml",
+     "price": 245
+    },
+    {
+     "name": "1 Ltr",
+     "price": 440
+    }
+   ],
+   "addons": [
+    {
+     "name": "Extra Honey",
+     "price": 30
+    },
+    {
+     "name": "Extra Nuts",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Aerated Beverage (300 ml)",
+   "course": "Smoothies & More",
+   "unit": "bottle",
+   "price": 79,
+   "veg": true,
+   "kitchen_station": "Beverage Counter",
+   "prep_minutes": 2,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "variants": [
+    {
+     "name": "250 ml",
+     "price": 55
+    },
+    {
+     "name": "500 ml",
+     "price": 79
+    },
+    {
+     "name": "1 Ltr",
+     "price": 140
+    }
+   ],
+   "addons": [
+    {
+     "name": "Extra Honey",
+     "price": 30
+    },
+    {
+     "name": "Extra Nuts",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Mineral Water (1 L)",
+   "course": "Smoothies & More",
+   "unit": "bottle",
+   "price": 99,
+   "veg": true,
+   "kitchen_station": "Beverage Counter",
+   "prep_minutes": 2,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "variants": [
+    {
+     "name": "250 ml",
+     "price": 70
+    },
+    {
+     "name": "500 ml",
+     "price": 99
+    },
+    {
+     "name": "1 Ltr",
+     "price": 180
+    }
+   ],
+   "addons": [
+    {
+     "name": "Extra Honey",
+     "price": 30
+    },
+    {
+     "name": "Extra Nuts",
+     "price": 50
+    }
+   ]
+  },
+  {
+   "dish_name": "Sparkling Water (750 ml)",
+   "course": "Smoothies & More",
+   "unit": "bottle",
+   "price": 129,
+   "veg": true,
+   "kitchen_station": "Beverage Counter",
+   "prep_minutes": 2,
+   "gst": 5,
+   "stock": 9999,
+   "spice_level": 0,
+   "food_type": "veg",
+   "variants": [
+    {
+     "name": "250 ml",
+     "price": 90
+    },
+    {
+     "name": "500 ml",
+     "price": 129
+    },
+    {
+     "name": "1 Ltr",
+     "price": 230
+    }
+   ],
+   "addons": [
+    {
+     "name": "Extra Honey",
+     "price": 30
+    },
+    {
+     "name": "Extra Nuts",
+     "price": 50
+    }
+   ]
+  }
+ ]
+}
