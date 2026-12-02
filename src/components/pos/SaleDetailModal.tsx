@@ -1,6 +1,6 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { WhatsAppGlyph } from '@/components/icons';
-import { Printer, RotateCcw, MessageCircle, Trash2 } from 'lucide-react';
+import { Printer, RotateCcw, MessageCircle, Trash2, ChevronDown } from 'lucide-react';
 import { Modal, Badge, Field, Input } from '@/components/ui';
 import { db } from '@/db/db';
 import { money, dt } from '@/lib/format';
@@ -35,25 +35,39 @@ export default function SaleDetailModal({ sale, onClose }: { sale: Sale | null; 
   const [receiptView, setReceiptView] = useState<{ sale: Sale; tpl: string } | null>(null);
   const [refund, setRefund] = useState<Sale | null>(null);
   const [voiding, setVoiding] = useState<Sale | null>(null);
+  // L7 — kam-istemal wale actions (A4/Refund/Void) "View more" ke peeche;
+  // har bill khulne par band se shuru (saaf UI, owner ki shart).
+  const [more, setMore] = useState(false);
+  useEffect(() => { setMore(false); }, [sale?.id]);
 
   const khataLines = sale ? khataLinesForSale(sale, (n) => money(n, s.currency), sectionLang(s, 'khata')) : [];
 
   return (
     <>
       <Modal open={!!sale} onClose={onClose} title={sale?.invoiceNo} wide
-        footer={sale && <div className="flex flex-wrap gap-2">
-          <button className="btn-soft flex-1" onClick={() => setShare(sale)}><WhatsAppGlyph size={16} /> WhatsApp</button>
-          <button className="btn-soft flex-1" onClick={() => setReceiptView({ sale, tpl: s.defaultTemplate })}><Printer size={15} /> {tt('Thermal')}</button>
-          <button className="btn-soft flex-1" onClick={() => setReceiptView({ sale, tpl: s.a4Template })}><Printer size={15} /> A4</button>
-          {sale.status === 'completed' && (
-            <button className="btn-ghost flex-1 text-warn" onClick={() => { if (!canRefund) { toast('Refund ki ijazat is role ko nahi hai', 'warn'); return; } setRefund(sale); }}>
-              <RotateCcw size={15} /> {tt('Refund')}
-            </button>
-          )}
-          {sale.status === 'completed' && (
-            <button className="btn-ghost flex-1 text-bad" onClick={() => { if (!canRefund) { toast('Sale void ki ijazat is role ko nahi hai', 'warn'); return; } setVoiding(sale); }}>
-              <Trash2 size={15} /> Void
-            </button>
+        footer={sale && <div className="space-y-2">
+          {/* Roz ke kaam upar — WhatsApp + Thermal. Baaki actions neeche View more me. */}
+          <div className="flex flex-wrap gap-2">
+            <button className="btn-soft flex-1" onClick={() => setShare(sale)}><WhatsAppGlyph size={16} /> WhatsApp</button>
+            <button className="btn-soft flex-1" onClick={() => setReceiptView({ sale, tpl: s.defaultTemplate })}><Printer size={15} /> {tt('Thermal')}</button>
+          </div>
+          <button className="btn-ghost w-full py-1.5 text-xs" onClick={() => setMore((v) => !v)} aria-expanded={more}>
+            {more ? tt('View less') : tt('View more')} <ChevronDown size={13} className={more ? 'rotate-180 transition-transform' : 'transition-transform'} />
+          </button>
+          {more && (
+            <div className="flex flex-wrap gap-2">
+              <button className="btn-soft flex-1" onClick={() => setReceiptView({ sale, tpl: s.a4Template })}><Printer size={15} /> A4</button>
+              {sale.status === 'completed' && (
+                <button className="btn-ghost flex-1 text-warn" onClick={() => { if (!canRefund) { toast('Refund ki ijazat is role ko nahi hai', 'warn'); return; } setRefund(sale); }}>
+                  <RotateCcw size={15} /> {tt('Refund')}
+                </button>
+              )}
+              {sale.status === 'completed' && (
+                <button className="btn-ghost flex-1 text-bad" onClick={() => { if (!canRefund) { toast('Sale void ki ijazat is role ko nahi hai', 'warn'); return; } setVoiding(sale); }}>
+                  <Trash2 size={15} /> Void
+                </button>
+              )}
+            </div>
           )}
         </div>}>
         {sale && (

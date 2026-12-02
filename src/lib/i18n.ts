@@ -3306,6 +3306,8 @@ const HI: Record<string, string> = {
   'UPI (instant)': 'UPI (तुरंत bill)',
   'Remove {name}': '{name} हटाएँ',
   'Less': 'कम',
+  'View more': 'और देखें',
+  'View less': 'कम देखें',
   'More': 'ज़्यादा',
   // L3 — consolidated dashboard (All Branches)
   'All Branches': 'सभी शाखाएँ',
@@ -6676,6 +6678,8 @@ const HINGLISH: Record<string, string> = {
   'UPI (instant)': 'UPI (turant bill)',
   'Remove {name}': '{name} hatao',
   'Less': 'Kam',
+  'View more': 'Aur dekho',
+  'View less': 'Kam dekho',
   'More': 'Zyada',
   // L3 — consolidated dashboard (All Branches)
   'All Branches': 'Sab branches',

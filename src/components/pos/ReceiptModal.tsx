@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { WhatsAppGlyph } from '@/components/icons';
-import { Printer, Share2, Download, MessageCircle, Copy, FileText, ChefHat, Eye, Image as ImageIcon, Loader2, Bluetooth, CloudUpload, Star } from 'lucide-react';
+import { Printer, Share2, Download, MessageCircle, Copy, FileText, ChefHat, Eye, Image as ImageIcon, Loader2, Bluetooth, CloudUpload, Star, ChevronDown } from 'lucide-react';
 import { waLink } from '@/lib/receipt';
 import { reviewMessage } from '@/lib/salon';
 import { useHardware, btPrintText } from '@/lib/hardware';
@@ -40,11 +40,15 @@ export default function ReceiptModal({ sale, onClose, initialTemplate, autoPrevi
   const [showPreview, setShowPreview] = useState(false);
   const [imgBusy, setImgBusy] = useState<'' | 'wa' | 'dl'>('');
   const [shareOpen, setShareOpen] = useState(false);
+  // L7 — kam-istemal wale actions "View more" ke peeche (default band,
+  // har bill par band se shuru); upar sirf Print + WhatsApp (owner ki shart).
+  const [more, setMore] = useState(false);
 
   useEffect(() => { allTemplates().then(setTemplates); }, [sale]);
   useEffect(() => {
     setTplId(initialTemplate ?? s.defaultTemplate);
     setShowPreview(autoPreview);
+    setMore(false);
   }, [sale?.id]);
   useEffect(() => {
     if (!sale || !showPreview) return;
@@ -69,43 +73,55 @@ export default function ReceiptModal({ sale, onClose, initialTemplate, autoPrevi
         <div className="mt-3"><UpiPay amount={sale.total} note={sale.invoiceNo} compact /></div>
       )}
 
-      <div className="mt-3 grid gap-2 sm:grid-cols-2">
-        <Field label={tt('Print template')}>
-          <Select value={tplId} onChange={(e) => setTplId(e.target.value)}>
-            {templates.map((t) => <option key={t.id} value={t.id}>{t.name} · {t.paper}</option>)}
-          </Select>
-        </Field>
-        <Field label={tt('Copies')}>
-          <Select value={s.printCopies} onChange={(e) => s.set({ printCopies: +e.target.value })}>
-            {[1, 2, 3].map((n) => <option key={n} value={n}>{n > 1 ? tf('{count} copies', { count: n }) : tf('{count} copy', { count: n })}</option>)}
-          </Select>
-        </Field>
+      {/* L7 — roz ke kaam upar: sirf Print + WhatsApp. Baaki sab View more me. */}
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <button className="btn-primary" onClick={() => doPrint(tplId)}><Printer size={15} /> {tt('Print')}</button>
+        <button className="btn-primary" onClick={() => setShareOpen(true)}><WhatsAppGlyph size={16} /> {tt('WhatsApp')}</button>
       </div>
 
-      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
-        <button className="btn-primary" onClick={() => doPrint(tplId)}><Printer size={15} /> {tt('Print')}</button>
-        <button className="btn-soft" onClick={() => doPrint(s.a4Template)}><FileText size={15} /> {tt('A4 invoice')}</button>
-        {modules.tables && <button className="btn-soft" onClick={() => doPrint(s.kotTemplate)}><ChefHat size={15} /> {tt('Kitchen KOT')}</button>}
-        <button className="btn-soft" onClick={() => doPrint(tplId, s.duplicateLabel)}><Copy size={15} /> {tt('Duplicate')}</button>
-        <button className="btn-soft" onClick={() => setShowPreview((v) => !v)}><Eye size={15} /> {showPreview ? tt('Hide') : tt('Preview')}</button>
-        <button className="btn-soft" onClick={async () => download(`${sale.invoiceNo}.html`, await renderReceipt(sale, s, tplId), 'text/html')}><Download size={15} /> {tt('Save HTML')}</button>
-        <button className="btn-primary" onClick={() => setShareOpen(true)}><WhatsAppGlyph size={16} /> {tt('WhatsApp')}</button>
-        {s.reviewAskEnabled && s.googleReviewLink && sale.customerPhone && (
-          <button className="btn-soft" onClick={() => window.open(waLink(sale.customerPhone!, reviewMessage(sale.customerName || 'Customer', s.shopName, s.googleReviewLink)), '_blank')}><Star size={15} /> {tt('Ask for review')}</button>
-        )}
-        {hw.printerReady && <button className="btn-soft" onClick={async () => { const r = await btPrintText(text); toast(r.message, r.ok ? 'ok' : 'err'); }}><Bluetooth size={15} /> {tf('Bluetooth Print ({name})', { name: hw.printerName })}</button>}
-        {pnOn && <button className="btn-soft" onClick={async () => { const r = await printNodePrint(`Bill ${sale.invoiceNo}`, text); toast(r.message, r.ok ? 'ok' : 'err'); }}><CloudUpload size={15} /> {tt('Cloud Print')}</button>}
-        <button className="btn-soft" disabled={imgBusy === 'dl'} onClick={async () => {
-          setImgBusy('dl');
-          try { await downloadSaleImage(sale, s as any, tplId); toast(tt('Bill image saved (PNG)')); }
-          catch { toast(tt('Image could not be saved'), 'err'); }
-          setImgBusy('');
-        }}>{imgBusy === 'dl' ? <Loader2 size={15} className="animate-spin" /> : <ImageIcon size={15} />} {tt('Download image')}</button>
-        <button className="btn-soft" onClick={async () => {
-          try { if (navigator.share) await navigator.share({ title: sale.invoiceNo, text }); else await copyWithToast(text, tt('Receipt copied')); } catch { /* share cancelled */ }
-        }}><Share2 size={15} /> {tt('Share')}</button>
-        <button className="btn-soft" onClick={() => { void copyWithToast(text, tt('Copied')); }}><Copy size={15} /> {tt('Copy text')}</button>
-      </div>
+      <button className="btn-ghost mt-2 w-full py-1.5 text-xs" onClick={() => setMore((v) => !v)} aria-expanded={more}>
+        {more ? tt('View less') : tt('View more')} <ChevronDown size={13} className={more ? 'rotate-180 transition-transform' : 'transition-transform'} />
+      </button>
+
+      {more && (
+        <>
+          <div className="mt-2 grid gap-2 sm:grid-cols-2">
+            <Field label={tt('Print template')}>
+              <Select value={tplId} onChange={(e) => setTplId(e.target.value)}>
+                {templates.map((t) => <option key={t.id} value={t.id}>{t.name} · {t.paper}</option>)}
+              </Select>
+            </Field>
+            <Field label={tt('Copies')}>
+              <Select value={s.printCopies} onChange={(e) => s.set({ printCopies: +e.target.value })}>
+                {[1, 2, 3].map((n) => <option key={n} value={n}>{n > 1 ? tf('{count} copies', { count: n }) : tf('{count} copy', { count: n })}</option>)}
+              </Select>
+            </Field>
+          </div>
+
+          <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <button className="btn-soft" onClick={() => doPrint(s.a4Template)}><FileText size={15} /> {tt('A4 invoice')}</button>
+            {modules.tables && <button className="btn-soft" onClick={() => doPrint(s.kotTemplate)}><ChefHat size={15} /> {tt('Kitchen KOT')}</button>}
+            <button className="btn-soft" onClick={() => doPrint(tplId, s.duplicateLabel)}><Copy size={15} /> {tt('Duplicate')}</button>
+            <button className="btn-soft" onClick={() => setShowPreview((v) => !v)}><Eye size={15} /> {showPreview ? tt('Hide') : tt('Preview')}</button>
+            <button className="btn-soft" onClick={async () => download(`${sale.invoiceNo}.html`, await renderReceipt(sale, s, tplId), 'text/html')}><Download size={15} /> {tt('Save HTML')}</button>
+            {s.reviewAskEnabled && s.googleReviewLink && sale.customerPhone && (
+              <button className="btn-soft" onClick={() => window.open(waLink(sale.customerPhone!, reviewMessage(sale.customerName || 'Customer', s.shopName, s.googleReviewLink)), '_blank')}><Star size={15} /> {tt('Ask for review')}</button>
+            )}
+            {hw.printerReady && <button className="btn-soft" onClick={async () => { const r = await btPrintText(text); toast(r.message, r.ok ? 'ok' : 'err'); }}><Bluetooth size={15} /> {tf('Bluetooth Print ({name})', { name: hw.printerName })}</button>}
+            {pnOn && <button className="btn-soft" onClick={async () => { const r = await printNodePrint(`Bill ${sale.invoiceNo}`, text); toast(r.message, r.ok ? 'ok' : 'err'); }}><CloudUpload size={15} /> {tt('Cloud Print')}</button>}
+            <button className="btn-soft" disabled={imgBusy === 'dl'} onClick={async () => {
+              setImgBusy('dl');
+              try { await downloadSaleImage(sale, s as any, tplId); toast(tt('Bill image saved (PNG)')); }
+              catch { toast(tt('Image could not be saved'), 'err'); }
+              setImgBusy('');
+            }}>{imgBusy === 'dl' ? <Loader2 size={15} className="animate-spin" /> : <ImageIcon size={15} />} {tt('Download image')}</button>
+            <button className="btn-soft" onClick={async () => {
+              try { if (navigator.share) await navigator.share({ title: sale.invoiceNo, text }); else await copyWithToast(text, tt('Receipt copied')); } catch { /* share cancelled */ }
+            }}><Share2 size={15} /> {tt('Share')}</button>
+            <button className="btn-soft" onClick={() => { void copyWithToast(text, tt('Copied')); }}><Copy size={15} /> {tt('Copy text')}</button>
+          </div>
+        </>
+      )}
 
       {shareOpen && <ShareBillModal sale={sale} onClose={() => setShareOpen(false)} />}
 

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ScanLine, ScanBarcode, Trash2, Plus, Minus, User, Tag, Pause, Play, Percent, StickyNote, ShoppingCart, X, Grid3x3, List, Star, Truck, Store, Globe, Sparkles, Banknote, Smartphone } from 'lucide-react';
+import { ScanLine, ScanBarcode, Trash2, Plus, Minus, User, Tag, Pause, Play, Percent, StickyNote, ShoppingCart, X, Grid3x3, List, Star, Truck, Store, Globe, Sparkles, Banknote, Smartphone, ChevronDown } from 'lucide-react';
 import { useHolds, useCoupons, useCustomers, useStaff } from '@/hooks/useData';
 import { useT, tf } from '@/lib/i18n';
 import { useCatalog, useDebounced, searchProducts } from '@/hooks/useCatalog';
@@ -74,6 +74,9 @@ export default function POS() {
   const [billScanOpen, setBillScanOpen] = useState(false);
   const [billSale, setBillSale] = useState<Sale | null>(null);
   const [custOpen, setCustOpen] = useState(false);
+  // L7 — bill ke kam-istemal chips (Charges/Note/Exchange/Clear) "View more"
+  // ke peeche; roz ke Discount + Hold upar hi rehte hain (owner ki shart).
+  const [moreChips, setMoreChips] = useState(false);
   const [holdOpen, setHoldOpen] = useState(false);
   const [discOpen, setDiscOpen] = useState(false);
   const [noteOpen, setNoteOpen] = useState(false);
@@ -746,36 +749,50 @@ export default function POS() {
 
       {/* Cart Summary & Checkout Footer */}
       <div className="safe-b border-t border-line bg-surface2/60 p-3 space-y-2.5">
-        {/* Quick action chips */}
+        {/* Quick action chips — roz ke (Discount, Hold) upar; kam-istemal
+            wale (Charges, Note, Exchange, Clear) View more ke peeche (L7) */}
         <div className="flex flex-wrap gap-1.5">
           <button className="chip" onClick={() => { clickSound(); setDiscOpen(true); }}>
             <Percent size={12} className="mr-1 inline text-brand" />{tt('Discount')}
           </button>
-          <button className="chip" onClick={() => { clickSound(); setChargeOpen(true); }}>
-            <Plus size={12} className="mr-1 inline text-brand" />{tt('Charges')}
-          </button>
-          <button className="chip" onClick={() => { clickSound(); setNoteOpen(true); }}>
-            <StickyNote size={12} className="mr-1 inline text-brand" />{tt('Note')}
-          </button>
-          <button className={cx('chip', cart.exchange && 'chip-on')} onClick={() => { clickSound(); setExchOpen(true); }}>
-            <Tag size={12} className="mr-1 inline text-brand" />{tt('Exchange')}{cart.exchange ? ` · ${money(cart.exchange.value, s.currency)}` : ''}
-          </button>
           <button className="chip" onClick={doHold}>
             <Pause size={12} className="mr-1 inline text-brand" />{tt('Hold')}
           </button>
-          <button
-            className="chip text-bad hover:border-bad/50"
-            onClick={() => {
-              if (!s.confirmClearCart || cart.lines.length === 0 || confirm(tt('Clear the current cart?'))) {
-                cart.clear();
-                clickSound();
-                buzz('medium');
-                toast(tt('Cart cleared'));
-              }
-            }}
-          >
-            <Trash2 size={12} className="mr-1 inline" />{tt('Clear')}
+          <button className="chip" onClick={() => { clickSound(); setMoreChips((v) => !v); }} aria-expanded={moreChips}>
+            {moreChips ? tt('View less') : tt('View more')} <ChevronDown size={12} className={moreChips ? 'ml-0.5 inline rotate-180 transition-transform' : 'ml-0.5 inline transition-transform'} />
           </button>
+          {/* Exchange laga ho to chip hamesha dikhe (hatane ka rasta band na ho) */}
+          {!!cart.exchange && !moreChips && (
+            <button className="chip chip-on" onClick={() => { clickSound(); setExchOpen(true); }}>
+              <Tag size={12} className="mr-1 inline text-brand" />{tt('Exchange')}{` · ${money(cart.exchange.value, s.currency)}`}
+            </button>
+          )}
+          {moreChips && (
+            <>
+              <button className="chip" onClick={() => { clickSound(); setChargeOpen(true); }}>
+                <Plus size={12} className="mr-1 inline text-brand" />{tt('Charges')}
+              </button>
+              <button className="chip" onClick={() => { clickSound(); setNoteOpen(true); }}>
+                <StickyNote size={12} className="mr-1 inline text-brand" />{tt('Note')}
+              </button>
+              <button className={cx('chip', cart.exchange && 'chip-on')} onClick={() => { clickSound(); setExchOpen(true); }}>
+                <Tag size={12} className="mr-1 inline text-brand" />{tt('Exchange')}{cart.exchange ? ` · ${money(cart.exchange.value, s.currency)}` : ''}
+              </button>
+              <button
+                className="chip text-bad hover:border-bad/50"
+                onClick={() => {
+                  if (!s.confirmClearCart || cart.lines.length === 0 || confirm(tt('Clear the current cart?'))) {
+                    cart.clear();
+                    clickSound();
+                    buzz('medium');
+                    toast(tt('Cart cleared'));
+                  }
+                }}
+              >
+                <Trash2 size={12} className="mr-1 inline" />{tt('Clear')}
+              </button>
+            </>
+          )}
         </div>
 
         {/* Calculated Breakdown */}
