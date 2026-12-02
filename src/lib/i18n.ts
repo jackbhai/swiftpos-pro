@@ -3295,6 +3295,12 @@ const HI: Record<string, string> = {
   'Afternoon': 'दोपहर',
   'Evening': 'शाम',
   'Night': 'रात',
+  // L1 — onboarding ki gati (wizard 3 steps)
+  '3 quick steps — your shop ready for billing in 2 minutes': '3 छोटे steps — 2 मिनट में आपकी दुकान billing के लिए तैयार',
+  'More details (optional)': 'और details (optional)',
+  'Hide details': 'Details छुपाएँ',
+  'Extras': 'अतिरिक्त',
+  'Everything here is optional — finish now, or set it up later from Settings anytime.': 'यहाँ सब कुछ optional है — अभी Finish करें, या बाद में Settings से कभी भी set कर लें।',
 };
 
 /** Romanised Hindi — the way shopkeepers actually type and talk. */
@@ -6579,6 +6585,12 @@ const HINGLISH: Record<string, string> = {
   'Afternoon': 'Dopahar',
   'Evening': 'Shaam',
   'Night': 'Raat',
+  // L1 — onboarding ki gati (wizard 3 steps)
+  '3 quick steps — your shop ready for billing in 2 minutes': '3 chhote steps — 2 minute me aapki dukaan billing ke liye ready',
+  'More details (optional)': 'Aur details (chaaho to)',
+  'Hide details': 'Details chhupao',
+  'Extras': 'Extras',
+  'Everything here is optional — finish now, or set it up later from Settings anytime.': 'Yahan sab kuch optional hai — abhi Finish karo, ya baad me Settings se kabhi bhi set kar lo.',
 };
 
 const DICTS = { hi: HI, hinglish: HINGLISH } as const;

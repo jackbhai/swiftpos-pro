@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { Modal } from '@/components/ui';
 import { useSettings } from '@/store/settings';
 import { GraduationCap, Rocket } from 'lucide-react';
@@ -17,8 +17,15 @@ export default function IntroAsk() {
   const introAsked = useSettings((x) => x.introAsked);
   const set = useSettings((x) => x.set);
   const nav = useNavigate();
+  const loc = useLocation();
 
-  const open = onboarded && !introAsked;
+  /* L1 (onboarding ki gati): wizard ke baad app seedha /pos khulta hai —
+   * ye sawaal pehle bill ke raaste me NAHI aayega. /pos par ye ruka
+   * rehta hai (flag abhi bhi false), aur dukaan-daar ke kisi aur screen
+   * (Dashboard waghera) par jaate hi ek baar puchha jata hai — niyam
+   * wahi: pehli baar, sirf ek baar. */
+  const onPos = loc.pathname.startsWith('/pos');
+  const open = onboarded && !introAsked && !onPos;
   if (!open) return null;
 
   const answer = (yes: boolean) => {
