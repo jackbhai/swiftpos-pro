@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ScanLine, ScanBarcode, Trash2, Plus, Minus, User, Tag, Pause, Play, Percent, StickyNote, ShoppingCart, X, Grid3x3, List, Star, Truck, Store, Globe, Sparkles } from 'lucide-react';
+import { ScanLine, ScanBarcode, Trash2, Plus, Minus, User, Tag, Pause, Play, Percent, StickyNote, ShoppingCart, X, Grid3x3, List, Star, Truck, Store, Globe, Sparkles, Banknote, Smartphone } from 'lucide-react';
 import { useHolds, useCoupons, useCustomers, useStaff } from '@/hooks/useData';
 import { useT, tf } from '@/lib/i18n';
 import { useCatalog, useDebounced, searchProducts } from '@/hooks/useCatalog';
@@ -350,8 +350,11 @@ export default function POS() {
     setCartOpen(false);
   };
 
+  const missingBillFields = () =>
+    system.capture.filter((f) => f.scope === 'bill' && f.required && !billMeta.values[f.key]);
+
   const openPay = () => {
-    const need = system.capture.filter((f) => f.scope === 'bill' && f.required && !billMeta.values[f.key]);
+    const need = missingBillFields();
     if (need.length) {
       errorSound();
       buzz('warning');
@@ -360,6 +363,23 @@ export default function POS() {
     clickSound();
     buzz('light');
     setPayOpen(true);
+  };
+
+  /* L2 — Turant bill: sabse aam do raaste (Cash exact / UPI) bina
+   * PaymentModal khole — modal ka poora flow (split, khata,
+   * balance-adjust) Pay & Settle par waisa hi rehta hai. Customer ki
+   * jama (deposit, credit < 0) lagi ho to turant-raasta modal par hi
+   * bhejta hai, taaki balance adjustment chup-chaap skip na ho jaye. */
+  const quickPay = (mode: 'cash' | 'upi') => {
+    if (!cart.lines.length) return;
+    if (customer && customer.credit < 0) return openPay();
+    const need = missingBillFields();
+    if (need.length) {
+      errorSound();
+      buzz('warning');
+      return toast(tf('{fields} required before payment', { fields: need.map((f) => f.label).join(', ') }), 'err');
+    }
+    void pay(mode, mode === 'cash' ? totals.total : undefined);
   };
 
   /** Cheapest same-salt alternative for a pharmacy cart line (E1). */
@@ -597,29 +617,32 @@ export default function POS() {
                       buzz('light');
                       toast(tf('{name} removed from cart', { name: l.name }), 'info');
                     }}
-                    className="shrink-0 rounded-lg p-1 text-ink3 hover:text-bad hover:bg-bad/10 transition"
+                    className="shrink-0 rounded-lg p-2.5 text-ink3 hover:text-bad hover:bg-bad/10 transition"
+                    aria-label={tf('Remove {name}', { name: l.name })}
                   >
-                    <X size={15} />
+                    <X size={17} />
                   </button>
                 </div>
 
-                {/* Stepper + Quick Edit */}
-                <div className="mt-2.5 flex items-center gap-1.5 border-t border-line/50 pt-2">
+                {/* Stepper + Quick Edit — L2: touch targets 28px -> 40px,
+                    counter par ungli se aaram se lagein (Square/Loyverse star) */}
+                <div className="mt-2.5 flex items-center gap-2 border-t border-line/50 pt-2">
                   <button
                     onClick={() => {
                       cart.inc(l.id, -1);
                       clickSound();
                       buzz('light');
                     }}
-                    className="grid h-7 w-7 place-items-center rounded-xl border border-line bg-surface text-ink hover:border-brand/50 active:scale-95"
+                    className="grid h-10 w-10 place-items-center rounded-xl border border-line bg-surface text-ink hover:border-brand/50 active:scale-95"
+                    aria-label={tt('Less')}
                   >
-                    <Minus size={13} />
+                    <Minus size={16} />
                   </button>
                   <input
                     value={l.qty}
                     onChange={(e) => cart.setQty(l.id, parseFloat(e.target.value) || 0)}
                     inputMode="decimal"
-                    className="h-7 w-14 rounded-xl border border-line bg-surface text-center font-mono text-xs font-bold text-ink outline-none focus:border-brand"
+                    className="h-10 w-16 rounded-xl border border-line bg-surface text-center font-mono text-sm font-bold text-ink outline-none focus:border-brand"
                   />
                   <button
                     onClick={() => {
@@ -627,14 +650,15 @@ export default function POS() {
                       clickSound();
                       buzz('light');
                     }}
-                    className="grid h-7 w-7 place-items-center rounded-xl border border-line bg-surface text-ink hover:border-brand/50 active:scale-95"
+                    className="grid h-10 w-10 place-items-center rounded-xl border border-line bg-surface text-ink hover:border-brand/50 active:scale-95"
+                    aria-label={tt('More')}
                   >
-                    <Plus size={13} />
+                    <Plus size={16} />
                   </button>
 
                   <button
                     onClick={() => { clickSound(); setLineEdit(l.id); }}
-                    className="ml-auto rounded-lg px-2 py-1 text-[11px] font-extrabold text-brand hover:bg-brand/10 transition"
+                    className="ml-auto rounded-lg px-3 py-2.5 text-[11px] font-extrabold text-brand hover:bg-brand/10 transition"
                   >
                     {tt('Edit Line')}
                   </button>
@@ -810,6 +834,24 @@ export default function POS() {
           <span className="font-mono text-3xl font-extrabold tracking-tight text-brand drop-shadow-sm">
             {money(totals.total, s.currency)}
           </span>
+        </div>
+
+        {/* L2 — turant bill: Cash / UPI ek tap me (modal nahi khulta) */}
+        <div className="flex gap-2">
+          <button
+            disabled={!cart.lines.length}
+            onClick={() => quickPay('cash')}
+            className="btn-soft flex-1 py-3 text-sm font-extrabold"
+          >
+            <Banknote size={16} /> {tt('Cash (instant)')}
+          </button>
+          <button
+            disabled={!cart.lines.length}
+            onClick={() => quickPay('upi')}
+            className="btn-soft flex-1 py-3 text-sm font-extrabold"
+          >
+            <Smartphone size={16} /> {tt('UPI (instant)')}
+          </button>
         </div>
 
         <button
