@@ -9,6 +9,7 @@ import { Plus, Pencil, Trash2, Check, X } from 'lucide-react';
 import { Modal, Input, Select } from '@/components/ui';
 import { useCatalog } from '@/hooks/useCatalog';
 import { useShop } from '@/store/settings';
+import { useT, tf } from '@/lib/i18n';
 import { toast } from '@/store/ui';
 import { logActivity } from '@/db/db';
 import {
@@ -18,6 +19,7 @@ import {
 
 export default function CategoryManager({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { system, terms } = useShop();
+  const tt = useT();
   const { list, save } = useManagedCategories();
   const { products } = useCatalog();
   const [newName, setNewName] = useState('');
@@ -74,7 +76,7 @@ export default function CategoryManager({ open, onClose }: { open: boolean; onCl
   };
 
   return (
-    <Modal open={open} onClose={onClose} title={`Categories — ${system.short}`}
+    <Modal open={open} onClose={onClose} title={tf('Categories — {shop}', { shop: system.short })}
       footer={<button className="btn-primary w-full" onClick={onClose}>Ho gaya</button>}>
       <p className="mb-3 text-[11px] text-ink3">
         Ye list sirf <b className="text-ink2">{system.short}</b> dukaan ki hai — dusri dukaan ki list alag rehti hai.
@@ -85,7 +87,7 @@ export default function CategoryManager({ open, onClose }: { open: boolean; onCl
       <div className="mb-3 flex gap-2">
         <Input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Nayi category — jaise Gift Pack"
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } }} />
-        <button type="button" className="btn-primary shrink-0 px-3" onClick={add}><Plus size={15} /> Add</button>
+        <button type="button" className="btn-primary shrink-0 px-3" onClick={add}><Plus size={15} /> {tt('Add')}</button>
       </div>
 
       <div className="space-y-1.5">
@@ -117,7 +119,7 @@ export default function CategoryManager({ open, onClose }: { open: boolean; onCl
                     {list.filter((x) => x !== c).map((x) => <option key={x} value={x}>{x}</option>)}
                   </Select>
                   <button type="button" className="btn-danger px-3 py-1.5 text-xs" disabled={busy} onClick={() => commitDelete(c)}>Delete pakka</button>
-                  <button type="button" className="btn-ghost px-3 py-1.5 text-xs" onClick={() => setDeleting(null)}>Cancel</button>
+                  <button type="button" className="btn-ghost px-3 py-1.5 text-xs" onClick={() => setDeleting(null)}>{tt('Cancel')}</button>
                 </div>
               </div>
             )}

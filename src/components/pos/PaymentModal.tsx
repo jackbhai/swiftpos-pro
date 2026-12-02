@@ -5,7 +5,7 @@ import UpiPay from './UpiPay';
 import { money, cx } from '@/lib/format';
 import { selectPayMode, isPayModeActive } from '@/lib/payModes';
 import { useSettings } from '@/store/settings';
-import { useT } from '@/lib/i18n';
+import { useT, tf } from '@/lib/i18n';
 import type { PayMode, SplitPart, GiftCard } from '@/db/types';
 import { db, uid } from '@/db/db';
 import { advanceOf } from '@/lib/khata';
@@ -100,13 +100,13 @@ export default function PaymentModal({
   const quickAdd = async () => {
     const name = qaName.trim();
     const phone = qaPhone.replace(/\D/g, '');
-    if (!name) return toast('Graahak ka naam likho', 'err');
-    if (phone.length < 10) return toast('Sahi phone number likho (10 digit)', 'err');
+    if (!name) return toast(tt('Enter the customer name'), 'err');
+    if (phone.length < 10) return toast(tt('Enter a valid phone number (10 digits)'), 'err');
     const existing = (await db.customers.toArray()).find((c) => c.phone.replace(/\D/g, '') === phone);
     if (existing) {
       setLocalCust({ id: existing.id, name: existing.name, credit: existing.credit });
       onCustomerSet?.(existing.id, existing.name);
-      return toast(`${existing.name} pehle se maujood hai — wahi attach ho gaya`);
+      return toast(tf('{name} already exists — attached the same customer', { name: existing.name }));
     }
     const c = {
       id: uid('c_'), name, phone, points: 0, credit: 0, totalSpend: 0, visits: 0, createdAt: Date.now(),
@@ -114,7 +114,7 @@ export default function PaymentModal({
     await db.customers.add(c as any);
     setLocalCust({ id: c.id, name, credit: 0 });
     onCustomerSet?.(c.id, name);
-    toast(`✓ ${name} jud gaya — khata ban gaya`);
+    toast(tf('✓ {name} added — khata created', { name }));
   };
 
   const lookupCard = async () => {
@@ -124,18 +124,18 @@ export default function PaymentModal({
     const found = await db.giftCards.where('code').equals(code).first();
     if (!found) {
       setCard(null);
-      return toast('Gift card not found', 'err');
+      return toast(tt('Gift card not found'), 'err');
     }
     if (!found.active) {
       setCard(null);
-      return toast('This card is inactive', 'err');
+      return toast(tt('This card is inactive'), 'err');
     }
     if (found.expiry && new Date(found.expiry).getTime() < Date.now()) {
       setCard(null);
-      return toast('Card has expired', 'err');
+      return toast(tt('Card has expired'), 'err');
     }
     setCard(found);
-    toast(`Available balance: ${money(found.balance, s.currency)}`);
+    toast(tf('Available balance: {amount}', { amount: money(found.balance, s.currency) }));
   };
 
   const redeemCard = async () => {
@@ -149,7 +149,7 @@ export default function PaymentModal({
         { ts: Date.now(), type: 'redeem' as const, amount: use, ref: 'POS bill' },
       ],
     });
-    toast(`${money(use, s.currency)} redeemed from gift card`);
+    toast(tf('{amount} redeemed from gift card', { amount: money(use, s.currency) }));
   };
 
   const tenderNum = parseFloat(tendered || '0');
@@ -185,18 +185,18 @@ export default function PaymentModal({
   /** Kam paise mile aur graahak nahi hai — khata ke liye yahin jodna hoga. */
   const quickAddBox = (
     <div className="rounded-2xl border border-warn/40 bg-warn/10 p-3 space-y-2">
-      <p className="flex items-center gap-1.5 text-xs font-bold text-warn"><UserPlus size={14} /> Khata ke liye graahak chahiye — yahin jod dein (flow nahi rukega)</p>
+      <p className="flex items-center gap-1.5 text-xs font-bold text-warn"><UserPlus size={14} /> {tt('A customer is needed for khata — add here (the flow will not stop)')}</p>
       <div className="flex gap-2">
-        <Input value={qaName} onChange={(e) => setQaName(e.target.value)} placeholder="Graahak ka naam" />
-        <Input value={qaPhone} onChange={(e) => setQaPhone(e.target.value)} placeholder="Phone (10 digit)" inputMode="numeric" />
+        <Input value={qaName} onChange={(e) => setQaName(e.target.value)} placeholder={tt('Customer name')} />
+        <Input value={qaPhone} onChange={(e) => setQaPhone(e.target.value)} placeholder={tt('Phone (10 digit)')} inputMode="numeric" />
       </div>
-      <button className="btn-primary w-full py-2 text-xs" onClick={quickAdd}>Graahak jodo aur aage badho</button>
+      <button className="btn-primary w-full py-2 text-xs" onClick={quickAdd}>{tt('Add customer and continue')}</button>
     </div>
   );
 
   const khataShortfallPanel = (amt: number) => (
     <div className="rounded-2xl border border-warn/40 bg-warn/10 p-3 text-center text-sm font-bold text-warn">
-      Baaki {money(amt, s.currency)} {custName ? `${custName} ke ` : ''}khate me jayega
+      {custName ? tf('Remaining {amount} will go to {name}’s khata', { amount: money(amt, s.currency), name: custName }) : tf('Remaining {amount} will go to khata', { amount: money(amt, s.currency) })}
     </div>
   );
 
@@ -240,7 +240,7 @@ export default function PaymentModal({
           }}
         >
           <CheckCircle2 size={18} />
-          <span>Confirm Payment ({money(total, s.currency)})</span>
+          <span>{tf('Confirm Payment ({amount})', { amount: money(total, s.currency) })}</span>
         </button>
       }
     >
@@ -252,7 +252,7 @@ export default function PaymentModal({
         </p>
         {usedAmt > 0 && (
           <p className="mt-1 text-xs font-bold text-ok">
-            Khata balance {money(usedAmt, s.currency)} adjust ke baad dena sirf {money(payable, s.currency)}
+            {tf('After adjusting khata balance {used}, you only pay {payable}', { used: money(usedAmt, s.currency), payable: money(payable, s.currency) })}
           </p>
         )}
       </div>
@@ -283,7 +283,7 @@ export default function PaymentModal({
               )}
             >
               <Icon size={20} className={active ? 'drop-shadow-[0_0_6px_rgba(var(--brand),0.6)]' : ''} />
-              <span>{m.label}</span>
+              <span>{tt(m.label)}</span>
             </button>
           );
         })}
@@ -293,7 +293,7 @@ export default function PaymentModal({
       {advance > 0 && (
         <div className="mt-4 space-y-2 rounded-2xl border border-ok/40 bg-ok/10 p-3">
           <p className="flex items-center gap-1.5 text-xs font-bold text-ok">
-            <PiggyBank size={15} /> Is graahak ke {money(advance, s.currency)} khate me jama hain{custName ? ` — ${custName}` : ''}
+            <PiggyBank size={15} /> {custName ? tf('{amount} is deposited in this customer’s khata — {name}', { amount: money(advance, s.currency), name: custName }) : tf('{amount} is deposited in this customer’s khata', { amount: money(advance, s.currency) })}
           </p>
           {balAllowed ? (
             <>
@@ -305,18 +305,18 @@ export default function PaymentModal({
                   setUseBal(!useBal);
                 }}
               >
-                {useBal ? '✓ Balance se adjust hoga' : 'Balance se adjust karo'}
+                {useBal ? tt('✓ Will be adjusted from balance') : tt('Adjust from balance')}
               </button>
               {useBal && (
                 <div className="flex items-center gap-2">
-                  <span className="text-[11px] font-bold text-ink2">Kitna adjust?</span>
+                  <span className="text-[11px] font-bold text-ink2">{tt('How much to adjust?')}</span>
                   <Input inputMode="decimal" value={useBalAmt} onChange={(e) => setUseBalAmt(e.target.value)} />
-                  <span className="whitespace-nowrap text-[11px] text-ink3">zyada se zyada {money(Math.min(advance, total), s.currency)}</span>
+                  <span className="whitespace-nowrap text-[11px] text-ink3">{tf('max {amount}', { amount: money(Math.min(advance, total), s.currency) })}</span>
                 </div>
               )}
             </>
           ) : (
-            <p className="text-[11px] text-ink2">Is payment mode me balance adjust nahi hota — Cash / UPI / Card / Split chunein.</p>
+            <p className="text-[11px] text-ink2">{tt('Balance cannot be adjusted in this payment mode — choose Cash / UPI / Card / Split.')}</p>
           )}
         </div>
       )}
@@ -324,7 +324,7 @@ export default function PaymentModal({
       {/* Mode: Cash */}
       {mode === 'cash' && (
         <div className="mt-4 space-y-3">
-          <Field label="Cash Tendered / Received">
+          <Field label={tt('Cash Tendered / Received')}>
             <Input
               inputMode="decimal"
               value={tendered}
@@ -349,7 +349,7 @@ export default function PaymentModal({
           </div>
           {tendered && change >= 0 && (
             <div className="rounded-2xl border border-ok/40 bg-ok/10 p-3 text-center font-mono text-lg font-bold text-ok transition">
-              Change: {money(change, s.currency)}
+              {tf('Change: {amount}', { amount: money(change, s.currency) })}
             </div>
           )}
           {/* Change nahi hai? Khate me jama karo (Hissa-1a) */}
@@ -361,12 +361,12 @@ export default function PaymentModal({
               >
                 <PiggyBank size={13} className="mr-1" />
                 {depositChange
-                  ? `✓ ${money(change, s.currency)} ${custName ? `${custName} ke ` : ''}khate me jama hoga`
-                  : `Change khate me jama karo (${money(change, s.currency)})`}
+                  ? (custName ? tf('✓ {amount} will be deposited to {name}’s khata', { amount: money(change, s.currency), name: custName }) : tf('✓ {amount} will be deposited to khata', { amount: money(change, s.currency) }))
+                  : tf('Deposit change to khata ({amount})', { amount: money(change, s.currency) })}
               </button>
             ) : (
               <div className="space-y-2">
-                <p className="text-center text-[11px] font-bold text-ink2">Change {money(change, s.currency)} khate me jama karna hai? Pehle graahak jodein:</p>
+                <p className="text-center text-[11px] font-bold text-ink2">{tf('Deposit change of {amount} to khata? Add a customer first:', { amount: money(change, s.currency) })}</p>
                 {quickAddBox}
               </div>
             )
@@ -379,7 +379,7 @@ export default function PaymentModal({
       {/* Mode: Split */}
       {mode === 'split' && (
         <div className="mt-4 space-y-2.5">
-          <p className="label">Split Payment Breakdown</p>
+          <p className="label">{tt('Split Payment Breakdown')}</p>
           {splits.map((sp, i) => (
             <div key={i} className="flex gap-2">
               <select
@@ -393,7 +393,7 @@ export default function PaymentModal({
               >
                 {['cash', 'upi', 'card', 'wallet', 'credit'].map((m) => (
                   <option key={m} value={m}>
-                    {m.toUpperCase()}
+                    {tt(m.toUpperCase())}
                   </option>
                 ))}
               </select>
@@ -414,7 +414,7 @@ export default function PaymentModal({
               className="text-brand font-bold hover:underline"
               onClick={() => setSplits([...splits, { mode: 'cash', amount: 0 }])}
             >
-              + Add Another Split Part
+              + {tt('Add Another Split Part')}
             </button>
             <span
               className={cx(
@@ -422,8 +422,8 @@ export default function PaymentModal({
                 Math.abs(splitSum + usedAmt - total) < 0.5 ? 'text-ok' : 'text-warn',
               )}
             >
-              Split: {money(splitSum + usedAmt, s.currency)} / {money(total, s.currency)}
-              {usedAmt > 0 && <span className="block text-[10px] font-semibold text-ok">isme {money(usedAmt, s.currency)} khata balance shamil hai</span>}
+              {tf('Split: {sum} / {total}', { sum: money(splitSum + usedAmt, s.currency), total: money(total, s.currency) })}
+              {usedAmt > 0 && <span className="block text-[10px] font-semibold text-ok">{tf('includes {amount} khata balance', { amount: money(usedAmt, s.currency) })}</span>}
             </span>
           </div>
         </div>
@@ -447,7 +447,7 @@ export default function PaymentModal({
       {/* UPI/Card par kitna mila — kam mile to baaki khate me (Hissa-1b) */}
       {(mode === 'upi' || mode === 'card') && (
         <div className="mt-4 space-y-2">
-          <Field label={`Kitna mila? (khaali chhodo = pura ${money(payable, s.currency)} mil gaya)`}>
+          <Field label={tf('How much received? (leave blank = full {amount} received)', { amount: money(payable, s.currency) })}>
             <Input
               inputMode="decimal"
               value={received}
@@ -462,7 +462,7 @@ export default function PaymentModal({
       {/* Mode: Wallet / Gift Card */}
       {mode === 'wallet' && (
         <div className="mt-4 space-y-2.5">
-          <Field label="Gift Card / Customer Wallet Code">
+          <Field label={tt('Gift Card / Customer Wallet Code')}>
             <div className="flex gap-2">
               <Input
                 value={cardCode}
@@ -471,7 +471,7 @@ export default function PaymentModal({
                 placeholder="e.g. GC-8K2M-4QT9"
               />
               <button className="btn-soft" onClick={lookupCard}>
-                Lookup
+                {tt('Lookup')}
               </button>
             </div>
           </Field>
@@ -484,12 +484,12 @@ export default function PaymentModal({
                   : 'border-warn/40 bg-warn/10 text-warn',
               )}
             >
-              <b>{card.kind.toUpperCase()} Card</b> · Available Balance:{' '}
+              <b>{tf('{kind} Card', { kind: card.kind.toUpperCase() })}</b> · {tt('Available Balance')}:{' '}
               <b>{money(card.balance, s.currency)}</b>
               <br />
               {card.balance >= total
-                ? `Full bill covered by card. Remaining balance will be ${money(card.balance - total, s.currency)}.`
-                : `Card balance will cover ${money(card.balance, s.currency)}. Please collect remaining ${money(total - card.balance, s.currency)}.`}
+                ? tf('Full bill covered by card. Remaining balance will be {amount}.', { amount: money(card.balance - total, s.currency) })
+                : tf('Card balance will cover {amount}. Please collect remaining {remaining}.', { amount: money(card.balance, s.currency), remaining: money(total - card.balance, s.currency) })}
             </div>
           )}
         </div>
@@ -498,7 +498,7 @@ export default function PaymentModal({
       {/* Mode: Credit */}
       {mode === 'credit' && (
         <div className="mt-4 rounded-2xl border border-warn/40 bg-warn/10 p-3 text-xs text-warn leading-relaxed">
-          This amount will be booked directly to the customer's ledger khata. Ensure customer name and phone number are selected.
+          {tt('This amount will be booked directly to the customer’s ledger khata. Ensure customer name and phone number are selected.')}
         </div>
       )}
     </Modal>

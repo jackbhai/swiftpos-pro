@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useT, tf } from '@/lib/i18n';
 import { Printer, Play, Sparkles, FileText, QrCode, Usb, Bluetooth } from 'lucide-react';
 import { Card, SectionTitle, Badge, Field, Input } from '@/components/ui';
 import { printHTML } from '@/lib/receipt';
@@ -8,6 +9,7 @@ import { toast } from '@/store/ui';
 import { clickSound, successSound, buzz } from '@/lib/sound';
 
 export default function PrinterTestBench() {
+  const tt = useT();
   const s = useSettings();
   const [sampleShop, setSampleShop] = useState(s.shopName || 'Swift Store');
   const [samplePhone, setSamplePhone] = useState(s.phone || '9876543210');
@@ -120,50 +122,50 @@ export default function PrinterTestBench() {
 
     printHTML(html);
     successSound();
-    toast(`Sent ${size} test print to printer`);
+    toast(tf('Sent {size} test print to printer', { size }));
   };
 
   const testDrawerKick = () => {
     clickSound();
     buzz('heavy');
     // Drawer kick pulse ESC p 0 25 250
-    toast('Cash drawer kick pulse sent via printer driver');
+    toast(tt('Cash drawer kick pulse sent via printer driver'));
   };
 
   return (
     <div className="space-y-4">
       <SectionTitle
-        title="Thermal & Hardware Studio"
-        sub="Test 58mm, 80mm thermal receipts, A4 GST invoices, and cash drawer kick signals"
-        right={<Badge tone="brand">Hardware Ready</Badge>}
+        title={tt('Thermal & Hardware Studio')}
+        sub={tt('Test 58mm, 80mm thermal receipts, A4 GST invoices, and cash drawer kick signals')}
+        right={<Badge tone="brand">{tt('Hardware Ready')}</Badge>}
       />
 
       <div className="grid gap-4 lg:grid-cols-2">
         {/* Test Controls Card */}
         <Card className="space-y-4">
           <h3 className="text-sm font-extrabold text-ink flex items-center gap-2">
-            <Printer size={16} className="text-brand" /> Live Print Test Bench
+            <Printer size={16} className="text-brand" /> {tt('Live Print Test Bench')}
           </h3>
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Shop Name on Test Print">
+            <Field label={tt('Shop Name on Test Print')}>
               <Input value={sampleShop} onChange={(e) => setSampleShop(e.target.value)} />
             </Field>
-            <Field label="Phone">
+            <Field label={tt('Phone')}>
               <Input value={samplePhone} onChange={(e) => setSamplePhone(e.target.value)} />
             </Field>
           </div>
 
           <div className="space-y-2 pt-2 border-t border-line">
-            <p className="label">1-Tap Test Print by Format</p>
+            <p className="label">{tt('1-Tap Test Print by Format')}</p>
             <div className="grid grid-cols-3 gap-2">
               <button
                 onClick={() => printSampleReceipt('58mm')}
                 className="btn-soft flex flex-col items-center justify-center gap-1.5 py-3 text-xs"
               >
                 <Printer size={18} className="text-brand" />
-                <span className="font-bold">58mm Thermal</span>
-                <span className="text-[10px] text-ink3">2-inch roll</span>
+                <span className="font-bold">{tt('58mm Thermal')}</span>
+                <span className="text-[10px] text-ink3">{tt('2-inch roll')}</span>
               </button>
 
               <button
@@ -171,8 +173,8 @@ export default function PrinterTestBench() {
                 className="btn-soft flex flex-col items-center justify-center gap-1.5 py-3 text-xs"
               >
                 <Printer size={18} className="text-ok" />
-                <span className="font-bold">80mm Thermal</span>
-                <span className="text-[10px] text-ink3">3-inch roll (Std)</span>
+                <span className="font-bold">{tt('80mm Thermal')}</span>
+                <span className="text-[10px] text-ink3">{tt('3-inch roll (Std)')}</span>
               </button>
 
               <button
@@ -180,26 +182,26 @@ export default function PrinterTestBench() {
                 className="btn-soft flex flex-col items-center justify-center gap-1.5 py-3 text-xs"
               >
                 <FileText size={18} className="text-warn" />
-                <span className="font-bold">A4 Tax Invoice</span>
-                <span className="text-[10px] text-ink3">Laser / Inkjet</span>
+                <span className="font-bold">{tt('A4 Tax Invoice')}</span>
+                <span className="text-[10px] text-ink3">{tt('Laser / Inkjet')}</span>
               </button>
             </div>
           </div>
 
           <div className="pt-2 border-t border-line flex items-center justify-between">
             <div>
-              <p className="text-xs font-bold text-ink">Cash Drawer Kick Pulse</p>
-              <p className="text-[11px] text-ink3">Sends RJ11 pulse (ESC p 0 25 250)</p>
+              <p className="text-xs font-bold text-ink">{tt('Cash Drawer Kick Pulse')}</p>
+              <p className="text-[11px] text-ink3">{tt('Sends RJ11 pulse (ESC p 0 25 250)')}</p>
             </div>
             <button onClick={testDrawerKick} className="btn-ghost text-xs">
-              <Play size={14} /> Test Drawer Kick
+              <Play size={14} /> {tt('Test Drawer Kick')}
             </button>
           </div>
         </Card>
 
         {/* Live Thermal Paper Visual Preview */}
         <Card className="flex flex-col items-center justify-center p-4 bg-surface2/30">
-          <p className="label mb-2 text-center">Thermal Paper Simulated Preview</p>
+          <p className="label mb-2 text-center">{tt('Thermal Paper Simulated Preview')}</p>
           <div
             className="w-full max-w-[280px] rounded-lg bg-white p-4 text-black font-mono shadow-2xl transition-all"
             style={{ fontSize: '11px', lineHeight: '1.3' }}
@@ -237,33 +239,33 @@ export default function PrinterTestBench() {
       {/* Hardware Connection Setup Guide */}
       <Card className="space-y-3">
         <h3 className="text-sm font-extrabold text-ink flex items-center gap-2">
-          <Sparkles size={16} className="text-brand" /> Supported Hardware & Quick Setup
+          <Sparkles size={16} className="text-brand" /> {tt('Supported Hardware & Quick Setup')}
         </h3>
         <div className="grid gap-3 sm:grid-cols-3">
           <div className="rounded-xl border border-line bg-surface2/50 p-3 space-y-1.5">
             <div className="flex items-center gap-2 text-xs font-bold text-ink">
-              <Usb size={16} className="text-brand" /> USB Thermal Printers
+              <Usb size={16} className="text-brand" /> {tt('USB Thermal Printers')}
             </div>
             <p className="text-[11px] text-ink3 leading-relaxed">
-              Connect printer via USB. On Windows/Mac/Linux, install standard ESC/POS or manufacturer driver (TVS, EPSON, NGX, Everycom).
+              {tt('Connect printer via USB. On Windows/Mac/Linux, install standard ESC/POS or manufacturer driver (TVS, EPSON, NGX, Everycom).')}
             </p>
           </div>
 
           <div className="rounded-xl border border-line bg-surface2/50 p-3 space-y-1.5">
             <div className="flex items-center gap-2 text-xs font-bold text-ink">
-              <Bluetooth size={16} className="text-ok" /> Bluetooth Mobile Printers
+              <Bluetooth size={16} className="text-ok" /> {tt('Bluetooth Mobile Printers')}
             </div>
             <p className="text-[11px] text-ink3 leading-relaxed">
-              Pair Bluetooth printer in phone settings (default PIN 0000 or 1234). Choose 58mm in SwiftPOS for instant pocket printing.
+              {tt('Pair Bluetooth printer in phone settings (default PIN 0000 or 1234). Choose 58mm in SwiftPOS for instant pocket printing.')}
             </p>
           </div>
 
           <div className="rounded-xl border border-line bg-surface2/50 p-3 space-y-1.5">
             <div className="flex items-center gap-2 text-xs font-bold text-ink">
-              <QrCode size={16} className="text-warn" /> 1D / 2D Barcode Scanners
+              <QrCode size={16} className="text-warn" /> {tt('1D / 2D Barcode Scanners')}
             </div>
             <p className="text-[11px] text-ink3 leading-relaxed">
-              Plug USB/Bluetooth handheld barcode gun (HID mode). Scans automatically add products to billing cart with zero clicks.
+              {tt('Plug USB/Bluetooth handheld barcode gun (HID mode). Scans automatically add products to billing cart with zero clicks.')}
             </p>
           </div>
         </div>

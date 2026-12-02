@@ -10,11 +10,13 @@ import { hashPin, APP_LOCK_SALT } from '@/lib/pin';
 import { Card, Input, Field, Badge, Select, Toggle, Spinner } from '@/components/ui';
 import { toast } from '@/store/ui';
 import { cx } from '@/lib/format';
+import { useT, tf } from '@/lib/i18n';
 
 const STEPS = ['Shop', 'System', 'Data', 'Payments', 'Security'] as const;
 
 /** First-run setup wizard — 5 steps from install to first bill. */
 export default function Welcome() {
+  const tt = useT();
   const s = useSettings();
   const nav = useNavigate();
   const [step, setStep] = useState(0);
@@ -31,8 +33,8 @@ export default function Welcome() {
     setBusy('file');
     try {
       const res = await importText(await f.text(), { ...defaultImportOptions(), mode: 'merge' } as any);
-      toast(res.message || `${res.inserted} rows imported`);
-    } catch (e: any) { toast(e?.message || 'Import failed', 'err'); }
+      toast(res.message || tf('{n} rows imported', { n: res.inserted }));
+    } catch (e: any) { toast(e?.message || tt('Import failed'), 'err'); }
     setBusy('');
   };
 
@@ -47,7 +49,7 @@ export default function Welcome() {
     /* Owner ka pakka niyam: starting me KOI seed/demo option nahi — har
        dukaan bilkul 0 se shuru hoti hai. Testing ka data sirf Settings se
        aata hai (100 main items ya poora demo store), yahan se kabhi nahi. */
-    toast('Setup complete — happy billing! 🎉');
+    toast(tt('Setup complete — happy billing! 🎉'));
     nav('/pos');
   };
 
@@ -60,16 +62,16 @@ export default function Welcome() {
         <div className="flex items-center gap-3">
           <span className="grid h-11 w-11 place-items-center rounded-2xl bg-brand/15 text-brand"><Rocket size={20} /></span>
           <div className="min-w-0 flex-1">
-            <p className="text-lg font-extrabold text-ink">Welcome to SwiftPOS Pro</p>
-            <p className="text-[11px] text-ink3">5 chhote steps — 2 minute me aapki dukaan billing ke liye ready.</p>
+            <p className="text-lg font-extrabold text-ink">{tt('Welcome to SwiftPOS Pro')}</p>
+            <p className="text-[11px] text-ink3">{tt('5 chhote steps — 2 minute me aapki dukaan billing ke liye ready.')}</p>
           </div>
-          <Badge tone="brand">Step {step + 1}/{STEPS.length}</Badge>
+          <Badge tone="brand">{tf('Step {a}/{b}', { a: step + 1, b: STEPS.length })}</Badge>
         </div>
         <div className="mt-3 flex gap-1">
           {STEPS.map((label, i) => (
             <div key={label} className="flex-1">
               <div className={cx('h-1.5 rounded-full', i <= step ? 'bg-brand' : 'bg-surface2')} />
-              <p className={cx('mt-1 text-[10px]', i === step ? 'text-brand' : 'text-ink3')}>{label}</p>
+              <p className={cx('mt-1 text-[10px]', i === step ? 'text-brand' : 'text-ink3')}>{tt(label)}</p>
             </div>
           ))}
         </div>
@@ -77,32 +79,32 @@ export default function Welcome() {
 
       {step === 0 && (
         <Card>
-          <StepHead icon={<Store size={16} />} title="Dukaan ki jaankari" sub="Ye bill par chhapega" />
+          <StepHead icon={<Store size={16} />} title={tt('Dukaan ki jaankari')} sub={tt('Ye bill par chhapega')} />
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Shop name *"><Input value={shop.shopName} onChange={(e) => setShop({ ...shop, shopName: e.target.value })} placeholder="Sharma General Store" autoFocus /></Field>
-            <Field label="Phone"><Input value={shop.phone} onChange={(e) => setShop({ ...shop, phone: e.target.value })} placeholder="+91 98xxx xxxxx" /></Field>
-            <Field label="Address"><Input value={shop.address} onChange={(e) => setShop({ ...shop, address: e.target.value })} /></Field>
-            <Field label="GSTIN (optional)"><Input value={shop.gstin} onChange={(e) => setShop({ ...shop, gstin: e.target.value.toUpperCase() })} /></Field>
-            <Field label="Currency">
+            <Field label={tt('Shop name *')}><Input value={shop.shopName} onChange={(e) => setShop({ ...shop, shopName: e.target.value })} placeholder="Sharma General Store" autoFocus /></Field>
+            <Field label={tt('Phone')}><Input value={shop.phone} onChange={(e) => setShop({ ...shop, phone: e.target.value })} placeholder="+91 98xxx xxxxx" /></Field>
+            <Field label={tt('Address')}><Input value={shop.address} onChange={(e) => setShop({ ...shop, address: e.target.value })} /></Field>
+            <Field label={tt('GSTIN (optional)')}><Input value={shop.gstin} onChange={(e) => setShop({ ...shop, gstin: e.target.value.toUpperCase() })} /></Field>
+            <Field label={tt('Currency')}>
               <Select value={shop.currency} onChange={(e) => setShop({ ...shop, currency: e.target.value })}>
-                <option value="₹">₹ Indian Rupee</option><option value="$">$ Dollar</option><option value="€">€ Euro</option><option value="£">£ Pound</option><option value="৳">৳ Taka</option><option value="Rs">Rs</option>
+                <option value="₹">₹ {tt('Indian Rupee')}</option><option value="$">$ {tt('Dollar')}</option><option value="€">€ {tt('Euro')}</option><option value="£">£ {tt('Pound')}</option><option value="৳">৳ {tt('Taka')}</option><option value="Rs">Rs</option>
               </Select>
             </Field>
-            <Field label="Invoice prefix"><Input value={invoicePrefix} onChange={(e) => setInvoicePrefix(e.target.value)} /></Field>
+            <Field label={tt('Invoice prefix')}><Input value={invoicePrefix} onChange={(e) => setInvoicePrefix(e.target.value)} /></Field>
           </div>
         </Card>
       )}
 
       {step === 1 && (
         <Card>
-          <StepHead icon={<Boxes size={16} />} title="Business system chuniye" sub="Sweets / Mithai Bakery se alag hai — list ke upar dekhiye" />
+          <StepHead icon={<Boxes size={16} />} title={tt('Business system chuniye')} sub={tt('Sweets / Mithai Bakery se alag hai — list ke upar dekhiye')} />
           <div className="grid gap-2 sm:grid-cols-2">
             {systemsForPicker().map((sys) => (
               <button key={sys.id} onClick={() => setSystemId(sys.id)}
                 className={cx('rounded-2xl border p-3 text-left transition', systemId === sys.id ? 'border-brand bg-brand/10' : 'border-line hover:border-brand/40')}>
                 <div className="flex items-center gap-2">
                   <p className="min-w-0 flex-1 truncate text-sm font-bold text-ink">{sys.emoji} {sys.short}</p>
-                  {sys.id === 'sweets' && <Badge tone="brand">naya</Badge>}
+                  {sys.id === 'sweets' && <Badge tone="brand">{tt('naya')}</Badge>}
                 </div>
                 <p className="text-[11px] text-ink3">{sys.blurb}</p>
               </button>
@@ -113,53 +115,53 @@ export default function Welcome() {
 
       {step === 2 && (
         <Card>
-          <StepHead icon={<Database size={16} />} title="Data laaiye" sub="Dukaan bilkul 0 se shuru hogi — chaaho to apni purani file import kar lo" />
+          <StepHead icon={<Database size={16} />} title={tt('Data laaiye')} sub={tt('Dukaan bilkul 0 se shuru hogi — chaaho to apni purani file import kar lo')} />
           <label className="flex cursor-pointer items-center justify-between rounded-2xl border border-dashed border-line p-4 hover:border-brand/50">
-            <span className="text-xs text-ink2"><Upload size={14} className="mr-1 inline" /> JSON / CSV file chuniye (products, customers ya poora backup)</span>
+            <span className="text-xs text-ink2"><Upload size={14} className="mr-1 inline" /> {tt('JSON / CSV file chuniye (products, customers ya poora backup)')}</span>
             <input type="file" accept=".json,.csv,.txt" className="hidden" onChange={(e) => e.target.files?.[0] && importFile(e.target.files[0])} />
-            <span className="btn-soft">{busy === 'file' ? <Spinner /> : 'Browse'}</span>
+            <span className="btn-soft">{busy === 'file' ? <Spinner /> : tt('Browse')}</span>
           </label>
-          <p className="mt-2 text-[11px] text-ink3">Koi file nahi hai? Koi baat nahi — dukaan khaali shuru hogi, items baad me Inventory se ek-ek karke jod sakte ho. Baad me bhi import kar sakte hain: Settings → JSON tab.</p>
+          <p className="mt-2 text-[11px] text-ink3">{tt('Koi file nahi hai? Koi baat nahi — dukaan khaali shuru hogi, items baad me Inventory se ek-ek karke jod sakte ho. Baad me bhi import kar sakte hain: Settings → JSON tab.')}</p>
         </Card>
       )}
 
       {step === 3 && (
         <Card>
-          <StepHead icon={<Wallet size={16} />} title="Payment setup" sub="UPI QR har bill par apne aap aa jaega" />
+          <StepHead icon={<Wallet size={16} />} title={tt('Payment setup')} sub={tt('UPI QR har bill par apne aap aa jaega')} />
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="UPI ID (VPA)" hint="jaise shop@okhdfcbank"><Input value={upi.vpa} onChange={(e) => setUpi({ ...upi, vpa: e.target.value })} /></Field>
-            <Field label="Payee name"><Input value={upi.payeeName} onChange={(e) => setUpi({ ...upi, payeeName: e.target.value })} placeholder={shop.shopName} /></Field>
+            <Field label={tt('UPI ID (VPA)')} hint={tt('jaise shop@okhdfcbank')}><Input value={upi.vpa} onChange={(e) => setUpi({ ...upi, vpa: e.target.value })} /></Field>
+            <Field label={tt('Payee name')}><Input value={upi.payeeName} onChange={(e) => setUpi({ ...upi, payeeName: e.target.value })} placeholder={shop.shopName} /></Field>
           </div>
-          <p className="mt-2 text-[11px] text-ink3">Skip kar sakte hain — cash/card modes waise hi chalte rahenge.</p>
+          <p className="mt-2 text-[11px] text-ink3">{tt('Skip kar sakte hain — cash/card modes waise hi chalte rahenge.')}</p>
         </Card>
       )}
 
       {step === 4 && (
         <Card>
-          <StepHead icon={<ShieldCheck size={16} />} title="Security" sub="Dukaan par app lock rakhna behtar hota hai" />
-          <Toggle checked={lock} onChange={setLock} label="App lock PIN chalu kijiye" />
+          <StepHead icon={<ShieldCheck size={16} />} title={tt('Security')} sub={tt('Dukaan par app lock rakhna behtar hota hai')} />
+          <Toggle checked={lock} onChange={setLock} label={tt('App lock PIN chalu kijiye')} />
           {lock && (
-            <Field label="4-6 digit PIN" className="mt-3">
+            <Field label={tt('4-6 digit PIN')} className="mt-3">
               <Input inputMode="numeric" maxLength={6} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} placeholder="••••" />
             </Field>
           )}
           <div className="mt-3 rounded-xl border border-line bg-surface2 p-3 text-[11px] text-ink3">
-            <b className="text-ink">Aapka data kahan rehta hai?</b> Sab kuch is device ke andar (IndexedDB). Cloud sync tab tak band hai jab tak aap khud Cloud screen par apna Firebase/Supabase nahi jodte.
+            <b className="text-ink">{tt('Aapka data kahan rehta hai?')}</b> {tt('Sab kuch is device ke andar (IndexedDB). Cloud sync tab tak band hai jab tak aap khud Cloud screen par apna Firebase/Supabase nahi jodte.')}
           </div>
         </Card>
       )}
 
       <div className="flex items-center justify-between gap-2">
-        <button className="btn-ghost" onClick={back} disabled={step === 0}><ArrowLeft size={15} /> Back</button>
+        <button className="btn-ghost" onClick={back} disabled={step === 0}><ArrowLeft size={15} /> {tt('Back')}</button>
         <div className="flex gap-2">
-          <button className="btn-soft" onClick={() => { s.set({ onboarded: true } as any); nav('/'); }}>Skip setup</button>
+          <button className="btn-soft" onClick={() => { s.set({ onboarded: true } as any); nav('/'); }}>{tt('Skip setup')}</button>
           {step < STEPS.length - 1
-            ? <button className="btn-primary" onClick={() => { if (step === 0 && !shop.shopName.trim()) return toast('Shop ka naam likhiye', 'err'); if (step === 1) s.applySystem(systemId as any, true); next(); }}>Next <ArrowRight size={15} /></button>
-            : <button className="btn-primary" onClick={finish}><Check size={15} /> Finish setup</button>}
+            ? <button className="btn-primary" onClick={() => { if (step === 0 && !shop.shopName.trim()) return toast(tt('Shop ka naam likhiye'), 'err'); if (step === 1) s.applySystem(systemId as any, true); next(); }}>{tt('Next')} <ArrowRight size={15} /></button>
+            : <button className="btn-primary" onClick={finish}><Check size={15} /> {tt('Finish setup')}</button>}
         </div>
       </div>
 
-      <p className="pb-6 text-center text-[11px] text-ink3"><Sparkles size={11} className="mr-1 inline" /> 493 features · offline-first · aapka data aapke paas</p>
+      <p className="pb-6 text-center text-[11px] text-ink3"><Sparkles size={11} className="mr-1 inline" /> {tt('493 features · offline-first · aapka data aapke paas')}</p>
     </div>
   );
 }

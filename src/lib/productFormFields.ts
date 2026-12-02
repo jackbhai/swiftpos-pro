@@ -18,6 +18,7 @@
  */
 import type { SystemId } from './systems';
 import type { Product } from '@/db/types';
+import { t } from './i18n';
 
 export type ProductFormField =
   | 'category' | 'price' | 'cost' | 'stock' | 'unit' | 'gst'
@@ -97,12 +98,12 @@ const BASE_LABELS: Record<ProductFormField, string> = {
 };
 
 export function productFieldLabel(systemId: SystemId, field: ProductFormField, vendorTerm?: string): string {
-  if (field === 'vendor' && vendorTerm) return vendorTerm;
+  if (field === 'vendor' && vendorTerm) return t(vendorTerm);
   if (systemId === 'garage') {
-    if (field === 'sku') return 'Part number (OEM)';
-    if (field === 'brand') return 'Gaadi make / model (fitment)';
+    if (field === 'sku') return t('Part number (OEM)');
+    if (field === 'brand') return t('Gaadi make / model (fitment)');
   }
-  return BASE_LABELS[field];
+  return t(BASE_LABELS[field]);
 }
 
 /* ── Saved-value jaanch — edit par data kabhi chhupa nahi rehta ─────── */

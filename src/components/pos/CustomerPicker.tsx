@@ -7,8 +7,10 @@ import { useCart } from '@/store/cart';
 import { money, initials } from '@/lib/format';
 import { toast } from '@/store/ui';
 import { exactCustomerDupCount, dupNeedsConfirm } from '@/lib/duplicates';
+import { useT, tf } from '@/lib/i18n';
 
 export default function CustomerPicker({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const tt = useT();
   const customers = useCustomers() || [];
   const cart = useCart();
   const [q, setQ] = useState('');
@@ -21,7 +23,7 @@ export default function CustomerPicker({ open, onClose }: { open: boolean; onClo
 
   const create = async () => {
     if (busy) return; // double-tap = duplicate customer (owner bug)
-    if (!form.name.trim() || form.phone.replace(/\D/g, '').length < 6) return toast('Name & valid phone required', 'err');
+    if (!form.name.trim() || form.phone.replace(/\D/g, '').length < 6) return toast(tt('Name & valid phone required'), 'err');
     // Exact-duplicate niyam: naam + phone same wale 2 se zyada par confirmation.
     const dups = exactCustomerDupCount(customers as any[], form.name, form.phone);
     if (dupNeedsConfirm(dups) && !window.confirm(
@@ -32,43 +34,43 @@ export default function CustomerPicker({ open, onClose }: { open: boolean; onClo
       const c = { id: uid('c_'), name: form.name.trim(), phone: form.phone.trim(), points: 0, credit: 0, totalSpend: 0, visits: 0, createdAt: Date.now() };
       await db.customers.add(c as any);
       await logActivity('customer', `Added ${c.name}`);
-      cart.setCustomer(c.id, c.name); toast('✓ Customer jud gaya aur bill se attach ho gaya'); onClose(); setCreating(false); setForm({ name: '', phone: '' });
+      cart.setCustomer(c.id, c.name); toast(tt('✓ Customer added and attached to bill')); onClose(); setCreating(false); setForm({ name: '', phone: '' });
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <Modal open={open} onClose={onClose} title="Attach customer">
+    <Modal open={open} onClose={onClose} title={tt('Attach customer')}>
       {creating ? (
         <div className="space-y-3">
-          <Field label="Name"><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} autoFocus /></Field>
-          <Field label="Phone"><Input inputMode="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></Field>
-          <div className="flex gap-2"><button className="btn-ghost flex-1" onClick={() => setCreating(false)}>Back</button><button className="btn-primary flex-1" disabled={busy} onClick={create}>{busy ? 'Saving…' : 'Save'}</button></div>
+          <Field label={tt('Name')}><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} autoFocus /></Field>
+          <Field label={tt('Phone')}><Input inputMode="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></Field>
+          <div className="flex gap-2"><button className="btn-ghost flex-1" onClick={() => setCreating(false)}>{tt('Back')}</button><button className="btn-primary flex-1" disabled={busy} onClick={create}>{busy ? tt('Saving…') : tt('Save')}</button></div>
         </div>
       ) : (
         <>
           <div className="flex gap-2">
             <div className="relative flex-1">
               <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink3" />
-              <Input autoFocus className="pl-9" placeholder="Name or phone…" value={q} onChange={(e) => setQ(e.target.value)} />
+              <Input autoFocus className="pl-9" placeholder={tt('Name or phone…')} value={q} onChange={(e) => setQ(e.target.value)} />
             </div>
             <button className="btn-primary" onClick={() => setCreating(true)}><UserPlus size={16} /></button>
           </div>
           {cart.customerId && (
             <button className="mt-2 w-full rounded-xl border border-bad/40 bg-bad/10 py-2 text-xs font-bold text-bad" onClick={() => { cart.setCustomer(undefined, undefined); onClose(); }}>
-              Remove {cart.customerName} from bill
+              {tf('Remove {name} from bill', { name: cart.customerName })}
             </button>
           )}
           <div className="mt-3 max-h-[46vh] space-y-1.5 overflow-y-auto">
-            {list.length === 0 && <Empty title="No customers found" sub="Create one with the + button" />}
+            {list.length === 0 && <Empty title={tt('No customers found')} sub={tt('Create one with the + button')} />}
             {list.map((c: any) => (
-              <button key={c.id} onClick={() => { cart.setCustomer(c.id, c.name); toast(`${c.name} attached`); onClose(); }}
+              <button key={c.id} onClick={() => { cart.setCustomer(c.id, c.name); toast(tf('{name} attached', { name: c.name })); onClose(); }}
                 className="flex w-full items-center gap-3 rounded-xl border border-line px-3 py-2 text-left transition hover:border-brand/50">
                 <span className="grid h-9 w-9 place-items-center rounded-full bg-brand/15 text-xs font-bold text-brand">{initials(c.name)}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-semibold text-ink">{c.name}</span>
-                  <span className="block text-[11px] text-ink3">{c.phone} · {c.points} pts{c.credit > 0 ? ` · due ${money(c.credit)}` : ''}</span>
+                  <span className="block text-[11px] text-ink3">{tf('{phone} · {points} pts', { phone: c.phone, points: c.points })}{c.credit > 0 ? tf(' · due {amount}', { amount: money(c.credit) }) : ''}</span>
                 </span>
               </button>
             ))}

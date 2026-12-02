@@ -11,9 +11,11 @@ import { useSettings } from '@/store/settings';
 import { toast, toastUndo } from '@/store/ui';
 import { printHTML } from '@/lib/receipt';
 import type { PriceList } from '@/db/types';
+import { useT, tf } from '@/lib/i18n';
 
 /** Price lists — wholesale / retail / distributor tiers, bulk slabs and printable rate cards. */
 export default function Pricing() {
+  const tt = useT();
   const lists = usePriceLists() || [];
   const { products, loading } = useCatalog();
   const s = useSettings();
@@ -73,29 +75,29 @@ export default function Pricing() {
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Price lists" value={num(lists.length)} tone="brand" icon={<Tags size={16} />} />
-        <Stat label="Products priced" value={num(products.length)} tone="ok" />
-        <Stat label="Below 10% margin" value={num(marginBands[0].items.length + marginBands[1].items.length)} tone="bad" icon={<Percent size={16} />} />
-        <Stat label="Healthy (20%+)" value={num(marginBands[3].items.length + marginBands[4].items.length + marginBands[5].items.length)} tone="ok" />
+        <Stat label={tt('Price lists')} value={num(lists.length)} tone="brand" icon={<Tags size={16} />} />
+        <Stat label={tt('Products priced')} value={num(products.length)} tone="ok" />
+        <Stat label={tt('Below 10% margin')} value={num(marginBands[0].items.length + marginBands[1].items.length)} tone="bad" icon={<Percent size={16} />} />
+        <Stat label={tt('Healthy (20%+)')} value={num(marginBands[3].items.length + marginBands[4].items.length + marginBands[5].items.length)} tone="ok" />
       </div>
 
       <Card>
-        <SectionTitle title="Pricing & rate cards" sub="Wholesale, retail, distributor — alag-alag rate list, ek hi catalogue par"
+        <SectionTitle title={tt('Pricing & rate cards')} sub={tt('Wholesale, retail, distributor — alag-alag rate list, ek hi catalogue par')}
           right={<div className="flex gap-2">
-            <button className="btn-soft" onClick={() => printCard()}><Printer size={15} /> Print rate card</button>
-            <button className="btn-primary" onClick={() => setEditor({ id: '', name: '', kind: 'percent', value: 5, active: true })}><Plus size={15} /> New price list</button>
+            <button className="btn-soft" onClick={() => printCard()}><Printer size={15} /> {tt('Print rate card')}</button>
+            <button className="btn-primary" onClick={() => setEditor({ id: '', name: '', kind: 'percent', value: 5, active: true })}><Plus size={15} /> {tt('New price list')}</button>
           </div>} />
         <Tabs active={tab} onChange={(t) => setTab(t as any)} tabs={[
-          { id: 'lists', label: 'Price lists', count: lists.length },
-          { id: 'card', label: 'Rate card' },
-          { id: 'margins', label: 'Margin bands' },
+          { id: 'lists', label: tt('Price lists'), count: lists.length },
+          { id: 'card', label: tt('Rate card') },
+          { id: 'margins', label: tt('Margin bands') },
         ]} />
       </Card>
 
       {tab === 'lists' && (lists.length === 0 ? (
-        <Empty title="No price lists yet" icon={<Tags size={22} />}
-          sub="Thok grahak ke liye 10% kam, distributor ke liye cost+12% — aise rules banaiye."
-          action={<button className="btn-primary mt-2" onClick={() => setEditor({ id: '', name: '', kind: 'percent', value: 5, active: true })}><Plus size={15} /> New price list</button>} />
+        <Empty title={tt('No price lists yet')} icon={<Tags size={22} />}
+          sub={tt('Thok grahak ke liye 10% kam, distributor ke liye cost+12% — aise rules banaiye.')}
+          action={<button className="btn-primary mt-2" onClick={() => setEditor({ id: '', name: '', kind: 'percent', value: 5, active: true })}><Plus size={15} /> {tt('New price list')}</button>} />
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {lists.map((l: PriceList) => {
@@ -106,11 +108,11 @@ export default function Pricing() {
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-bold text-ink">{l.name}</p>
                     <p className="text-[11px] text-ink3">
-                      {l.kind === 'percent' ? `${l.value}% off selling price` : l.kind === 'fixed-margin' ? `cost + ${l.value}% margin` : 'manual per-item rates'}
-                      {l.customerTag ? ` · tag: ${l.customerTag}` : ''}
+                      {l.kind === 'percent' ? tf('{v}% off selling price', { v: l.value }) : l.kind === 'fixed-margin' ? tf('cost + {v}% margin', { v: l.value }) : tt('manual per-item rates')}
+                      {l.customerTag ? tf(' · tag: {tag}', { tag: l.customerTag }) : ''}
                     </p>
                   </div>
-                  <Badge tone={l.active ? 'ok' : 'muted'}>{l.active ? 'active' : 'off'}</Badge>
+                  <Badge tone={l.active ? 'ok' : 'muted'}>{l.active ? tt('active') : tt('off')}</Badge>
                 </div>
                 <div className="mt-2 space-y-0.5 rounded-xl border border-line p-2">
                   {sample.map((p: any) => (
@@ -121,14 +123,14 @@ export default function Pricing() {
                   ))}
                 </div>
                 <div className="mt-2 flex gap-1.5">
-                  <button className="btn-soft flex-1 px-2 py-1.5 text-xs" onClick={() => printCard(l)}><Printer size={13} /> Rate card</button>
+                  <button className="btn-soft flex-1 px-2 py-1.5 text-xs" onClick={() => printCard(l)}><Printer size={13} /> {tt('Rate card')}</button>
                   <button className="btn-soft px-2 py-1.5 text-xs" onClick={() => downloadCSV(`${l.name}-rates.csv`, products.slice(0, 5000).map((p: any) => ({
                     name: p.name, sku: p.sku, unit: p.unit, mrp: p.mrp ?? '', normal: p.price, list_price: priceFor(p, l),
                   })))}><Download size={13} /></button>
-                  <button className="btn-ghost px-2 py-1.5 text-xs" onClick={() => setEditor(l)}>Edit</button>
+                  <button className="btn-ghost px-2 py-1.5 text-xs" onClick={() => setEditor(l)}>{tt('Edit')}</button>
                   <button className="btn-ghost px-2 py-1.5 text-xs" onClick={async () => {
                     await db.priceLists.delete(l.id);
-                    toastUndo(`${l.name} deleted`, async () => { await db.priceLists.put(l); toast('Restored'); });
+                    toastUndo(tf('{name} deleted', { name: l.name }), async () => { await db.priceLists.put(l); toast(tt('Restored')); });
                   }}><Trash2 size={13} /></button>
                 </div>
               </Card>
@@ -141,11 +143,11 @@ export default function Pricing() {
         <>
           <Card>
             <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
-              <SearchBar value={q} onChange={setQ} placeholder="Filter items for the rate card…" />
+              <SearchBar value={q} onChange={setQ} placeholder={tt('Filter items for the rate card…')} />
               <Select value={cat} onChange={(e) => setCat(e.target.value)}>{cats.map((c) => <option key={c}>{c}</option>)}</Select>
             </div>
           </Card>
-          {loading ? <div className="grid h-52 place-items-center text-ink3">Loading…</div> : (
+          {loading ? <div className="grid h-52 place-items-center text-ink3">{tt('Loading…')}</div> : (
             <Card pad={false}>
               <VirtualList items={filtered} rowHeight={50} columns={1} height="calc(100dvh - 400px)"
                 render={(p: any) => {
@@ -175,7 +177,7 @@ export default function Pricing() {
           {marginBands.map((b) => (
             <Card key={b.label}>
               <div className="flex items-center justify-between">
-                <p className="text-sm font-bold text-ink">{b.label}</p>
+                <p className="text-sm font-bold text-ink">{tt(b.label)}</p>
                 <Badge tone={b.tone as any}>{num(b.items.length)}</Badge>
               </div>
               <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface2">
@@ -190,7 +192,7 @@ export default function Pricing() {
               {b.items.length > 0 && (
                 <button className="btn-soft mt-2 w-full px-2 py-1.5 text-xs" onClick={() => downloadCSV(`margin-${b.label}.csv`, b.items.map((p: any) => ({
                   name: p.name, cost: p.cost, price: p.price, margin_pct: +(((p.price - p.cost) / p.price) * 100).toFixed(1), stock: p.stock,
-                })))}><Download size={13} /> Export {b.items.length}</button>
+                })))}><Download size={13} /> {tf('Export {n}', { n: b.items.length })}</button>
               )}
             </Card>
           ))}
@@ -203,32 +205,33 @@ export default function Pricing() {
 }
 
 function ListEditor({ list, onClose }: { list: PriceList; onClose: () => void }) {
+  const tt = useT();
   const [f, setF] = useState<PriceList>(list);
   const save = async () => {
-    if (!f.name.trim()) return toast('Name required', 'err');
+    if (!f.name.trim()) return toast(tt('Name required'), 'err');
     const rec = { ...f, id: f.id || uid('pl_') };
     await db.priceLists.put(rec);
     await logActivity('pricing', `Price list ${rec.name} saved`);
-    toast('Price list saved'); onClose();
+    toast(tt('Price list saved')); onClose();
   };
   return (
-    <Modal open onClose={onClose} title={f.id ? 'Edit price list' : 'New price list'}
-      footer={<button className="btn-primary w-full" onClick={save}>Save</button>}>
+    <Modal open onClose={onClose} title={f.id ? tt('Edit price list') : tt('New price list')}
+      footer={<button className="btn-primary w-full" onClick={save}>{tt('Save')}</button>}>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Name"><Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Wholesale / Distributor" autoFocus /></Field>
-        <Field label="Rule">
+        <Field label={tt('Name')}><Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder={tt('Wholesale / Distributor')} autoFocus /></Field>
+        <Field label={tt('Rule')}>
           <Select value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value as any })}>
-            <option value="percent">Discount % off selling price</option>
-            <option value="fixed-margin">Cost + margin %</option>
-            <option value="manual">Manual per-item rates</option>
+            <option value="percent">{tt('Discount % off selling price')}</option>
+            <option value="fixed-margin">{tt('Cost + margin %')}</option>
+            <option value="manual">{tt('Manual per-item rates')}</option>
           </Select>
         </Field>
-        <Field label="Value %"><Input inputMode="decimal" value={f.value} onChange={(e) => setF({ ...f, value: +e.target.value || 0 })} /></Field>
-        <Field label="Customer tag" hint="Auto-apply to customers with this tag"><Input value={f.customerTag || ''} onChange={(e) => setF({ ...f, customerTag: e.target.value })} placeholder="wholesale" /></Field>
+        <Field label={tt('Value %')}><Input inputMode="decimal" value={f.value} onChange={(e) => setF({ ...f, value: +e.target.value || 0 })} /></Field>
+        <Field label={tt('Customer tag')} hint={tt('Auto-apply to customers with this tag')}><Input value={f.customerTag || ''} onChange={(e) => setF({ ...f, customerTag: e.target.value })} placeholder="wholesale" /></Field>
       </div>
-      <div className="mt-3"><Toggle checked={f.active} onChange={(v) => setF({ ...f, active: v })} label="Active" /></div>
-      <Field label="Note" className="mt-3"><Textarea rows={2} value={f.note || ''} onChange={(e) => setF({ ...f, note: e.target.value })} /></Field>
-      <p className="mt-2 flex items-center gap-1.5 text-[11px] text-ink3"><Calculator size={13} /> Rate cards print aur CSV export dono me yeh rule apply hota hai.</p>
+      <div className="mt-3"><Toggle checked={f.active} onChange={(v) => setF({ ...f, active: v })} label={tt('Active')} /></div>
+      <Field label={tt('Note')} className="mt-3"><Textarea rows={2} value={f.note || ''} onChange={(e) => setF({ ...f, note: e.target.value })} /></Field>
+      <p className="mt-2 flex items-center gap-1.5 text-[11px] text-ink3"><Calculator size={13} /> {tt('Rate cards print aur CSV export dono me yeh rule apply hota hai.')}</p>
     </Modal>
   );
 }

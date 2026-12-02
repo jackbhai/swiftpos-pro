@@ -13,6 +13,7 @@ import { toast, toastUndo } from '@/store/ui';
 import { useUnlocked } from '@/lib/integrations';
 import { shiprocketPushOrder, buildShiprocketOrder } from '@/lib/integrationsActions';
 import { printHTML } from '@/lib/receipt';
+import { useT, tf } from '@/lib/i18n';
 import type { Order } from '@/db/types';
 
 const FLOW: Order['status'][] = ['new', 'preparing', 'ready', 'dispatched', 'delivered'];
@@ -20,6 +21,7 @@ const TONE: Record<Order['status'], any> = { new: 'warn', preparing: 'brand', re
 
 /** Orders & kitchen display — live board for delivery, takeaway and online orders. */
 export default function Orders() {
+  const tt = useT();
   const orders = useOrders() || [];
   const customers = useCustomers() || [];
   const s = useSettings();
@@ -57,7 +59,7 @@ export default function Orders() {
     if (next === 'ready') patch.readyAt = Date.now();
     if (next === 'delivered') patch.deliveredAt = Date.now();
     await db.orders.update(o.id, patch);
-    toast(`${o.orderNo} → ${next}`);
+    toast(tf('{no} → {status}', { no: o.orderNo, status: tt(next) }));
   };
 
   const billIt = (o: Order) => {
@@ -81,23 +83,23 @@ export default function Orders() {
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Live orders" value={num(live.length)} tone="brand" icon={<ChefHat size={16} />} />
-        <Stat label="Running late" value={num(late.length)} tone={late.length ? 'bad' : 'ok'} icon={<Timer size={16} />} />
-        <Stat label="Avg prep time" value={avgPrep.toFixed(0) + ' min'} tone="warn" icon={<Clock size={16} />} />
-        <Stat label="Completed" value={num(done.filter((o: Order) => o.status === 'delivered').length)} tone="ok" icon={<CheckCircle2 size={16} />} />
+        <Stat label={tt('Live orders')} value={num(live.length)} tone="brand" icon={<ChefHat size={16} />} />
+        <Stat label={tt('Running late')} value={num(late.length)} tone={late.length ? 'bad' : 'ok'} icon={<Timer size={16} />} />
+        <Stat label={tt('Avg prep time')} value={avgPrep.toFixed(0) + ' min'} tone="warn" icon={<Clock size={16} />} />
+        <Stat label={tt('Completed')} value={num(done.filter((o: Order) => o.status === 'delivered').length)} tone="ok" icon={<CheckCircle2 size={16} />} />
       </div>
 
       <Card>
-        <SectionTitle title="Orders & kitchen display" sub="Delivery, takeaway aur online orders ka live board"
-          right={<button className="btn-primary" onClick={() => setOpen(true)}><Plus size={15} /> New order</button>} />
+        <SectionTitle title={tt('Orders & kitchen display')} sub={tt('Delivery, takeaway aur online orders ka live board')}
+          right={<button className="btn-primary" onClick={() => setOpen(true)}><Plus size={15} /> {tt('New order')}</button>} />
         <Tabs active={tab} onChange={(t) => setTab(t as any)} tabs={[
-          { id: 'board', label: 'Order board', count: live.length },
-          { id: 'kds', label: 'Kitchen display', count: live.filter((o: Order) => o.status !== 'dispatched').length },
-          { id: 'done', label: 'History', count: done.length },
+          { id: 'board', label: tt('Order board'), count: live.length },
+          { id: 'kds', label: tt('Kitchen display'), count: live.filter((o: Order) => o.status !== 'dispatched').length },
+          { id: 'done', label: tt('History'), count: done.length },
         ]} />
       </Card>
 
-      {tab === 'board' && (live.length === 0 ? <Empty title="No live orders" sub="New order banaiye ya POS se delivery bill kijiye." icon={<Bike size={22} />} /> : (
+      {tab === 'board' && (live.length === 0 ? <Empty title={tt('No live orders')} sub={tt('New order banaiye ya POS se delivery bill kijiye.')} icon={<Bike size={22} />} /> : (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {board.map((o: Order) => {
             const mins = Math.floor((Date.now() - o.ts) / 60000);
@@ -106,18 +108,18 @@ export default function Orders() {
               <Card key={o.id} className={cx(isLate && 'ring-1 ring-bad/50')}>
                 <div className="flex items-start gap-2">
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-bold text-ink">{o.orderNo} · <span className="capitalize text-ink3">{o.channel}</span></p>
-                    <p className="truncate text-[11px] text-ink3">{o.customerName || 'Walk-in'} {o.phone ? '· ' + o.phone : ''}</p>
+                    <p className="truncate text-sm font-bold text-ink">{o.orderNo} · <span className="capitalize text-ink3">{tt(o.channel)}</span></p>
+                    <p className="truncate text-[11px] text-ink3">{o.customerName || tt('Walk-in')} {o.phone ? '· ' + o.phone : ''}</p>
                   </div>
-                  <Badge tone={TONE[o.status]}>{o.status}</Badge>
+                  <Badge tone={TONE[o.status]}>{tt(o.status)}</Badge>
                 </div>
                 {o.address && <p className="mt-1 flex gap-1 text-[11px] text-ink3"><MapPin size={12} className="mt-0.5 shrink-0" />{o.address}</p>}
                 {(o.meta?.orderFor || o.meta?.slot || o.meta?.advance) && (
                   <div className="mt-1.5 flex flex-wrap gap-1">
                     {o.meta?.orderFor && <Badge tone="brand">📅 {o.meta.orderFor}</Badge>}
-                    {o.meta?.slot && <Badge tone="muted">{o.meta.slot}</Badge>}
+                    {o.meta?.slot && <Badge tone="muted">{tt(o.meta.slot)}</Badge>}
                     {!!o.meta?.advance && +o.meta.advance > 0 && (
-                      <Badge tone="ok">Advance {money(+o.meta.advance, s.currency)} · balance {money(Math.max(0, o.total - +o.meta.advance), s.currency)}</Badge>
+                      <Badge tone="ok">{tf('Advance {advance} · balance {balance}', { advance: money(+o.meta.advance, s.currency), balance: money(Math.max(0, o.total - +o.meta.advance), s.currency) })}</Badge>
                     )}
                   </div>
                 )}
@@ -125,14 +127,14 @@ export default function Orders() {
                   {o.lines.slice(0, 6).map((l) => (
                     <div key={l.id} className="flex justify-between text-[11px]"><span className="truncate text-ink2">{l.name}</span><span className="font-mono text-ink3">x{l.qty}</span></div>
                   ))}
-                  {o.lines.length > 6 && <p className="text-[10px] text-ink3">+{o.lines.length - 6} more</p>}
+                  {o.lines.length > 6 && <p className="text-[10px] text-ink3">{tf('+{count} more', { count: o.lines.length - 6 })}</p>}
                 </div>
                 <div className="mt-2 flex items-center justify-between text-[11px]">
-                  <span className={cx(isLate ? 'font-bold text-bad' : 'text-ink3')}><Clock size={11} className="mr-1 inline" />{mins} min ago</span>
+                  <span className={cx(isLate ? 'font-bold text-bad' : 'text-ink3')}><Clock size={11} className="mr-1 inline" />{tf('{mins} min ago', { mins })}</span>
                   <span className="font-mono font-bold text-brand">{money(o.total, s.currency)}</span>
                 </div>
                 <div className="mt-2 flex flex-wrap gap-1.5">
-                  {o.status !== 'delivered' && <button className="btn-primary flex-1 px-2 py-1.5 text-xs" onClick={() => advance(o)}>→ {FLOW[Math.min(FLOW.indexOf(o.status) + 1, 4)]}</button>}
+                  {o.status !== 'delivered' && <button className="btn-primary flex-1 px-2 py-1.5 text-xs" onClick={() => advance(o)}>→ {tt(FLOW[Math.min(FLOW.indexOf(o.status) + 1, 4)])}</button>}
                   <button className="btn-soft px-2 py-1.5 text-xs" onClick={() => kot(o)}><Printer size={13} /></button>
                   {o.phone && <a className="btn-soft px-2 py-1.5 text-xs" href={`tel:${o.phone}`}><Phone size={13} /></a>}
                   {shiprocketOn && (o.channel === 'delivery' || o.channel === 'online') && (
@@ -142,8 +144,8 @@ export default function Orders() {
                       toast(r.message, r.ok ? 'ok' : 'err');
                     }}>🚚 Shiprocket</button>
                   )}
-                  <button className="btn-soft px-2 py-1.5 text-xs" onClick={() => billIt(o)}><ShoppingCart size={13} /> Bill</button>
-                  <button className="btn-ghost px-2 py-1.5 text-xs" onClick={async () => { const prev = o.status; await db.orders.update(o.id, { status: 'cancelled' }); toastUndo(`${o.orderNo} cancelled`, async () => { await db.orders.update(o.id, { status: prev }); toast('Restored'); }); }}><XCircle size={13} /></button>
+                  <button className="btn-soft px-2 py-1.5 text-xs" onClick={() => billIt(o)}><ShoppingCart size={13} /> {tt('Bill')}</button>
+                  <button className="btn-ghost px-2 py-1.5 text-xs" onClick={async () => { const prev = o.status; await db.orders.update(o.id, { status: 'cancelled' }); toastUndo(tf('{no} cancelled', { no: o.orderNo }), async () => { await db.orders.update(o.id, { status: prev }); toast(tt('Restored')); }); }}><XCircle size={13} /></button>
                 </div>
               </Card>
             );
@@ -163,26 +165,26 @@ export default function Orders() {
                   <p className="text-base font-extrabold text-ink">{o.orderNo}</p>
                   <span className={cx('font-mono text-sm font-bold', mins > 20 ? 'text-bad' : mins > 10 ? 'text-warn' : 'text-ink3')}>{mins}m</span>
                 </div>
-                <p className="mb-2 text-[11px] uppercase tracking-wide text-ink3">{o.channel} · {o.status}</p>
+                <p className="mb-2 text-[11px] uppercase tracking-wide text-ink3">{tt(o.channel)} · {tt(o.status)}</p>
                 {o.lines.map((l) => (
                   <p key={l.id} className="text-sm text-ink"><b className="font-mono text-brand">{l.qty}×</b> {l.name}{l.note ? <span className="text-[11px] text-warn"> ({l.note})</span> : null}</p>
                 ))}
                 {o.note && <p className="mt-1 rounded-lg bg-warn/10 p-1.5 text-[11px] text-warn">{o.note}</p>}
-                <p className="mt-2 text-center text-[11px] font-semibold text-brand">tap to bump →</p>
+                <p className="mt-2 text-center text-[11px] font-semibold text-brand">{tt('tap to bump →')}</p>
               </button>
             );
           })}
-          {live.length === 0 && <Empty title="Kitchen is clear 🎉" sub="Koi pending order nahi hai." />}
+          {live.length === 0 && <Empty title={tt('Kitchen is clear 🎉')} sub={tt('Koi pending order nahi hai.')} />}
         </div>
       )}
 
-      {tab === 'done' && (done.length === 0 ? <Empty title="No completed orders yet" /> : (
+      {tab === 'done' && (done.length === 0 ? <Empty title={tt('No completed orders yet')} /> : (
         <Card pad={false}>
           {done.slice(0, 100).map((o: Order) => (
             <div key={o.id} className="flex items-center gap-2 border-b border-line px-3 py-2 text-xs last:border-0">
               <span className="w-24 shrink-0 font-semibold text-ink">{o.orderNo}</span>
-              <span className="min-w-0 flex-1 truncate text-ink3">{o.customerName || 'Walk-in'} · {o.channel} · {tOnly(o.ts)}</span>
-              <Badge tone={TONE[o.status]}>{o.status}</Badge>
+              <span className="min-w-0 flex-1 truncate text-ink3">{o.customerName || tt('Walk-in')} · {tt(o.channel)} · {tOnly(o.ts)}</span>
+              <Badge tone={TONE[o.status]}>{tt(o.status)}</Badge>
               <span className="font-mono text-ink">{money(o.total, s.currency)}</span>
             </div>
           ))}
@@ -195,6 +197,7 @@ export default function Orders() {
 }
 
 function NewOrder({ customers, onClose }: { customers: any[]; onClose: () => void }) {
+  const tt = useT();
   const s = useSettings();
   const cart = useCart();
   const [f, setF] = useState({
@@ -206,7 +209,7 @@ function NewOrder({ customers, onClose }: { customers: any[]; onClose: () => voi
   const total = useMemo(() => lines.reduce((t, l) => t + l.price * l.qty - l.discount, 0), [lines]);
 
   const save = async () => {
-    if (!lines.length) return toast('Pehle POS cart me items add kijiye', 'err');
+    if (!lines.length) return toast(tt('Pehle POS cart me items add kijiye'), 'err');
     const rec: Order = {
       id: uid('o_'), orderNo: 'ORD-' + Date.now().toString().slice(-6), ts: Date.now(),
       channel: f.channel, status: 'new', lines, total: +total.toFixed(2),
@@ -217,39 +220,39 @@ function NewOrder({ customers, onClose }: { customers: any[]; onClose: () => voi
     await db.orders.add(rec);
     await logActivity('order', `Order ${rec.orderNo} (${rec.channel}) ${money(rec.total, s.currency)}`);
     cart.clear();
-    toast(`Order ${rec.orderNo} created`);
+    toast(tf('Order {no} created', { no: rec.orderNo }));
     onClose();
   };
 
   return (
-    <Modal open onClose={onClose} wide title="New order"
-      footer={<button className="btn-primary w-full" onClick={save}>Create order · {money(total, s.currency)}</button>}>
+    <Modal open onClose={onClose} wide title={tt('New order')}
+      footer={<button className="btn-primary w-full" onClick={save}>{tf('Create order · {total}', { total: money(total, s.currency) })}</button>}>
       <p className="mb-3 rounded-xl border border-line bg-surface2/40 p-3 text-[11px] text-ink2">
-        Order items aapke POS cart se aate hain ({lines.length} items · {money(total, s.currency)}). Cart khali ho to pehle POS me items add kijiye.
+        {tf('Order items aapke POS cart se aate hain ({count} items · {total}). Cart khali ho to pehle POS me items add kijiye.', { count: lines.length, total: money(total, s.currency) })}
       </p>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Channel">
+        <Field label={tt('Channel')}>
           <Select value={f.channel} onChange={(e) => setF({ ...f, channel: e.target.value as any })}>
-            <option value="delivery">Delivery</option><option value="takeaway">Takeaway</option>
-            <option value="dine-in">Dine-in</option><option value="online">Online / aggregator</option><option value="pickup">Pickup</option>
+            <option value="delivery">{tt('Delivery')}</option><option value="takeaway">{tt('Takeaway')}</option>
+            <option value="dine-in">{tt('Dine-in')}</option><option value="online">{tt('Online / aggregator')}</option><option value="pickup">{tt('Pickup')}</option>
           </Select>
         </Field>
-        <Field label="Customer">
+        <Field label={tt('Customer')}>
           <Select value={f.customerId} onChange={(e) => {
             const c = customers.find((x: any) => x.id === e.target.value);
             setF({ ...f, customerId: e.target.value, name: c?.name || '', phone: c?.phone || '', address: c?.address || '' });
           }}>
-            <option value="">Walk-in / new</option>
+            <option value="">{tt('Walk-in / new')}</option>
             {customers.map((c: any) => <option key={c.id} value={c.id}>{c.name} · {c.phone}</option>)}
           </Select>
         </Field>
-        <Field label="Name"><Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
-        <Field label="Phone"><Input value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} inputMode="tel" /></Field>
-        <Field label="Prep / promise (minutes)"><Input inputMode="numeric" value={f.prep} onChange={(e) => setF({ ...f, prep: e.target.value })} /></Field>
-        <Field label="Rider / staff"><Input value={f.rider} onChange={(e) => setF({ ...f, rider: e.target.value })} placeholder="Optional" /></Field>
+        <Field label={tt('Name')}><Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
+        <Field label={tt('Phone')}><Input value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} inputMode="tel" /></Field>
+        <Field label={tt('Prep / promise (minutes)')}><Input inputMode="numeric" value={f.prep} onChange={(e) => setF({ ...f, prep: e.target.value })} /></Field>
+        <Field label={tt('Rider / staff')}><Input value={f.rider} onChange={(e) => setF({ ...f, rider: e.target.value })} placeholder={tt('Optional')} /></Field>
       </div>
-      <Field label="Address" className="mt-3"><Textarea rows={2} value={f.address} onChange={(e) => setF({ ...f, address: e.target.value })} /></Field>
-      <Field label="Kitchen note" className="mt-3"><Input value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} placeholder="Less spicy, no onion…" /></Field>
+      <Field label={tt('Address')} className="mt-3"><Textarea rows={2} value={f.address} onChange={(e) => setF({ ...f, address: e.target.value })} /></Field>
+      <Field label={tt('Kitchen note')} className="mt-3"><Input value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} placeholder={tt('Less spicy, no onion…')} /></Field>
     </Modal>
   );
 }

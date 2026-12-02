@@ -9,7 +9,7 @@ import { useCustomers } from '@/hooks/useData';
 import { useCart } from '@/store/cart';
 import { useShop, useSettings } from '@/store/settings';
 import { fuzzyScore } from '@/lib/calc';
-import { useT } from '@/lib/i18n';
+import { useT, tf } from '@/lib/i18n';
 import { money, cx } from '@/lib/format';
 
 export default function CommandPalette() {
@@ -29,19 +29,19 @@ export default function CommandPalette() {
 
   const results = useMemo(() => {
     const items: { id: string; label: string; sub: string; kind: string; run: () => void }[] = [];
-    visibleNav(sysScreens, showAllScreens).forEach((n) => items.push({ id: n.path, label: n.label, sub: n.hint ?? 'Page', kind: 'Go', run: () => nav(n.path) }));
+    visibleNav(sysScreens, showAllScreens).forEach((n) => items.push({ id: n.path, label: n.label, sub: n.hint ?? tt('Page'), kind: 'Go', run: () => nav(n.path) }));
     (products || []).forEach((p: any) => items.push({
-      id: p.id, label: p.name, sub: `${money(p.price)} · stock ${p.stock}`, kind: 'Add',
+      id: p.id, label: p.name, sub: tf('{price} · stock {stock}', { price: money(p.price), stock: p.stock }), kind: 'Add',
       run: () => {
         const r = cart.add(p);
-        if (r === 'out') { toast(`${p.name} — Out of Stock`, 'err'); return; }
-        toast(r === 'capped' ? `${p.name} — bas itna hi stock bacha tha, utna hi add hua` : `${p.name} added to cart`);
+        if (r === 'out') { toast(tf('{name} — Out of Stock', { name: p.name }), 'err'); return; }
+        toast(r === 'capped' ? tf('{name} — bas itna hi stock bacha tha, utna hi add hua', { name: p.name }) : tf('{name} added to cart', { name: p.name }));
         nav('/pos');
       },
     }));
     (customers || []).forEach((c: any) => items.push({
       id: c.id, label: c.name, sub: c.phone, kind: 'Customer',
-      run: () => { cart.setCustomer(c.id, c.name); toast(`${c.name} attached to bill`); nav('/pos'); },
+      run: () => { cart.setCustomer(c.id, c.name); toast(tf('{name} attached to bill', { name: c.name })); nav('/pos'); },
     }));
     if (!q.trim()) return items.slice(0, 12);
     return items
@@ -67,13 +67,13 @@ export default function CommandPalette() {
           <kbd className="rounded border border-line px-1.5 py-0.5 text-[10px] text-ink3">ESC</kbd>
         </div>
         <div className="max-h-[52vh] overflow-y-auto py-1.5">
-          {results.length === 0 && <p className="px-4 py-6 text-center text-sm text-ink3">No matches</p>}
+          {results.length === 0 && <p className="px-4 py-6 text-center text-sm text-ink3">{tt('No matches')}</p>}
           {results.map((r, idx) => (
             <button key={r.kind + r.id} onMouseEnter={() => setI(idx)} onClick={() => { r.run(); setPalette(false); }}
               className={cx('flex w-full items-center gap-3 px-3.5 py-2.5 text-left', idx === i ? 'bg-brand/10' : 'hover:bg-surface2')}>
-              <span className="rounded-md border border-line bg-surface2 px-1.5 py-0.5 text-[10px] font-bold uppercase text-ink3">{r.kind}</span>
+              <span className="rounded-md border border-line bg-surface2 px-1.5 py-0.5 text-[10px] font-bold uppercase text-ink3">{tt(r.kind)}</span>
               <span className="flex-1 truncate">
-                <span className="block truncate text-sm font-semibold text-ink">{r.label}</span>
+                <span className="block truncate text-sm font-semibold text-ink">{r.kind === 'Go' ? tt(r.label) : r.label}</span>
                 <span className="block truncate text-[11px] text-ink3">{r.sub}</span>
               </span>
               {idx === i && <CornerDownLeft size={14} className="text-brand" />}

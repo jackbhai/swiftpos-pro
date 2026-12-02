@@ -4,6 +4,7 @@ import type { Product } from '@/db/types';
 import { Modal, Field, Input } from '@/components/ui';
 import { money, cx } from '@/lib/format';
 import { useSettings } from '@/store/settings';
+import { useT, tf } from '@/lib/i18n';
 import { useHardware } from '@/lib/hardware';
 import {
   formatQty, inputUnits, parseCustomWeight, weightFamily, weightPresets,
@@ -17,6 +18,7 @@ interface Props {
 
 /** Kirana / sweets weight picker — presets + custom grams / kg / ml / litre. */
 export default function WeightPicker({ product, onClose, onConfirm }: Props) {
+  const tt = useT();
   const s = useSettings();
   const presets = useMemo(() => (product ? weightPresets(product.unit) : []), [product]);
   const units = useMemo(() => (product ? inputUnits(product.unit) : []), [product]);
@@ -48,7 +50,7 @@ export default function WeightPicker({ product, onClose, onConfirm }: Props) {
   const preset = presets.find((p) => p.id === picked);
   const qty = customQty && customQty > 0 ? customQty : (preset?.qty ?? 0);
   const amount = +(qty * product.price).toFixed(2);
-  const perLabel = family === 'volume' ? `per ${product.unit === 'ml' ? 'ml' : 'liter'}` : `per ${product.unit === 'g' ? 'gram' : 'kg'}`;
+  const perLabel = tt(family === 'volume' ? (product.unit === 'ml' ? 'per ml' : 'per liter') : (product.unit === 'g' ? 'per gram' : 'per kg'));
 
   const applyPreset = (id: string) => {
     setPicked(id);
@@ -67,13 +69,13 @@ export default function WeightPicker({ product, onClose, onConfirm }: Props) {
       title={`Wazan chuniye · ${product.name}`}
       footer={
         <div className="flex gap-2">
-          <button className="btn-ghost flex-1" onClick={onClose}>Cancel</button>
+          <button className="btn-ghost flex-1" onClick={onClose}>{tt('Cancel')}</button>
           <button
             className="btn-primary flex-1"
             disabled={!(qty > 0)}
             onClick={() => qty > 0 && onConfirm(qty)}
           >
-            <Plus size={15} /> Add {formatQty(qty, product.unit)} · {money(amount, s.currency)}
+            <Plus size={15} /> {tf('Add {qty} · {amount}', { qty: formatQty(qty, product.unit), amount: money(amount, s.currency) })}
           </button>
         </div>
       }
@@ -86,7 +88,7 @@ export default function WeightPicker({ product, onClose, onConfirm }: Props) {
           <p className="truncate text-sm font-extrabold text-ink">{product.name}</p>
           <p className="text-[11px] text-ink3">
             {money(product.price, s.currency)} {perLabel}
-            {product.stock > 0 && <> · stock {formatQty(product.stock, product.unit)}</>}
+            {product.stock > 0 && <> · {tf('stock {qty}', { qty: formatQty(product.stock, product.unit) })}</>}
           </p>
         </div>
       </div>
@@ -128,7 +130,7 @@ export default function WeightPicker({ product, onClose, onConfirm }: Props) {
           Jaise 350 gram, 1.25 kg, 600 ml. Pack size alag ho to yahin type kijiye.
         </p>
         <div className="mt-2 flex gap-2">
-          <Field label="Weight" className="flex-1">
+          <Field label={tt('Weight')} className="flex-1">
             <Input
               inputMode="decimal"
               autoFocus
@@ -137,7 +139,7 @@ export default function WeightPicker({ product, onClose, onConfirm }: Props) {
               onChange={(e) => applyManual(e.target.value.replace(/[^0-9.]/g, ''))}
             />
           </Field>
-          <Field label="Unit" className="w-28">
+          <Field label={tt('Unit')} className="w-28">
             <div className="flex h-[42px] overflow-hidden rounded-xl border border-line">
               {units.map((u) => (
                 <button
@@ -161,7 +163,7 @@ export default function WeightPicker({ product, onClose, onConfirm }: Props) {
       </div>
 
       <div className="mt-3 rounded-2xl border border-line p-3 text-center">
-        <p className="text-[10px] font-extrabold uppercase tracking-widest text-ink3">Bill amount</p>
+        <p className="text-[10px] font-extrabold uppercase tracking-widest text-ink3">{tt('Bill amount')}</p>
         <p className="font-mono text-2xl font-extrabold text-brand">{money(amount, s.currency)}</p>
         <p className="text-[11px] text-ink3">
           {qty > 0 ? `${formatQty(qty, product.unit)} × ${money(product.price, s.currency)}` : 'Pack ya custom weight chuniye'}

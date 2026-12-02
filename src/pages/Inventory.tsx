@@ -12,6 +12,7 @@ import { downloadCSV, download } from '@/lib/csv';
 import { exportCatalog } from '@/lib/shopFormats';
 import { Card, Stat, Modal, Field, Input, Select, Empty, SearchBar, Badge, Tabs, Toggle } from '@/components/ui';
 import { useSettings, useShop } from '@/store/settings';
+import { useT, tf } from '@/lib/i18n';
 import { toast, toastUndo } from '@/store/ui';
 import ProductImage from '@/components/ui/ProductImage';
 import { Sparkles } from 'lucide-react';
@@ -42,6 +43,7 @@ export default function Inventory() {
   const logs = useStockLogs() || [];
   const s = useSettings();
   const { terms, modules } = useShop();
+  const tt = useT();
 
   const [q, setQ] = useState('');
   const [tab, setTab] = useState('all');
@@ -66,12 +68,12 @@ export default function Inventory() {
     const existing = products.find((p: Product) => p.barcode === clean || p.sku === clean);
     if (existing) {
       setEdit(existing);
-      toast(`Found product: ${existing.name}`);
+      toast(tf('Found product: {name}', { name: existing.name }));
     } else {
       const newProd = blank(s.defaultGst);
       newProd.barcode = clean;
       setEdit(newProd);
-      toast(`New barcode: ${clean} — add product details`);
+      toast(tf('New barcode: {code} — add product details', { code: clean }));
     }
   };
 
@@ -114,7 +116,7 @@ export default function Inventory() {
     // Double-tap guard: Save par tez do click = pehle background me do
     // record ban jate the (owner bug, 2026-11-30). Dusra click ignore.
     if (savingRef.current) return;
-    if (!p.name.trim()) return toast('Name is required', 'err');
+    if (!p.name.trim()) return toast(tt('Name is required'), 'err');
     // Exact-duplicate niyam: naam + rate bilkul same wale 2 se zyada
     // banane se pehle confirmation (sirf naya record, edit par nahi).
     if (!p.id) {
@@ -129,7 +131,7 @@ export default function Inventory() {
     savingRef.current = true;
     try {
       const rec = { ...p, updatedAt: Date.now(), sku: p.sku || 'SKU' + Date.now().toString().slice(-6) };
-      if (p.id) { await db.products.put(rec); toast(`${terms.product} updated`); }
+      if (p.id) { await db.products.put(rec); toast(tf('{term} updated', { term: terms.product })); }
       else { rec.id = uid('p_'); await db.products.add(rec); await logActivity('product', `Added ${rec.name}`); toast(`✓ ${terms.product} jud gaya — ${rec.name}`); }
       setEdit(null);
     } finally {
@@ -142,7 +144,7 @@ export default function Inventory() {
     const backup = await db.products.get(p.id);
     await db.products.delete(p.id);
     setEdit(null);
-    toastUndo(`${p.name} deleted`, async () => { if (backup) { await db.products.put(backup); toast('Restored'); } });
+    toastUndo(tf('{name} deleted', { name: p.name }), async () => { if (backup) { await db.products.put(backup); toast(tt('Restored')); } });
   };
 
   const exportAll = () => downloadCSV(`inventory-${Date.now()}.csv`, filtered.map((p) => ({
@@ -155,53 +157,53 @@ export default function Inventory() {
   const exportJson = () => {
     const payload = exportCatalog(filtered, { systemId: s.systemId, shopType: s.shopType, shopName: s.shopName });
     download(`inventory-${s.systemId}-${Date.now()}.json`, JSON.stringify(payload, null, 2), 'application/json');
-    toast(`JSON exported · ${s.systemId} format`);
+    toast(tf('JSON exported · {format} format', { format: s.systemId }));
   };
 
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label={terms.products} value={num(products.length)} icon={<Boxes size={16} />} sub={`${products.filter((p: Product) => p.active).length} active`} />
-        <Stat label="Stock value" value={moneyShort(stockValue, s.currency)} icon={<PackagePlus size={16} />} sub={`Retail ${moneyShort(retailValue, s.currency)}`} tone="ok" />
-        <Stat label="Low stock" value={lowCount} tone="warn" icon={<AlertTriangle size={16} />} />
-        <Stat label="Out of stock" value={outCount} tone="bad" icon={<CalendarClock size={16} />} />
+        <Stat label={terms.products} value={num(products.length)} icon={<Boxes size={16} />} sub={tf('{count} active', { count: products.filter((p: Product) => p.active).length })} />
+        <Stat label={tt('Stock value')} value={moneyShort(stockValue, s.currency)} icon={<PackagePlus size={16} />} sub={tf('Retail {amount}', { amount: moneyShort(retailValue, s.currency) })} tone="ok" />
+        <Stat label={tt('Low stock')} value={lowCount} tone="warn" icon={<AlertTriangle size={16} />} />
+        <Stat label={tt('Out of stock')} value={outCount} tone="bad" icon={<CalendarClock size={16} />} />
       </div>
 
       <Card pad={false} className="p-3">
         <div className="flex flex-wrap items-center gap-2">
-          <SearchBar value={q} onChange={setQ} placeholder={`Search ${terms.products.toLowerCase()}…`} />
-          <button className="btn-primary" onClick={() => setEdit(blank(s.defaultGst))}><Plus size={16} /> Add</button>
-          <button className="btn-soft" onClick={() => setCatMgrOpen(true)} title="Categories manage karein — nayi banao, naam badlo, hatao"><Tags size={15} /> Categories</button>
-          <button className="btn-soft" onClick={() => setScannerOpen(true)} title="Scan product box with camera to auto-intake"><Camera size={15} /> Camera Intake</button>
-          <Link className="btn-ghost" to="/settings?tab=json"><Upload size={15} /> Import</Link>
+          <SearchBar value={q} onChange={setQ} placeholder={tf('Search {term}…', { term: terms.products.toLowerCase() })} />
+          <button className="btn-primary" onClick={() => setEdit(blank(s.defaultGst))}><Plus size={16} /> {tt('Add')}</button>
+          <button className="btn-soft" onClick={() => setCatMgrOpen(true)} title="Categories manage karein — nayi banao, naam badlo, hatao"><Tags size={15} /> {tt('Categories')}</button>
+          <button className="btn-soft" onClick={() => setScannerOpen(true)} title={tt('Scan product box with camera to auto-intake')}><Camera size={15} /> {tt('Camera Intake')}</button>
+          <Link className="btn-ghost" to="/settings?tab=json"><Upload size={15} /> {tt('Import')}</Link>
           <button className="btn-ghost" onClick={exportAll}><Download size={15} /> CSV</button>
           <button className="btn-ghost" onClick={exportJson}><Download size={15} /> JSON</button>
-          <button className="btn-ghost" onClick={() => setLogsOpen(true)}><ArrowUpDown size={15} /> Stock log</button>
+          <button className="btn-ghost" onClick={() => setLogsOpen(true)}><ArrowUpDown size={15} /> {tt('Stock log')}</button>
           <button className="btn-ghost px-3" onClick={() => setView(view === 'list' ? 'grid' : 'list')}>{view === 'list' ? <Grid3x3 size={15} /> : <List size={15} />}</button>
         </div>
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <Tabs active={tab} onChange={setTab} tabs={[
-            { id: 'all', label: 'All', count: products.length },
-            { id: 'low', label: 'Low', count: lowCount },
-            { id: 'out', label: 'Out', count: outCount },
-            { id: 'expiry', label: `Expiry (${expB.soon.length} soon · ${expB.expired.length} expired)`, count: expB.attention.length },
-            { id: 'fav', label: 'Favourites' },
-            { id: 'inactive', label: 'Inactive' },
+            { id: 'all', label: tt('All'), count: products.length },
+            { id: 'low', label: tt('Low'), count: lowCount },
+            { id: 'out', label: tt('Out'), count: outCount },
+            { id: 'expiry', label: tf('Expiry ({soon} soon · {expired} expired)', { soon: expB.soon.length, expired: expB.expired.length }), count: expB.attention.length },
+            { id: 'fav', label: tt('Favourites') },
+            { id: 'inactive', label: tt('Inactive') },
           ]} />
           <select className="input w-auto py-1.5 text-xs" value={cat} onChange={(e) => setCat(e.target.value)}>
             {categories.map((c: string) => <option key={c}>{c}</option>)}
           </select>
           <select className="input w-auto py-1.5 text-xs" value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
-            <option value="name">Name</option><option value="stock">Stock</option><option value="price">Price</option>
-            <option value="value">Stock value</option><option value="updated">Updated</option>
+            <option value="name">{tt('Name')}</option><option value="stock">{tt('Stock')}</option><option value="price">{tt('Price')}</option>
+            <option value="value">{tt('Stock value')}</option><option value="updated">{tt('Updated')}</option>
           </select>
-          <button className="btn-ghost px-2 py-1.5" onClick={() => setAsc(!asc)}><ArrowUpDown size={14} /> {asc ? 'Asc' : 'Desc'}</button>
+          <button className="btn-ghost px-2 py-1.5" onClick={() => setAsc(!asc)}><ArrowUpDown size={14} /> {asc ? tt('Asc') : tt('Desc')}</button>
         </div>
       </Card>
 
-      {loading ? <div className="grid h-64 place-items-center text-ink3">Indexing catalogue…</div>
+      {loading ? <div className="grid h-64 place-items-center text-ink3">{tt('Indexing catalogue…')}</div>
       : filtered.length === 0 ? (
-        <Empty title={`No ${terms.products.toLowerCase()} match`} sub="Adjust filters or import a catalogue." action={<Link className="btn-primary mt-2" to="/settings?tab=json"><Upload size={15} /> Import JSON</Link>} />
+        <Empty title={tf('No {term} match', { term: terms.products.toLowerCase() })} sub={tt('Adjust filters or import a catalogue.')} action={<Link className="btn-primary mt-2" to="/settings?tab=json"><Upload size={15} /> {tt('Import JSON')}</Link>} />
       ) : (
         <Card pad={false}>
           <div className="flex flex-wrap items-center gap-2 border-b border-line p-2.5">
@@ -209,18 +211,18 @@ export default function Inventory() {
               <input type="checkbox" className="h-4 w-4 accent-cyan-400"
                 checked={selected.size > 0 && selected.size >= Math.min(filtered.length, 500)}
                 onChange={(e) => setSelected(e.target.checked ? new Set(filtered.slice(0, 500).map((p) => p.id)) : new Set())} />
-              Select {filtered.length > 500 ? 'first 500' : 'all'}
+              {tf('Select {what}', { what: filtered.length > 500 ? tt('first 500') : tt('all') })}
             </label>
-            <span className="text-[11px] text-ink3">{num(filtered.length)} shown · {selected.size} selected</span>
+            <span className="text-[11px] text-ink3">{tf('{shown} shown · {selected} selected', { shown: num(filtered.length), selected: selected.size })}</span>
             {selected.size > 0 && <>
-              <button className="btn-soft ml-auto px-2 py-1 text-xs" onClick={() => setBulkOpen(true)}><Pencil size={13} /> Bulk edit</button>
+              <button className="btn-soft ml-auto px-2 py-1 text-xs" onClick={() => setBulkOpen(true)}><Pencil size={13} /> {tt('Bulk edit')}</button>
               <button className="btn-ghost px-2 py-1 text-xs" onClick={async () => {
                 const ids = [...selected];
                 const backup = (await db.products.bulkGet(ids)).filter(Boolean) as any[];
                 await db.products.bulkDelete(ids);
                 setSelected(new Set());
-                toastUndo(`${ids.length} deleted`, async () => { await db.products.bulkPut(backup); toast('Restored'); });
-              }}><Trash2 size={13} /> Delete</button>
+                toastUndo(tf('{count} deleted', { count: ids.length }), async () => { await db.products.bulkPut(backup); toast(tt('Restored')); });
+              }}><Trash2 size={13} /> {tt('Delete')}</button>
             </>}
           </div>
           <VirtualList
@@ -239,7 +241,7 @@ export default function Inventory() {
                 onDelete={async () => {
                   const backup = await db.products.get(p.id);
                   await db.products.delete(p.id);
-                  toastUndo(`${p.name} deleted`, async () => { if (backup) { await db.products.put(backup); toast('Restored'); } });
+                  toastUndo(tf('{name} deleted', { name: p.name }), async () => { if (backup) { await db.products.put(backup); toast(tt('Restored')); } });
                 }} />
             ) : (
               <button onClick={() => setEdit(p)} className="card card-hover h-full w-full p-2.5 text-left flex flex-col justify-between overflow-hidden">
@@ -269,12 +271,12 @@ export default function Inventory() {
         open={scannerOpen}
         onClose={() => setScannerOpen(false)}
         onScan={handleInventoryScan}
-        title="Scan Barcode (Inventory)"
-        subtitle="If product exists, it will open for editing. If new, Add Product page will open with barcode pre-filled."
+        title={tt('Scan Barcode (Inventory)')}
+        subtitle={tt('If product exists, it will open for editing. If new, Add Product page will open with barcode pre-filled.')}
       />
-      <Modal open={logsOpen} onClose={() => setLogsOpen(false)} title="Stock movement log" wide>
+      <Modal open={logsOpen} onClose={() => setLogsOpen(false)} title={tt('Stock movement log')} wide>
         <div className="space-y-1.5">
-          {logs.length === 0 && <Empty title="No movements yet" />}
+          {logs.length === 0 && <Empty title={tt('No movements yet')} />}
           {logs.slice(0, 120).map((l: any) => (
             <div key={l.id} className="flex items-center gap-3 rounded-xl border border-line px-3 py-2 text-xs">
               <Badge tone={l.qty > 0 ? 'ok' : 'bad'}>{l.type}</Badge>
@@ -290,6 +292,7 @@ export default function Inventory() {
 }
 
 function ProductEditor({ product, onClose, onSave, onDelete, vendors, terms }: any) {
+  const tt = useT();
   const [f, setF] = useState<Product | null>(product);
   const [imageModalOpen, setImageModalOpen] = useState(false);
   const [catMgrOpen, setCatMgrOpen] = useState(false);
@@ -416,7 +419,7 @@ function ProductEditor({ product, onClose, onSave, onDelete, vendors, terms }: a
           <div key={field} className="sm:col-span-2 rounded-xl border border-line p-3">
             <div className="mb-2 flex items-center justify-between">
               <p className="text-[11px] font-semibold uppercase tracking-wide text-ink3">{L(field)}</p>
-              <button type="button" className="btn-soft px-2 py-1 text-[11px]" onClick={() => up('variants', [...(f.variants ?? []), { name: '', price: f.price, stock: f.stock }])}>+ Add</button>
+              <button type="button" className="btn-soft px-2 py-1 text-[11px]" onClick={() => up('variants', [...(f.variants ?? []), { name: '', price: f.price, stock: f.stock }])}>{tt('+ Add')}</button>
             </div>
             {(f.variants ?? []).length === 0 && <p className="text-[11px] text-ink3">Jaise Size: S / M / L / XL, Colour: Red / Blue, ya Pack: Half / Full — har variant ka apna rate.</p>}
             {(f.variants ?? []).map((v, i) => (
@@ -442,23 +445,23 @@ function ProductEditor({ product, onClose, onSave, onDelete, vendors, terms }: a
         open={!!product}
         onClose={onClose}
         wide
-        title={f.id ? `Edit ${terms.product}` : `New ${terms.product}`}
+        title={f.id ? tf('Edit {term}', { term: terms.product }) : tf('New {term}', { term: terms.product })}
         footer={
           <div className="flex gap-2">
             <button className="btn-ghost flex-1" onClick={onClose}>
-              Cancel
+              {tt('Cancel')}
             </button>
             {/* Grid view / editor se delete ka raasta pehle tha hi nahi —
                 sirf list view ke chhote icon se hota tha (owner bug). */}
             {f.id && onDelete && (
               <button className="btn-ghost flex-1 border-bad/40 text-bad" disabled={busy}
                 onClick={() => { if (window.confirm(`${f.name} delete karein? (Undo toast se wapas aa jayega)`)) onDelete(f); }}>
-                <Trash2 size={14} className="mr-1 inline" />Delete
+                <Trash2 size={14} className="mr-1 inline" />{tt('Delete')}
               </button>
             )}
             <button className="btn-primary flex-1" disabled={busy}
               onClick={async () => { if (busy) return; setBusy(true); try { await onSave(f); } finally { setBusy(false); } }}>
-              {busy ? 'Saving…' : `Save ${terms.product}`}
+              {busy ? tt('Saving…') : tf('Save {term}', { term: terms.product })}
             </button>
           </div>
         }
@@ -470,15 +473,15 @@ function ProductEditor({ product, onClose, onSave, onDelete, vendors, terms }: a
               <ProductImage src={f.image} alt={f.name} emojiClassName="text-3xl" />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-xs font-bold text-ink">Product Image / Photo</p>
+              <p className="text-xs font-bold text-ink">{tt('Product Image / Photo')}</p>
               <p className="text-[11px] text-ink3 truncate mt-0.5">
                 {f.image
                   ? f.image.startsWith('data:')
-                    ? 'Local uploaded photo'
+                    ? tt('Local uploaded photo')
                     : f.image.startsWith('http')
                     ? f.image
-                    : `Emoji: ${f.image}`
-                  : 'No photo selected (displays 📦 by default)'}
+                    : tf('Emoji: {emoji}', { emoji: f.image })
+                  : tt('No photo selected (displays 📦 by default)')}
               </p>
               <div className="mt-2 flex flex-wrap gap-2">
                 <button
@@ -486,7 +489,7 @@ function ProductEditor({ product, onClose, onSave, onDelete, vendors, terms }: a
                   onClick={() => setImageModalOpen(true)}
                   className="btn-primary text-xs py-1.5 px-3 flex items-center gap-1.5 shadow-none"
                 >
-                  <Camera size={13} /> Choose / Upload Photo
+                  <Camera size={13} /> {tt('Choose / Upload Photo')}
                 </button>
                 {f.image && (
                   <button
@@ -494,7 +497,7 @@ function ProductEditor({ product, onClose, onSave, onDelete, vendors, terms }: a
                     onClick={() => up('image', '')}
                     className="btn-ghost text-xs py-1.5 px-2.5 flex items-center gap-1 text-bad hover:border-bad/40"
                   >
-                    <Trash2 size={13} /> Remove
+                    <Trash2 size={13} /> {tt('Remove')}
                   </button>
                 )}
                 {aiOn && f.image?.startsWith('data:') && (
@@ -519,10 +522,10 @@ function ProductEditor({ product, onClose, onSave, onDelete, vendors, terms }: a
             </div>
           </div>
 
-          <Field label="Name" className="sm:col-span-2">
+          <Field label={tt('Name')} className="sm:col-span-2">
             <Input value={f.name} onChange={(e) => up('name', e.target.value)} autoFocus />
           </Field>
-          <Field label="Item type">
+          <Field label={tt('Item type')}>
             <Select
               value={f.kind ?? 'product'}
               onChange={(e) => {
@@ -531,8 +534,8 @@ function ProductEditor({ product, onClose, onSave, onDelete, vendors, terms }: a
                 if (kind === 'service') up('trackStock', false);
               }}
             >
-              <option value="product">Product — stock item</option>
-              <option value="service">Service — no stock (haircut, repair, labour)</option>
+              <option value="product">{tt('Product — stock item')}</option>
+              <option value="service">{tt('Service — no stock (haircut, repair, labour)')}</option>
             </Select>
           </Field>
           <div className="hidden sm:block" />
@@ -540,15 +543,15 @@ function ProductEditor({ product, onClose, onSave, onDelete, vendors, terms }: a
           {layout.core.map(renderField)}
           {(f.kind ?? 'product') === 'service' && (
             <>
-              <Field label="Duration (minutes)"><Input inputMode="numeric" value={f.durationMin ?? ''} onChange={(e) => up('durationMin', +e.target.value || undefined)} placeholder="30" /></Field>
-              <Field label="Staff commission %"><Input inputMode="decimal" value={f.commissionPct ?? ''} onChange={(e) => up('commissionPct', +e.target.value || undefined)} placeholder="40" /></Field>
+              <Field label={tt('Duration (minutes)')}><Input inputMode="numeric" value={f.durationMin ?? ''} onChange={(e) => up('durationMin', +e.target.value || undefined)} placeholder="30" /></Field>
+              <Field label={tt('Staff commission %')}><Input inputMode="decimal" value={f.commissionPct ?? ''} onChange={(e) => up('commissionPct', +e.target.value || undefined)} placeholder="40" /></Field>
               {system.id === 'garage' && (
-                <Field label="Next service due (days)"><Input inputMode="numeric" value={f.serviceDueDays ?? ''} onChange={(e) => up('serviceDueDays', +e.target.value || undefined)} placeholder="90" /></Field>
+                <Field label={tt('Next service due (days)')}><Input inputMode="numeric" value={f.serviceDueDays ?? ''} onChange={(e) => up('serviceDueDays', +e.target.value || undefined)} placeholder="90" /></Field>
               )}
               <div className="sm:col-span-2 rounded-xl border border-line p-3">
                 <div className="mb-2 flex items-center justify-between">
                   <p className="text-[11px] font-semibold uppercase tracking-wide text-ink3">Service me lagne wala samaan (consumables) — bill hote hi stock katega</p>
-                  <button type="button" className="btn-soft px-2 py-1 text-[11px]" onClick={() => up('consumables', [...(f.consumables ?? []), { productId: '', qty: 1 }])}>+ Add</button>
+                  <button type="button" className="btn-soft px-2 py-1 text-[11px]" onClick={() => up('consumables', [...(f.consumables ?? []), { productId: '', qty: 1 }])}>{tt('+ Add')}</button>
                 </div>
                 {(f.consumables ?? []).length === 0 && <p className="text-[11px] text-ink3">Kuch nahi set — jaise ek facial me 20 ml serum, hair spa me oil.</p>}
                 {(f.consumables ?? []).map((c, i) => (
@@ -568,7 +571,7 @@ function ProductEditor({ product, onClose, onSave, onDelete, vendors, terms }: a
           )}
           {caps('packages') && (
             <>
-              <Field label="Package visits (0 = package nahi)"><Input inputMode="numeric" value={f.packageVisits ?? ''} onChange={(e) => up('packageVisits', +e.target.value || undefined)} placeholder="10" /></Field>
+              <Field label={tt('Package visits (0 = package nahi)')}><Input inputMode="numeric" value={f.packageVisits ?? ''} onChange={(e) => up('packageVisits', +e.target.value || undefined)} placeholder="10" /></Field>
               <Field label="Package kis service ke liye hai">
                 <Select value={f.packageServiceId ?? ''} onChange={(e) => up('packageServiceId', e.target.value || undefined)}>
                   <option value="">— Yahi item (agar service hai) —</option>
@@ -587,16 +590,16 @@ function ProductEditor({ product, onClose, onSave, onDelete, vendors, terms }: a
           {layout.trade.map(renderField)}
           {['kg', 'g', 'l', 'ml'].includes(String(f.unit)) && (
             <div className="sm:col-span-2 rounded-xl border border-brand/30 bg-brand/5 p-3 text-[11px] text-ink2">
-              <p className="font-bold text-ink">POS weight packs</p>
+              <p className="font-bold text-ink">{tt('POS weight packs')}</p>
               Kirana aur sweets billing par 250 gram / 500 gram / 750 gram / 1 kg (ya ml / liter) ke buttons aaenge. Custom wazan bhi type ho sakta hai.
             </div>
           )}
           {purch && (
             <div className="sm:col-span-2 rounded-xl border border-line bg-surface2/40 p-3 text-[11px] text-ink2">
-              <p className="font-bold text-ink">Supplier rate memory</p>
+              <p className="font-bold text-ink">{tt('Supplier rate memory')}</p>
               <p className="mt-0.5">
-                Last bought: <b className="text-ink">{money(purch.lastCost, s.currency)}</b> from {purch.lastVendor} · {dt(purch.lastTs)} ({purch.lastPoNo})
-                {purch.cheapestCost < purch.lastCost && <> · sabse sasta kabhi: <b className="text-ok">{money(purch.cheapestCost, s.currency)}</b> from {purch.cheapestVendor}</>}
+                {tt('Last bought:')} <b className="text-ink">{money(purch.lastCost, s.currency)}</b> {tt('from')} {purch.lastVendor} · {dt(purch.lastTs)} ({purch.lastPoNo})
+                {purch.cheapestCost < purch.lastCost && <> · sabse sasta kabhi: <b className="text-ok">{money(purch.cheapestCost, s.currency)}</b> {tt('from')} {purch.cheapestVendor}</>}
                 {' '}· kul {purch.times} baar kharida
               </p>
             </div>
@@ -619,9 +622,9 @@ function ProductEditor({ product, onClose, onSave, onDelete, vendors, terms }: a
             )}
           </div>
           <div className="space-y-2 sm:col-span-2 pt-2 border-t border-line">
-            <Toggle checked={f.active} onChange={(v) => up('active', v)} label="Active in POS" hint="Visible on terminal billing screen" />
-            <Toggle checked={f.trackStock} onChange={(v) => up('trackStock', v)} label="Track stock" hint="Deduct quantity automatically on each sale" />
-            <Toggle checked={!!f.favorite} onChange={(v) => up('favorite', v)} label="Favourite" hint="Pin to top favourites row" />
+            <Toggle checked={f.active} onChange={(v) => up('active', v)} label={tt('Active in POS')} hint={tt('Visible on terminal billing screen')} />
+            <Toggle checked={f.trackStock} onChange={(v) => up('trackStock', v)} label={tt('Track stock')} hint={tt('Deduct quantity automatically on each sale')} />
+            <Toggle checked={!!f.favorite} onChange={(v) => up('favorite', v)} label={tt('Favourite')} hint={tt('Pin to top favourites row')} />
           </div>
         </div>
       </Modal>
@@ -639,37 +642,39 @@ function ProductEditor({ product, onClose, onSave, onDelete, vendors, terms }: a
 }
 
 function AdjustModal({ product, onClose }: { product: Product | null; onClose: () => void }) {
+  const tt = useT();
   const [qty, setQty] = useState('');
   const [type, setType] = useState<'purchase' | 'adjust' | 'damage' | 'return'>('purchase');
   if (!product) return null;
   const apply = async (sign: number) => {
     const n = parseFloat(qty) || 0;
-    if (!n) return toast('Enter a quantity', 'err');
+    if (!n) return toast(tt('Enter a quantity'), 'err');
     const after = +(product.stock + sign * n).toFixed(3);
     await db.products.update(product.id, { stock: after, updatedAt: Date.now() });
     await addStockLog(product.id, product.name, type, sign * n, product.stock, after, 'manual');
-    toast(`Stock updated → ${after}`); setQty(''); onClose();
+    toast(tf('Stock updated → {stock}', { stock: after })); setQty(''); onClose();
   };
   return (
-    <Modal open={!!product} onClose={onClose} title={`Adjust stock · ${product.name}`}>
+    <Modal open={!!product} onClose={onClose} title={tf('Adjust stock · {name}', { name: product.name })}>
       <p className="mb-3 text-center font-mono text-3xl font-extrabold text-brand">{product.stock} <span className="text-sm text-ink3">{product.unit}</span></p>
-      <Field label="Quantity"><Input inputMode="decimal" autoFocus value={qty} onChange={(e) => setQty(e.target.value)} /></Field>
+      <Field label={tt('Quantity')}><Input inputMode="decimal" autoFocus value={qty} onChange={(e) => setQty(e.target.value)} /></Field>
       <div className="mt-2 flex flex-wrap gap-1.5">{[1, 5, 10, 25, 50, 100].map((n) => <button key={n} className="chip" onClick={() => setQty(String(n))}>+{n}</button>)}</div>
-      <Field label="Reason" className="mt-3">
+      <Field label={tt('Reason')} className="mt-3">
         <Select value={type} onChange={(e) => setType(e.target.value as any)}>
-          <option value="purchase">Purchase / restock</option><option value="adjust">Manual correction</option>
-          <option value="damage">Damage / expiry</option><option value="return">Customer return</option>
+          <option value="purchase">{tt('Purchase / restock')}</option><option value="adjust">{tt('Manual correction')}</option>
+          <option value="damage">{tt('Damage / expiry')}</option><option value="return">{tt('Customer return')}</option>
         </Select>
       </Field>
       <div className="mt-4 flex gap-2">
-        <button className="btn-danger flex-1" onClick={() => apply(-1)}>− Remove</button>
-        <button className="btn-primary flex-1" onClick={() => apply(1)}>+ Add</button>
+        <button className="btn-danger flex-1" onClick={() => apply(-1)}>{tt('− Remove')}</button>
+        <button className="btn-primary flex-1" onClick={() => apply(1)}>{tt('+ Add')}</button>
       </div>
     </Modal>
   );
 }
 
 function InvRow({ p, brandText, currency, expiryDays, hideCost, checked, onCheck, onEdit, onAdjust, onFav, onDelete }: any) {
+  const tt = useT();
   const st = stockState(p); const ex = expiryState(p, expiryDays);
   const margin = p.price > 0 ? ((p.price - p.cost) / p.price) * 100 : 0;
   return (
@@ -683,8 +688,8 @@ function InvRow({ p, brandText, currency, expiryDays, hideCost, checked, onCheck
         <p className="truncate text-sm font-semibold text-ink">{p.name}</p>
         <p className="truncate text-[11px] text-ink3">{p.sku}{brandText ? ' · ' + brandText : ''} · {p.category}{p.batch ? ' · B:' + p.batch : ''}</p>
       </button>
-      {ex === 'expired' && <Badge tone="bad">expired</Badge>}
-      {ex === 'soon' && <Badge tone="warn">expiring</Badge>}
+      {ex === 'expired' && <Badge tone="bad">{tt('expired')}</Badge>}
+      {ex === 'soon' && <Badge tone="warn">{tt('expiring')}</Badge>}
       {!hideCost && <span className="hidden w-16 shrink-0 text-right font-mono text-xs text-ink3 lg:block">{money(p.cost, currency)}</span>}
       <span className="w-20 shrink-0 text-right font-mono text-sm text-ink">{money(p.price, currency)}</span>
       {!hideCost && <span className={cx('hidden w-12 shrink-0 text-right font-mono text-xs lg:block', margin < 10 ? 'text-bad' : margin < 25 ? 'text-warn' : 'text-ok')}>{margin.toFixed(0)}%</span>}
@@ -696,13 +701,14 @@ function InvRow({ p, brandText, currency, expiryDays, hideCost, checked, onCheck
 }
 
 function BulkEdit({ open, onClose, ids, onDone }: { open: boolean; onClose: () => void; ids: string[]; onDone: () => void }) {
+  const tt = useT();
   const [op, setOp] = useState('price-pct');
   const [val, setVal] = useState('');
   const [busy, setBusy] = useState(false);
 
   const apply = async () => {
     const n = parseFloat(val);
-    if (op !== 'category' && op !== 'active-on' && op !== 'active-off' && op !== 'fav-on' && !Number.isFinite(n)) return toast('Enter a value', 'err');
+    if (op !== 'category' && op !== 'active-on' && op !== 'active-off' && op !== 'fav-on' && !Number.isFinite(n)) return toast(tt('Enter a value'), 'err');
     setBusy(true);
     const items = await db.products.bulkGet(ids);
     const updates = items.filter(Boolean).map((p: any) => {
@@ -725,33 +731,33 @@ function BulkEdit({ open, onClose, ids, onDone }: { open: boolean; onClose: () =
     });
     await db.products.bulkPut(updates);
     await logActivity('bulk', `Bulk update (${op}) on ${updates.length} products`);
-    setBusy(false); toast(`${updates.length} products updated`); onDone();
+    setBusy(false); toast(tf('{count} products updated', { count: updates.length })); onDone();
   };
 
   return (
-    <Modal open={open} onClose={onClose} title={`Bulk edit · ${ids.length} items`}
-      footer={<button className="btn-primary w-full" disabled={busy} onClick={apply}>{busy ? 'Applying…' : 'Apply to ' + ids.length + ' items'}</button>}>
-      <Field label="Operation">
+    <Modal open={open} onClose={onClose} title={tf('Bulk edit · {count} items', { count: ids.length })}
+      footer={<button className="btn-primary w-full" disabled={busy} onClick={apply}>{busy ? tt('Applying…') : tf('Apply to {count} items', { count: ids.length })}</button>}>
+      <Field label={tt('Operation')}>
         <Select value={op} onChange={(e) => setOp(e.target.value)}>
-          <option value="price-pct">Change price by %</option>
-          <option value="price-set">Set price to</option>
-          <option value="margin">Set price from cost + margin %</option>
-          <option value="cost-pct">Change cost by %</option>
-          <option value="gst">Set GST %</option>
-          <option value="low">Set low-stock level</option>
-          <option value="stock-add">Add to stock</option>
-          <option value="stock-set">Set stock to</option>
-          <option value="category">Change category</option>
-          <option value="active-on">Mark active</option>
-          <option value="active-off">Mark inactive</option>
-          <option value="fav-on">Mark favourite</option>
+          <option value="price-pct">{tt('Change price by %')}</option>
+          <option value="price-set">{tt('Set price to')}</option>
+          <option value="margin">{tt('Set price from cost + margin %')}</option>
+          <option value="cost-pct">{tt('Change cost by %')}</option>
+          <option value="gst">{tt('Set GST %')}</option>
+          <option value="low">{tt('Set low-stock level')}</option>
+          <option value="stock-add">{tt('Add to stock')}</option>
+          <option value="stock-set">{tt('Set stock to')}</option>
+          <option value="category">{tt('Change category')}</option>
+          <option value="active-on">{tt('Mark active')}</option>
+          <option value="active-off">{tt('Mark inactive')}</option>
+          <option value="fav-on">{tt('Mark favourite')}</option>
         </Select>
       </Field>
       {!['active-on', 'active-off', 'fav-on'].includes(op) && (
-        <Field label="Value" className="mt-3"><Input value={val} onChange={(e) => setVal(e.target.value)} placeholder={op === 'category' ? 'New category' : 'e.g. 10'} autoFocus /></Field>
+        <Field label={tt('Value')} className="mt-3"><Input value={val} onChange={(e) => setVal(e.target.value)} placeholder={op === 'category' ? tt('New category') : 'e.g. 10'} autoFocus /></Field>
       )}
       <p className="mt-3 rounded-xl border border-warn/30 bg-warn/10 p-3 text-[11px] text-warn">
-        Bulk changes are written straight to your local database. Take a backup first if you're unsure.
+        {tt("Bulk changes are written straight to your local database. Take a backup first if you're unsure.")}
       </p>
     </Modal>
   );

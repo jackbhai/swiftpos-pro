@@ -5,10 +5,12 @@ import { useCatalog } from '@/hooks/useCatalog';
 import { useSettings } from '@/store/settings';
 import { money, moneyShort, num, pct, cx } from '@/lib/format';
 import { Card, Stat, Input, SectionTitle, Tabs, Badge } from '@/components/ui';
+import { useT, tf } from '@/lib/i18n';
 import type { Sale } from '@/db/types';
 
 /** What-if lab — simulate price changes, discounts, costs and breakeven before you commit. */
 export default function Simulator() {
+  const tt = useT();
   const sales = useSales() || [];
   const { products } = useCatalog();
   const s = useSettings();
@@ -63,17 +65,17 @@ export default function Simulator() {
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Revenue (30d)" value={moneyShort(revenue, s.currency)} tone="brand" icon={<TrendingUp size={16} />} />
-        <Stat label="Profit (30d)" value={moneyShort(profit, s.currency)} tone="ok" />
-        <Stat label="Gross margin" value={pct(gm * 100)} tone="warn" icon={<Percent size={16} />} />
-        <Stat label="Avg bill" value={money(atv, s.currency)} tone="ok" sub={`${num(bills)} bills`} />
+        <Stat label={tt('Revenue (30d)')} value={moneyShort(revenue, s.currency)} tone="brand" icon={<TrendingUp size={16} />} />
+        <Stat label={tt('Profit (30d)')} value={moneyShort(profit, s.currency)} tone="ok" />
+        <Stat label={tt('Gross margin')} value={pct(gm * 100)} tone="warn" icon={<Percent size={16} />} />
+        <Stat label={tt('Avg bill')} value={money(atv, s.currency)} tone="ok" sub={tf('{n} bills', { n: num(bills) })} />
       </div>
 
       <Card>
-        <SectionTitle title="What-if lab" sub="Decision lene se pehle numbers try kar ke dekhiye — sab kuch aapke asli 30-din ke data par" />
+        <SectionTitle title={tt('What-if Lab')} sub={tt('Decision lene se pehle numbers try kar ke dekhiye — sab kuch aapke asli 30-din ke data par')} />
         <Tabs active={tab} onChange={(t) => setTab(t as any)} tabs={[
-          { id: 'whatif', label: 'Price / volume' }, { id: 'margin', label: 'Margin calc' },
-          { id: 'breakeven', label: 'Breakeven' }, { id: 'discount', label: 'Discount impact' },
+          { id: 'whatif', label: tt('Price / volume') }, { id: 'margin', label: tt('Margin calc') },
+          { id: 'breakeven', label: tt('Breakeven') }, { id: 'discount', label: tt('Discount impact') },
         ]} />
       </Card>
 
@@ -81,27 +83,27 @@ export default function Simulator() {
         <Card>
           <div className="grid gap-4 lg:grid-cols-2">
             <div className="space-y-3">
-              <Slider label="Prices change by" value={priceUp} set={setPriceUp} min={-30} max={30} suffix="%" />
-              <Slider label="Sales volume changes by" value={volumeChange} set={setVolumeChange} min={-50} max={100} suffix="%" />
-              <Slider label="Purchase cost changes by" value={costChange} set={setCostChange} min={-30} max={50} suffix="%" />
-              <label className="block text-xs text-ink3">Extra fixed cost per month
+              <Slider label={tt('Prices change by')} value={priceUp} set={setPriceUp} min={-30} max={30} suffix="%" />
+              <Slider label={tt('Sales volume changes by')} value={volumeChange} set={setVolumeChange} min={-50} max={100} suffix="%" />
+              <Slider label={tt('Purchase cost changes by')} value={costChange} set={setCostChange} min={-30} max={50} suffix="%" />
+              <label className="block text-xs text-ink3">{tt('Extra fixed cost per month')}
                 <Input className="mt-1" inputMode="numeric" value={fixedCost} onChange={(e) => setFixedCost(+e.target.value || 0)} /></label>
             </div>
             <div className="space-y-2">
-              <Row k="Revenue" a={revenue} b={sim.newRevenue} cur={s.currency} />
-              <Row k="Cost of goods" a={cogs} b={sim.newCogs} cur={s.currency} invert />
-              <Row k="Profit" a={profit} b={sim.newProfit} cur={s.currency} big />
+              <Row k={tt('Revenue')} a={revenue} b={sim.newRevenue} cur={s.currency} />
+              <Row k={tt('Cost of goods')} a={cogs} b={sim.newCogs} cur={s.currency} invert />
+              <Row k={tt('Profit')} a={profit} b={sim.newProfit} cur={s.currency} big />
               <div className={cx('rounded-xl border p-3 text-xs', sim.delta >= 0 ? 'border-ok/30 bg-ok/10 text-ok' : 'border-bad/30 bg-bad/10 text-bad')}>
                 {sim.delta >= 0
-                  ? `✅ Is scenario me mahine ka profit ${money(sim.delta, s.currency)} badhega.`
-                  : `⚠️ Is scenario me mahine ka profit ${money(Math.abs(sim.delta), s.currency)} ghatega.`}
-                <div className="mt-1 text-ink3">New margin: {pct(sim.newRevenue > 0 ? (sim.newProfit / sim.newRevenue) * 100 : 0)}</div>
+                  ? tf('✅ Is scenario me mahine ka profit {amount} badhega.', { amount: money(sim.delta, s.currency) })
+                  : tf('⚠️ Is scenario me mahine ka profit {amount} ghatega.', { amount: money(Math.abs(sim.delta), s.currency) })}
+                <div className="mt-1 text-ink3">{tt('New margin')}: {pct(sim.newRevenue > 0 ? (sim.newProfit / sim.newRevenue) * 100 : 0)}</div>
               </div>
               <div className="flex flex-wrap gap-1.5">
-                <button className="btn-soft px-2 py-1 text-[11px]" onClick={() => { setPriceUp(5); setVolumeChange(-5); setCostChange(0); }}>+5% price, −5% volume</button>
-                <button className="btn-soft px-2 py-1 text-[11px]" onClick={() => { setPriceUp(0); setVolumeChange(20); setCostChange(0); }}>Push volume +20%</button>
-                <button className="btn-soft px-2 py-1 text-[11px]" onClick={() => { setPriceUp(0); setVolumeChange(0); setCostChange(10); }}>Supplier hikes 10%</button>
-                <button className="btn-soft px-2 py-1 text-[11px]" onClick={() => { setPriceUp(0); setVolumeChange(0); setCostChange(0); setFixedCost(0); }}>Reset</button>
+                <button className="btn-soft px-2 py-1 text-[11px]" onClick={() => { setPriceUp(5); setVolumeChange(-5); setCostChange(0); }}>{tt('+5% price, −5% volume')}</button>
+                <button className="btn-soft px-2 py-1 text-[11px]" onClick={() => { setPriceUp(0); setVolumeChange(20); setCostChange(0); }}>{tt('Push volume +20%')}</button>
+                <button className="btn-soft px-2 py-1 text-[11px]" onClick={() => { setPriceUp(0); setVolumeChange(0); setCostChange(10); }}>{tt('Supplier hikes 10%')}</button>
+                <button className="btn-soft px-2 py-1 text-[11px]" onClick={() => { setPriceUp(0); setVolumeChange(0); setCostChange(0); setFixedCost(0); }}>{tt('Reset')}</button>
               </div>
             </div>
           </div>
@@ -112,20 +114,20 @@ export default function Simulator() {
         <Card>
           <div className="grid gap-4 lg:grid-cols-2">
             <div className="space-y-3">
-              <label className="block text-xs text-ink3">Cost price<Input className="mt-1" inputMode="decimal" value={cost} onChange={(e) => setCost(+e.target.value || 0)} /></label>
-              <label className="block text-xs text-ink3">Selling price ({s.taxInclusive ? 'tax inclusive' : 'tax extra'})<Input className="mt-1" inputMode="decimal" value={sell} onChange={(e) => setSell(+e.target.value || 0)} /></label>
-              <label className="block text-xs text-ink3">GST %<Input className="mt-1" inputMode="decimal" value={gst} onChange={(e) => setGst(+e.target.value || 0)} /></label>
-              <label className="block text-xs text-ink3">Target margin %<Input className="mt-1" inputMode="decimal" value={wantMargin} onChange={(e) => setWantMargin(+e.target.value || 0)} /></label>
+              <label className="block text-xs text-ink3">{tt('Cost price')}<Input className="mt-1" inputMode="decimal" value={cost} onChange={(e) => setCost(+e.target.value || 0)} /></label>
+              <label className="block text-xs text-ink3">{tt('Selling price')} ({s.taxInclusive ? tt('tax inclusive') : tt('tax extra')})<Input className="mt-1" inputMode="decimal" value={sell} onChange={(e) => setSell(+e.target.value || 0)} /></label>
+              <label className="block text-xs text-ink3">{tt('GST %')}<Input className="mt-1" inputMode="decimal" value={gst} onChange={(e) => setGst(+e.target.value || 0)} /></label>
+              <label className="block text-xs text-ink3">{tt('Target margin %')}<Input className="mt-1" inputMode="decimal" value={wantMargin} onChange={(e) => setWantMargin(+e.target.value || 0)} /></label>
             </div>
             <div className="space-y-2 text-sm">
-              <KV k="Base price (ex-GST)" v={money(base, s.currency)} />
-              <KV k="Profit per unit" v={money(marginRs, s.currency)} tone={marginRs >= 0 ? 'ok' : 'bad'} />
-              <KV k="Margin on selling price" v={pct(marginPct)} tone={marginPct >= 20 ? 'ok' : marginPct >= 8 ? 'warn' : 'bad'} />
-              <KV k="Markup on cost" v={pct(markupPct)} />
-              <KV k="GST amount" v={money(s.taxInclusive ? sell - base : (sell * gst) / 100, s.currency)} />
-              <KV k={`Price needed for ${wantMargin}% margin`} v={money(priceForMargin, s.currency)} tone="brand" />
+              <KV k={tt('Base price (ex-GST)')} v={money(base, s.currency)} />
+              <KV k={tt('Profit per unit')} v={money(marginRs, s.currency)} tone={marginRs >= 0 ? 'ok' : 'bad'} />
+              <KV k={tt('Margin on selling price')} v={pct(marginPct)} tone={marginPct >= 20 ? 'ok' : marginPct >= 8 ? 'warn' : 'bad'} />
+              <KV k={tt('Markup on cost')} v={pct(markupPct)} />
+              <KV k={tt('GST amount')} v={money(s.taxInclusive ? sell - base : (sell * gst) / 100, s.currency)} />
+              <KV k={tf('Price needed for {m}% margin', { m: wantMargin })} v={money(priceForMargin, s.currency)} tone="brand" />
               <div className="rounded-xl border border-line bg-surface2 p-3 text-xs text-ink3">
-                Catalogue average margin: <b className="text-ink">{pct(avgMargin(products))}</b> · items below cost: <b className="text-bad">{num((products as any[]).filter((p) => p.price > 0 && p.price < p.cost).length)}</b>
+                {tt('Catalogue average margin')}: <b className="text-ink">{pct(avgMargin(products))}</b> · {tt('items below cost')}: <b className="text-bad">{num((products as any[]).filter((p) => p.price > 0 && p.price < p.cost).length)}</b>
               </div>
             </div>
           </div>
@@ -136,23 +138,23 @@ export default function Simulator() {
         <Card>
           <div className="grid gap-4 lg:grid-cols-2">
             <div className="space-y-3">
-              <label className="block text-xs text-ink3">Monthly fixed costs (rent, salary, bijli…)
+              <label className="block text-xs text-ink3">{tt('Monthly fixed costs (rent, salary, bijli…)')}
                 <Input className="mt-1" inputMode="numeric" value={monthlyFixed} onChange={(e) => setMonthlyFixed(+e.target.value || 0)} /></label>
               <div className="flex flex-wrap gap-1.5">
                 {[30000, 60000, 100000, 200000].map((v) => <button key={v} className="btn-soft px-2 py-1 text-[11px]" onClick={() => setMonthlyFixed(v)}>{moneyShort(v, s.currency)}</button>)}
               </div>
-              <p className="text-[11px] text-ink3">Gross margin {pct(gm * 100)} aapke pichle 30 din ke asli bills se liya gaya hai.</p>
+              <p className="text-[11px] text-ink3">{tf('Gross margin {m} aapke pichle 30 din ke asli bills se liya gaya hai.', { m: pct(gm * 100) })}</p>
             </div>
             <div className="space-y-2 text-sm">
-              <KV k="Breakeven revenue / month" v={money(beRevenue, s.currency)} tone="brand" />
-              <KV k="Breakeven per day" v={money(beDaily, s.currency)} />
-              <KV k="Bills needed / month" v={num(Math.ceil(beBills))} />
-              <KV k="Bills needed / day" v={num(Math.ceil(beBills / 30))} />
-              <KV k="Current monthly revenue" v={money(revenue, s.currency)} tone={revenue >= beRevenue ? 'ok' : 'bad'} />
+              <KV k={tt('Breakeven revenue / month')} v={money(beRevenue, s.currency)} tone="brand" />
+              <KV k={tt('Breakeven per day')} v={money(beDaily, s.currency)} />
+              <KV k={tt('Bills needed / month')} v={num(Math.ceil(beBills))} />
+              <KV k={tt('Bills needed / day')} v={num(Math.ceil(beBills / 30))} />
+              <KV k={tt('Current monthly revenue')} v={money(revenue, s.currency)} tone={revenue >= beRevenue ? 'ok' : 'bad'} />
               <div className={cx('rounded-xl border p-3 text-xs', revenue >= beRevenue ? 'border-ok/30 bg-ok/10 text-ok' : 'border-bad/30 bg-bad/10 text-bad')}>
                 {revenue >= beRevenue
-                  ? `✅ Aap breakeven se ${money(revenue - beRevenue, s.currency)} upar hain.`
-                  : `⚠️ Breakeven ke liye ${money(beRevenue - revenue, s.currency)} aur sales chahiye (${pct(((beRevenue - revenue) / Math.max(1, revenue)) * 100)} growth).`}
+                  ? tf('✅ Aap breakeven se {amount} upar hain.', { amount: money(revenue - beRevenue, s.currency) })
+                  : tf('⚠️ Breakeven ke liye {amount} aur sales chahiye ({g} growth).', { amount: money(beRevenue - revenue, s.currency), g: pct(((beRevenue - revenue) / Math.max(1, revenue)) * 100) })}
               </div>
             </div>
           </div>
@@ -163,22 +165,22 @@ export default function Simulator() {
         <Card>
           <div className="grid gap-4 lg:grid-cols-2">
             <div className="space-y-3">
-              <Slider label="Discount you want to give" value={disc} set={setDisc} min={1} max={50} suffix="%" />
+              <Slider label={tt('Discount you want to give')} value={disc} set={setDisc} min={1} max={50} suffix="%" />
               <div className="flex flex-wrap gap-1.5">
                 {[5, 10, 15, 20, 25].map((d) => <button key={d} className="btn-soft px-2 py-1 text-[11px]" onClick={() => setDisc(d)}>{d}%</button>)}
               </div>
             </div>
             <div className="space-y-2 text-sm">
-              <KV k="Your gross margin" v={pct(gm * 100)} />
-              <KV k="Extra sales needed to stay even" v={Number.isFinite(needExtra) ? pct(needExtra) : 'Not possible'} tone={Number.isFinite(needExtra) && needExtra < 50 ? 'warn' : 'bad'} />
-              <KV k="Profit per ₹100 bill before" v={money(gm * 100, s.currency)} />
-              <KV k="Profit per ₹100 bill after" v={money(gm * 100 - disc, s.currency)} tone={gm * 100 - disc > 0 ? 'warn' : 'bad'} />
+              <KV k={tt('Your gross margin')} v={pct(gm * 100)} />
+              <KV k={tt('Extra sales needed to stay even')} v={Number.isFinite(needExtra) ? pct(needExtra) : tt('Not possible')} tone={Number.isFinite(needExtra) && needExtra < 50 ? 'warn' : 'bad'} />
+              <KV k={tt('Profit per ₹100 bill before')} v={money(gm * 100, s.currency)} />
+              <KV k={tt('Profit per ₹100 bill after')} v={money(gm * 100 - disc, s.currency)} tone={gm * 100 - disc > 0 ? 'warn' : 'bad'} />
               <div className="rounded-xl border border-warn/30 bg-warn/10 p-3 text-xs text-warn">
                 {Number.isFinite(needExtra)
-                  ? `${disc}% discount dene par utna hi profit kamane ke liye sales ${pct(needExtra)} badhani padengi.`
-                  : `${disc}% discount aapke margin se zyada hai — har bill par nuksaan hoga.`}
+                  ? tf('{d}% discount dene par utna hi profit kamane ke liye sales {x} badhani padengi.', { d: disc, x: pct(needExtra) })
+                  : tf('{d}% discount aapke margin se zyada hai — har bill par nuksaan hoga.', { d: disc })}
               </div>
-              <Badge tone="muted"><TargetIcon size={10} /> Tip: discount ki jagah bundle ya loyalty points behtar rehte hain</Badge>
+              <Badge tone="muted"><TargetIcon size={10} /> {tt('Tip: discount ki jagah bundle ya loyalty points behtar rehte hain')}</Badge>
             </div>
           </div>
         </Card>

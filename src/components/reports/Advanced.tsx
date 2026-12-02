@@ -7,6 +7,7 @@ import { Card, SectionTitle, Empty, Badge, Stat } from '@/components/ui';
 import { useSettings } from '@/store/settings';
 import { useChartTheme, tooltipStyle } from '@/lib/chartColors';
 import { useAnalytics } from '@/hooks/useAnalytics';
+import { useT, tf } from '@/lib/i18n';
 import { abcAnalysis } from '@/lib/abc';
 
 const COLORS = ['#22d3ee', '#a78bfa', '#f472b6', '#34d399', '#fbbf24', '#60a5fa', '#fb7185', '#4ade80', '#c084fc', '#facc15'];
@@ -14,6 +15,7 @@ const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 /** ABC (Pareto) inventory classification — where your money actually lives. */
 export function ABCReport({ sales, products }: { sales: any[]; products: any[] }) {
+  const tt = useT();
   const ct = useChartTheme();
   const s = useSettings();
   const { data: worker, busy } = useAnalytics('abc', sales);
@@ -28,25 +30,23 @@ export function ABCReport({ sales, products }: { sales: any[]; products: any[] }
   const clsPct = (cls: 'A' | 'B' | 'C') => (totalRev ? (clsRev(cls) / totalRev) * 100 : 0);
   const notSold = products.length - rows.length;
 
-  if (busy && !rows.length) return <div className="grid h-40 place-items-center text-ink3">Crunching numbers in a background thread…</div>;
-  if (!rows.length) return <Empty title="No sales in this period" sub="ABC analysis needs sales data." icon={<Layers size={22} />} />;
+  if (busy && !rows.length) return <div className="grid h-40 place-items-center text-ink3">{tt('Crunching numbers in a background thread…')}</div>;
+  if (!rows.length) return <Empty title={tt('No sales in this period')} sub={tt('ABC analysis needs sales data.')} icon={<Layers size={22} />} />;
 
   return (
     <>
       <p className="rounded-xl border border-line bg-surface2/50 px-3 py-2 text-xs leading-relaxed text-ink2">
-        <b className="text-ink">Kya matlab:</b> A wale items aapki kamai ki jaan hain — ye kul revenue ka lagbhag 80% late hain,
-        inka stock kabhi khatm na ho. B beech ke hain. C wale kul milakar sirf ~5% late hain — inpar paisa fasana samjhdari nahi,
-        review karke band ya kam karein.
+        <b className="text-ink">{tt('Kya matlab:')}</b> {tt('A wale items aapki kamai ki jaan hain — ye kul revenue ka lagbhag 80% late hain, inka stock kabhi khatm na ho. B beech ke hain. C wale kul milakar sirf ~5% late hain — inpar paisa fasana samjhdari nahi, review karke band ya kam karein.')}
       </p>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Class A (top 80%)" value={num(counts.A.length)} tone="ok" icon={<Layers size={16} />} sub={`${money(clsRev('A'), s.currency)} · revenue ka ${pct(clsPct('A'))}`} />
-        <Stat label="Class B (next 15%)" value={num(counts.B.length)} tone="warn" sub={`${money(clsRev('B'), s.currency)} · revenue ka ${pct(clsPct('B'))}`} />
-        <Stat label="Class C (last 5%)" value={num(counts.C.length)} tone="bad" sub={`${money(clsRev('C'), s.currency)} · revenue ka ${pct(clsPct('C'))}`} />
-        <Stat label="Zero-sale items" value={num(Math.max(0, notSold))} tone="bad" icon={<Boxes size={16} />} />
+        <Stat label={tt('Class A (top 80%)')} value={num(counts.A.length)} tone="ok" icon={<Layers size={16} />} sub={tf('{amount} · revenue ka {p}', { amount: money(clsRev('A'), s.currency), p: pct(clsPct('A')) })} />
+        <Stat label={tt('Class B (next 15%)')} value={num(counts.B.length)} tone="warn" sub={tf('{amount} · revenue ka {p}', { amount: money(clsRev('B'), s.currency), p: pct(clsPct('B')) })} />
+        <Stat label={tt('Class C (last 5%)')} value={num(counts.C.length)} tone="bad" sub={tf('{amount} · revenue ka {p}', { amount: money(clsRev('C'), s.currency), p: pct(clsPct('C')) })} />
+        <Stat label={tt('Zero-sale items')} value={num(Math.max(0, notSold))} tone="bad" icon={<Boxes size={16} />} />
       </div>
       <Card pad={false}>
         <div className="flex items-center justify-between p-3">
-          <SectionTitle title="ABC classification" sub="Pareto: 80 / 95 / 100 % cumulative revenue" />
+          <SectionTitle title={tt('ABC classification')} sub={tt('Pareto: 80 / 95 / 100 % cumulative revenue')} />
           <button className="btn-ghost px-2 py-1 text-xs" onClick={() => downloadCSV('abc-analysis.csv', rows.map((r) => ({
             product: r.name, class: r.cls, qty: r.qty, revenue: +r.revenue.toFixed(2), profit: +r.profit.toFixed(2), cumulative_pct: +r.share.toFixed(2),
           })))}><Download size={13} /> CSV</button>
@@ -70,6 +70,7 @@ export function ABCReport({ sales, products }: { sales: any[]; products: any[] }
 
 /** Category mix + day-of-week + hour-of-day demand patterns. */
 export function MixReport({ sales }: { sales: any[] }) {
+  const tt = useT();
   const ct = useChartTheme();
   const s = useSettings();
   const byCat = useMemo(() => {
@@ -95,18 +96,18 @@ export function MixReport({ sales }: { sales: any[] }) {
 
   const best = [...byDay].sort((a, b) => b.revenue - a.revenue)[0];
 
-  if (!sales.length) return <Empty title="No sales in this period" icon={<CalendarDays size={22} />} />;
+  if (!sales.length) return <Empty title={tt('No sales in this period')} icon={<CalendarDays size={22} />} />;
 
   return (
     <>
       <div className="grid gap-3 lg:grid-cols-2">
         <Card>
-          <SectionTitle title="Revenue by day of week" sub={best ? `Best day: ${best.day}` : ''} />
+          <SectionTitle title={tt('Revenue by day of week')} sub={best ? tf('Best day: {day}', { day: tt(best.day) }) : ''} />
           <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={byDay}>
                 <CartesianGrid strokeDasharray="3 3" stroke={ct.grid} />
-                <XAxis dataKey="day" stroke={ct.tick} fontSize={11} />
+                <XAxis dataKey="day" stroke={ct.tick} fontSize={11} tickFormatter={(v: string) => tt(v)} />
                 <YAxis stroke={ct.tick} fontSize={11} tickFormatter={(v) => moneyShort(v, s.currency)} />
                 <Tooltip contentStyle={tooltipStyle(ct)} formatter={(v: any) => money(v, s.currency)} />
                 <Bar dataKey="revenue" fill={ct.brand} radius={[6, 6, 0, 0]} />
@@ -115,7 +116,7 @@ export function MixReport({ sales }: { sales: any[] }) {
           </div>
         </Card>
         <Card>
-          <SectionTitle title="Product mix (top 10)" sub="Share of revenue" />
+          <SectionTitle title={tt('Product mix (top 10)')} sub={tt('Share of revenue')} />
           <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
@@ -130,7 +131,7 @@ export function MixReport({ sales }: { sales: any[] }) {
         </Card>
       </div>
       <Card>
-        <SectionTitle title="Hour-of-day demand" sub="Staff your counter where the bars are tall" />
+        <SectionTitle title={tt('Hour-of-day demand')} sub={tt('Staff your counter where the bars are tall')} />
         <div className="h-52">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={byHour}>
@@ -149,6 +150,7 @@ export function MixReport({ sales }: { sales: any[] }) {
 
 /** Market-basket affinity — "customers who buy X also buy Y". */
 export function BasketReport({ sales }: { sales: any[] }) {
+  const tt = useT();
   const ct = useChartTheme();
   const s = useSettings();
   const { data: workerPairs } = useAnalytics('basket', sales);
@@ -172,17 +174,17 @@ export function BasketReport({ sales }: { sales: any[] }) {
   return (
     <>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Avg basket size" value={avgBasket.toFixed(2) + ' items'} tone="brand" icon={<Network size={16} />} />
-        <Stat label="Avg ticket" value={money(avgTicket, s.currency)} tone="ok" />
-        <Stat label="Bills analysed" value={num(sales.length)} tone="warn" />
-        <Stat label="Strong pairs" value={num(pairs.length)} tone="ok" />
+        <Stat label={tt('Avg basket size')} value={tf('{v} items', { v: avgBasket.toFixed(2) })} tone="brand" icon={<Network size={16} />} />
+        <Stat label={tt('Avg ticket')} value={money(avgTicket, s.currency)} tone="ok" />
+        <Stat label={tt('Bills analysed')} value={num(sales.length)} tone="warn" />
+        <Stat label={tt('Strong pairs')} value={num(pairs.length)} tone="ok" />
       </div>
       <Card pad={false}>
         <div className="flex items-center justify-between p-3">
-          <SectionTitle title="Frequently bought together" sub="Use these for combos, shelf placement and upsell prompts" />
+          <SectionTitle title={tt('Frequently bought together')} sub={tt('Use these for combos, shelf placement and upsell prompts')} />
           {pairs.length > 0 && <button className="btn-ghost px-2 py-1 text-xs" onClick={() => downloadCSV('basket-affinity.csv', pairs.map((p) => ({ item_a: p.a, item_b: p.b, times_together: p.n })))}><Download size={13} /> CSV</button>}
         </div>
-        {pairs.length === 0 ? <Empty title="Not enough multi-item bills" sub="Affinity needs bills with 2+ different items." /> :
+        {pairs.length === 0 ? <Empty title={tt('Not enough multi-item bills')} sub={tt('Affinity needs bills with 2+ different items.')} /> :
           pairs.map((p, i) => (
             <div key={i} className="flex items-center gap-2 border-b border-line px-3 py-2 text-xs last:border-0">
               <span className="min-w-0 flex-1 truncate text-ink2">{p.a}</span>
@@ -198,6 +200,7 @@ export function BasketReport({ sales }: { sales: any[] }) {
 
 /** Simple moving-average sales forecast + reorder suggestions. */
 export function ForecastReport({ sales, products }: { sales: any[]; products: any[] }) {
+  const tt = useT();
   const ct = useChartTheme();
   const s = useSettings();
 
@@ -234,13 +237,13 @@ export function ForecastReport({ sales, products }: { sales: any[]; products: an
   return (
     <>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Avg daily sales" value={money(last7, s.currency)} tone="brand" icon={<TrendingUp size={16} />} sub="last 7 days" />
-        <Stat label="Week-on-week" value={(growth >= 0 ? '+' : '') + growth.toFixed(1) + '%'} tone={growth >= 0 ? 'ok' : 'bad'} />
-        <Stat label="30-day projection" value={moneyShort(proj30, s.currency)} tone="ok" />
-        <Stat label="Reorder now" value={num(reorder.length)} tone="warn" sub="under 14 days cover" />
+        <Stat label={tt('Avg daily sales')} value={money(last7, s.currency)} tone="brand" icon={<TrendingUp size={16} />} sub={tt('last 7 days')} />
+        <Stat label={tt('Week-on-week')} value={(growth >= 0 ? '+' : '') + growth.toFixed(1) + '%'} tone={growth >= 0 ? 'ok' : 'bad'} />
+        <Stat label={tt('30-day projection')} value={moneyShort(proj30, s.currency)} tone="ok" />
+        <Stat label={tt('Reorder now')} value={num(reorder.length)} tone="warn" sub={tt('under 14 days cover')} />
       </div>
       <Card>
-        <SectionTitle title="Sales trend & 7-day moving average" />
+        <SectionTitle title={tt('Sales trend & 7-day moving average')} />
         <div className="h-60">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={ma}>
@@ -256,18 +259,18 @@ export function ForecastReport({ sales, products }: { sales: any[]; products: an
       </Card>
       <Card pad={false}>
         <div className="flex items-center justify-between p-3">
-          <SectionTitle title="Reorder suggestions" sub="Based on observed daily velocity, targeting 14 days of cover" />
+          <SectionTitle title={tt('Reorder suggestions')} sub={tt('Based on observed daily velocity, targeting 14 days of cover')} />
           {reorder.length > 0 && <button className="btn-ghost px-2 py-1 text-xs" onClick={() => downloadCSV('reorder-plan.csv', reorder.map((p: any) => ({
             product: p.name, sku: p.sku, stock: p.stock, per_day: +p.perDay.toFixed(2), days_cover: +p.cover.toFixed(1), suggested_order: p.suggest, est_cost: +(p.suggest * p.cost).toFixed(2),
           })))}><Download size={13} /> CSV</button>}
         </div>
-        {reorder.length === 0 ? <Empty title="Nothing urgent" sub="No fast-moving item is below 14 days of cover." /> :
+        {reorder.length === 0 ? <Empty title={tt('Nothing urgent')} sub={tt('No fast-moving item is below 14 days of cover.')} /> :
           reorder.map((p: any) => (
             <div key={p.id} className="flex items-center gap-2 border-b border-line px-3 py-2 text-xs last:border-0">
               <span className="min-w-0 flex-1 truncate text-ink2">{p.name}</span>
               <span className="w-20 text-right font-mono text-ink3">{p.stock} {p.unit}</span>
               <span className={cx('w-20 text-right font-mono', p.cover < 3 ? 'text-bad' : p.cover < 7 ? 'text-warn' : 'text-ink3')}>{p.cover.toFixed(1)}d</span>
-              <Badge tone="brand">order {p.suggest}</Badge>
+              <Badge tone="brand">{tf('order {n}', { n: p.suggest })}</Badge>
             </div>
           ))}
       </Card>

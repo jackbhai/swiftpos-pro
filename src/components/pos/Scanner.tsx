@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Modal, Input } from '@/components/ui';
 import { beep, buzz } from '@/lib/sound';
+import { useT, tf } from '@/lib/i18n';
 
 interface Props {
   open: boolean;
@@ -17,6 +18,7 @@ export default function Scanner({
   title = 'Scan Barcode',
   subtitle = 'Point camera at product barcode or enter code below',
 }: Props) {
+  const tt = useT();
   const videoRef = useRef<HTMLVideoElement>(null);
   const [err, setErr] = useState('');
   const [manual, setManual] = useState('');
@@ -45,7 +47,7 @@ export default function Scanner({
         }
 
         if (!Det) {
-          setErr('Live BarcodeDetector is not supported in this browser. Enter code manually below.');
+          setErr(tt('Live BarcodeDetector is not supported in this browser. Enter code manually below.'));
           return;
         }
 
@@ -76,7 +78,7 @@ export default function Scanner({
 
         raf = requestAnimationFrame(loop);
       } catch (e: any) {
-        setErr('Camera unavailable: ' + (e?.message ?? 'permission denied'));
+        setErr(tf('Camera unavailable: {msg}', { msg: e?.message ?? tt('permission denied') }));
       }
     })();
 
@@ -97,9 +99,9 @@ export default function Scanner({
   };
 
   return (
-    <Modal open={open} onClose={onClose} title={title}>
+    <Modal open={open} onClose={onClose} title={tt(title)}>
       <div className="space-y-3">
-        <p className="text-xs text-ink3">{subtitle}</p>
+        <p className="text-xs text-ink3">{tt(subtitle)}</p>
 
         {/* Live Camera Viewport */}
         <div className="relative overflow-hidden rounded-2xl border border-line bg-black">
@@ -115,7 +117,7 @@ export default function Scanner({
             <div className="relative h-36 w-60 rounded-2xl border-2 border-brand/80 shadow-glow flex items-center justify-center">
               <div className="absolute inset-x-2 h-0.5 bg-gradient-to-r from-transparent via-brand to-transparent shadow-glow animate-pulse" />
               <span className="text-[10px] font-bold uppercase tracking-wider text-brand/90 bg-black/70 px-2.5 py-0.5 rounded-full backdrop-blur-sm">
-                Align Barcode Here
+                {tt('Align Barcode Here')}
               </span>
             </div>
           </div>
@@ -130,7 +132,7 @@ export default function Scanner({
         {/* Manual Barcode Input Fallback */}
         <div className="flex gap-2 pt-1">
           <Input
-            placeholder="Or enter / paste barcode number manually…"
+            placeholder={tt('Or enter / paste barcode number manually…')}
             value={manual}
             onChange={(e) => setManual(e.target.value)}
             onKeyDown={(e) => {
@@ -143,7 +145,7 @@ export default function Scanner({
             onClick={handleManualSubmit}
             disabled={!manual.trim()}
           >
-            Submit
+            {tt('Submit')}
           </button>
         </div>
       </div>

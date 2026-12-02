@@ -8,6 +8,7 @@ import { pullCartMirror } from '@/lib/live/engine';
 import type { CartMirror } from '@/lib/live/stations';
 import { computeTotals } from '@/lib/calc';
 import { money, num } from '@/lib/format';
+import { useT, tf } from '@/lib/i18n';
 import { qrDataUrl, upiLink } from '@/lib/upi';
 import { Card, SectionTitle, Badge } from '@/components/ui';
 import type { CartLine } from '@/db/types';
@@ -16,6 +17,7 @@ const KEY = 'swiftpos-cart';
 
 /** Customer-facing second screen. Open on a tablet / second monitor — live cart mirror + UPI QR. */
 export default function Display() {
+  const tt = useT();
   const live = useCart();
   const [mirror, setMirror] = useState<any>(null);
   const s = useSettings();
@@ -80,15 +82,15 @@ export default function Display() {
   return (
     <div className="space-y-3">
       <Card>
-        <SectionTitle title="Customer display (second screen)" sub="Isko tablet ya doosre monitor par kholiye — customer ko live bill dikhta rahega"
+        <SectionTitle title={tt('Customer display (second screen)')} sub={tt('Isko tablet ya doosre monitor par kholiye — customer ko live bill dikhta rahega')}
           right={<div className="flex gap-2">
-            <button className="btn-soft" onClick={openWindow}><ExternalLink size={15} /> New window</button>
-            <button className="btn-primary" onClick={fullscreen}><Maximize2 size={15} /> Fullscreen</button>
+            <button className="btn-soft" onClick={openWindow}><ExternalLink size={15} /> {tt('New window')}</button>
+            <button className="btn-primary" onClick={fullscreen}><Maximize2 size={15} /> {tt('Fullscreen')}</button>
           </div>} />
         <div className="flex flex-wrap gap-2 text-[11px] text-ink3">
-          <Badge tone={cloudMirror ? 'ok' : mirror ? 'ok' : 'muted'}><Monitor size={10} /> {cloudMirror ? 'Cloud live — doosre device ka cart' : mirror ? 'Mirroring POS cart' : 'Local cart'}</Badge>
-          <Badge tone="muted">Auto-refresh 1s · {tick}</Badge>
-          {acc && <Badge tone="brand"><QrCode size={10} /> UPI QR live</Badge>}
+          <Badge tone={cloudMirror ? 'ok' : mirror ? 'ok' : 'muted'}><Monitor size={10} /> {cloudMirror ? tt('Cloud live — doosre device ka cart') : mirror ? tt('Mirroring POS cart') : tt('Local cart')}</Badge>
+          <Badge tone="muted">{tf('Auto-refresh 1s · {tick}', { tick })}</Badge>
+          {acc && <Badge tone="brand"><QrCode size={10} /> {tt('UPI QR live')}</Badge>}
         </div>
       </Card>
 
@@ -96,7 +98,7 @@ export default function Display() {
         <div className="flex items-center justify-between border-b border-line px-5 py-3">
           <div>
             <p className="text-lg font-extrabold tracking-tight text-ink">{s.shopName || 'SwiftPOS'}</p>
-            <p className="text-[11px] text-ink3">{s.tagline || s.address || 'Welcome! आपका स्वागत है'}</p>
+            <p className="text-[11px] text-ink3">{s.tagline || s.address || tt('Welcome! आपका स्वागत है')}</p>
           </div>
           <p className="font-mono text-sm text-ink3">{clock}</p>
         </div>
@@ -107,15 +109,15 @@ export default function Display() {
               <div className="grid h-full min-h-[280px] place-items-center text-center">
                 <div>
                   <ShoppingBag size={40} className="mx-auto text-ink3" />
-                  <p className="mt-3 text-2xl font-extrabold text-ink">Welcome 🙏</p>
-                  <p className="mt-1 text-sm text-ink3">{'Aapka bill yahin dikhega. Dhanyavaad!'}</p>
+                  <p className="mt-3 text-2xl font-extrabold text-ink">{tt('Welcome 🙏')}</p>
+                  <p className="mt-1 text-sm text-ink3">{tt('Aapka bill yahin dikhega. Dhanyavaad!')}</p>
                 </div>
               </div>
             ) : (
               <>
                 {last && (
                   <div className="mb-3 rounded-xl border border-brand/30 bg-brand/10 p-3">
-                    <p className="text-[11px] uppercase tracking-wide text-ink3">Last scanned</p>
+                    <p className="text-[11px] uppercase tracking-wide text-ink3">{tt('Last scanned')}</p>
                     <p className="truncate text-xl font-extrabold text-ink">{last.name}</p>
                     <p className="font-mono text-sm text-brand">{last.qty} × {money(last.price, s.currency)} = {money(last.qty * last.price - (last.discount || 0), s.currency)}</p>
                   </div>
@@ -135,22 +137,22 @@ export default function Display() {
 
           <div className="border-t border-line p-4 lg:border-l lg:border-t-0">
             <div className="space-y-1 text-xs text-ink3">
-              <Row k={`Items (${num(lines.length)})`} v={money(t.subTotal, s.currency)} />
-              {t.itemDiscount + t.billDiscount + t.couponValue > 0 && <Row k="Discount" v={'- ' + money(t.itemDiscount + t.billDiscount + t.couponValue, s.currency)} tone="ok" />}
-              {t.gstAmount > 0 && <Row k="Tax (GST)" v={money(t.gstAmount, s.currency)} />}
-              {!!t.roundOff && <Row k="Round off" v={money(t.roundOff, s.currency)} />}
+              <Row k={tf('Items ({count})', { count: num(lines.length) })} v={money(t.subTotal, s.currency)} />
+              {t.itemDiscount + t.billDiscount + t.couponValue > 0 && <Row k={tt('Discount')} v={'- ' + money(t.itemDiscount + t.billDiscount + t.couponValue, s.currency)} tone="ok" />}
+              {t.gstAmount > 0 && <Row k={tt('Tax (GST)')} v={money(t.gstAmount, s.currency)} />}
+              {!!t.roundOff && <Row k={tt('Round off')} v={money(t.roundOff, s.currency)} />}
             </div>
             <div className="mt-3 rounded-xl bg-brand/15 p-3 text-center">
-              <p className="text-[11px] uppercase tracking-widest text-ink3">Total payable</p>
+              <p className="text-[11px] uppercase tracking-widest text-ink3">{tt('Total payable')}</p>
               <p className="font-mono text-4xl font-extrabold text-brand">{money(displayTotal, s.currency)}</p>
             </div>
             {qr && (
               <div className="mt-3 rounded-xl bg-white p-3 text-center">
                 <img src={qr} alt="UPI QR" className="mx-auto h-40 w-40" />
-                <p className="mt-1 text-[11px] font-semibold text-black">Scan & pay · {acc?.vpa}</p>
+                <p className="mt-1 text-[11px] font-semibold text-black">{tf('Scan & pay · {vpa}', { vpa: acc?.vpa ?? '' })}</p>
               </div>
             )}
-            {savings > 0 && <p className="mt-2 text-center text-xs font-semibold text-ok">🎉 Aapne {money(savings, s.currency)} bachaye!</p>}
+            {savings > 0 && <p className="mt-2 text-center text-xs font-semibold text-ok">{tf('🎉 Aapne {amount} bachaye!', { amount: money(savings, s.currency) })}</p>}
           </div>
         </div>
       </div>

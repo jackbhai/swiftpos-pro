@@ -13,6 +13,7 @@ import { waLink, printHTML } from '@/lib/receipt';
 import { downloadCSV } from '@/lib/csv';
 import { rationIndent } from '@/lib/kirana';
 import type { Subscription, CartLine } from '@/db/types';
+import { useT, tf } from '@/lib/i18n';
 
 const addPeriod = (iso: string, every: Subscription['every']) => {
   const d = new Date(iso);
@@ -24,6 +25,7 @@ const addPeriod = (iso: string, every: Subscription['every']) => {
 
 /** Subscriptions / repeat orders — milk, tiffin, monthly kirana, AMC, refills. */
 export default function Subscriptions() {
+  const tt = useT();
   const subs = useSubscriptions() || [];
   const customers = useCustomers() || [];
   const s = useSettings();
@@ -55,7 +57,7 @@ export default function Subscriptions() {
   const billNow = (x: Subscription) => {
     useCart.getState().load(x.lines, x.customerId, x.customerName);
     db.subscriptions.update(x.id, { lastBilled: Date.now(), nextDue: addPeriod(x.nextDue, x.every) });
-    toast('Loaded into billing cart');
+    toast(tt('Loaded into billing cart'));
     nav('/pos');
   };
 
@@ -67,24 +69,24 @@ export default function Subscriptions() {
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Due today" value={num(due.length)} tone={due.length ? 'warn' : 'ok'} icon={<CalendarClock size={16} />} />
-        <Stat label="Active plans" value={num(active.length)} tone="brand" icon={<Repeat size={16} />} />
-        <Stat label="Monthly recurring" value={money(mrr, s.currency)} tone="ok" />
-        <Stat label="Paused" value={num(paused.length)} tone="bad" />
+        <Stat label={tt('Due today')} value={num(due.length)} tone={due.length ? 'warn' : 'ok'} icon={<CalendarClock size={16} />} />
+        <Stat label={tt('Active plans')} value={num(active.length)} tone="brand" icon={<Repeat size={16} />} />
+        <Stat label={tt('Monthly recurring')} value={money(mrr, s.currency)} tone="ok" />
+        <Stat label={tt('Paused')} value={num(paused.length)} tone="bad" />
       </div>
 
       <Card>
-        <SectionTitle title="Subscriptions & repeat orders" sub="Doodh, tiffin, monthly kirana, AMC, refill — sab auto-remind"
-          right={<button className="btn-primary" onClick={() => setEditor(blank())}><Plus size={15} /> New plan</button>} />
+        <SectionTitle title={tt('Subscriptions & repeat orders')} sub={tt('Doodh, tiffin, monthly kirana, AMC, refill — sab auto-remind')}
+          right={<button className="btn-primary" onClick={() => setEditor(blank())}><Plus size={15} /> {tt('New plan')}</button>} />
         <Tabs active={tab} onChange={(t) => setTab(t as any)} tabs={[
-          { id: 'due', label: 'Due now', count: due.length },
-          { id: 'active', label: 'Active', count: active.length },
-          { id: 'paused', label: 'Paused', count: paused.length },
+          { id: 'due', label: tt('Due now'), count: due.length },
+          { id: 'active', label: tt('Active'), count: active.length },
+          { id: 'paused', label: tt('Paused'), count: paused.length },
         ]} />
       </Card>
 
-      {list.length === 0 ? <Empty title={tab === 'due' ? 'Nothing due today 🎉' : 'No plans here'} icon={<Repeat size={22} />}
-        action={<button className="btn-primary mt-2" onClick={() => setEditor(blank())}><Plus size={15} /> New plan</button>} /> : (
+      {list.length === 0 ? <Empty title={tab === 'due' ? tt('Nothing due today 🎉') : tt('No plans here')} icon={<Repeat size={22} />}
+        action={<button className="btn-primary mt-2" onClick={() => setEditor(blank())}><Plus size={15} /> {tt('New plan')}</button>} /> : (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {list.map((x: Subscription) => {
             const overdue = x.active && x.nextDue < today;
@@ -95,26 +97,26 @@ export default function Subscriptions() {
                     <p className="truncate text-sm font-bold text-ink">{x.title}</p>
                     <p className="truncate text-[11px] text-ink3">{x.customerName}{x.phone ? ' · ' + x.phone : ''}</p>
                   </div>
-                  <Badge tone={!x.active ? 'muted' : overdue ? 'bad' : 'ok'}>{!x.active ? 'paused' : overdue ? 'overdue' : 'active'}</Badge>
+                  <Badge tone={!x.active ? 'muted' : overdue ? 'bad' : 'ok'}>{!x.active ? tt('paused') : overdue ? tt('overdue') : tt('active')}</Badge>
                 </div>
                 <div className="mt-2 space-y-0.5 rounded-xl border border-line p-2">
                   {x.lines.slice(0, 4).map((l) => (
                     <div key={l.id} className="flex justify-between text-[11px]"><span className="truncate text-ink2">{l.name}</span><span className="font-mono text-ink3">x{l.qty}</span></div>
                   ))}
-                  {x.lines.length > 4 && <p className="text-[10px] text-ink3">+{x.lines.length - 4} more</p>}
+                  {x.lines.length > 4 && <p className="text-[10px] text-ink3">{tf('+{n} more', { n: x.lines.length - 4 })}</p>}
                 </div>
                 <div className="mt-2 flex items-center justify-between text-[11px]">
-                  <span className="text-ink3">every {x.every} · next {dOnly(new Date(x.nextDue).getTime())}</span>
+                  <span className="text-ink3">{tf('every {every} · next {date}', { every: tt(x.every), date: dOnly(new Date(x.nextDue).getTime()) })}</span>
                   <span className="font-mono font-bold text-brand">{money(x.amount, s.currency)}</span>
                 </div>
                 <div className="mt-2 flex gap-1.5">
-                  <button className="btn-primary flex-1 px-2 py-1.5 text-xs" onClick={() => billNow(x)}><ShoppingCart size={13} /> Bill now</button>
+                  <button className="btn-primary flex-1 px-2 py-1.5 text-xs" onClick={() => billNow(x)}><ShoppingCart size={13} /> {tt('Bill now')}</button>
                   <button className="btn-soft px-2 py-1.5 text-xs" onClick={() => remind(x)}><MessageCircle size={13} /></button>
                   <button className="btn-soft px-2 py-1.5 text-xs" onClick={() => db.subscriptions.update(x.id, { active: !x.active })}>
                     {x.active ? <Pause size={13} /> : <Play size={13} />}
                   </button>
-                  <button className="btn-ghost px-2 py-1.5 text-xs" onClick={() => setEditor(x)}>Edit</button>
-                  <button className="btn-ghost px-2 py-1.5 text-xs" onClick={async () => { await db.subscriptions.delete(x.id); toastUndo(`${x.title} deleted`, async () => { await db.subscriptions.put(x); toast('Restored'); }); }}><Trash2 size={13} /></button>
+                  <button className="btn-ghost px-2 py-1.5 text-xs" onClick={() => setEditor(x)}>{tt('Edit')}</button>
+                  <button className="btn-ghost px-2 py-1.5 text-xs" onClick={async () => { await db.subscriptions.delete(x.id); toastUndo(tf('{name} deleted', { name: x.title }), async () => { await db.subscriptions.put(x); toast(tt('Restored')); }); }}><Trash2 size={13} /></button>
                 </div>
               </Card>
             );
@@ -124,22 +126,22 @@ export default function Subscriptions() {
 
       {indent.lines.length > 0 && (
         <Card>
-          <SectionTitle title="Monthly ration indent" sub={`${indent.plans} monthly plans ki mili-juli kharid list — mandi / distributor order ke liye`}
+          <SectionTitle title={tt('Monthly ration indent')} sub={tf('{n} monthly plans ki mili-juli kharid list — mandi / distributor order ke liye', { n: indent.plans })}
             right={<div className="flex gap-2">
               <button className="btn-soft px-2 py-1 text-xs" onClick={() => downloadCSV('ration-indent.csv', indent.lines.map((l) => ({ item: l.name, total_qty: l.totalQty, unit: l.unit, customers: l.customers, est_value: l.estValue })))}>CSV</button>
-              <button className="btn-primary px-2 py-1 text-xs" onClick={printIndent}>Print indent</button>
+              <button className="btn-primary px-2 py-1 text-xs" onClick={printIndent}>{tt('Print indent')}</button>
             </div>} />
           <div className="divide-y divide-line">
             {indent.lines.slice(0, 40).map((l) => (
               <div key={l.productId} className="flex items-center gap-2 py-1.5 text-xs">
                 <span className="min-w-0 flex-1 truncate font-semibold text-ink">{l.name}</span>
-                <span className="text-ink3">{l.customers} customers</span>
+                <span className="text-ink3">{tf('{n} customers', { n: l.customers })}</span>
                 <span className="font-mono font-bold text-ink">{l.totalQty} {l.unit}</span>
                 <span className="w-20 text-right font-mono text-ink2">{money(l.estValue, s.currency)}</span>
               </div>
             ))}
           </div>
-          <p className="mt-2 text-right text-xs font-bold text-ink">Total est. {money(indent.totalValue, s.currency)}</p>
+          <p className="mt-2 text-right text-xs font-bold text-ink">{tf('Total est. {amount}', { amount: money(indent.totalValue, s.currency) })}</p>
         </Card>
       )}
 
@@ -154,6 +156,7 @@ const blank = (): Subscription => ({
 });
 
 function PlanEditor({ plan, customers, onClose }: { plan: Subscription; customers: any[]; onClose: () => void }) {
+  const tt = useT();
   const s = useSettings();
   const { products } = useCatalog();
   const [f, setF] = useState<Subscription>(plan);
@@ -165,40 +168,40 @@ function PlanEditor({ plan, customers, onClose }: { plan: Subscription; customer
     setF({ ...f, lines, amount: +lines.reduce((t, l) => t + l.price * l.qty - l.discount, 0).toFixed(2) });
 
   const save = async () => {
-    if (!f.customerId) return toast('Select a customer', 'err');
-    if (!f.lines.length) return toast('Add items', 'err');
+    if (!f.customerId) return toast(tt('Select a customer'), 'err');
+    if (!f.lines.length) return toast(tt('Add items'), 'err');
     const rec = { ...f, id: f.id || uid('sb_') };
     await db.subscriptions.put(rec);
     await logActivity('subscription', `Plan ${rec.title} for ${rec.customerName}`);
-    toast('Plan saved'); onClose();
+    toast(tt('Plan saved')); onClose();
   };
 
   return (
-    <Modal open onClose={onClose} wide title={f.id ? 'Edit plan' : 'New subscription'}
+    <Modal open onClose={onClose} wide title={f.id ? tt('Edit plan') : tt('New subscription')}
       footer={<div className="flex items-center gap-2">
-        <div className="flex-1"><p className="text-[10px] uppercase text-ink3">Per cycle</p><p className="font-mono text-lg font-bold text-brand">{money(f.amount, s.currency)}</p></div>
-        <button className="btn-primary" onClick={save}>Save plan</button>
+        <div className="flex-1"><p className="text-[10px] uppercase text-ink3">{tt('Per cycle')}</p><p className="font-mono text-lg font-bold text-brand">{money(f.amount, s.currency)}</p></div>
+        <button className="btn-primary" onClick={save}>{tt('Save plan')}</button>
       </div>}>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Plan name"><Input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="Daily milk / Monthly tiffin" /></Field>
-        <Field label="Customer">
+        <Field label={tt('Plan name')}><Input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder={tt('Daily milk / Monthly tiffin')} /></Field>
+        <Field label={tt('Customer')}>
           <Select value={f.customerId} onChange={(e) => {
             const c = customers.find((x: any) => x.id === e.target.value);
             setF({ ...f, customerId: e.target.value, customerName: c?.name || '', phone: c?.phone });
           }}>
-            <option value="">Select…</option>
+            <option value="">{tt('Select…')}</option>
             {customers.map((c: any) => <option key={c.id} value={c.id}>{c.name} · {c.phone}</option>)}
           </Select>
         </Field>
-        <Field label="Repeats">
+        <Field label={tt('Repeats')}>
           <Select value={f.every} onChange={(e) => setF({ ...f, every: e.target.value as any })}>
-            <option value="day">Every day</option><option value="week">Every week</option><option value="month">Every month</option>
+            <option value="day">{tt('Every day')}</option><option value="week">{tt('Every week')}</option><option value="month">{tt('Every month')}</option>
           </Select>
         </Field>
-        <Field label="Next due date"><Input type="date" value={f.nextDue} onChange={(e) => setF({ ...f, nextDue: e.target.value })} /></Field>
+        <Field label={tt('Next due date')}><Input type="date" value={f.nextDue} onChange={(e) => setF({ ...f, nextDue: e.target.value })} /></Field>
       </div>
 
-      <Field label="Add item" className="mt-3"><Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search product…" /></Field>
+      <Field label={tt('Add item')} className="mt-3"><Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tt('Search product…')} /></Field>
       {hits.length > 0 && (
         <div className="mt-1 overflow-hidden rounded-xl border border-line">
           {hits.map((p: any) => (
@@ -221,7 +224,7 @@ function PlanEditor({ plan, customers, onClose }: { plan: Subscription; customer
           </div>
         ))}
       </div>
-      <Field label="Note" className="mt-3"><Textarea rows={2} value={f.note || ''} onChange={(e) => setF({ ...f, note: e.target.value })} placeholder="Delivery time, instructions…" /></Field>
+      <Field label={tt('Note')} className="mt-3"><Textarea rows={2} value={f.note || ''} onChange={(e) => setF({ ...f, note: e.target.value })} placeholder={tt('Delivery time, instructions…')} /></Field>
     </Modal>
   );
 }

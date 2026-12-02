@@ -6,6 +6,7 @@ import { SHEETS_SCRIPT, GCAL_SCRIPT } from '@/lib/integrations';
 import { lt, TEST_EXPLAIN, useGuideLang } from '@/lib/guideLang';
 import GuideLangToggle from '@/components/GuideLangToggle';
 import { useSettings } from '@/store/settings';
+import { useT } from '@/lib/i18n';
 import { copyWithToast } from '@/lib/clipboard';
 import { useSession } from '@/store/session';
 import { permsFor } from '@/lib/roles';
@@ -15,6 +16,7 @@ import { driveConnect, driveUploadBackup, driveListBackups, driveRestore, type D
 const CATS: IntegrationDef['category'][] = ['Payments', 'Messaging', 'Alerts', 'Database', 'Data & AI', 'Business'];
 
 export default function IntegrationsTab() {
+  const tt = useT();
   const integrations = useSettings((s) => s.integrations);
   const role = useSession((s) => s.staff?.role);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -43,7 +45,7 @@ export default function IntegrationsTab() {
 
       {CATS.map((cat) => (
         <div key={cat}>
-          <SectionTitle title={cat} />
+          <SectionTitle title={tt(cat)} />
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {INTEGRATIONS.filter((d) => d.category === cat).map((d) => {
               const st = integrationState(integrations, d.id);
@@ -56,8 +58,8 @@ export default function IntegrationsTab() {
                       <div className="flex items-center gap-2">
                         <span className="truncate font-bold">{d.name}</span>
                         {st.connected
-                          ? <Badge tone="ok">Connected ✓</Badge>
-                          : <Badge tone="muted">Not connected</Badge>}
+                          ? <Badge tone="ok">{tt('Connected ✓')}</Badge>
+                          : <Badge tone="muted">{tt('Not connected')}</Badge>}
                       </div>
                       <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-ink2">{lt(d.tagline, lang)}</p>
                     </div>
@@ -83,6 +85,7 @@ export default function IntegrationsTab() {
 /* ------------------------------------------------------------ 3-step wizard */
 function Wizard({ def, onClose }: { def: IntegrationDef; onClose: () => void }) {
   const [lang] = useGuideLang();
+  const tt = useT();
   const saved = useSettings((s) => s.integrations?.[def.id]);
   const [step, setStep] = useState(saved?.connected ? 3 : 1);
   const [cfg, setCfg] = useState<Record<string, string>>({ ...(saved?.cfg || {}) });
@@ -155,7 +158,7 @@ function Wizard({ def, onClose }: { def: IntegrationDef; onClose: () => void }) 
               <div className="rounded-xl border border-line bg-surface2 p-3">
                 <div className="mb-2 flex items-center justify-between">
                   <span className="text-xs font-bold">Ready code — Google me paste karne ke liye</span>
-                  <button className="btn-soft px-2.5 py-1.5 text-xs" onClick={() => { void copyWithToast(script, 'Code copy ho gaya'); }}><Copy size={13} /> Copy</button>
+                  <button className="btn-soft px-2.5 py-1.5 text-xs" onClick={() => { void copyWithToast(script, 'Code copy ho gaya'); }}><Copy size={13} /> {tt('Copy')}</button>
                 </div>
                 <pre className="max-h-44 overflow-auto whitespace-pre-wrap rounded-lg bg-scrim/40 p-3 font-mono text-[10.5px] leading-relaxed text-ink2">{script}</pre>
               </div>
@@ -227,7 +230,7 @@ function Wizard({ def, onClose }: { def: IntegrationDef; onClose: () => void }) 
                 <div className="flex flex-wrap gap-2 pt-1">
                   <button className="btn-soft min-h-[48px]" disabled={busy} onClick={runTest}>{busy ? <Loader2 className="animate-spin" size={16} /> : <Plug size={16} />} Dobara Test</button>
                   <button className="btn-soft min-h-[48px]" onClick={() => setStep(2)}>Keys badlo</button>
-                  <button className="btn-soft min-h-[48px] text-bad" onClick={() => { disconnectIntegration(def.id); toast('Disconnect ho gaya — features band'); onClose(); }}><Unplug size={16} /> Disconnect</button>
+                  <button className="btn-soft min-h-[48px] text-bad" onClick={() => { disconnectIntegration(def.id); toast('Disconnect ho gaya — features band'); onClose(); }}><Unplug size={16} /> {tt('Disconnect')}</button>
                 </div>
               </>
             )}
@@ -241,11 +244,12 @@ function Wizard({ def, onClose }: { def: IntegrationDef; onClose: () => void }) 
 
 /* ---------------------------------------------------------- Drive extras */
 function DrivePanel() {
+  const tt = useT();
   const [files, setFiles] = useState<DriveFile[] | null>(null);
   const [busy, setBusy] = useState('');
   return (
     <div className="space-y-2 rounded-xl border border-line bg-surface2 p-3.5">
-      <div className="text-xs font-bold uppercase tracking-wide text-ink3">Google Drive Backup</div>
+      <div className="text-xs font-bold uppercase tracking-wide text-ink3">{tt('Google Drive Backup')}</div>
       <div className="flex flex-wrap gap-2">
         <button className="btn-primary min-h-[44px]" disabled={!!busy} onClick={async () => { setBusy('c'); const r = await driveConnect(); toast(r.message, r.ok ? 'ok' : 'warn'); setBusy(''); }}>Google से जोड़ो / Token taza karo</button>
         <button className="btn-soft min-h-[44px]" disabled={!!busy} onClick={async () => { setBusy('u'); const r = await driveUploadBackup(); toast(r.message, r.ok ? 'ok' : 'err'); setBusy(''); }}>Abhi Drive par backup bhejo</button>
@@ -257,7 +261,7 @@ function DrivePanel() {
         : <ul className="space-y-1.5">{files.map((f) => (
           <li key={f.id} className="flex items-center justify-between gap-2 rounded-lg bg-surface px-3 py-2 text-xs">
             <span>{f.name}<span className="block text-ink3">{new Date(f.createdTime).toLocaleString('en-IN')}</span></span>
-            <button className="btn-soft px-2.5 py-1.5" onClick={async () => { const r = await driveRestore(f.id); toast(r.message, r.ok ? 'ok' : 'err'); }}>Restore</button>
+            <button className="btn-soft px-2.5 py-1.5" onClick={async () => { const r = await driveRestore(f.id); toast(r.message, r.ok ? 'ok' : 'err'); }}>{tt('Restore')}</button>
           </li>))}</ul>)}
       <p className="text-[11px] leading-relaxed text-ink3">Sach: Google ka token ~1 ghante me expire hota hai — backup fail ho to "Google से जोड़ो" phir dabana hoga. Manual download wala backup hamesha Backup tab me hai.</p>
     </div>

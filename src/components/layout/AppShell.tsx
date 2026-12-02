@@ -18,7 +18,7 @@ import { stockState, expiryState, computeTotals } from '@/lib/calc';
 import { useHotkeys } from '@/hooks/useKeys';
 import { useSession } from '@/store/session';
 import { roleCanRoute } from '@/lib/roles';
-import { useT } from '@/lib/i18n';
+import { useT, tf } from '@/lib/i18n';
 import { clickSound, buzz } from '@/lib/sound';
 import Toasts from './Toasts';
 import CommandPalette from './CommandPalette';
@@ -275,7 +275,7 @@ export default function AppShell() {
             <button
               onClick={() => { clickSound(); buzz('light'); setSystemModalOpen(true); }}
               className="flex items-center gap-1.5 rounded-xl border border-brand/40 bg-brand/10 px-2.5 py-1.5 text-xs font-bold text-brand hover:border-brand hover:bg-brand/20 transition active:scale-95 shadow-sm"
-              title="Click to switch business system"
+              title={tt('Click to switch business system')}
             >
               <span className="text-sm">{system.emoji}</span>
               <span className="hidden sm:inline font-extrabold">{system.short}</span>
@@ -309,7 +309,7 @@ export default function AppShell() {
             <button
               onClick={() => { clickSound(); setCalc(true); }}
               className="rounded-xl p-2 text-ink2 hover:bg-surface2 transition active:scale-95"
-              title="Calculator (⌘B)"
+              title={tt('Calculator (⌘B)')}
             >
               <CalcIcon size={18} />
             </button>
@@ -325,11 +325,11 @@ export default function AppShell() {
                   ? 'border-ok/40 bg-ok/10 text-ok'
                   : 'border-line bg-surface2/40 text-ink3',
               )}
-              title={cloudOn ? 'Cloud Database Connected' : 'Local Offline Mode (Tap to connect DB)'}
+              title={cloudOn ? tt('Cloud Database Connected') : tt('Local Offline Mode (Tap to connect DB)')}
             >
               <Cloud size={14} className={cloudRunning ? 'animate-spin' : ''} />
               <span className="hidden lg:inline text-[11px]">
-                {cloudRunning ? 'Syncing…' : cloudOn ? 'Cloud Synced' : 'Offline Mode'}
+                {cloudRunning ? tt('Syncing…') : cloudOn ? tt('Cloud Synced') : tt('Offline Mode')}
               </span>
             </NavLink>
 
@@ -337,7 +337,7 @@ export default function AppShell() {
             <NavLink
               to="/inventory?filter=alerts"
               className="relative rounded-xl p-2 text-ink2 hover:bg-surface2 transition"
-              title="Stock & Expiry Alerts"
+              title={tt('Stock & Expiry Alerts')}
             >
               <Bell size={18} />
               {alerts > 0 && (
@@ -352,9 +352,9 @@ export default function AppShell() {
               <button
                 onClick={applyUpdate}
                 className="flex items-center gap-1 rounded-xl border border-ok/50 bg-ok/20 px-2.5 py-1 text-xs font-extrabold text-ok hover:bg-ok/30 animate-bounce"
-                title="Update available — tap to reload"
+                title={tt('Update available — tap to reload')}
               >
-                <RefreshCw size={14} className="animate-spin" /> Update Ready
+                <RefreshCw size={14} className="animate-spin" /> {tt('Update Ready')}
               </button>
             )}
 
@@ -363,7 +363,7 @@ export default function AppShell() {
               <button
                 onClick={() => { clickSound(); setPwaModalOpen(true); }}
                 className="rounded-xl border border-brand/40 bg-brand/10 p-2 text-brand hover:bg-brand/20 transition active:scale-95"
-                title="Install PWA App"
+                title={tt('Install PWA App')}
               >
                 <Download size={17} />
               </button>
@@ -377,7 +377,7 @@ export default function AppShell() {
                 buzz('light');
               }}
               className="rounded-xl p-2 text-ink2 hover:bg-surface2 transition"
-              title={settings.soundEnabled ? 'Sound FX Enabled' : 'Sound FX Muted'}
+              title={settings.soundEnabled ? tt('Sound FX Enabled') : tt('Sound FX Muted')}
             >
               {settings.soundEnabled ? <Volume2 size={18} /> : <VolumeX size={18} className="text-ink3" />}
             </button>
@@ -387,7 +387,7 @@ export default function AppShell() {
               <button
                 onClick={() => setLocked(true)}
                 className="rounded-xl p-2 text-ink2 hover:bg-surface2 transition"
-                title="Lock Terminal"
+                title={tt('Lock Terminal')}
               >
                 <Lock size={17} />
               </button>
@@ -402,7 +402,7 @@ export default function AppShell() {
                 beginThemeTransition({ x: e.clientX, y: e.clientY }, THEME_META[next].bg);
                 settings.set({ theme: next });
               }}
-              title={`Theme: ${THEME_META[settings.theme as ThemeId]?.label ?? settings.theme} — badalne ke liye dabayein`}
+              title={tf('Theme: {label} — badalne ke liye dabayein', { label: THEME_META[settings.theme as ThemeId]?.label ?? settings.theme })}
               className="rounded-xl p-2 text-ink2 hover:bg-surface2 transition"
             >
               {settings.theme === 'amoled' ? <Moon size={18} />
@@ -414,7 +414,7 @@ export default function AppShell() {
             {/* Offline / Online icon */}
             <span
               className={cx('rounded-xl p-2 transition', online ? 'text-ok' : 'text-warn animate-pulse')}
-              title={online ? 'Online' : 'Offline — Operating from Local IndexedDB'}
+              title={online ? tt('Online') : tt('Offline — Operating from Local IndexedDB')}
             >
               {online ? <Wifi size={16} /> : <WifiOff size={16} />}
             </span>
@@ -475,7 +475,7 @@ export default function AppShell() {
             className="no-print fixed inset-x-3 bottom-[68px] z-40 flex items-center justify-center gap-2.5 rounded-2xl bg-brand px-4 py-3 text-sm font-extrabold text-black shadow-glow-lg transition active:scale-95 lg:inset-x-auto lg:bottom-6 lg:right-6 lg:rounded-full"
           >
             <ShoppingCart size={18} />
-            <span>{cart.lines.length} items</span>
+            <span>{tf('{n} items', { n: cart.lines.length })}</span>
             <span className="rounded-full bg-black/20 px-2 py-0.5 font-mono text-xs">
               {money(cartTotals.total, settings.currency)}
             </span>
@@ -523,20 +523,21 @@ function Brand({ onOpenSystemModal }: { onOpenSystemModal: () => void }) {
  *  system does not use (e.g. /tables opened while in Salon mode). */
 /** Phase G5 — role ke hisaab se band page. */
 function RoleBlocked({ path }: { path: string }) {
+  const tt = useT();
   const staff = useSession((x) => x.staff);
   return (
     <div className="mx-auto max-w-md py-16 text-center">
       <div className="text-4xl">🔒</div>
-      <h2 className="mt-3 text-lg font-bold">Ye page aapke role ke liye band hai</h2>
+      <h2 className="mt-3 text-lg font-bold">{tt('Ye page aapke role ke liye band hai')}</h2>
       <p className="mt-1 text-sm text-ink2">
-        {staff ? `${staff.name} (${staff.role})` : ''} — <span className="font-mono text-xs">{path}</span> dekhne ki ijazat is role ko nahi hai.
-        Malik (Owner) se login kijiye ya unse ijazat lijiye.
+        {staff ? `${staff.name} (${staff.role})` : ''} — <span className="font-mono text-xs">{path}</span> {tt('dekhne ki ijazat is role ko nahi hai. Malik (Owner) se login kijiye ya unse ijazat lijiye.')}
       </p>
     </div>
   );
 }
 
 function NotInSystem({ path, systemShort, systemEmoji }: { path: string; systemShort: string; systemEmoji: string }) {
+  const tt = useT();
   const nav = useNavigate();
   const item = NAV.find((n) => n.path === path);
   return (
@@ -544,18 +545,17 @@ function NotInSystem({ path, systemShort, systemEmoji }: { path: string; systemS
       <div className="w-full max-w-md rounded-3xl border border-line bg-surface p-6 text-center shadow-card">
         <p className="text-4xl">{systemEmoji}</p>
         <h2 className="mt-3 text-lg font-extrabold text-ink">
-          {item?.label ?? 'Ye module'} {systemShort} system me nahi hai
+          {tf('{label} {system} system me nahi hai', { label: item ? tt(item.label) : tt('Ye module'), system: systemShort })}
         </h2>
         <p className="mt-2 text-sm leading-relaxed text-ink2">
-          Har business system sirf wahi modules rakhta hai jo us trade ke roz ke kaam ke hain.
-          Ye screen is system ke liye band hai — data kahin gaya nahi hai.
+          {tt('Har business system sirf wahi modules rakhta hai jo us trade ke roz ke kaam ke hain. Ye screen is system ke liye band hai — data kahin gaya nahi hai.')}
         </p>
         <div className="mt-5 flex flex-wrap justify-center gap-2">
-          <button className="btn-primary px-4 py-2 text-sm" onClick={() => nav('/')}>Dashboard</button>
-          <button className="btn-soft px-4 py-2 text-sm" onClick={() => nav('/systems')}>Business System badlein</button>
+          <button className="btn-primary px-4 py-2 text-sm" onClick={() => nav('/')}>{tt('Dashboard')}</button>
+          <button className="btn-soft px-4 py-2 text-sm" onClick={() => nav('/systems')}>{tt('Business System badlein')}</button>
         </div>
         <p className="mt-3 text-[11px] text-ink3">
-          Sab screens dekhni hain to Business System page par “Show every screen” on kar dein.
+          {tt('Sab screens dekhni hain to Business System page par “Show every screen” on kar dein.')}
         </p>
       </div>
     </div>
@@ -614,6 +614,7 @@ function NavList() {
 }
 
 function SidebarFooter({ onOpenPwaModal }: { onOpenPwaModal: () => void }) {
+  const tt = useT();
   return (
     <div className="border-t border-line p-3 space-y-2 bg-surface2/30">
       <button
@@ -621,14 +622,14 @@ function SidebarFooter({ onOpenPwaModal }: { onOpenPwaModal: () => void }) {
         className="flex w-full items-center justify-between rounded-xl border border-line bg-surface px-3 py-2 text-left text-xs font-bold text-ink2 hover:border-brand/40 hover:text-ink transition"
       >
         <span className="flex items-center gap-2">
-          <Smartphone size={14} className="text-brand" /> Install Mobile App
+          <Smartphone size={14} className="text-brand" /> {tt('Install Mobile App')}
         </span>
         <span className="text-[10px] text-brand">PWA</span>
       </button>
 
       <div className="flex items-center justify-between px-1 text-[10px] text-ink3 font-mono">
         <span>SwiftPOS Pro v14.0</span>
-        <span className="text-ok font-bold">● Production</span>
+        <span className="text-ok font-bold">● {tt('Production')}</span>
       </div>
     </div>
   );

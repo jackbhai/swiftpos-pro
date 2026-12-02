@@ -158,7 +158,11 @@ describe('Bonus — React #310 (WeightPicker hooks) jad fix', () => {
 
   it('POS addProduct me success toast maujood hai (feedback fix)', () => {
     const src = fs.readFileSync(path.join(ROOT, 'src/pages/POS.tsx'), 'utf8');
-    expect(src).toContain('jud gaya — cart me');
+    // i18n pass ke baad toast tf() key se aata hai; Hinglish anuvaad me
+    // owner ki asal line 'jud gaya — cart me' barkarar hai.
+    expect(src).toContain("tf('✓ {name} added — {qty} {unit} in cart'");
+    const i18n = fs.readFileSync(path.join(ROOT, 'src/lib/i18n.ts'), 'utf8');
+    expect(i18n).toContain('jud gaya — cart me {qty} {unit}');
   });
 
   it('Ledger entries par delete button maujood hai', () => {

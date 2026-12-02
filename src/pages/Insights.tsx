@@ -12,6 +12,7 @@ import { Card, Stat, Badge, SectionTitle, Empty } from '@/components/ui';
 import { useSettings } from '@/store/settings';
 import { useChartTheme } from '@/lib/chartColors';
 import { healthData, healthScore } from '@/lib/health';
+import { useT, tf } from '@/lib/i18n';
 import type { Customer } from '@/db/types';
 
 interface Insight {
@@ -21,6 +22,7 @@ interface Insight {
 
 /** Insights — a rules engine that reads your data and tells you what to do next. */
 export default function Insights() {
+  const tt = useT();
   const ct = useChartTheme();
   const sales = useSales() || [];
   const customers = useCustomers() || [];
@@ -39,24 +41,24 @@ export default function Insights() {
     const L: Insight[] = [];
     const d = data;
 
-    if (d.out.length) L.push({ id: 'out', severity: 'critical', icon: <Package size={16} />, title: `${num(d.out.length)} items are out of stock`, body: 'Har out-of-stock item ek lost sale hai. Sabse pehle fast movers reorder kijiye.', action: { label: 'Reorder plan', to: '/reports' }, impact: 'lost sales' });
-    if (d.expired.length) L.push({ id: 'expired', severity: 'critical', icon: <AlertTriangle size={16} />, title: `${num(d.expired.length)} expired items still in stock`, body: 'Inhe turant shelf se hataiye — legal risk aur customer trust dono ka sawaal hai.', action: { label: 'Open inventory', to: '/inventory' }, impact: 'compliance risk' });
-    if (d.negMargin.length) L.push({ id: 'neg', severity: 'critical', icon: <TrendingDown size={16} />, title: `${num(d.negMargin.length)} products sell below cost`, body: 'Selling price cost se kam hai — har sale par nuksaan. Bulk edit se price fix kar dijiye.', action: { label: 'Bulk edit prices', to: '/inventory' }, impact: 'direct loss' });
-    if (d.overLimit.length) L.push({ id: 'limit', severity: 'warn', icon: <ShieldCheck size={16} />, title: `${num(d.overLimit.length)} customers crossed their credit limit`, body: 'Naya udhaar rokiye aur collection call kijiye.', action: { label: 'Open khata', to: '/ledger' }, impact: money(d.overLimit.reduce((t, c) => t + c.credit, 0), s.currency) });
-    if (d.dues > 0) L.push({ id: 'dues', severity: d.dues > d.rev30 * 0.2 ? 'warn' : 'info', icon: <PiggyBank size={16} />, title: `${money(d.dues, s.currency)} udhaar pending hai`, body: 'Ye paisa aapke business me stuck hai. Bulk WhatsApp reminder bhej dijiye.', action: { label: 'Send reminders', to: '/reminders' }, impact: 'cash flow' });
-    if (d.expiring.length) L.push({ id: 'exp', severity: 'warn', icon: <Clock size={16} />, title: `${num(d.expiring.length)} items expiring soon`, body: 'Combo offer ya discount lagakar inhe pehle clear kijiye.', action: { label: 'Create offer', to: '/offers' } });
-    if (d.deadValue > 0) L.push({ id: 'dead', severity: 'warn', icon: <Package size={16} />, title: `${moneyShort(d.deadValue, s.currency)} dead stock me phansa hai`, body: `${num(d.dead.length)} items 30 din me ek baar bhi nahi bike. Clearance ya vendor return sochiye.`, action: { label: 'ABC analysis', to: '/reports' }, impact: moneyShort(d.deadValue, s.currency) });
-    if (d.low.length) L.push({ id: 'low', severity: 'warn', icon: <Package size={16} />, title: `${num(d.low.length)} items below low-stock level`, body: 'Purchase order banaiye taaki weekend rush miss na ho.', action: { label: 'New PO', to: '/purchases' } });
-    if (d.rev30 && d.discount30 / d.rev30 > 0.08) L.push({ id: 'disc', severity: 'warn', icon: <Percent size={16} />, title: `Discounts are ${pct((d.discount30 / d.rev30) * 100)} of sales`, body: 'Margin par asar pad raha hai. Cashier discount cap set kijiye.', action: { label: 'Security settings', to: '/settings?tab=security' }, impact: money(d.discount30, s.currency) });
-    if (d.margin && d.margin < 15) L.push({ id: 'margin', severity: 'warn', icon: <TrendingDown size={16} />, title: `Gross margin only ${pct(d.margin)}`, body: 'Top sellers ki pricing review kijiye — 5% margin badhne se profit double ho sakta hai.', action: { label: 'Profit report', to: '/reports' } });
-    if (d.growth > 5) L.push({ id: 'growth', severity: 'good', icon: <TrendingUp size={16} />, title: `Sales up ${pct(d.growth)} vs last month`, body: `Best day ${d.bestDow} hai aur peak hour ${d.peak}:00 — us waqt extra staff rakhiye.`, action: { label: 'Forecast', to: '/reports' } });
-    if (d.growth < -5) L.push({ id: 'drop', severity: 'critical', icon: <TrendingDown size={16} />, title: `Sales down ${pct(Math.abs(d.growth))} vs last month`, body: 'Lapsed customers ko win-back message bhejiye aur top items ka stock check kijiye.', action: { label: 'Win-back campaign', to: '/reminders' } });
-    if (d.lapsed.length) L.push({ id: 'lapsed', severity: 'info', icon: <Users size={16} />, title: `${num(d.lapsed.length)} customers haven't returned in 45 days`, body: 'Ek offer message inme se 10-20% wapas laa sakta hai.', action: { label: 'Win-back', to: '/reminders' } });
-    if (d.repeatRate) L.push({ id: 'repeat', severity: d.repeatRate > 40 ? 'good' : 'info', icon: <Users size={16} />, title: `Repeat rate is ${pct(d.repeatRate)}`, body: d.repeatRate > 40 ? 'Bahut accha — loyalty program isi tarah chalne dijiye.' : 'Loyalty points ya subscription plan se repeat badhaiye.', action: { label: 'Subscriptions', to: '/subscriptions' } });
-    if (d.rev30 && d.refunds30 / d.rev30 > 0.03) L.push({ id: 'ref', severity: 'warn', icon: <AlertTriangle size={16} />, title: `Refunds are ${pct((d.refunds30 / d.rev30) * 100)} of sales`, body: 'Return reasons check kijiye — quality ya wrong-billing issue ho sakta hai.', action: { label: 'Returns desk', to: '/returns' } });
-    if (d.exp30 > d.profit30) L.push({ id: 'exp', severity: 'critical', icon: <TrendingDown size={16} />, title: 'Expenses are higher than gross profit', body: 'Is mahine net loss ban raha hai. Fixed costs aur discount policy review kijiye.', action: { label: 'P&L', to: '/reports' }, impact: money(d.exp30 - d.profit30, s.currency) });
-    if (!s.appLockPin) L.push({ id: 'pin', severity: 'info', icon: <ShieldCheck size={16} />, title: 'App lock PIN is not set', body: 'Counter chhodte waqt app lock karne ke liye PIN set kijiye.', action: { label: 'Set PIN', to: '/settings?tab=security' } });
-    if (d.avgTicket) L.push({ id: 'ticket', severity: 'info', icon: <Sparkles size={16} />, title: `Average bill is ${money(d.avgTicket, s.currency)}`, body: 'Basket affinity report se combo banaiye — average bill 10-15% tak badh sakta hai.', action: { label: 'Basket affinity', to: '/reports' } });
+    if (d.out.length) L.push({ id: 'out', severity: 'critical', icon: <Package size={16} />, title: tf('{n} items are out of stock', { n: num(d.out.length) }), body: tt('Har out-of-stock item ek lost sale hai. Sabse pehle fast movers reorder kijiye.'), action: { label: tt('Reorder plan'), to: '/reports' }, impact: tt('lost sales') });
+    if (d.expired.length) L.push({ id: 'expired', severity: 'critical', icon: <AlertTriangle size={16} />, title: tf('{n} expired items still in stock', { n: num(d.expired.length) }), body: tt('Inhe turant shelf se hataiye — legal risk aur customer trust dono ka sawaal hai.'), action: { label: tt('Open inventory'), to: '/inventory' }, impact: tt('compliance risk') });
+    if (d.negMargin.length) L.push({ id: 'neg', severity: 'critical', icon: <TrendingDown size={16} />, title: tf('{n} products sell below cost', { n: num(d.negMargin.length) }), body: tt('Selling price cost se kam hai — har sale par nuksaan. Bulk edit se price fix kar dijiye.'), action: { label: tt('Bulk edit prices'), to: '/inventory' }, impact: tt('direct loss') });
+    if (d.overLimit.length) L.push({ id: 'limit', severity: 'warn', icon: <ShieldCheck size={16} />, title: tf('{n} customers crossed their credit limit', { n: num(d.overLimit.length) }), body: tt('Naya udhaar rokiye aur collection call kijiye.'), action: { label: tt('Open khata'), to: '/ledger' }, impact: money(d.overLimit.reduce((t, c) => t + c.credit, 0), s.currency) });
+    if (d.dues > 0) L.push({ id: 'dues', severity: d.dues > d.rev30 * 0.2 ? 'warn' : 'info', icon: <PiggyBank size={16} />, title: tf('{amount} udhaar pending hai', { amount: money(d.dues, s.currency) }), body: tt('Ye paisa aapke business me stuck hai. Bulk WhatsApp reminder bhej dijiye.'), action: { label: tt('Send reminders'), to: '/reminders' }, impact: tt('cash flow') });
+    if (d.expiring.length) L.push({ id: 'exp', severity: 'warn', icon: <Clock size={16} />, title: tf('{n} items expiring soon', { n: num(d.expiring.length) }), body: tt('Combo offer ya discount lagakar inhe pehle clear kijiye.'), action: { label: tt('Create offer'), to: '/offers' } });
+    if (d.deadValue > 0) L.push({ id: 'dead', severity: 'warn', icon: <Package size={16} />, title: tf('{amount} dead stock me phansa hai', { amount: moneyShort(d.deadValue, s.currency) }), body: tf('{n} items 30 din me ek baar bhi nahi bike. Clearance ya vendor return sochiye.', { n: num(d.dead.length) }), action: { label: tt('ABC analysis'), to: '/reports' }, impact: moneyShort(d.deadValue, s.currency) });
+    if (d.low.length) L.push({ id: 'low', severity: 'warn', icon: <Package size={16} />, title: tf('{n} items below low-stock level', { n: num(d.low.length) }), body: tt('Purchase order banaiye taaki weekend rush miss na ho.'), action: { label: tt('New PO'), to: '/purchases' } });
+    if (d.rev30 && d.discount30 / d.rev30 > 0.08) L.push({ id: 'disc', severity: 'warn', icon: <Percent size={16} />, title: tf('Discounts are {p} of sales', { p: pct((d.discount30 / d.rev30) * 100) }), body: tt('Margin par asar pad raha hai. Cashier discount cap set kijiye.'), action: { label: tt('Security settings'), to: '/settings?tab=security' }, impact: money(d.discount30, s.currency) });
+    if (d.margin && d.margin < 15) L.push({ id: 'margin', severity: 'warn', icon: <TrendingDown size={16} />, title: tf('Gross margin only {p}', { p: pct(d.margin) }), body: tt('Top sellers ki pricing review kijiye — 5% margin badhne se profit double ho sakta hai.'), action: { label: tt('Profit report'), to: '/reports' } });
+    if (d.growth > 5) L.push({ id: 'growth', severity: 'good', icon: <TrendingUp size={16} />, title: tf('Sales up {p} vs last month', { p: pct(d.growth) }), body: tf('Best day {day} hai aur peak hour {hour}:00 — us waqt extra staff rakhiye.', { day: tt(d.bestDow), hour: d.peak }), action: { label: tt('Forecast'), to: '/reports' } });
+    if (d.growth < -5) L.push({ id: 'drop', severity: 'critical', icon: <TrendingDown size={16} />, title: tf('Sales down {p} vs last month', { p: pct(Math.abs(d.growth)) }), body: tt('Lapsed customers ko win-back message bhejiye aur top items ka stock check kijiye.'), action: { label: tt('Win-back campaign'), to: '/reminders' } });
+    if (d.lapsed.length) L.push({ id: 'lapsed', severity: 'info', icon: <Users size={16} />, title: tf("{n} customers haven't returned in 45 days", { n: num(d.lapsed.length) }), body: tt('Ek offer message inme se 10-20% wapas laa sakta hai.'), action: { label: tt('Win-back'), to: '/reminders' } });
+    if (d.repeatRate) L.push({ id: 'repeat', severity: d.repeatRate > 40 ? 'good' : 'info', icon: <Users size={16} />, title: tf('Repeat rate is {p}', { p: pct(d.repeatRate) }), body: d.repeatRate > 40 ? tt('Bahut accha — loyalty program isi tarah chalne dijiye.') : tt('Loyalty points ya subscription plan se repeat badhaiye.'), action: { label: tt('Subscriptions'), to: '/subscriptions' } });
+    if (d.rev30 && d.refunds30 / d.rev30 > 0.03) L.push({ id: 'ref', severity: 'warn', icon: <AlertTriangle size={16} />, title: tf('Refunds are {p} of sales', { p: pct((d.refunds30 / d.rev30) * 100) }), body: tt('Return reasons check kijiye — quality ya wrong-billing issue ho sakta hai.'), action: { label: tt('Returns desk'), to: '/returns' } });
+    if (d.exp30 > d.profit30) L.push({ id: 'exp', severity: 'critical', icon: <TrendingDown size={16} />, title: tt('Expenses are higher than gross profit'), body: tt('Is mahine net loss ban raha hai. Fixed costs aur discount policy review kijiye.'), action: { label: tt('P&L'), to: '/reports' }, impact: money(d.exp30 - d.profit30, s.currency) });
+    if (!s.appLockPin) L.push({ id: 'pin', severity: 'info', icon: <ShieldCheck size={16} />, title: tt('App lock PIN is not set'), body: tt('Counter chhodte waqt app lock karne ke liye PIN set kijiye.'), action: { label: tt('Set PIN'), to: '/settings?tab=security' } });
+    if (d.avgTicket) L.push({ id: 'ticket', severity: 'info', icon: <Sparkles size={16} />, title: tf('Average bill is {amount}', { amount: money(d.avgTicket, s.currency) }), body: tt('Basket affinity report se combo banaiye — average bill 10-15% tak badh sakta hai.'), action: { label: tt('Basket affinity'), to: '/reports' } });
 
     const order = { critical: 0, warn: 1, good: 2, info: 3 };
     return L.sort((a, b) => order[a.severity] - order[b.severity]);
@@ -66,7 +68,7 @@ export default function Insights() {
 
   const tone = score >= 80 ? 'ok' : score >= 60 ? 'warn' : 'bad';
 
-  if (loading) return <div className="grid h-64 place-items-center text-ink3">Analysing your business…</div>;
+  if (loading) return <div className="grid h-64 place-items-center text-ink3">{tt('Analysing your business…')}</div>;
 
   return (
     <div className="space-y-3">
@@ -81,29 +83,29 @@ export default function Insights() {
             </svg>
             <div className="text-center">
               <p className={cx('text-2xl font-extrabold', tone === 'ok' ? 'text-ok' : tone === 'warn' ? 'text-warn' : 'text-bad')}>{score}</p>
-              <p className="text-[9px] uppercase tracking-wide text-ink3">health</p>
+              <p className="text-[9px] uppercase tracking-wide text-ink3">{tt('health')}</p>
             </div>
           </div>
           <div className="min-w-0 flex-1">
-            <SectionTitle title="Business insights" sub="Aapke data se nikale gaye actionable suggestions — sab kuch device par, private" />
+            <SectionTitle title={tt('Business insights')} sub={tt('Aapke data se nikale gaye actionable suggestions — sab kuch device par, private')} />
             <div className="flex flex-wrap gap-2">
-              <Badge tone="bad">{insights.filter((i) => i.severity === 'critical').length} critical</Badge>
-              <Badge tone="warn">{insights.filter((i) => i.severity === 'warn').length} warnings</Badge>
-              <Badge tone="ok">{insights.filter((i) => i.severity === 'good').length} wins</Badge>
-              <Badge>{insights.filter((i) => i.severity === 'info').length} ideas</Badge>
+              <Badge tone="bad">{insights.filter((i) => i.severity === 'critical').length} {tt('critical')}</Badge>
+              <Badge tone="warn">{insights.filter((i) => i.severity === 'warn').length} {tt('warnings')}</Badge>
+              <Badge tone="ok">{insights.filter((i) => i.severity === 'good').length} {tt('wins')}</Badge>
+              <Badge>{insights.filter((i) => i.severity === 'info').length} {tt('ideas')}</Badge>
             </div>
           </div>
         </div>
       </Card>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Revenue (30d)" value={moneyShort(data.rev30, s.currency)} tone="brand" sub={`${data.growth >= 0 ? '+' : ''}${data.growth.toFixed(1)}% vs prev`} icon={<TrendingUp size={16} />} />
-        <Stat label="Gross margin" value={pct(data.margin)} tone={data.margin > 25 ? 'ok' : 'warn'} icon={<Percent size={16} />} />
-        <Stat label="Stock value" value={moneyShort(data.stockValue, s.currency)} tone="warn" icon={<Package size={16} />} />
-        <Stat label="Money on udhaar" value={moneyShort(data.dues, s.currency)} tone="bad" icon={<PiggyBank size={16} />} />
+        <Stat label={tt('Revenue (30d)')} value={moneyShort(data.rev30, s.currency)} tone="brand" sub={tf('{v}% vs prev', { v: `${data.growth >= 0 ? '+' : ''}${data.growth.toFixed(1)}` })} icon={<TrendingUp size={16} />} />
+        <Stat label={tt('Gross margin')} value={pct(data.margin)} tone={data.margin > 25 ? 'ok' : 'warn'} icon={<Percent size={16} />} />
+        <Stat label={tt('Stock value')} value={moneyShort(data.stockValue, s.currency)} tone="warn" icon={<Package size={16} />} />
+        <Stat label={tt('Money on udhaar')} value={moneyShort(data.dues, s.currency)} tone="bad" icon={<PiggyBank size={16} />} />
       </div>
 
-      {insights.length === 0 ? <Empty title="Not enough data yet" sub="Kuch bills banaiye, phir yahan insights aayenge." icon={<Sparkles size={22} />} /> : (
+      {insights.length === 0 ? <Empty title={tt('Not enough data yet')} sub={tt('Kuch bills banaiye, phir yahan insights aayenge.')} icon={<Sparkles size={22} />} /> : (
         <div className="grid gap-3 lg:grid-cols-2">
           {insights.map((i) => (
             <Card key={i.id} className={cx('border-l-4',
@@ -118,7 +120,7 @@ export default function Insights() {
                   <p className="mt-0.5 text-[12px] leading-relaxed text-ink2">{i.body}</p>
                   <div className="mt-2 flex items-center gap-2">
                     {i.action && <Link to={i.action.to} className="btn-soft px-2 py-1 text-xs">{i.action.label} <ArrowRight size={12} /></Link>}
-                    {i.impact && <span className="text-[11px] text-ink3">impact: {i.impact}</span>}
+                    {i.impact && <span className="text-[11px] text-ink3">{tt('impact:')} {i.impact}</span>}
                   </div>
                 </div>
               </div>
@@ -128,16 +130,16 @@ export default function Insights() {
       )}
 
       <Card>
-        <SectionTitle title="Quick facts" />
+        <SectionTitle title={tt('Quick facts')} />
         <div className="grid gap-2 text-[12px] text-ink2 sm:grid-cols-2">
-          <p>• Peak selling hour: <b className="text-ink">{data.peak}:00 – {data.peak + 1}:00</b></p>
-          <p>• Strongest weekday: <b className="text-ink">{data.bestDow}</b></p>
-          <p>• Average bill: <b className="text-ink">{money(data.avgTicket, s.currency)}</b></p>
-          <p>• Repeat customer rate: <b className="text-ink">{pct(data.repeatRate)}</b></p>
-          <p>• Bills in last 30 days: <b className="text-ink">{num(data.d30.length)}</b></p>
-          <p>• Catalogue size: <b className="text-ink">{num(products.length)}</b> products</p>
-          {customers[0]?.lastVisit && <p>• Last customer visit: <b className="text-ink">{ago(Math.max(...customers.map((c: Customer) => c.lastVisit || 0)))}</b></p>}
-          <p>• Expenses (30d): <b className="text-ink">{money(data.exp30, s.currency)}</b></p>
+          <p>• {tt('Peak selling hour:')} <b className="text-ink">{data.peak}:00 – {data.peak + 1}:00</b></p>
+          <p>• {tt('Strongest weekday:')} <b className="text-ink">{tt(data.bestDow)}</b></p>
+          <p>• {tt('Average bill:')} <b className="text-ink">{money(data.avgTicket, s.currency)}</b></p>
+          <p>• {tt('Repeat customer rate:')} <b className="text-ink">{pct(data.repeatRate)}</b></p>
+          <p>• {tt('Bills in last 30 days:')} <b className="text-ink">{num(data.d30.length)}</b></p>
+          <p>• {tt('Catalogue size:')} <b className="text-ink">{num(products.length)}</b> {tt('products')}</p>
+          {customers[0]?.lastVisit && <p>• {tt('Last customer visit:')} <b className="text-ink">{ago(Math.max(...customers.map((c: Customer) => c.lastVisit || 0)))}</b></p>}
+          <p>• {tt('Expenses (30d):')} <b className="text-ink">{money(data.exp30, s.currency)}</b></p>
         </div>
       </Card>
     </div>

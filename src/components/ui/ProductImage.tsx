@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { cx } from '@/lib/format';
 import { Package } from 'lucide-react';
+import { t } from '@/lib/i18n';
 
 interface Props {
   src?: string | null;
@@ -25,7 +26,7 @@ export function isImageUrl(str?: string | null): boolean {
 
 export default function ProductImage({
   src,
-  alt = 'Product',
+  alt,
   className = 'w-full h-full object-cover',
   emojiClassName = 'text-2xl',
   fallbackEmoji = '📦',
@@ -50,7 +51,7 @@ export default function ProductImage({
         )}
         <img
           src={src}
-          alt={alt}
+          alt={alt ?? t('Product')}
           loading="lazy"
           decoding="async"
           onLoad={() => setLoaded(true)}

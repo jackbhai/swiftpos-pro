@@ -4,6 +4,14 @@ import { getProfile, type ShopProfile, type ShopTypeId } from '@/lib/shopProfile
 import { getSystem, type SystemId, type CapKey } from '@/lib/systems';
 import { useCart } from './cart';
 import { useBillMeta } from './billMeta';
+import { t } from '@/lib/i18n';
+
+/** Trade terms (Patient/Guest/Distributor…) UI bhasha me — ek hi jagah se. */
+function trTerms<T extends Record<string, string>>(terms: T): T {
+  const out = {} as T;
+  for (const k of Object.keys(terms) as (keyof T)[]) out[k] = t(terms[k] as string) as T[keyof T];
+  return out;
+}
 
 /** A business-mode switch invalidates everything that was specific to the
  *  old mode: cart charges (service charge, delivery, packaging, tip), the
@@ -346,6 +354,7 @@ export function applyTheme(s: Pick<Settings, 'theme' | 'accent' | 'density' | 'f
 }
 
 export function useShop() {
+  useSettings((s) => s.language); // bhasha badle to terms dobara anuvaad hon
   const shopType = useSettings((s) => s.shopType);
   const overrides = useSettings((s) => s.moduleOverrides);
   const systemId = useSettings((s) => s.systemId);
@@ -364,13 +373,13 @@ export function useShop() {
     appointments: caps('appointments'), weighScale: caps('weighScale'), warranty: caps('warranty'),
     loyalty: caps('loyalty'),
   };
-  return { profile, system, caps, capList, terms: profile.terms, modules };
+  return { profile, system, caps, capList, terms: trTerms(profile.terms), modules };
 }
 
 export function shopNow() {
   const st = useSettings.getState();
   const profile = getProfile(st.shopType);
-  return { profile, terms: profile.terms, modules: { ...profile.modules, ...st.moduleOverrides } };
+  return { profile, terms: trTerms(profile.terms), modules: { ...profile.modules, ...st.moduleOverrides } };
 }
 
 export const defaultUpi = () => {

@@ -16,9 +16,11 @@ import { Card, Stat, Input, Empty, Tabs, SectionTitle, Badge } from '@/component
 import { useSettings } from '@/store/settings';
 import { printHTML } from '@/lib/receipt';
 import type { Sale } from '@/db/types';
+import { useT, tf } from '@/lib/i18n';
 
 /** Tax centre — GSTR-1 style B2B/B2C summaries, HSN report and rate-wise breakup. */
 export default function TaxCenter() {
+  const tt = useT();
   const sales = useSales() || [];
   const pos = usePOs() || [];
   const { products } = useCatalog();
@@ -106,35 +108,35 @@ export default function TaxCenter() {
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Taxable value" value={money(totalTaxable, s.currency)} tone="brand" icon={<FileSpreadsheet size={16} />} sub={`${num(list.length)} invoices`} />
-        <Stat label="Total tax" value={money(totalTax, s.currency)} tone="warn" icon={<Percent size={16} />} />
-        <Stat label="CGST / SGST" value={money(cgst, s.currency)} tone="ok" sub="each" />
-        <Stat label="B2B invoices" value={num(b2b.length)} tone="brand" icon={<Building2 size={16} />} />
+        <Stat label={tt('Taxable value')} value={money(totalTaxable, s.currency)} tone="brand" icon={<FileSpreadsheet size={16} />} sub={tf('{n} invoices', { n: num(list.length) })} />
+        <Stat label={tt('Total tax')} value={money(totalTax, s.currency)} tone="warn" icon={<Percent size={16} />} />
+        <Stat label="CGST / SGST" value={money(cgst, s.currency)} tone="ok" sub={tt('each')} />
+        <Stat label={tt('B2B invoices')} value={num(b2b.length)} tone="brand" icon={<Building2 size={16} />} />
       </div>
 
       <Card>
-        <SectionTitle title="Tax centre" sub="GSTR-1 style summary, HSN report aur JSON export — accountant ko bas bhej dijiye"
+        <SectionTitle title={tt('Tax centre')} sub={tt('GSTR-1 style summary, HSN report aur JSON export — accountant ko bas bhej dijiye')}
           right={<div className="flex flex-wrap gap-2">
             <Input type="month" value={month} onChange={(e) => setMonth(e.target.value)} className="h-9" />
-            <button className="btn-soft" onClick={printReturn}><Printer size={15} /> Print</button>
+            <button className="btn-soft" onClick={printReturn}><Printer size={15} /> {tt('Print')}</button>
             <button className="btn-primary" onClick={exportGstrJson}><Download size={15} /> GSTR-1 JSON</button>
           </div>} />
         <Tabs active={tab} onChange={(t) => setTab(t as any)} tabs={[
-          { id: 'summary', label: 'Rate-wise' }, { id: 'b2b', label: 'B2B', count: b2b.length },
+          { id: 'summary', label: tt('Rate-wise') }, { id: 'b2b', label: 'B2B', count: b2b.length },
           { id: 'b2c', label: 'B2C', count: b2c.length }, { id: 'hsn', label: 'HSN', count: hsnRows.length },
-          { id: 'gstr3b', label: 'GSTR-3B' }, { id: 'tally', label: 'Tally Export' },
+          { id: 'gstr3b', label: 'GSTR-3B' }, { id: 'tally', label: tt('Tally Export') },
         ]} />
         {missingHsn > 0 && <p className="mt-2 rounded-xl border border-warn/30 bg-warn/10 p-2.5 text-[11px] text-warn">
-          {missingHsn} line groups have no HSN code. Inventory me HSN bhar dijiye — filing ke liye zaroori hai.
+          {tf('{n} line groups have no HSN code. Inventory me HSN bhar dijiye — filing ke liye zaroori hai.', { n: missingHsn })}
         </p>}
       </Card>
 
-      {list.length === 0 ? <Empty title="No invoices in this period" sub="Doosra mahina choose kijiye." icon={<ReceiptText size={22} />} /> : (
+      {list.length === 0 ? <Empty title={tt('No invoices in this period')} sub={tt('Doosra mahina choose kijiye.')} icon={<ReceiptText size={22} />} /> : (
         <>
           {tab === 'summary' && (
             <Card pad={false}>
               <div className="flex items-center justify-between p-3">
-                <SectionTitle title="Rate-wise outward supplies" />
+                <SectionTitle title={tt('Rate-wise outward supplies')} />
                 <button className="btn-ghost px-2 py-1 text-xs" onClick={() => downloadCSV(`gst-ratewise-${month}.csv`, rateWise.map(([rate, v]) => ({
                   rate: rate + '%', qty: +v.qty.toFixed(2), taxable: +v.taxable.toFixed(2), cgst: +(v.tax / 2).toFixed(2), sgst: +(v.tax / 2).toFixed(2), total_tax: +v.tax.toFixed(2),
                 })))}><Download size={13} /> CSV</button>
@@ -142,7 +144,7 @@ export default function TaxCenter() {
               {rateWise.map(([rate, v]) => (
                 <div key={rate} className="flex items-center gap-2 border-b border-line px-3 py-2 text-xs last:border-0">
                   <Badge tone="brand">{rate}%</Badge>
-                  <span className="min-w-0 flex-1 text-ink3">{v.qty.toFixed(2)} units</span>
+                  <span className="min-w-0 flex-1 text-ink3">{tf('{q} units', { q: v.qty.toFixed(2) })}</span>
                   <span className="w-28 text-right font-mono text-ink">{money(v.taxable, s.currency)}</span>
                   <span className="w-24 text-right font-mono text-ink3">{money(v.tax / 2, s.currency)}</span>
                   <span className="w-24 text-right font-mono text-ink3">{money(v.tax / 2, s.currency)}</span>
@@ -150,25 +152,25 @@ export default function TaxCenter() {
                 </div>
               ))}
               <div className="flex justify-between border-t border-line p-3 text-sm font-bold text-ink">
-                <span>Total tax payable</span><span className="font-mono">{money(totalTax, s.currency)}</span>
+                <span>{tt('Total tax payable')}</span><span className="font-mono">{money(totalTax, s.currency)}</span>
               </div>
             </Card>
           )}
 
           {tab === 'gstr3b' && (
             <Card>
-              <SectionTitle title="GSTR-3B — mahine ka saar" sub="Bahari supply par tax − khareed ka ITC = net dena. Filing se pehle accountant se pakka kijiye." />
+              <SectionTitle title={tt('GSTR-3B — mahine ka saar')} sub={tt('Bahari supply par tax − khareed ka ITC = net dena. Filing se pehle accountant se pakka kijiye.')} />
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                <Stat label="Outward taxable" value={money(g3b.outwardTaxable, s.currency)} tone="brand" />
-                <Stat label="Output tax" value={money(g3b.outwardTax, s.currency)} tone="warn" />
-                <Stat label="ITC (khareed)" value={money(g3b.itc, s.currency)} tone="ok" sub={`${g3b.purchaseCount} received POs`} />
-                <Stat label="Net tax payable" value={money(g3b.netPayable, s.currency)} tone="bad" />
+                <Stat label={tt('Outward taxable')} value={money(g3b.outwardTaxable, s.currency)} tone="brand" />
+                <Stat label={tt('Output tax')} value={money(g3b.outwardTax, s.currency)} tone="warn" />
+                <Stat label={tt('ITC (khareed)')} value={money(g3b.itc, s.currency)} tone="ok" sub={tf('{n} received POs', { n: g3b.purchaseCount })} />
+                <Stat label={tt('Net tax payable')} value={money(g3b.netPayable, s.currency)} tone="bad" />
               </div>
               <div className="mt-3 overflow-hidden rounded-xl border border-line">
                 {g3b.byRate.map((r) => (
                   <div key={r.rate} className="flex items-center gap-2 border-b border-line px-3 py-2 text-xs last:border-0">
                     <Badge tone="brand">{r.rate}%</Badge>
-                    <span className="flex-1 text-ink3">Taxable</span>
+                    <span className="flex-1 text-ink3">{tt('Taxable')}</span>
                     <span className="w-28 text-right font-mono text-ink">{money(r.taxable, s.currency)}</span>
                     <span className="w-24 text-right font-mono text-warn">{money(r.tax, s.currency)}</span>
                   </div>
@@ -181,14 +183,14 @@ export default function TaxCenter() {
           {tab === 'tally' && (
             <Card>
               <div className="flex flex-wrap items-start justify-between gap-3">
-                <SectionTitle title="Tally Export" sub="Sales + Purchase vouchers — Tally Prime / ERP 9 import format (XML)" />
+                <SectionTitle title={tt('Tally Export')} sub={tt('Sales + Purchase vouchers — Tally Prime / ERP 9 import format (XML)')} />
                 <GuideLangToggle />
               </div>
               <p className="rounded-xl bg-surface2 p-3 text-sm leading-relaxed text-ink2">{lt(TALLY_GUIDE, lang)}</p>
               <div className="mt-3 flex flex-wrap gap-2">
-                <button className="btn-primary" onClick={() => download(`tally-vouchers-${month}.xml`, buildTallyXml(list, monthPos as any, { shopName: s.shopName, gstin: s.gstin }), 'application/xml')}><Download size={15} /> Tally XML download ({list.length} sales · {monthPos.length} purchases)</button>
-                <button className="btn-soft" onClick={() => downloadCSV(`sales-register-${month}.csv`, list.map((x: Sale) => ({ invoice: x.invoiceNo, date: dOnly(x.ts), customer: x.customerName || 'Walk-in', taxable: +x.taxable.toFixed(2), tax: +x.gstAmount.toFixed(2), total: +x.total.toFixed(2) })))}>Sales register CSV</button>
-                <button className="btn-soft" onClick={() => downloadCSV(`purchase-register-${month}.csv`, (monthPos as any[]).map((p) => ({ po: p.poNo || p.id, date: dOnly(p.ts || p.createdAt || Date.now()), vendor: p.vendorName || '', total: +(p.lines || []).reduce((t: number, l: any) => t + (l.cost || 0) * (l.qty || 0), 0).toFixed(2), status: p.status })))}>Purchase register CSV</button>
+                <button className="btn-primary" onClick={() => download(`tally-vouchers-${month}.xml`, buildTallyXml(list, monthPos as any, { shopName: s.shopName, gstin: s.gstin }), 'application/xml')}><Download size={15} /> {tf('Tally XML download ({a} sales · {b} purchases)', { a: list.length, b: monthPos.length })}</button>
+                <button className="btn-soft" onClick={() => downloadCSV(`sales-register-${month}.csv`, list.map((x: Sale) => ({ invoice: x.invoiceNo, date: dOnly(x.ts), customer: x.customerName || 'Walk-in', taxable: +x.taxable.toFixed(2), tax: +x.gstAmount.toFixed(2), total: +x.total.toFixed(2) })))}>{tt('Sales register CSV')}</button>
+                <button className="btn-soft" onClick={() => downloadCSV(`purchase-register-${month}.csv`, (monthPos as any[]).map((p) => ({ po: p.poNo || p.id, date: dOnly(p.ts || p.createdAt || Date.now()), vendor: p.vendorName || '', total: +(p.lines || []).reduce((t: number, l: any) => t + (l.cost || 0) * (l.qty || 0), 0).toFixed(2), status: p.status })))}>{tt('Purchase register CSV')}</button>
               </div>
             </Card>
           )}
@@ -196,7 +198,7 @@ export default function TaxCenter() {
           {(tab === 'b2b' || tab === 'b2c') && (
             <Card pad={false}>
               <div className="flex items-center justify-between p-3">
-                <SectionTitle title={tab === 'b2b' ? 'B2B invoices (registered buyers)' : 'B2C invoices'} />
+                <SectionTitle title={tab === 'b2b' ? tt('B2B invoices (registered buyers)') : tt('B2C invoices')} />
                 <button className="btn-ghost px-2 py-1 text-xs" onClick={() => downloadCSV(`gst-${tab}-${month}.csv`, (tab === 'b2b' ? b2b : b2c).map((x: Sale) => ({
                   invoice: x.invoiceNo, date: dOnly(x.ts), customer: x.customerName || 'Walk-in', taxable: +(x.taxable).toFixed(2), tax: +x.gstAmount.toFixed(2), total: +x.total.toFixed(2), mode: x.payMode,
                 })))}><Download size={13} /> CSV</button>
@@ -205,16 +207,16 @@ export default function TaxCenter() {
                 <div key={x.id} className="flex items-center gap-2 border-b border-line px-3 py-2 text-xs last:border-0">
                   <span className="w-28 shrink-0 font-semibold text-ink">{x.invoiceNo}</span>
                   <span className="w-24 shrink-0 text-ink3">{dOnly(x.ts)}</span>
-                  <span className="min-w-0 flex-1 truncate text-ink2">{x.customerName || 'Walk-in'}</span>
+                  <span className="min-w-0 flex-1 truncate text-ink2">{x.customerName || tt('Walk-in')}</span>
                   <span className="w-24 text-right font-mono text-ink3">{money(x.taxable, s.currency)}</span>
                   <span className="w-20 text-right font-mono text-warn">{money(x.gstAmount, s.currency)}</span>
                   <span className="w-24 text-right font-mono font-bold text-ink">{money(x.total, s.currency)}</span>
                   {tab === 'b2b' && (
                     <span className="flex shrink-0 gap-1">
-                      <button className="btn-ghost px-2 py-1 text-[11px]" title="E-invoice JSON (IRN-ready format) download"
+                      <button className="btn-ghost px-2 py-1 text-[11px]" title={tt('E-invoice JSON (IRN-ready format) download')}
                         onClick={() => download(`einvoice-${x.invoiceNo}.json`, JSON.stringify(buildEinvoiceJson(x, { shopName: s.shopName, gstin: s.gstin, address: s.address }, { name: x.customerName || 'Buyer', gstin: (x as any).gstin }), null, 2), 'application/json')}>e-Inv JSON</button>
-                      {gspOn && !x.irn && <button className="btn-ghost px-2 py-1 text-[11px] text-brand" title="GSP se IRN banao"
-                        onClick={async () => { const r = await gspGenerateIrn(buildEinvoiceJson(x, { shopName: s.shopName, gstin: s.gstin, address: s.address }, { name: x.customerName || 'Buyer', gstin: (x as any).gstin })); if (r.ok && r.irn) { await db.sales.update(x.id, { irn: r.irn }); toast(`IRN ban gaya: ${r.irn.slice(0, 18)}…`); } else toast(r.message, 'err'); }}>IRN banao</button>}
+                      {gspOn && !x.irn && <button className="btn-ghost px-2 py-1 text-[11px] text-brand" title={tt('GSP se IRN banao')}
+                        onClick={async () => { const r = await gspGenerateIrn(buildEinvoiceJson(x, { shopName: s.shopName, gstin: s.gstin, address: s.address }, { name: x.customerName || 'Buyer', gstin: (x as any).gstin })); if (r.ok && r.irn) { await db.sales.update(x.id, { irn: r.irn }); toast(tf('IRN ban gaya: {irn}…', { irn: r.irn.slice(0, 18) })); } else toast(r.message, 'err'); }}>{tt('IRN banao')}</button>}
                       {x.irn && <Badge tone="ok">IRN ✓</Badge>}
                     </span>
                   )}
@@ -226,7 +228,7 @@ export default function TaxCenter() {
           {tab === 'hsn' && (
             <Card pad={false}>
               <div className="flex items-center justify-between p-3">
-                <SectionTitle title="HSN-wise summary" sub="Table 12 of GSTR-1" />
+                <SectionTitle title={tt('HSN-wise summary')} sub={tt('Table 12 of GSTR-1')} />
                 <button className="btn-ghost px-2 py-1 text-xs" onClick={() => downloadCSV(`gst-hsn-${month}.csv`, hsnRows.map((r) => ({
                   hsn: r.hsn, description: r.desc, qty: +r.qty.toFixed(2), rate: r.rate, taxable: +r.taxable.toFixed(2), tax: +r.tax.toFixed(2),
                 })))}><Download size={13} /> CSV</button>
@@ -247,12 +249,12 @@ export default function TaxCenter() {
       )}
 
       <Card>
-        <SectionTitle title="Filing checklist" />
+        <SectionTitle title={tt('Filing checklist')} />
         <ul className="space-y-1 text-[11px] text-ink3">
-          <li>• GSTIN in Settings → Store: <b className="text-ink">{s.gstin || 'not set'}</b></li>
-          <li>• Prices are treated as <b className="text-ink">{s.taxInclusive ? 'tax-inclusive' : 'tax-exclusive'}</b> (Settings → Billing)</li>
-          <li>• Intra-state supplies split CGST/SGST equally; change state code in Settings for IGST cases</li>
-          <li>• Always cross-check the generated JSON with your accountant before uploading to the GST portal</li>
+          <li>• {tt('GSTIN in Settings → Store:')} <b className="text-ink">{s.gstin || tt('not set')}</b></li>
+          <li>• {tt('Prices are treated as')} <b className="text-ink">{s.taxInclusive ? tt('tax-inclusive') : tt('tax-exclusive')}</b> {tt('(Settings → Billing)')}</li>
+          <li>• {tt('Intra-state supplies split CGST/SGST equally; change state code in Settings for IGST cases')}</li>
+          <li>• {tt('Always cross-check the generated JSON with your accountant before uploading to the GST portal')}</li>
         </ul>
       </Card>
     </div>

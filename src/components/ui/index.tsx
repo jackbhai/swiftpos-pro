@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Search, Inbox, Loader2 } from 'lucide-react';
 import { cx } from '@/lib/format';
+import { t } from '@/lib/i18n';
 
 export const Card: React.FC<React.HTMLAttributes<HTMLDivElement> & { pad?: boolean }> = ({ className, pad = true, ...p }) => (
   <div {...p} className={cx('card', pad && 'p-4', className)} />
@@ -142,10 +143,10 @@ export const Toggle: React.FC<{ checked: boolean; onChange: (v: boolean) => void
 );
 
 export const SearchBar = React.forwardRef<HTMLInputElement, { value: string; onChange: (v: string) => void; placeholder?: string; autoFocus?: boolean; right?: React.ReactNode }>(
-  ({ value, onChange, placeholder = 'Search…', autoFocus, right }, ref) => (
+  ({ value, onChange, placeholder, autoFocus, right }, ref) => (
     <div className="relative flex-1">
       <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink3" />
-      <input ref={ref} autoFocus={autoFocus} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className="input pl-9 pr-9" />
+      <input ref={ref} autoFocus={autoFocus} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder ?? t('Search…')} className="input pl-9 pr-9" />
       {value && <button onClick={() => onChange('')} className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-ink3 hover:text-ink"><X size={14} /></button>}
       {right}
     </div>
@@ -197,7 +198,7 @@ export const ConfirmBtn: React.FC<{ onConfirm: () => void; children: React.React
   useEffect(() => { if (armed) { const t = setTimeout(() => setArmed(false), 2500); return () => clearTimeout(t); } }, [armed]);
   return (
     <button className={cx(armed ? 'btn-danger' : 'btn-ghost', className)} onClick={() => (armed ? onConfirm() : setArmed(true))}>
-      {armed ? 'Tap again to confirm' : children}
+      {armed ? t('Tap again to confirm') : children}
     </button>
   );
 };

@@ -5,12 +5,14 @@ import { useUI } from '@/store/ui';
 import { cx } from '@/lib/format';
 import { errorSound, successSound, buzz } from '@/lib/sound';
 import { verifyPin, isDefaultPin, hashPin, APP_LOCK_SALT } from '@/lib/pin';
+import { useT, tf } from '@/lib/i18n';
 
 const MAX_FAILS = 5;
 const COOLDOWN_SEC = 30;
 const COOLDOWN_KEY = 'swiftpos-lock-cooldown-till';
 
 export default function LockScreen() {
+  const tt = useT();
   const s = useSettings();
   const { locked, setLocked } = useUI();
   const [pin, setPin] = useState('');
@@ -88,9 +90,9 @@ export default function LockScreen() {
 
   const saveNewPin = () => {
     const v = newPin.replace(/\D/g, '');
-    if (v.length < 4) return setChangeErr('PIN kam se kam 4 digit ka rakho');
-    if (['1234', '2222', '1111'].includes(v)) return setChangeErr('Ye mashhoor default PIN hai — koi apna alag PIN rakho');
-    if (v !== newPin2.replace(/\D/g, '')) return setChangeErr('Dono PIN ek jaise nahi hain');
+    if (v.length < 4) return setChangeErr(tt('PIN kam se kam 4 digit ka rakho'));
+    if (['1234', '2222', '1111'].includes(v)) return setChangeErr(tt('Ye mashhoor default PIN hai — koi apna alag PIN rakho'));
+    if (v !== newPin2.replace(/\D/g, '')) return setChangeErr(tt('Dono PIN ek jaise nahi hain'));
     s.set({ appLockPin: hashPin(v, APP_LOCK_SALT) });
     successSound(); buzz(15);
     setMustChange(false);
@@ -102,18 +104,18 @@ export default function LockScreen() {
       <div className="fixed inset-0 z-[200] grid place-items-center bg-canvas/95 backdrop-blur-xl">
         <div className="w-full max-w-xs px-6 text-center">
           <div className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-2xl bg-warn/15 text-warn shadow-glow"><ShieldAlert size={24} /></div>
-          <p className="text-lg font-extrabold text-ink">Default PIN badlo</p>
-          <p className="mb-5 text-xs text-ink3">Aap abhi mashhoor default PIN (jaise 1234) use kar rahe ho — koi bhi guess kar sakta hai. Ek baar apna naya PIN rakh lo, phir dukaan khul jayegi. Ye skip nahi hota.</p>
+          <p className="text-lg font-extrabold text-ink">{tt('Default PIN badlo')}</p>
+          <p className="mb-5 text-xs text-ink3">{tt('Aap abhi mashhoor default PIN (jaise 1234) use kar rahe ho — koi bhi guess kar sakta hai. Ek baar apna naya PIN rakh lo, phir dukaan khul jayegi. Ye skip nahi hota.')}</p>
           <div className="space-y-2 text-left">
             <input inputMode="numeric" maxLength={6} value={newPin} autoFocus
               onChange={(e) => setNewPin(e.target.value.replace(/\D/g, ''))}
-              placeholder="Naya PIN (4–6 digit)" className="w-full rounded-xl border border-line bg-surface px-3 py-3 text-center text-lg font-bold tracking-[0.4em] text-ink" />
+              placeholder={tt('Naya PIN (4–6 digit)')} className="w-full rounded-xl border border-line bg-surface px-3 py-3 text-center text-lg font-bold tracking-[0.4em] text-ink" />
             <input inputMode="numeric" maxLength={6} value={newPin2}
               onChange={(e) => setNewPin2(e.target.value.replace(/\D/g, ''))}
               onKeyDown={(e) => { if (e.key === 'Enter') saveNewPin(); }}
-              placeholder="Wahi PIN dobara" className="w-full rounded-xl border border-line bg-surface px-3 py-3 text-center text-lg font-bold tracking-[0.4em] text-ink" />
+              placeholder={tt('Wahi PIN dobara')} className="w-full rounded-xl border border-line bg-surface px-3 py-3 text-center text-lg font-bold tracking-[0.4em] text-ink" />
             {changeErr && <p className="text-center text-xs font-semibold text-bad">{changeErr}</p>}
-            <button onClick={saveNewPin} className="btn-primary w-full py-3">Naya PIN save karke aage badho</button>
+            <button onClick={saveNewPin} className="btn-primary w-full py-3">{tt('Naya PIN save karke aage badho')}</button>
           </div>
         </div>
       </div>
@@ -125,13 +127,13 @@ export default function LockScreen() {
       <div className={cx('w-full max-w-xs px-6 text-center', shake && 'animate-pulse')}>
         <div className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-2xl bg-brand/15 text-brand shadow-glow"><Lock size={24} /></div>
         <p className="text-lg font-extrabold text-ink">{s.shopName}</p>
-        <p className="mb-1 text-xs text-ink3">Enter your PIN to unlock</p>
+        <p className="mb-1 text-xs text-ink3">{tt('Enter your PIN to unlock')}</p>
         {cooling ? (
-          <p className="mb-4 text-xs font-bold text-bad">Bahut galat koshish ho gayi — {cooldownLeft}s ruk kar phir try karo</p>
+          <p className="mb-4 text-xs font-bold text-bad">{tf('Bahut galat koshish ho gayi — {s}s ruk kar phir try karo', { s: cooldownLeft })}</p>
         ) : fails > 0 ? (
-          <p className="mb-4 text-xs font-semibold text-warn">Galat PIN — {MAX_FAILS - fails} koshish bachi, phir {COOLDOWN_SEC}s ka cooldown lagega</p>
+          <p className="mb-4 text-xs font-semibold text-warn">{tf('Galat PIN — {n} koshish bachi, phir {s}s ka cooldown lagega', { n: MAX_FAILS - fails, s: COOLDOWN_SEC })}</p>
         ) : (
-          <p className="mb-4 text-xs text-ink3">4–6 digit PIN, phir ✓ dabao (6 digit par khud khul jayega)</p>
+          <p className="mb-4 text-xs text-ink3">{tt('4–6 digit PIN, phir ✓ dabao (6 digit par khud khul jayega)')}</p>
         )}
         <div className="mb-6 flex justify-center gap-2.5">
           {Array.from({ length: Math.max(4, pin.length) }).map((_, i) => (
@@ -142,7 +144,7 @@ export default function LockScreen() {
           {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((d) => (
             <button key={d} disabled={cooling} onClick={() => press(d)} className="rounded-2xl border border-line bg-surface py-4 text-xl font-bold text-ink active:scale-95 disabled:opacity-40">{d}</button>
           ))}
-          <button disabled={cooling || pin.length < 4} onClick={() => tryUnlock(pinRef.current)} className="grid place-items-center rounded-2xl border border-brand/50 bg-brand/15 text-brand active:scale-95 disabled:opacity-40" title="Unlock"><Check size={20} /></button>
+          <button disabled={cooling || pin.length < 4} onClick={() => tryUnlock(pinRef.current)} className="grid place-items-center rounded-2xl border border-brand/50 bg-brand/15 text-brand active:scale-95 disabled:opacity-40" title={tt('Unlock')}><Check size={20} /></button>
           <button disabled={cooling} onClick={() => press('0')} className="rounded-2xl border border-line bg-surface py-4 text-xl font-bold text-ink active:scale-95 disabled:opacity-40">0</button>
           <button onClick={() => setPin((p) => p.slice(0, -1))} className="grid place-items-center rounded-2xl border border-line bg-surface text-ink2 active:scale-95"><Delete size={20} /></button>
         </div>

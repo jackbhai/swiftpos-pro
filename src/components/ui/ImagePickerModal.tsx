@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { Camera, Upload, Trash2, Check, RefreshCw, Search, Wand2, SwitchCamera, Layers, ExternalLink, Undo2, SunMedium, Bot } from 'lucide-react';
 import { Modal, Field, Input, Tabs } from '@/components/ui';
+import { useT, tf } from '@/lib/i18n';
 import ProductImage, { isImageUrl } from './ProductImage';
 import { toast } from '@/store/ui';
 import { beep, clickSound, successSound, buzz } from '@/lib/sound';
@@ -87,6 +88,7 @@ export default function ImagePickerModal({
   onSelect,
   productName = '',
 }: Props) {
+  const tt = useT();
   const [tab, setTab] = useState<'camera' | 'hd_search' | 'upload' | 'url' | 'presets' | 'emoji'>('camera');
   const [selectedImg, setSelectedImg] = useState<string | null>(value ?? null);
   const [originalRawImg, setOriginalRawImg] = useState<string | null>(value ?? null);
@@ -142,7 +144,7 @@ export default function ImagePickerModal({
         }
       } catch (e: any) {
         if (mounted) {
-          setCameraErr('Camera permission denied or camera unavailable. Use native camera button below.');
+          setCameraErr(tt('Camera permission denied or camera unavailable. Use native camera button below.'));
         }
       }
     })();
@@ -192,10 +194,10 @@ export default function ImagePickerModal({
         setOriginalRawImg(dataUrl);
         beep();
         buzz('light');
-        toast('Photo captured! Tap "✨ AI Clean BG" to remove background.');
+        toast(tt('Photo captured! Tap "✨ AI Clean BG" to remove background.'));
       }
     } catch {
-      toast('Failed to capture frame', 'err');
+      toast(tt('Failed to capture frame'), 'err');
     }
   };
 
@@ -203,7 +205,7 @@ export default function ImagePickerModal({
   const handleFile = (file?: File) => {
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      return toast('Please choose an image file', 'err');
+      return toast(tt('Please choose an image file'), 'err');
     }
 
     const reader = new FileReader();
@@ -236,7 +238,7 @@ export default function ImagePickerModal({
           setSelectedImg(dataUrl);
           setOriginalRawImg(dataUrl);
           clickSound();
-          toast('Photo loaded!');
+          toast(tt('Photo loaded!'));
         }
       };
       img.src = e.target?.result as string;
@@ -291,17 +293,17 @@ export default function ImagePickerModal({
   const runAiNeuralBackgroundRemoval = async (targetMode = studioMode) => {
     const src = originalRawImg || selectedImg;
     if (!src) {
-      return toast('Please capture or upload a product photo first', 'err');
+      return toast(tt('Please capture or upload a product photo first'), 'err');
     }
 
     setAiLoading(true);
-    setAiProgressText('Loading Neural AI Engine (WASM/ONNX)…');
+    setAiProgressText(tt('Loading Neural AI Engine (WASM/ONNX)…'));
     buzz('medium');
 
     try {
       // 1. Dynamic import of @imgly/background-removal named export
       const { removeBackground } = await import('@imgly/background-removal');
-      setAiProgressText('AI analyzing product & isolating contours…');
+      setAiProgressText(tt('AI analyzing product & isolating contours…'));
 
       // 2. Perform deep learning segmentation inference
       const blob = await removeBackground(src, {
@@ -310,7 +312,7 @@ export default function ImagePickerModal({
         progress: (_key: string, current: number, total: number) => {
           if (total > 0) {
             const pct = Math.round((current / total) * 100);
-            setAiProgressText(`AI Neural Processing… ${pct}%`);
+            setAiProgressText(tf('AI Neural Processing… {pct}%', { pct }));
           }
         },
       });
@@ -329,13 +331,13 @@ export default function ImagePickerModal({
         setAiLoading(false);
         successSound();
         buzz('success');
-        toast(`✨ AI Neural Studio Cleaned (${targetMode} mode)!`);
+        toast(tf('✨ AI Neural Studio Cleaned ({mode} mode)!', { mode: targetMode }));
       };
       cutImg.src = transparentDataUrl;
     } catch (err: any) {
       console.warn('Fallback to High-Speed Adaptive Matting', err);
       // Robust Fallback: In-browser adaptive matting
-      setAiProgressText('Applying Adaptive Studio Matting…');
+      setAiProgressText(tt('Applying Adaptive Studio Matting…'));
       fallbackAdaptiveMatting(src, targetMode);
     }
   };
@@ -412,7 +414,7 @@ export default function ImagePickerModal({
       setSelectedImg(out);
       setAiLoading(false);
       successSound();
-      toast('Studio background cleaned ✨');
+      toast(tt('Studio background cleaned ✨'));
     };
     img.src = src;
   };
@@ -420,7 +422,7 @@ export default function ImagePickerModal({
   // MULTI-SOURCE HD ONLINE IMAGE FINDER (OpenFoodFacts + Wikimedia + Unsplash 4K)
   const searchOnlineImages = async (queryToSearch?: string) => {
     const term = (queryToSearch || searchQuery || productName || '').trim();
-    if (!term) return toast('Enter product name to search', 'err');
+    if (!term) return toast(tt('Enter product name to search'), 'err');
 
     setSearchingOnline(true);
     setHasSearched(true);
@@ -489,12 +491,12 @@ export default function ImagePickerModal({
 
       setOnlineResults(results);
       if (results.length > 0) {
-        toast(`Found ${results.length} HD studio photos for "${term}"`);
+        toast(tf('Found {count} HD studio photos for "{term}"', { count: results.length, term }));
       } else {
-        toast(`No exact online photo found for "${term}". Try Camera or Google search below.`);
+        toast(tf('No exact online photo found for "{term}". Try Camera or Google search below.', { term }));
       }
     } catch {
-      toast('Online lookup failed. Check your internet connection.', 'err');
+      toast(tt('Online lookup failed. Check your internet connection.'), 'err');
     } finally {
       setSearchingOnline(false);
     }
@@ -512,14 +514,14 @@ export default function ImagePickerModal({
     setOriginalRawImg(null);
     setUrlInput('');
     clickSound();
-    toast('Image removed');
+    toast(tt('Image removed'));
   };
 
   const handleRevertOriginal = () => {
     if (originalRawImg) {
       setSelectedImg(originalRawImg);
       clickSound();
-      toast('Reverted to original photo');
+      toast(tt('Reverted to original photo'));
     }
   };
 
@@ -527,7 +529,7 @@ export default function ImagePickerModal({
     <Modal
       open={open}
       onClose={onClose}
-      title={`Product Photo Studio · ${productName || 'New Product'}`}
+      title={tf('Product Photo Studio · {name}', { name: productName || tt('New Product') })}
       wide
       footer={
         <div className="flex items-center justify-between gap-2">
@@ -536,7 +538,7 @@ export default function ImagePickerModal({
               onClick={handleClear}
               className="btn-danger px-3 text-xs flex items-center gap-1.5"
             >
-              <Trash2 size={14} /> Remove Photo
+              <Trash2 size={14} /> {tt('Remove Photo')}
             </button>
           ) : (
             <div />
@@ -544,10 +546,10 @@ export default function ImagePickerModal({
 
           <div className="flex gap-2">
             <button onClick={onClose} className="btn-ghost text-xs">
-              Cancel
+              {tt('Cancel')}
             </button>
             <button onClick={handleApply} className="btn-primary text-xs px-5 shadow-glow">
-              <Check size={14} /> Save Photo
+              <Check size={14} /> {tt('Save Photo')}
             </button>
           </div>
         </div>
@@ -562,19 +564,19 @@ export default function ImagePickerModal({
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
-                <p className="text-xs font-extrabold text-ink">Selected Photo Preview</p>
+                <p className="text-xs font-extrabold text-ink">{tt('Selected Photo Preview')}</p>
                 <span className="rounded-full bg-ok/20 px-2 py-0.5 text-[9px] font-bold text-ok flex items-center gap-1">
-                  <Bot size={11} /> Real Neural AI (Free & Unlimited)
+                  <Bot size={11} /> {tt('Real Neural AI (Free & Unlimited)')}
                 </span>
               </div>
               <p className="text-[11px] text-ink3 truncate mt-0.5">
                 {selectedImg
                   ? selectedImg.startsWith('data:')
-                    ? 'Local neural-cleaned photo (Stored offline)'
+                    ? tt('Local neural-cleaned photo (Stored offline)')
                     : selectedImg.startsWith('http')
-                    ? 'High-Definition Web Studio Image'
-                    : `Emoji: ${selectedImg}`
-                  : 'No photo selected (Displays 📦 icon by default)'}
+                    ? tt('High-Definition Web Studio Image')
+                    : tf('Emoji: {emoji}', { emoji: selectedImg })
+                  : tt('No photo selected (Displays 📦 icon by default)')} 
               </p>
               {originalRawImg && originalRawImg !== selectedImg && (
                 <button
@@ -582,7 +584,7 @@ export default function ImagePickerModal({
                   onClick={handleRevertOriginal}
                   className="mt-1.5 text-[10px] font-bold text-brand hover:underline flex items-center gap-1"
                 >
-                  <Undo2 size={11} /> Revert to Original Unedited Photo
+                  <Undo2 size={11} /> {tt('Revert to Original Unedited Photo')}
                 </button>
               )}
             </div>
@@ -599,9 +601,9 @@ export default function ImagePickerModal({
                   runAiNeuralBackgroundRemoval('white');
                 }}
                 className={cx('chip text-xs font-bold py-1 px-2.5', studioMode === 'white' && 'chip-on')}
-                title="Amazon/Blinkit style Pure White background"
+                title={tt('Amazon/Blinkit style Pure White background')}
               >
-                <SunMedium size={12} className="mr-1 inline text-brand" /> White Studio
+                <SunMedium size={12} className="mr-1 inline text-brand" /> {tt('White Studio')}
               </button>
               <button
                 type="button"
@@ -611,9 +613,9 @@ export default function ImagePickerModal({
                   runAiNeuralBackgroundRemoval('transparent');
                 }}
                 className={cx('chip text-xs font-bold py-1 px-2.5', studioMode === 'transparent' && 'chip-on')}
-                title="Transparent Cutout"
+                title={tt('Transparent Cutout')}
               >
-                <Layers size={12} className="mr-1 inline text-ok" /> Transparent
+                <Layers size={12} className="mr-1 inline text-ok" /> {tt('Transparent')}
               </button>
               <button
                 type="button"
@@ -623,9 +625,9 @@ export default function ImagePickerModal({
                   runAiNeuralBackgroundRemoval('shadow');
                 }}
                 className={cx('chip text-xs font-bold py-1 px-2.5', studioMode === 'shadow' && 'chip-on')}
-                title="3D Contact Drop Shadow"
+                title={tt('3D Contact Drop Shadow')}
               >
-                <Wand2 size={12} className="mr-1 inline text-warn" /> 3D Shadow
+                <Wand2 size={12} className="mr-1 inline text-warn" /> {tt('3D Shadow')}
               </button>
             </div>
           )}
@@ -635,7 +637,7 @@ export default function ImagePickerModal({
         {aiLoading && (
           <div className="flex items-center gap-3 rounded-2xl border border-brand/50 bg-brand/10 p-3 text-xs text-ink font-bold animate-pulse">
             <RefreshCw size={16} className="animate-spin text-brand shrink-0" />
-            <span>{aiProgressText || 'AI Neural Network is removing background…'}</span>
+            <span>{aiProgressText || tt('AI Neural Network is removing background…')}</span>
           </div>
         )}
 
@@ -644,12 +646,12 @@ export default function ImagePickerModal({
           active={tab}
           onChange={(t) => setTab(t as any)}
           tabs={[
-            { id: 'camera', label: '📷 Camera Photo (Direct)' },
-            { id: 'hd_search', label: '🔍 Search Best HD Online' },
-            { id: 'upload', label: 'Gallery / File' },
-            { id: 'url', label: 'Web URL' },
-            { id: 'presets', label: 'Curated 4K' },
-            { id: 'emoji', label: 'Emoji' },
+            { id: 'camera', label: tt('📷 Camera Photo (Direct)') },
+            { id: 'hd_search', label: tt('🔍 Search Best HD Online') },
+            { id: 'upload', label: tt('Gallery / File') },
+            { id: 'url', label: tt('Web URL') },
+            { id: 'presets', label: tt('Curated 4K') },
+            { id: 'emoji', label: tt('Emoji') },
           ]}
         />
 
@@ -683,7 +685,7 @@ export default function ImagePickerModal({
                     setFacingMode((prev) => (prev === 'environment' ? 'user' : 'environment'))
                   }
                   className="rounded-full bg-black/60 p-2.5 text-white backdrop-blur-md hover:bg-black/80 active:scale-90"
-                  title="Switch Camera (Front / Back)"
+                  title={tt('Switch Camera (Front / Back)')}
                 >
                   <SwitchCamera size={18} />
                 </button>
@@ -692,7 +694,7 @@ export default function ImagePickerModal({
                   type="button"
                   onClick={snapLivePhoto}
                   className="flex h-15 w-15 items-center justify-center rounded-full border-4 border-white bg-brand shadow-glow active:scale-90 transition"
-                  title="Snap Product Photo"
+                  title={tt('Snap Product Photo')}
                 >
                   <Camera size={26} className="text-black" />
                 </button>
@@ -701,9 +703,9 @@ export default function ImagePickerModal({
                   type="button"
                   onClick={() => nativeCameraInputRef.current?.click()}
                   className="rounded-full bg-black/60 px-3 py-2 text-white backdrop-blur-md hover:bg-black/80 active:scale-90 text-[11px] font-bold"
-                  title="Open Native Phone Camera App"
+                  title={tt('Open Native Phone Camera App')}
                 >
-                  Native Cam
+                  {tt('Native Cam')}
                 </button>
               </div>
 
@@ -715,14 +717,14 @@ export default function ImagePickerModal({
                     onClick={() => nativeCameraInputRef.current?.click()}
                     className="btn-primary text-xs"
                   >
-                    <Camera size={14} /> Open Phone Camera App
+                    <Camera size={14} /> {tt('Open Phone Camera App')}
                   </button>
                 </div>
               )}
             </div>
 
             <p className="text-center text-[11px] text-ink3">
-              Point at product and tap center button. After capture, tap <b>White Studio</b> above to remove background!
+              {tt('Point at product and tap center button. After capture, tap')} <b>{tt('White Studio')}</b> {tt('above to remove background!')}
             </p>
           </div>
         )}
@@ -730,7 +732,7 @@ export default function ImagePickerModal({
         {/* TAB 2: BEST-TO-BEST HD ONLINE IMAGE FINDER */}
         {tab === 'hd_search' && (
           <div className="space-y-3">
-            <Field label="Search High-Resolution Studio Image Online (Official FMCG & HD Studio)">
+            <Field label={tt('Search High-Resolution Studio Image Online (Official FMCG & HD Studio)')}>
               <div className="flex gap-2">
                 <Input
                   value={searchQuery}
@@ -748,7 +750,7 @@ export default function ImagePickerModal({
                   className="btn-primary text-xs shrink-0 flex items-center gap-1.5 px-4"
                 >
                   {searchingOnline ? <RefreshCw size={14} className="animate-spin" /> : <Search size={14} />}
-                  Find HD
+                  {tt('Find HD')}
                 </button>
               </div>
             </Field>
@@ -757,8 +759,8 @@ export default function ImagePickerModal({
             {onlineResults.length > 0 ? (
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-xs text-ink3 px-1">
-                  <span>Found {onlineResults.length} High-Definition images online:</span>
-                  <span className="text-[10px] text-brand">Tap any photo to apply</span>
+                  <span>{tf('Found {count} High-Definition images online:', { count: onlineResults.length })}</span>
+                  <span className="text-[10px] text-brand">{tt('Tap any photo to apply')}</span>
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 max-h-[48dvh] overflow-y-auto p-1">
@@ -771,7 +773,7 @@ export default function ImagePickerModal({
                         setOriginalRawImg(item.url);
                         successSound();
                         buzz('light');
-                        toast(`Selected: ${item.label}`);
+                        toast(tf('Selected: {label}', { label: item.label }));
                       }}
                       className={cx(
                         'group flex flex-col items-center rounded-2xl border p-2 text-center transition active:scale-95 bg-surface2/50 hover:bg-surface2 overflow-hidden',
@@ -801,13 +803,13 @@ export default function ImagePickerModal({
             ) : searchingOnline ? (
               <div className="p-8 text-center space-y-2 rounded-2xl border border-line bg-surface2/40">
                 <RefreshCw size={24} className="animate-spin mx-auto text-brand" />
-                <p className="text-sm font-bold text-ink">Searching FMCG & HD Image Databases…</p>
-                <p className="text-xs text-ink3">Fetching clean studio packaging photos for "{searchQuery || productName}"</p>
+                <p className="text-sm font-bold text-ink">{tt('Searching FMCG & HD Image Databases…')}</p>
+                <p className="text-xs text-ink3">{tf('Fetching clean studio packaging photos for "{term}"', { term: searchQuery || productName })}</p>
               </div>
             ) : (
               <div className="rounded-2xl border border-dashed border-line p-6 text-center space-y-2">
                 <p className="text-xs text-ink2">
-                  No online image matches yet. Type a product name and click <b>Find HD</b>.
+                  {tt('No online image matches yet. Type a product name and click')} <b>{tt('Find HD')}</b>.
                 </p>
                 {searchQuery && (
                   <a
@@ -816,7 +818,7 @@ export default function ImagePickerModal({
                     rel="noreferrer"
                     className="inline-flex items-center gap-1.5 rounded-xl border border-brand/40 bg-brand/10 px-3 py-1.5 text-xs font-bold text-brand hover:bg-brand/20 transition"
                   >
-                    <ExternalLink size={13} /> Search "{searchQuery}" on Google Images & Copy URL
+                    <ExternalLink size={13} /> {tf('Search "{term}" on Google Images & Copy URL', { term: searchQuery })}
                   </a>
                 )}
               </div>
@@ -843,8 +845,8 @@ export default function ImagePickerModal({
                 <Upload size={24} />
               </div>
               <div>
-                <p className="text-sm font-bold text-ink">Choose from Phone Gallery or Computer</p>
-                <p className="text-xs text-ink3 mt-1">Supports JPG, PNG, WebP format</p>
+                <p className="text-sm font-bold text-ink">{tt('Choose from Phone Gallery or Computer')}</p>
+                <p className="text-xs text-ink3 mt-1">{tt('Supports JPG, PNG, WebP format')}</p>
               </div>
               <button
                 type="button"
@@ -854,7 +856,7 @@ export default function ImagePickerModal({
                   galleryInputRef.current?.click();
                 }}
               >
-                Browse Files
+                {tt('Browse Files')}
               </button>
             </div>
           </div>
@@ -863,7 +865,7 @@ export default function ImagePickerModal({
         {/* TAB 4: DIRECT IMAGE URL */}
         {tab === 'url' && (
           <div className="space-y-3">
-            <Field label="Direct Image Link (ImgBB, Cloudinary, Imgur, any web URL)">
+            <Field label={tt('Direct Image Link (ImgBB, Cloudinary, Imgur, any web URL)')}>
               <div className="flex gap-2">
                 <Input
                   value={urlInput}
@@ -873,14 +875,14 @@ export default function ImagePickerModal({
                 <button
                   className="btn-primary text-xs shrink-0"
                   onClick={() => {
-                    if (!urlInput.trim()) return toast('Enter image URL first', 'err');
+                    if (!urlInput.trim()) return toast(tt('Enter image URL first'), 'err');
                     setSelectedImg(urlInput.trim());
                     setOriginalRawImg(urlInput.trim());
                     clickSound();
-                    toast('Image URL applied');
+                    toast(tt('Image URL applied'));
                   }}
                 >
-                  Apply
+                  {tt('Apply')}
                 </button>
               </div>
             </Field>
@@ -893,7 +895,7 @@ export default function ImagePickerModal({
             {PRESETS.map((cat) => (
               <div key={cat.category} className="space-y-2">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-ink3">
-                  {cat.category}
+                  {tt(cat.category)}
                 </p>
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 md:grid-cols-5">
                   {cat.items.map((item) => {
@@ -937,7 +939,7 @@ export default function ImagePickerModal({
         {/* TAB 6: EMOJI ICONS */}
         {tab === 'emoji' && (
           <div className="space-y-2">
-            <p className="label">Pick an Emoji Icon</p>
+            <p className="label">{tt('Pick an Emoji Icon')}</p>
             <div className="grid grid-cols-8 gap-2 sm:grid-cols-12 max-h-[40dvh] overflow-y-auto p-1">
               {EMOJIS.map((emoji) => (
                 <button

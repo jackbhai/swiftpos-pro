@@ -12,11 +12,13 @@ import { buildOwnerReport, sendOwnerReport } from '@/lib/ownerReport';
 import { useUnlocked, toggleOn } from '@/lib/integrations';
 import { sheetsPush } from '@/lib/integrationsActions';
 import { Send, Sheet } from 'lucide-react';
+import { useT, tf } from '@/lib/i18n';
 
 const DENOMS = [500, 200, 100, 50, 20, 10, 5, 2, 1];
 
 /** Day close / Z-report — the end-of-day reconciliation every shop needs. */
 export default function DayClose() {
+  const tt = useT();
   const sales = useSales() || [];
   const expenses = useExpenses() || [];
   const shifts = useShifts() || [];
@@ -54,7 +56,7 @@ export default function DayClose() {
   const byStaff = useMemo(() => {
     const m = new Map<string, { n: number; v: number }>();
     daySales.forEach((x: Sale) => {
-      const k = x.staffName || 'Unassigned';
+      const k = x.staffName || tt('Unassigned');
       const c = m.get(k) || { n: 0, v: 0 }; c.n++; c.v += x.total; m.set(k, c);
     });
     return [...m].sort((a, b) => b[1].v - a[1].v);
@@ -129,27 +131,27 @@ export default function DayClose() {
   return (
     <div className="space-y-3">
       <Card>
-        <SectionTitle title="Day close · Z-report" sub="Reconcile the drawer, print the summary, start tomorrow clean"
+        <SectionTitle title={tt('Day close · Z-report')} sub={tt('Reconcile the drawer, print the summary, start tomorrow clean')}
           right={<div className="flex gap-2">
             <button className="btn-soft" onClick={exportCSV}><Download size={15} /> CSV</button>
-            <button className="btn-primary" onClick={report}><Printer size={15} /> Print Z-report</button>
+            <button className="btn-primary" onClick={report}><Printer size={15} /> {tt('Print Z-report')}</button>
           </div>} />
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Business date"><Input type="date" value={day} onChange={(e) => setDay(e.target.value)} /></Field>
-          <Field label="Opening cash float"><Input inputMode="decimal" value={openingCash} onChange={(e) => setOpeningCash(e.target.value)} /></Field>
+          <Field label={tt('Business date')}><Input type="date" value={day} onChange={(e) => setDay(e.target.value)} /></Field>
+          <Field label={tt('Opening cash float')}><Input inputMode="decimal" value={openingCash} onChange={(e) => setOpeningCash(e.target.value)} /></Field>
         </div>
       </Card>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Net sales" value={money(net, s.currency)} tone="brand" icon={<TrendingUp size={16} />} sub={`${daySales.length} bills`} />
-        <Stat label="Gross profit" value={money(profit, s.currency)} tone="ok" sub={`${net ? ((profit / net) * 100).toFixed(1) : 0}% margin`} />
-        <Stat label="Refunds" value={money(refunds, s.currency)} tone="bad" icon={<Undo2 size={16} />} />
-        <Stat label="Expenses" value={money(expTotal, s.currency)} tone="warn" icon={<Wallet size={16} />} />
+        <Stat label={tt('Net sales')} value={money(net, s.currency)} tone="brand" icon={<TrendingUp size={16} />} sub={tf('{n} bills', { n: daySales.length })} />
+        <Stat label={tt('Gross profit')} value={money(profit, s.currency)} tone="ok" sub={tf('{v}% margin', { v: net ? ((profit / net) * 100).toFixed(1) : 0 })} />
+        <Stat label={tt('Refunds')} value={money(refunds, s.currency)} tone="bad" icon={<Undo2 size={16} />} />
+        <Stat label={tt('Expenses')} value={money(expTotal, s.currency)} tone="warn" icon={<Wallet size={16} />} />
       </div>
 
       <div className="grid gap-3 lg:grid-cols-2">
         <Card>
-          <SectionTitle title="Cash count" sub="Enter note/coin counts — variance calculates live" />
+          <SectionTitle title={tt('Cash count')} sub={tt('Enter note/coin counts — variance calculates live')} />
           <div className="grid grid-cols-3 gap-2">
             {DENOMS.map((d) => (
               <div key={d} className="rounded-xl border border-line p-2">
@@ -161,26 +163,26 @@ export default function DayClose() {
             ))}
           </div>
           <div className="mt-3 space-y-1 rounded-xl border border-line p-3 text-xs">
-            <Row k="Opening float" v={money(+openingCash, s.currency)} />
-            <Row k="Cash sales" v={money(cashSales, s.currency)} />
-            <Row k="Cash expenses" v={'-' + money(cashExpenses, s.currency)} />
-            <Row k="Expected" v={money(expectedCash, s.currency)} bold />
-            <Row k="Counted" v={money(countedCash, s.currency)} bold />
+            <Row k={tt('Opening float')} v={money(+openingCash, s.currency)} />
+            <Row k={tt('Cash sales')} v={money(cashSales, s.currency)} />
+            <Row k={tt('Cash expenses')} v={'-' + money(cashExpenses, s.currency)} />
+            <Row k={tt('Expected')} v={money(expectedCash, s.currency)} bold />
+            <Row k={tt('Counted')} v={money(countedCash, s.currency)} bold />
             <div className={cx('mt-1 flex items-center justify-between rounded-lg px-2 py-1.5 font-bold',
               Math.abs(variance) < 1 ? 'bg-ok/10 text-ok' : variance < 0 ? 'bg-bad/10 text-bad' : 'bg-warn/10 text-warn')}>
-              <span>{Math.abs(variance) < 1 ? 'Balanced' : variance < 0 ? 'Short' : 'Excess'}</span>
+              <span>{Math.abs(variance) < 1 ? tt('Balanced') : variance < 0 ? tt('Short') : tt('Excess')}</span>
               <span className="font-mono">{money(Math.abs(variance), s.currency)}</span>
             </div>
           </div>
-          <button className="btn-soft mt-3 w-full" onClick={() => { toast('Day closed & counted — Z-report ready'); report(); }}>
-            <CalendarCheck size={15} /> Close the day
+          <button className="btn-soft mt-3 w-full" onClick={() => { toast(tt('Day closed & counted — Z-report ready')); report(); }}>
+            <CalendarCheck size={15} /> {tt('Close the day')}
           </button>
         </Card>
 
         <div className="space-y-3">
           <Card>
-            <SectionTitle title="Payment mix" />
-            {byMode.length === 0 ? <p className="text-xs text-ink3">No sales for this day.</p> : byMode.map(([m, v]) => (
+            <SectionTitle title={tt('Payment mix')} />
+            {byMode.length === 0 ? <p className="text-xs text-ink3">{tt('No sales for this day.')}</p> : byMode.map(([m, v]) => (
               <div key={m} className="mb-2">
                 <div className="flex justify-between text-xs"><span className="capitalize text-ink2">{m}</span><span className="font-mono text-ink">{money(v, s.currency)}</span></div>
                 <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface2">
@@ -191,7 +193,7 @@ export default function DayClose() {
           </Card>
 
           <Card>
-            <SectionTitle title="Hourly sales" sub={`Peak hour: ${peakHour}:00 – ${peakHour + 1}:00`} />
+            <SectionTitle title={tt('Hourly sales')} sub={tf('Peak hour: {a}:00 – {b}:00', { a: peakHour, b: peakHour + 1 })} />
             <div className="flex h-24 items-end gap-[2px]">
               {byHour.map((v, i) => (
                 <div key={i} className="flex-1 rounded-t bg-brand/70" style={{ height: `${Math.max(2, (v / Math.max(...byHour, 1)) * 100)}%` }} title={`${i}:00 · ${money(v, s.currency)}`} />
@@ -200,19 +202,19 @@ export default function DayClose() {
           </Card>
 
           <Card>
-            <SectionTitle title="Staff performance" />
-            {byStaff.length === 0 ? <p className="text-xs text-ink3">No staff data.</p> : byStaff.map(([k, v]) => (
+            <SectionTitle title={tt('Staff performance')} />
+            {byStaff.length === 0 ? <p className="text-xs text-ink3">{tt('No staff data.')}</p> : byStaff.map(([k, v]) => (
               <div key={k} className="flex items-center justify-between border-b border-line py-1.5 text-xs last:border-0">
                 <span className="text-ink2">{k}</span>
-                <span className="text-ink3">{v.n} bills</span>
+                <span className="text-ink3">{tf('{n} bills', { n: v.n })}</span>
                 <span className="font-mono text-ink">{money(v.v, s.currency)}</span>
               </div>
             ))}
           </Card>
 
           <Card>
-            <SectionTitle title="Top sellers today" />
-            {topItems.length === 0 ? <p className="text-xs text-ink3">Nothing sold yet.</p> : topItems.map(([k, v], i) => (
+            <SectionTitle title={tt('Top sellers today')} />
+            {topItems.length === 0 ? <p className="text-xs text-ink3">{tt('Nothing sold yet.')}</p> : topItems.map(([k, v], i) => (
               <div key={k} className="flex items-center gap-2 border-b border-line py-1.5 text-xs last:border-0">
                 <Badge tone={i === 0 ? 'ok' : 'muted'}>{i + 1}</Badge>
                 <span className="min-w-0 flex-1 truncate text-ink2">{k}</span>
@@ -228,11 +230,11 @@ export default function DayClose() {
 
       {shifts.length > 0 && (
         <Card>
-          <SectionTitle title="Recent shifts" sub={`${staff.length} staff on record`} />
+          <SectionTitle title={tt('Recent shifts')} sub={tf('{n} staff on record', { n: staff.length })} />
           {shifts.slice(0, 5).map((sh: any) => (
             <div key={sh.id} className="flex items-center justify-between border-b border-line py-1.5 text-xs last:border-0">
-              <span className="text-ink2">{sh.staffName || 'Staff'}</span>
-              <span className="text-ink3">{dt(sh.openedAt)}{sh.closedAt ? ' → ' + tOnly(sh.closedAt) : ' · open'}</span>
+              <span className="text-ink2">{sh.staffName || tt('Staff')}</span>
+              <span className="text-ink3">{dt(sh.openedAt)}{sh.closedAt ? ' → ' + tOnly(sh.closedAt) : ' · ' + tt('open')}</span>
               <span className="font-mono text-ink"><Coins size={12} className="mr-1 inline" />{money(sh.closingCash ?? sh.openingCash, s.currency)}</span>
             </div>
           ))}
@@ -244,6 +246,7 @@ export default function DayClose() {
 
 /** Phase G6 — Owner Daily Report: preview hamesha, bhejna jude channels par. */
 function OwnerReportCard({ daySales }: { daySales: Sale[] }) {
+  const tt = useT();
   const anyChannel = useUnlocked('telegram') || useUnlocked('ntfy') || useUnlocked('discord') || useUnlocked('slack') || useUnlocked('email') || useUnlocked('webhook') || useUnlocked('whatsapp');
   const sheets = useUnlocked('sheets');
   const [text, setText] = useState('');
@@ -253,7 +256,7 @@ function OwnerReportCard({ daySales }: { daySales: Sale[] }) {
     setBusy('send');
     const r = await buildOwnerReport();
     const sent = await sendOwnerReport(r);
-    toast(sent.length ? `Report gaya: ${sent.join(', ')}` : 'Koi channel on nahi — Integrations me alert toggles dekho', sent.length ? 'ok' : 'warn');
+    toast(sent.length ? tf('Report gaya: {channels}', { channels: sent.join(', ') }) : tt('Koi channel on nahi — Integrations me alert toggles dekho'), sent.length ? 'ok' : 'warn');
     setBusy('');
   };
   const pushSheet = async () => {
@@ -266,14 +269,14 @@ function OwnerReportCard({ daySales }: { daySales: Sale[] }) {
   if (!anyChannel && !sheets) return null;
   return (
     <Card>
-      <SectionTitle title="Owner Daily Report" sub="Din ki report malik ko — jo channels jude hain un par"
+      <SectionTitle title={tt('Owner Daily Report')} sub={tt('Din ki report malik ko — jo channels jude hain un par')}
         right={<div className="flex gap-2">
-          <button className="btn-soft" onClick={preview}>Preview</button>
-          {anyChannel && <button className="btn-primary" disabled={!!busy} onClick={send}><Send size={15} /> {busy === 'send' ? 'Bhej raha…' : 'Report bhejo'}</button>}
-          {sheets && <button className="btn-soft" disabled={!!busy} onClick={pushSheet}><Sheet size={15} /> Sheet par bhejo</button>}
+          <button className="btn-soft" onClick={preview}>{tt('Preview')}</button>
+          {anyChannel && <button className="btn-primary" disabled={!!busy} onClick={send}><Send size={15} /> {busy === 'send' ? tt('Bhej raha…') : tt('Report bhejo')}</button>}
+          {sheets && <button className="btn-soft" disabled={!!busy} onClick={pushSheet}><Sheet size={15} /> {tt('Sheet par bhejo')}</button>}
         </div>} />
       {text && <pre className="whitespace-pre-wrap rounded-xl bg-surface2 p-3 text-xs leading-relaxed text-ink2">{text}</pre>}
-      {toggleOn('sheets', 'autoDayClose') && <p className="mt-2 text-[11px] text-ink3">Auto day-close → Sheet toggle ON hai (Integrations → Google Sheets).</p>}
+      {toggleOn('sheets', 'autoDayClose') && <p className="mt-2 text-[11px] text-ink3">{tt('Auto day-close → Sheet toggle ON hai (Integrations → Google Sheets).')}</p>}
     </Card>
   );
 }

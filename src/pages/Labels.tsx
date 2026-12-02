@@ -3,6 +3,7 @@ import { Printer, Tag, Plus, Minus, Trash2, Download, Sparkles, Sliders, FileTex
 import { useCatalog } from '@/hooks/useCatalog';
 import { Card, SectionTitle, Field, Input, Select, Empty, SearchBar, Toggle, Tabs, Badge } from '@/components/ui';
 import { useSettings } from '@/store/settings';
+import { useT, tf } from '@/lib/i18n';
 import { displayBrand } from '@/lib/productFormFields';
 import { code128SVG } from '@/lib/barcode';
 import { printHTML } from '@/lib/receipt';
@@ -44,6 +45,7 @@ const PRESET_TEMPLATES: LabelTemplate[] = [
 export default function Labels() {
   const { products } = useCatalog();
   const s = useSettings();
+  const tt = useT();
 
   const [q, setQ] = useState('');
   const [selectedTemplate, setSelectedTemplate] = useState<string>('a4-30');
@@ -128,14 +130,14 @@ export default function Labels() {
   const addAllActive = () => {
     const list = products.filter((p) => p.active).slice(0, 150);
     setRows(list.map((p) => ({ p, count: 1 })));
-    toast(`Added ${list.length} products to label queue`);
+    toast(tf('Added {count} products to label queue', { count: list.length }));
     clickSound();
   };
 
   const matchStockCounts = () => {
     const list = products.filter((p) => p.active && p.stock > 0).slice(0, 150);
     setRows(list.map((p) => ({ p, count: Math.max(1, Math.min(100, Math.round(p.stock))) })));
-    toast(`Matched label counts to current stock quantities`);
+    toast(tt('Matched label counts to current stock quantities'));
     clickSound();
   };
 
@@ -388,16 +390,16 @@ export default function Labels() {
   };
 
   const handlePrint = () => {
-    if (!rows.length) return toast('Queue is empty. Add products first.', 'err');
+    if (!rows.length) return toast(tt('Queue is empty. Add products first.'), 'err');
     const html = buildPrintDocument();
     printHTML(html, 1);
     successSound();
     buzz('success');
-    toast(`Sent ${totalLabels} barcode labels to printer`);
+    toast(tf('Sent {count} barcode labels to printer', { count: totalLabels }));
   };
 
   const handleDownloadHtml = () => {
-    if (!rows.length) return toast('Queue is empty. Add products first.', 'err');
+    if (!rows.length) return toast(tt('Queue is empty. Add products first.'), 'err');
     const html = buildPrintDocument();
     const blob = new Blob([html], { type: 'text/html' });
     const url = URL.createObjectURL(blob);
@@ -407,7 +409,7 @@ export default function Labels() {
     a.click();
     URL.revokeObjectURL(url);
     successSound();
-    toast('Label document downloaded! Open in browser to save as PDF or Print.');
+    toast(tt('Label document downloaded! Open in browser to save as PDF or Print.'));
   };
 
   // Loose / weighed items (kirana atta-cheeni, mithai): shelf labels whose
@@ -434,13 +436,13 @@ export default function Labels() {
     <div className="space-y-4">
       {looseItems.length > 0 && (
         <Card>
-          <SectionTitle title="Loose item PLU labels" sub="Khule samaan (kg / litre) ke shelf label — barcode me PLU code hai; counter par scan karte hi wazan poochhega"
-            right={<button className="btn-primary text-xs" onClick={printPluLabels}><Printer size={14} /> Print PLU labels ({looseItems.length})</button>} />
+          <SectionTitle title={tt('Loose item PLU labels')} sub="Khule samaan (kg / litre) ke shelf label — barcode me PLU code hai; counter par scan karte hi wazan poochhega"
+            right={<button className="btn-primary text-xs" onClick={printPluLabels}><Printer size={14} /> {tf('Print PLU labels ({count})', { count: looseItems.length })}</button>} />
           <div className="flex flex-wrap gap-1.5">
             {looseItems.slice(0, 24).map((p) => (
               <span key={p.id} className="chip text-[11px]">{p.name} · PLU {pluForProduct(p)} · {money(p.price, s.currency)}/{p.unit}</span>
             ))}
-            {looseItems.length > 24 && <span className="text-[11px] text-ink3">+{looseItems.length - 24} more</span>}
+            {looseItems.length > 24 && <span className="text-[11px] text-ink3">{tf('+{count} more', { count: looseItems.length - 24 })}</span>}
           </div>
         </Card>
       )}
@@ -448,25 +450,25 @@ export default function Labels() {
       {/* Top Header Card */}
       <Card className="space-y-3">
         <SectionTitle
-          title="Barcode & Sticker Sheet Studio"
-          sub="Design and print custom barcode sheets, price stickers, and shelf talkers for A4 sheets or Thermal Rolls"
+          title={tt('Barcode & Sticker Sheet Studio')}
+          sub={tt('Design and print custom barcode sheets, price stickers, and shelf talkers for A4 sheets or Thermal Rolls')}
           right={
             <div className="flex flex-wrap gap-2">
               <button
                 onClick={handleDownloadHtml}
                 disabled={!rows.length}
                 className="btn-soft text-xs"
-                title="Download printable HTML / PDF file"
+                title={tt('Download printable HTML / PDF file')}
               >
-                <Download size={15} /> Download PDF/HTML
+                <Download size={15} /> {tt('Download PDF/HTML')}
               </button>
               <button
                 onClick={handlePrint}
                 disabled={!rows.length}
                 className="btn-primary text-xs"
-                title="Send directly to printer"
+                title={tt('Send directly to printer')}
               >
-                <Printer size={15} /> Print {totalLabels ? `(${totalLabels} Labels)` : ''}
+                <Printer size={15} /> {totalLabels ? tf('Print ({count} Labels)', { count: totalLabels }) : tt('Print')}
               </button>
             </div>
           }
@@ -478,11 +480,11 @@ export default function Labels() {
             <SearchBar
               value={q}
               onChange={setQ}
-              placeholder={`Search products to add to label sheet (Name, barcode, SKU)…`}
+              placeholder={tt('Search products to add to label sheet (Name, barcode, SKU)…')}
             />
           </div>
 
-          <Field label="Label Sheet Template">
+          <Field label={tt('Label Sheet Template')}>
             <Select
               value={selectedTemplate}
               onChange={(e) => {
@@ -498,15 +500,15 @@ export default function Labels() {
             </Select>
           </Field>
 
-          <Field label="Label Theme">
+          <Field label={tt('Label Theme')}>
             <Select
               value={colorTheme}
               onChange={(e) => setColorTheme(e.target.value as any)}
             >
-              <option value="standard">Standard Clean (White)</option>
-              <option value="yellow">Yellow Promo Tag</option>
-              <option value="minimal">Minimal No-Border</option>
-              <option value="modern">Modern Rounded</option>
+              <option value="standard">{tt('Standard Clean (White)')}</option>
+              <option value="yellow">{tt('Yellow Promo Tag')}</option>
+              <option value="minimal">{tt('Minimal No-Border')}</option>
+              <option value="modern">{tt('Modern Rounded')}</option>
             </Select>
           </Field>
         </div>
@@ -523,7 +525,7 @@ export default function Labels() {
                 <div className="min-w-0 flex-1">
                   <p className="font-bold text-ink truncate">{p.name}</p>
                   <p className="text-[10px] text-ink3 font-mono">
-                    {p.barcode || p.sku} · {p.category} · Stock: {p.stock}
+                    {p.barcode || p.sku} · {p.category} · {tf('Stock: {count}', { count: p.stock })}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -540,30 +542,30 @@ export default function Labels() {
         {/* Quick Batch Selection Actions */}
         <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-line">
           <button onClick={addAllActive} className="chip font-bold">
-            <Plus size={12} className="mr-1 inline text-brand" /> Add All Products (150)
+            <Plus size={12} className="mr-1 inline text-brand" /> {tt('Add All Products (150)')}
           </button>
           <button onClick={matchStockCounts} className="chip font-bold">
-            <Layers size={12} className="mr-1 inline text-ok" /> Match In-Stock Quantities
+            <Layers size={12} className="mr-1 inline text-ok" /> {tt('Match In-Stock Quantities')}
           </button>
           <button
             onClick={() => {
               const favs = products.filter((p) => p.favorite);
               setRows(favs.map((p) => ({ p, count: 1 })));
-              toast(`Added ${favs.length} favourite items`);
+              toast(tf('Added {count} favourite items', { count: favs.length }));
             }}
             className="chip font-bold"
           >
-            ★ Favourites
+            ★ {tt('Favourites')}
           </button>
           <button
             onClick={() => {
               setRows([]);
               clickSound();
-              toast('Label queue cleared');
+              toast(tt('Label queue cleared'));
             }}
             className="chip text-bad border-bad/30 hover:border-bad/60 ml-auto"
           >
-            <Trash2 size={12} className="mr-1 inline" /> Clear Queue
+            <Trash2 size={12} className="mr-1 inline" /> {tt('Clear Queue')}
           </button>
         </div>
 
@@ -572,9 +574,9 @@ export default function Labels() {
           active={activeTab}
           onChange={(t) => setActiveTab(t as any)}
           tabs={[
-            { id: 'preview', label: 'Live Sheet Preview', count: totalLabels },
-            { id: 'customizer', label: '100+ Customization Controls' },
-            { id: 'selection', label: 'Manage Queue & Copies', count: rows.length },
+            { id: 'preview', label: tt('Live Sheet Preview'), count: totalLabels },
+            { id: 'customizer', label: tt('100+ Customization Controls') },
+            { id: 'selection', label: tt('Manage Queue & Copies'), count: rows.length },
           ]}
         />
       </Card>
@@ -584,8 +586,8 @@ export default function Labels() {
         <div className="space-y-3">
           {rows.length === 0 ? (
             <Empty
-              title="No products in label queue"
-              sub="Search products above or tap 'Add All Products' to generate barcode sticker sheets."
+              title={tt('No products in label queue')}
+              sub={tt("Search products above or tap 'Add All Products' to generate barcode sticker sheets.")}
               icon={<Tag size={28} className="text-ink3" />}
             />
           ) : (
@@ -593,13 +595,13 @@ export default function Labels() {
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2">
                 <div>
                   <h3 className="text-sm font-extrabold text-ink">
-                    {currentTpl.name} · {totalLabels} Labels ({totalPages} Page{totalPages > 1 ? 's' : ''})
+                    {currentTpl.name} · {tf('{count} Labels ({pages} Pages)', { count: totalLabels, pages: totalPages })}
                   </h3>
                   <p className="text-xs text-ink3">
-                    Sticker dimensions: {currentTpl.widthMm}mm × {currentTpl.heightMm}mm · Format: {currentTpl.paper}
+                    {tf('Sticker dimensions: {w}mm × {h}mm · Format: {paper}', { w: currentTpl.widthMm, h: currentTpl.heightMm, paper: currentTpl.paper })}
                   </p>
                 </div>
-                <Badge tone="ok">Print Ready (100% Vector Barcodes)</Badge>
+                <Badge tone="ok">{tt('Print Ready (100% Vector Barcodes)')}</Badge>
               </div>
 
               {/* Realistic Printable Paper Container */}
@@ -648,7 +650,7 @@ export default function Labels() {
 
                   {totalLabels > labelsPerPage && (
                     <div className="mt-4 pt-2 border-t border-dashed border-gray-300 text-center text-xs text-gray-500">
-                      + {totalLabels - labelsPerPage} more labels on next pages (All will print in PDF).
+                      {tf('+ {count} more labels on next pages (All will print in PDF).', { count: totalLabels - labelsPerPage })}
                     </div>
                   )}
                 </div>
@@ -664,17 +666,17 @@ export default function Labels() {
           {/* Header & Shop Section */}
           <Card className="space-y-3">
             <h4 className="text-xs font-bold text-ink uppercase tracking-wider flex items-center gap-1.5 border-b border-line pb-2">
-              <Sparkles size={14} className="text-brand" /> 1. Shop & Brand Header
+              <Sparkles size={14} className="text-brand" /> {tt('1. Shop & Brand Header')}
             </h4>
-            <Toggle checked={showShopName} onChange={setShowShopName} label="Print Shop Name" />
+            <Toggle checked={showShopName} onChange={setShowShopName} label={tt('Print Shop Name')} />
             {showShopName && (
-              <Field label="Shop Name Title">
+              <Field label={tt('Shop Name Title')}>
                 <Input value={customShopTitle} onChange={(e) => setCustomShopTitle(e.target.value)} />
               </Field>
             )}
-            <Toggle checked={showTagline} onChange={setShowTagline} label="Print Tagline / City" />
+            <Toggle checked={showTagline} onChange={setShowTagline} label={tt('Print Tagline / City')} />
             {showTagline && (
-              <Field label="Tagline Text">
+              <Field label={tt('Tagline Text')}>
                 <Input value={customTagline} onChange={(e) => setCustomTagline(e.target.value)} />
               </Field>
             )}
@@ -683,101 +685,101 @@ export default function Labels() {
           {/* Product Name & Description */}
           <Card className="space-y-3">
             <h4 className="text-xs font-bold text-ink uppercase tracking-wider flex items-center gap-1.5 border-b border-line pb-2">
-              <Tag size={14} className="text-ok" /> 2. Product Name & Typography
+              <Tag size={14} className="text-ok" /> {tt('2. Product Name & Typography')}
             </h4>
-            <Toggle checked={showProductName} onChange={setShowProductName} label="Print Product Name" />
-            <Field label="Font Size">
+            <Toggle checked={showProductName} onChange={setShowProductName} label={tt('Print Product Name')} />
+            <Field label={tt('Font Size')}>
               <Select value={productNameSize} onChange={(e) => setProductNameSize(e.target.value as any)}>
-                <option value="sm">Small (7.5pt)</option>
-                <option value="md">Medium (8.5pt - Standard)</option>
-                <option value="lg">Large (10pt - Bold)</option>
+                <option value="sm">{tt('Small (7.5pt)')}</option>
+                <option value="md">{tt('Medium (8.5pt - Standard)')}</option>
+                <option value="lg">{tt('Large (10pt - Bold)')}</option>
               </Select>
             </Field>
-            <Field label="Max Line Truncation">
+            <Field label={tt('Max Line Truncation')}>
               <Select value={productNameLines} onChange={(e) => setProductNameLines(+e.target.value as any)}>
-                <option value={1}>1 Line (Single line cut)</option>
-                <option value={2}>2 Lines (Standard)</option>
-                <option value={3}>3 Lines (Full details)</option>
+                <option value={1}>{tt('1 Line (Single line cut)')}</option>
+                <option value={2}>{tt('2 Lines (Standard)')}</option>
+                <option value={3}>{tt('3 Lines (Full details)')}</option>
               </Select>
             </Field>
-            <Toggle checked={showBrand} onChange={setShowBrand} label="Include Brand Prefix" />
-            <Toggle checked={showCategory} onChange={setShowCategory} label="Include Category Tag" />
+            <Toggle checked={showBrand} onChange={setShowBrand} label={tt('Include Brand Prefix')} />
+            <Toggle checked={showCategory} onChange={setShowCategory} label={tt('Include Category Tag')} />
           </Card>
 
           {/* Barcode & QR Code Engine */}
           <Card className="space-y-3">
             <h4 className="text-xs font-bold text-ink uppercase tracking-wider flex items-center gap-1.5 border-b border-line pb-2">
-              <Barcode size={14} className="text-warn" /> 3. Barcode & QR Code
+              <Barcode size={14} className="text-warn" /> {tt('3. Barcode & QR Code')}
             </h4>
-            <Field label="Symbology Type">
+            <Field label={tt('Symbology Type')}>
               <Select value={barcodeType} onChange={(e) => setBarcodeType(e.target.value as any)}>
-                <option value="code128">Code 128 (Standard Barcode)</option>
-                <option value="both">Barcode + Numeric Value</option>
+                <option value="code128">{tt('Code 128 (Standard Barcode)')}</option>
+                <option value="both">{tt('Barcode + Numeric Value')}</option>
               </Select>
             </Field>
-            <Field label="Barcode Bar Height (mm)">
+            <Field label={tt('Barcode Bar Height (mm)')}>
               <Input
                 inputMode="numeric"
                 value={barcodeHeight}
                 onChange={(e) => setBarcodeHeight(Math.max(12, Math.min(50, +e.target.value || 24)))}
               />
             </Field>
-            <Toggle checked={showBarcodeText} onChange={setShowBarcodeText} label="Show Numbers Below Barcode" />
+            <Toggle checked={showBarcodeText} onChange={setShowBarcodeText} label={tt('Show Numbers Below Barcode')} />
           </Card>
 
           {/* Pricing & Offers */}
           <Card className="space-y-3">
             <h4 className="text-xs font-bold text-ink uppercase tracking-wider flex items-center gap-1.5 border-b border-line pb-2">
-              <Sliders size={14} className="text-brand" /> 4. Pricing & Discount Tags
+              <Sliders size={14} className="text-brand" /> {tt('4. Pricing & Discount Tags')}
             </h4>
-            <Toggle checked={showPrice} onChange={setShowPrice} label="Show Selling Price (Big Font)" />
-            <Field label="Price Label Title">
-              <Input value={priceLabel} onChange={(e) => setPriceLabel(e.target.value)} placeholder="Our Price / Offer" />
+            <Toggle checked={showPrice} onChange={setShowPrice} label={tt('Show Selling Price (Big Font)')} />
+            <Field label={tt('Price Label Title')}>
+              <Input value={priceLabel} onChange={(e) => setPriceLabel(e.target.value)} placeholder={tt('Our Price / Offer')} />
             </Field>
-            <Toggle checked={showMrp} onChange={setShowMrp} label="Show Struck-Through MRP" />
-            <Toggle checked={showDiscountBadge} onChange={setShowDiscountBadge} label="Show Discount % Badge (e.g. 20% OFF)" />
-            <Toggle checked={showTaxNote} onChange={setShowTaxNote} label="Print 'Incl. of all taxes'" />
+            <Toggle checked={showMrp} onChange={setShowMrp} label={tt('Show Struck-Through MRP')} />
+            <Toggle checked={showDiscountBadge} onChange={setShowDiscountBadge} label={tt('Show Discount % Badge (e.g. 20% OFF)')} />
+            <Toggle checked={showTaxNote} onChange={setShowTaxNote} label={tt("Print 'Incl. of all taxes'")} />
           </Card>
 
           {/* Batch, Expiry & Compliance */}
           <Card className="space-y-3">
             <h4 className="text-xs font-bold text-ink uppercase tracking-wider flex items-center gap-1.5 border-b border-line pb-2">
-              <FileText size={14} className="text-ok" /> 5. Batch, Expiry & Compliance
+              <FileText size={14} className="text-ok" /> {tt('5. Batch, Expiry & Compliance')}
             </h4>
-            <Toggle checked={showBatch} onChange={setShowBatch} label="Print Batch No (B: 104)" />
-            <Toggle checked={showExpiry} onChange={setShowExpiry} label="Print Expiry Date (EXP: 2027)" />
-            <Toggle checked={showPackedDate} onChange={setShowPackedDate} label="Print PKD Month/Year" />
-            <Toggle checked={showHsn} onChange={setShowHsn} label="Print HSN Code" />
-            <Toggle checked={showUnit} onChange={setShowUnit} label="Print Unit Quantity (1 pc/kg)" />
-            <Field label="Custom Footer Tagline">
-              <Input value={customFooter} onChange={(e) => setCustomFooter(e.target.value)} placeholder="Scan & Pay / Store in dry place" />
+            <Toggle checked={showBatch} onChange={setShowBatch} label={tt('Print Batch No (B: 104)')} />
+            <Toggle checked={showExpiry} onChange={setShowExpiry} label={tt('Print Expiry Date (EXP: 2027)')} />
+            <Toggle checked={showPackedDate} onChange={setShowPackedDate} label={tt('Print PKD Month/Year')} />
+            <Toggle checked={showHsn} onChange={setShowHsn} label={tt('Print HSN Code')} />
+            <Toggle checked={showUnit} onChange={setShowUnit} label={tt('Print Unit Quantity (1 pc/kg)')} />
+            <Field label={tt('Custom Footer Tagline')}>
+              <Input value={customFooter} onChange={(e) => setCustomFooter(e.target.value)} placeholder={tt('Scan & Pay / Store in dry place')} />
             </Field>
           </Card>
 
           {/* Visual Borders & Sheet Layout */}
           <Card className="space-y-3">
             <h4 className="text-xs font-bold text-ink uppercase tracking-wider flex items-center gap-1.5 border-b border-line pb-2">
-              <Grid size={14} className="text-warn" /> 6. Border & Layout Style
+              <Grid size={14} className="text-warn" /> {tt('6. Border & Layout Style')}
             </h4>
-            <Field label="Sticker Cut Border">
+            <Field label={tt('Sticker Cut Border')}>
               <Select value={borderStyle} onChange={(e) => setBorderStyle(e.target.value as any)}>
-                <option value="dashed">Dashed (Guide for scissors / paper cutter)</option>
-                <option value="solid">Solid Black Border</option>
-                <option value="none">None (For pre-cut die-cut sticker sheets)</option>
+                <option value="dashed">{tt('Dashed (Guide for scissors / paper cutter)')}</option>
+                <option value="solid">{tt('Solid Black Border')}</option>
+                <option value="none">{tt('None (For pre-cut die-cut sticker sheets)')}</option>
               </Select>
             </Field>
-            <Field label="Sticker Corner Radius">
+            <Field label={tt('Sticker Corner Radius')}>
               <Select value={borderRadius} onChange={(e) => setBorderRadius(e.target.value as any)}>
-                <option value="sm">Slightly Rounded (3px)</option>
-                <option value="lg">Rounded (6px)</option>
-                <option value="none">Square (0px)</option>
-                <option value="pill">Pill Shape</option>
+                <option value="sm">{tt('Slightly Rounded (3px)')}</option>
+                <option value="lg">{tt('Rounded (6px)')}</option>
+                <option value="none">{tt('Square (0px)')}</option>
+                <option value="pill">{tt('Pill Shape')}</option>
               </Select>
             </Field>
-            <Field label="Text Alignment">
+            <Field label={tt('Text Alignment')}>
               <Select value={textAlign} onChange={(e) => setTextAlign(e.target.value as any)}>
-                <option value="left">Left Aligned (Modern)</option>
-                <option value="center">Center Aligned (Traditional Tag)</option>
+                <option value="left">{tt('Left Aligned (Modern)')}</option>
+                <option value="center">{tt('Center Aligned (Traditional Tag)')}</option>
               </Select>
             </Field>
           </Card>
@@ -789,15 +791,15 @@ export default function Labels() {
         <Card pad={false}>
           <div className="flex items-center justify-between border-b border-line p-3">
             <div>
-              <p className="text-sm font-bold text-ink">Selected Product Queue ({rows.length} Items)</p>
-              <p className="text-xs text-ink3">Set exact number of stickers to print for each product</p>
+              <p className="text-sm font-bold text-ink">{tf('Selected Product Queue ({count} Items)', { count: rows.length })}</p>
+              <p className="text-xs text-ink3">{tt('Set exact number of stickers to print for each product')}</p>
             </div>
-            <span className="font-mono text-sm font-bold text-brand">Total: {totalLabels} Stickers</span>
+            <span className="font-mono text-sm font-bold text-brand">{tf('Total: {count} Stickers', { count: totalLabels })}</span>
           </div>
 
           {rows.length === 0 ? (
             <div className="p-6">
-              <Empty title="Queue is empty" sub="Search products to add them to your sticker queue." />
+              <Empty title={tt('Queue is empty')} sub={tt('Search products to add them to your sticker queue.')} />
             </div>
           ) : (
             <div className="divide-y divide-line max-h-[60dvh] overflow-y-auto">
@@ -806,7 +808,7 @@ export default function Labels() {
                   <div className="min-w-0 flex-1">
                     <p className="font-bold text-sm text-ink truncate">{p.name}</p>
                     <p className="text-xs text-ink3 font-mono">
-                      {p.barcode || p.sku} · {money(p.price, s.currency)} · Stock: {p.stock}
+                      {p.barcode || p.sku} · {money(p.price, s.currency)} · {tf('Stock: {count}', { count: p.stock })}
                     </p>
                   </div>
 
@@ -833,7 +835,7 @@ export default function Labels() {
                     <button
                       onClick={() => removeProduct(p.id)}
                       className="rounded-xl p-2 text-ink3 hover:text-bad hover:bg-bad/10 transition"
-                      title="Remove from queue"
+                      title={tt('Remove from queue')}
                     >
                       <Trash2 size={16} />
                     </button>

@@ -5,6 +5,7 @@ import { money, cx } from '@/lib/format';
 import { stockState } from '@/lib/calc';
 import { isServiceItem } from '@/lib/itemKind';
 import { useSettings } from '@/store/settings';
+import { useT, tf } from '@/lib/i18n';
 import { displayBrand } from '@/lib/productFormFields';
 import ProductImage from '@/components/ui/ProductImage';
 
@@ -25,6 +26,7 @@ export const ProductRow = memo(function ProductRow({
   onPick: (p: Product) => void;
   onLong?: (p: Product) => void;
 }) {
+  const tt = useT();
   const s = useSettings();
   const svc = isServiceItem(p);
   const st = svc ? 'ok' : stockState(p);
@@ -54,7 +56,7 @@ export const ProductRow = memo(function ProductRow({
           {p.favorite && <Star size={11} className="shrink-0 fill-warn text-warn" />}
           {discountPct > 0 && (
             <span className="shrink-0 rounded bg-ok/15 px-1 py-0.2 text-[9px] font-extrabold text-ok">
-              {discountPct}% OFF
+              {tf('{pct}% OFF', { pct: discountPct })}
             </span>
           )}
         </div>
@@ -77,7 +79,7 @@ export const ProductRow = memo(function ProductRow({
         )}
         {svc ? (
           <span className="block text-[9px] sm:text-[10px] font-extrabold text-brand">
-            Service{p.durationMin ? ` · ${p.durationMin} min` : ''}
+            {p.durationMin ? tf('Service · {min} min', { min: p.durationMin }) : tt('Service')}
           </span>
         ) : (
           <span
@@ -86,7 +88,7 @@ export const ProductRow = memo(function ProductRow({
               st === 'out' ? 'text-bad' : st === 'low' ? 'text-warn' : 'text-ok',
             )}
           >
-            {st === 'out' ? 'Out of Stock' : `${p.stock} ${p.unit || ''}`}
+            {st === 'out' ? tt('Out of Stock') : `${p.stock} ${p.unit || ''}`}
           </span>
         )}
       </div>
@@ -103,6 +105,7 @@ export const ProductCard = memo(function ProductCard({
   onPick: (p: Product) => void;
   onLong?: (p: Product) => void;
 }) {
+  const tt = useT();
   const s = useSettings();
   const svc = isServiceItem(p);
   const st = svc ? 'ok' : stockState(p);
@@ -126,7 +129,7 @@ export const ProductCard = memo(function ProductCard({
       <div className="flex h-5 items-center justify-between w-full shrink-0">
         {discountPct > 0 ? (
           <span className="rounded bg-ok/20 border border-ok/30 px-1 py-0.2 text-[9px] font-extrabold text-ok leading-none">
-            {discountPct}% OFF
+            {tf('{pct}% OFF', { pct: discountPct })}
           </span>
         ) : (
           <span className="text-[10px] text-ink3 truncate max-w-[90px] font-medium leading-none">
@@ -174,7 +177,7 @@ export const ProductCard = memo(function ProductCard({
         </div>
         {svc ? (
           <span className="flex shrink-0 items-center gap-1 self-start whitespace-nowrap rounded-md border border-brand/40 bg-brand/10 px-1.5 py-0.5 text-[9px] font-extrabold text-brand">
-            <Clock3 size={9} /> Service{p.durationMin ? ` · ${p.durationMin} min` : ''}
+            <Clock3 size={9} /> {p.durationMin ? tf('Service · {min} min', { min: p.durationMin }) : tt('Service')}
           </span>
         ) : (
           <span
@@ -187,7 +190,7 @@ export const ProductCard = memo(function ProductCard({
                 : 'bg-surface2 text-ink2 border border-line/50',
             )}
           >
-            {st === 'out' ? 'Out of Stock' : `${p.stock} ${p.unit || ''}`}
+            {st === 'out' ? tt('Out of Stock') : `${p.stock} ${p.unit || ''}`}
           </span>
         )}
       </div>

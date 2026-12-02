@@ -19,6 +19,7 @@ import { printHTML } from '@/lib/receipt';
 import { useChartTheme, tooltipStyle } from '@/lib/chartColors';
 import { ABCReport, MixReport, BasketReport, ForecastReport } from '@/components/reports/Advanced';
 import { deadStock } from '@/lib/abc';
+import { useT, tf, t } from '@/lib/i18n';
 
 const TABS = [
   { id: 'sales', label: 'Sales' }, { id: 'products', label: 'Products' }, { id: 'gst', label: 'GST' },
@@ -41,6 +42,7 @@ export default function Reports() {
   const stockLogs = useStockLogList() || [];
   const writeOffs = useWriteOffList() || [];
   const s = useSettings();
+  const tt = useT();
   const [tab, setTab] = useState('sales');
   const [deadDays, setDeadDays] = useState<30 | 60 | 90>(30);
   const [period, setPeriod] = useState<'7d' | '30d' | '90d' | 'month' | 'year' | 'all'>('30d');
@@ -76,7 +78,7 @@ export default function Reports() {
   const staffStats = useMemo(() => {
     const m = new Map<string, any>();
     list.forEach((x: any) => {
-      const k = x.staffName ?? 'Unassigned';
+      const k = x.staffName ?? tt('Unassigned');
       const r = m.get(k) || { name: k, orders: 0, revenue: 0, profit: 0 };
       r.orders++; r.revenue += x.total; r.profit += x.profit; m.set(k, r);
     });
@@ -136,24 +138,24 @@ export default function Reports() {
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Revenue" value={moneyShort(revenue, s.currency)} icon={<TrendingUp size={16} />} sub={`${list.length} bills`} />
-        <Stat label="Gross profit" value={moneyShort(profit, s.currency)} tone="ok" sub={pct(revenue ? (profit / revenue) * 100 : 0) + ' margin'} />
-        <Stat label="GST collected" value={moneyShort(gst, s.currency)} tone="warn" icon={<Percent size={16} />} />
-        <Stat label="Net profit" value={moneyShort(profit - expenseTotal, s.currency)} tone={profit - expenseTotal >= 0 ? 'ok' : 'bad'} sub={`Expenses ${moneyShort(expenseTotal, s.currency)}`} />
+        <Stat label={tt('Revenue')} value={moneyShort(revenue, s.currency)} icon={<TrendingUp size={16} />} sub={tf('{n} bills', { n: list.length })} />
+        <Stat label={tt('Gross profit')} value={moneyShort(profit, s.currency)} tone="ok" sub={tf('{p} margin', { p: pct(revenue ? (profit / revenue) * 100 : 0) })} />
+        <Stat label={tt('GST collected')} value={moneyShort(gst, s.currency)} tone="warn" icon={<Percent size={16} />} />
+        <Stat label={tt('Net profit')} value={moneyShort(profit - expenseTotal, s.currency)} tone={profit - expenseTotal >= 0 ? 'ok' : 'bad'} sub={tf('Expenses {amount}', { amount: moneyShort(expenseTotal, s.currency) })} />
       </div>
 
       <Card className="flex flex-wrap items-center gap-2">
         <Tabs active={period} onChange={(v) => setPeriod(v as any)} tabs={[
           { id: '7d', label: '7d' }, { id: '30d', label: '30d' }, { id: '90d', label: '90d' },
-          { id: 'month', label: 'Month' }, { id: 'year', label: 'Year' }, { id: 'all', label: 'All' }]} />
+          { id: 'month', label: tt('Month') }, { id: 'year', label: tt('Year') }, { id: 'all', label: tt('All') }]} />
       </Card>
 
-      <Card pad={false} className="p-3"><Tabs active={tab} onChange={setTab} tabs={visibleTabs} /></Card>
+      <Card pad={false} className="p-3"><Tabs active={tab} onChange={setTab} tabs={visibleTabs.map((x) => ({ ...x, label: tt(x.label) }))} /></Card>
 
       {tab === 'sales' && (
         <>
           <Card>
-            <SectionTitle title="Daily revenue vs profit" right={<button className="btn-ghost px-2 py-1 text-xs" onClick={() => downloadCSV('daily-sales.csv', daily)}><Download size={13} /> CSV</button>} />
+            <SectionTitle title={tt('Daily revenue vs profit')} right={<button className="btn-ghost px-2 py-1 text-xs" onClick={() => downloadCSV('daily-sales.csv', daily)}><Download size={13} /> CSV</button>} />
             <div className="h-64">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={daily} margin={{ left: -20, right: 6 }}>
@@ -161,7 +163,7 @@ export default function Reports() {
                   <XAxis dataKey="day" tick={{ fontSize: 10, fill: ct.tick }} axisLine={false} tickLine={false} minTickGap={16} />
                   <YAxis tick={{ fontSize: 10, fill: ct.tick }} axisLine={false} tickLine={false} tickFormatter={(v) => moneyShort(v, '')} />
                   <Tooltip {...chartTip} formatter={(v: any) => money(v as number, s.currency)} />
-                  <Legend wrapperStyle={{ fontSize: 11 }} />
+                  <Legend wrapperStyle={{ fontSize: 11 }} formatter={(v: string) => tt(v)} />
                   <Bar dataKey="revenue" fill={ct.brand} radius={[4, 4, 0, 0]} />
                   <Bar dataKey="profit" fill={ct.ok} radius={[4, 4, 0, 0]} />
                 </BarChart>
@@ -169,7 +171,7 @@ export default function Reports() {
             </div>
           </Card>
           <Card>
-            <SectionTitle title="Order count trend" />
+            <SectionTitle title={tt('Order count trend')} />
             <div className="h-48">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={daily} margin={{ left: -26, right: 6 }}>
@@ -188,10 +190,10 @@ export default function Reports() {
       {tab === 'products' && (
         <Card pad={false}>
           <div className="flex items-center justify-between p-3">
-            <SectionTitle title="Product performance" sub={`${productStats.length} products sold`} />
+            <SectionTitle title={tt('Product performance')} sub={tf('{n} products sold', { n: productStats.length })} />
             <button className="btn-ghost px-2 py-1 text-xs" onClick={() => downloadCSV('product-performance.csv', productStats)}><Download size={13} /> CSV</button>
           </div>
-          <Table head={['Product', 'Qty', 'Revenue', 'Profit', 'Margin']} rows={productStats.slice(0, 60).map((p) => [
+          <Table head={[tt('Product'), tt('Qty'), tt('Revenue'), tt('Profit'), tt('Margin')]} rows={productStats.slice(0, 60).map((p) => [
             p.name, num(p.qty), money(p.revenue, s.currency), money(p.profit, s.currency), pct(p.revenue ? (p.profit / p.revenue) * 100 : 0),
           ])} />
         </Card>
@@ -200,39 +202,39 @@ export default function Reports() {
       {tab === 'gst' && (
         <Card pad={false}>
           <div className="flex items-center justify-between p-3">
-            <SectionTitle title="GST summary (GSTR-1 style)" sub={`${dt(from)} → ${dt(to)}`} />
+            <SectionTitle title={tt('GST summary (GSTR-1 style)')} sub={`${dt(from)} → ${dt(to)}`} />
             <button className="btn-ghost px-2 py-1 text-xs" onClick={() => downloadCSV('gst-summary.csv', gstSlabs)}><FileText size={13} /> CSV</button>
           </div>
-          <Table head={['Slab', 'Taxable', 'CGST', 'SGST', 'Gross']} rows={gstSlabs.map((g) => [
+          <Table head={[tt('Slab'), tt('Taxable'), 'CGST', 'SGST', tt('Gross')]} rows={gstSlabs.map((g) => [
             g.slab, money(g.taxable, s.currency), money(g.cgst, s.currency), money(g.sgst, s.currency), money(g.total, s.currency),
           ])} />
-          <div className="border-t border-line p-3 text-xs text-ink3">GSTIN {s.gstin || '—'} · {s.taxInclusive ? 'Prices are tax inclusive' : 'Tax added on top'}</div>
+          <div className="border-t border-line p-3 text-xs text-ink3">GSTIN {s.gstin || '—'} · {s.taxInclusive ? tt('Prices are tax inclusive') : tt('Tax added on top')}</div>
         </Card>
       )}
 
       {tab === 'profit' && (
         <Card>
-          <SectionTitle title="Profit & loss statement" />
+          <SectionTitle title={tt('Profit & loss statement')} />
           <div className="space-y-1.5 text-sm">
-            <PL label="Gross revenue" v={revenue} />
-            <PL label="Cost of goods sold" v={-(revenue - profit)} />
-            <PL label="Gross profit" v={profit} bold />
-            <PL label="Operating expenses" v={-expenseTotal} />
-            <PL label="Net profit" v={profit - expenseTotal} bold big />
+            <PL label={tt('Gross revenue')} v={revenue} />
+            <PL label={tt('Cost of goods sold')} v={-(revenue - profit)} />
+            <PL label={tt('Gross profit')} v={profit} bold />
+            <PL label={tt('Operating expenses')} v={-expenseTotal} />
+            <PL label={tt('Net profit')} v={profit - expenseTotal} bold big />
           </div>
           <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <Stat label="Gross margin" value={pct(revenue ? (profit / revenue) * 100 : 0)} />
-            <Stat label="Net margin" value={pct(revenue ? ((profit - expenseTotal) / revenue) * 100 : 0)} />
-            <Stat label="Avg ticket" value={money(list.length ? revenue / list.length : 0, s.currency)} />
-            <Stat label="Expense ratio" value={pct(revenue ? (expenseTotal / revenue) * 100 : 0)} />
+            <Stat label={tt('Gross margin')} value={pct(revenue ? (profit / revenue) * 100 : 0)} />
+            <Stat label={tt('Net margin')} value={pct(revenue ? ((profit - expenseTotal) / revenue) * 100 : 0)} />
+            <Stat label={tt('Avg ticket')} value={money(list.length ? revenue / list.length : 0, s.currency)} />
+            <Stat label={tt('Expense ratio')} value={pct(revenue ? (expenseTotal / revenue) * 100 : 0)} />
           </div>
         </Card>
       )}
 
       {tab === 'customers' && (
         <Card pad={false}>
-          <div className="flex items-center justify-between p-3"><SectionTitle title="Top customers" /><button className="btn-ghost px-2 py-1 text-xs" onClick={() => downloadCSV('top-customers.csv', custStats.map((c: any) => ({ name: c.name, phone: c.phone, spend: c.dynSpend, visits: c.dynVisits, points: c.points, credit: c.credit })))}><Download size={13} /></button></div>
-          <Table head={['Customer', 'Visits', 'Spend', 'Points', 'Credit']} rows={custStats.map((c: any) => [
+          <div className="flex items-center justify-between p-3"><SectionTitle title={tt('Top customers')} /><button className="btn-ghost px-2 py-1 text-xs" onClick={() => downloadCSV('top-customers.csv', custStats.map((c: any) => ({ name: c.name, phone: c.phone, spend: c.dynSpend, visits: c.dynVisits, points: c.points, credit: c.credit })))}><Download size={13} /></button></div>
+          <Table head={[tt('Customer'), tt('Visits'), tt('Spend'), tt('Points'), tt('Credit')]} rows={custStats.map((c: any) => [
             c.name, num(c.dynVisits), money(c.dynSpend, s.currency), num(c.points), money(c.credit, s.currency)])} />
         </Card>
       )}
@@ -240,30 +242,30 @@ export default function Reports() {
       {tab === 'stock' && (
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <Stat label="Dead stock items" value={num(dead.length)} tone="warn" icon={<Package size={16} />} />
-            <Stat label="Dead stock value" value={moneyShort(dead.reduce((t: number, p: any) => t + p.cost * p.stock, 0), s.currency)} tone="bad" />
-            <Stat label="Low stock" value={num(products.filter((p: any) => stockState(p) === 'low').length)} tone="warn" />
-            <Stat label="Expiring soon" value={num(expB.soon.length)} tone="warn" />
-            <Stat label="Already expired" value={num(expB.expired.length)} tone="bad" />
+            <Stat label={tt('Dead stock items')} value={num(dead.length)} tone="warn" icon={<Package size={16} />} />
+            <Stat label={tt('Dead stock value')} value={moneyShort(dead.reduce((t: number, p: any) => t + p.cost * p.stock, 0), s.currency)} tone="bad" />
+            <Stat label={tt('Low stock')} value={num(products.filter((p: any) => stockState(p) === 'low').length)} tone="warn" />
+            <Stat label={tt('Expiring soon')} value={num(expB.soon.length)} tone="warn" />
+            <Stat label={tt('Already expired')} value={num(expB.expired.length)} tone="bad" />
           </div>
           <Card pad={false}>
-            <div className="flex items-center justify-between p-3"><SectionTitle title="Dead stock (no sales in period)" /><button className="btn-ghost px-2 py-1 text-xs" onClick={() => downloadCSV('dead-stock.csv', dead.map((p: any) => ({ name: p.name, stock: p.stock, cost: p.cost, value: p.stock * p.cost })))}><Download size={13} /></button></div>
-            <Table head={['Product', 'Stock', 'Cost', 'Locked value']} rows={dead.slice(0, 50).map((p: any) => [
+            <div className="flex items-center justify-between p-3"><SectionTitle title={tt('Dead stock (no sales in period)')} /><button className="btn-ghost px-2 py-1 text-xs" onClick={() => downloadCSV('dead-stock.csv', dead.map((p: any) => ({ name: p.name, stock: p.stock, cost: p.cost, value: p.stock * p.cost })))}><Download size={13} /></button></div>
+            <Table head={[tt('Product'), tt('Stock'), tt('Cost'), tt('Locked value')]} rows={dead.slice(0, 50).map((p: any) => [
               p.name, `${p.stock} ${p.unit}`, money(p.cost, s.currency), money(p.stock * p.cost, s.currency)])} />
           </Card>
           {expiryGroups.length > 0 && (
             <Card>
-              <SectionTitle title="Distributor expiry returns" sub="Near-expiry + expired stock, distributor-wise — return memo print karke credit note lijiye" />
+              <SectionTitle title={tt('Distributor expiry returns')} sub={tt('Near-expiry + expired stock, distributor-wise — return memo print karke credit note lijiye')} />
               <div className="space-y-2">
                 {expiryGroups.map((g) => (
                   <div key={g.vendorId || 'none'} className="flex flex-wrap items-center gap-2 rounded-xl border border-line px-3 py-2">
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-semibold text-ink">{g.vendorName}</p>
-                      <p className="text-[11px] text-ink3">{g.items.length} items · {num(g.totalQty)} units · {g.items.slice(0, 3).map((i) => i.product.name).join(', ')}{g.items.length > 3 ? '…' : ''}</p>
+                      <p className="text-[11px] text-ink3">{tf('{n} items · {q} units · {names}', { n: g.items.length, q: num(g.totalQty), names: g.items.slice(0, 3).map((i) => i.product.name).join(', ') + (g.items.length > 3 ? '…' : '') })}</p>
                     </div>
                     <span className="font-mono text-sm font-bold text-bad">{money(g.totalValue, s.currency)}</span>
                     <button className="btn-soft px-2 py-1 text-xs" onClick={() => downloadCSV(`expiry-return-${g.vendorName.replace(/\W+/g, '-')}.csv`, g.items.map(({ product: p, qty, value }) => ({ item: p.name, batch: p.batch ?? '', expiry: p.expiry ?? '', qty, cost: p.cost, value })))}>CSV</button>
-                    <button className="btn-primary px-2 py-1 text-xs" onClick={() => printReturnMemo(g)}>Print memo</button>
+                    <button className="btn-primary px-2 py-1 text-xs" onClick={() => printReturnMemo(g)}>{tt('Print memo')}</button>
                   </div>
                 ))}
               </div>
@@ -275,30 +277,28 @@ export default function Reports() {
       {tab === 'dead' && (
         <>
           <p className="rounded-xl border border-line bg-surface2/50 px-3 py-2 text-xs leading-relaxed text-ink2">
-            <b className="text-ink">Kya matlab:</b> Ye wo items hain jinpar paisa kharcha hua pada hai par bikri band hai —
-            jitne din se nahi bike, utna purana fasa hua paisa. Inhe clearance me nikalein, combo me jodein ya supplier ko
-            wapas karein — shelf ki jagah aur paisa dono free hoga.
+            <b className="text-ink">{tt('Kya matlab:')}</b> {tt('Ye wo items hain jinpar paisa kharcha hua pada hai par bikri band hai — jitne din se nahi bike, utna purana fasa hua paisa. Inhe clearance me nikalein, combo me jodein ya supplier ko wapas karein — shelf ki jagah aur paisa dono free hoga.')}
           </p>
           <Card className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-bold text-ink2">Pichhle kitne din se nahi bika?</span>
+            <span className="text-xs font-bold text-ink2">{tt('Pichhle kitne din se nahi bika?')}</span>
             <Tabs active={String(deadDays)} onChange={(v) => setDeadDays(+v as 30 | 60 | 90)} tabs={[
-              { id: '30', label: '30 din' }, { id: '60', label: '60 din' }, { id: '90', label: '90 din' }]} />
+              { id: '30', label: tt('30 din') }, { id: '60', label: tt('60 din') }, { id: '90', label: tt('90 din') }]} />
           </Card>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-            <Stat label="Dead items" value={num(deadR.items.length)} tone="warn" icon={<Package size={16} />} />
-            <Stat label="Fasa hua paisa (cost par)" value={moneyShort(deadR.totalValue, s.currency)} tone="bad" />
-            <Stat label="Kul stock value ka hissa" value={pct(products.reduce((t: number, p: any) => t + p.cost * p.stock, 0) ? (deadR.totalValue / Math.max(1, products.reduce((t: number, p: any) => t + p.cost * p.stock, 0))) * 100 : 0)} tone="warn" />
+            <Stat label={tt('Dead items')} value={num(deadR.items.length)} tone="warn" icon={<Package size={16} />} />
+            <Stat label={tt('Fasa hua paisa (cost par)')} value={moneyShort(deadR.totalValue, s.currency)} tone="bad" />
+            <Stat label={tt('Kul stock value ka hissa')} value={pct(products.reduce((t: number, p: any) => t + p.cost * p.stock, 0) ? (deadR.totalValue / Math.max(1, products.reduce((t: number, p: any) => t + p.cost * p.stock, 0))) * 100 : 0)} tone="warn" />
           </div>
           <Card pad={false}>
             <div className="flex items-center justify-between p-3">
-              <SectionTitle title={`Dead stock — ${deadDays} din se koi bikri nahi`} sub="Sabse zyada fase paise wala item sabse upar" />
+              <SectionTitle title={tf('Dead stock — {days} din se koi bikri nahi', { days: deadDays })} sub={tt('Sabse zyada fase paise wala item sabse upar')} />
               <button className="btn-ghost px-2 py-1 text-xs" onClick={() => downloadCSV('dead-stock.csv', deadR.items.map((i) => ({ name: i.product.name, stock: i.product.stock, cost: i.product.cost, locked_value: i.stuckValue, last_sold: i.lastSoldTs ? dt(i.lastSoldTs) : 'kabhi nahi' })))}><Download size={13} /> CSV</button>
             </div>
             {deadR.items.length === 0
-              ? <Empty title="Koi dead stock nahi" sub={`Pichhle ${deadDays} din me har stocked item kam se kam ek baar bika hai. Badhai!`} />
-              : <Table head={['Product', 'Stock', 'Cost', 'Fasa paisa', 'Aakhri bikri']} rows={deadR.items.slice(0, 100).map((i) => [
+              ? <Empty title={tt('Koi dead stock nahi')} sub={tf('Pichhle {days} din me har stocked item kam se kam ek baar bika hai. Badhai!', { days: deadDays })} />
+              : <Table head={[tt('Product'), tt('Stock'), tt('Cost'), tt('Fasa paisa'), tt('Aakhri bikri')]} rows={deadR.items.slice(0, 100).map((i) => [
                   i.product.name, `${i.product.stock} ${i.product.unit}`, money(i.product.cost, s.currency), money(i.stuckValue, s.currency),
-                  i.lastSoldTs ? dt(i.lastSoldTs) : 'Kabhi nahi',
+                  i.lastSoldTs ? dt(i.lastSoldTs) : tt('Kabhi nahi'),
                 ])} />}
           </Card>
         </>
@@ -307,10 +307,10 @@ export default function Reports() {
       {tab === 'doctors' && (
         <Card pad={false}>
           <div className="flex items-center justify-between p-3">
-            <SectionTitle title="Doctor-wise sales" sub="Kis doctor ke prescription se kitni sale — pharmacy" />
+            <SectionTitle title={tt('Doctor-wise sales')} sub={tt('Kis doctor ke prescription se kitni sale — pharmacy')} />
             <button className="btn-ghost px-2 py-1 text-xs" onClick={() => downloadCSV('doctor-sales.csv', doctorStats.map((d) => ({ doctor: d.doctor, bills: d.bills, revenue: +d.revenue.toFixed(2) })))}><Download size={13} /> CSV</button>
           </div>
-          <Table head={['Doctor', 'Bills', 'Revenue', 'Avg bill']} rows={doctorStats.map((d) => [
+          <Table head={[tt('Doctor'), tt('Bills'), tt('Revenue'), tt('Avg bill')]} rows={doctorStats.map((d) => [
             d.doctor, num(d.bills), money(d.revenue, s.currency), money(d.bills ? d.revenue / d.bills : 0, s.currency)])} />
         </Card>
       )}
@@ -318,15 +318,15 @@ export default function Reports() {
       {tab === 'variance' && (
         <Card pad={false}>
           <div className="flex flex-wrap items-center justify-between gap-2 p-3">
-            <SectionTitle title="Variance report — recipe vs asal khapat" sub={`Theoretical (recipe × biki hui dishes) vs actual (production + wastage) · flag > ${s.varianceThresholdPct}% (Settings se badal sakte hain)`} />
+            <SectionTitle title={tt('Variance report — recipe vs asal khapat')} sub={tf('Theoretical (recipe × biki hui dishes) vs actual (production + wastage) · flag > {p}% (Settings se badal sakte hain)', { p: s.varianceThresholdPct })} />
             <button className="btn-ghost px-2 py-1 text-xs" onClick={() => downloadCSV('variance.csv', varianceRows.map((r) => ({ ingredient: r.name, unit: r.unit, theoretical: r.theoretical, actual: r.actual, variance_pct: r.variancePct, cost_impact: r.costImpact })))}><Download size={13} /> CSV</button>
           </div>
           {varianceRows.length === 0
-            ? <Empty title="Is period me production data nahi" sub="Recipes se production karein — phir theoretical vs actual yahan dikhega." />
-            : <Table head={['Ingredient', 'Theoretical', 'Actual', 'Variance', 'Cost impact', 'Flag']} rows={varianceRows.map((r) => [
+            ? <Empty title={tt('Is period me production data nahi')} sub={tt('Recipes se production karein — phir theoretical vs actual yahan dikhega.')} />
+            : <Table head={[tt('Ingredient'), tt('Theoretical'), tt('Actual'), tt('Variance'), tt('Cost impact'), tt('Flag')]} rows={varianceRows.map((r) => [
                 `${r.name} (${r.unit})`, num(r.theoretical), num(r.actual),
                 `${r.variancePct > 0 ? '+' : ''}${num(r.variancePct)}%`, money(r.costImpact, s.currency),
-                r.over ? '⚠ Zyada khapat' : '✓ Normal',
+                r.over ? tt('⚠ Zyada khapat') : tt('✓ Normal'),
               ])} />}
         </Card>
       )}
@@ -334,15 +334,15 @@ export default function Reports() {
       {tab === 'h1' && (
         <Card pad={false}>
           <div className="flex flex-wrap items-center justify-between gap-2 p-3">
-            <SectionTitle title="Schedule H / H1 register" sub="Kanuni register — har scheduled dawa ki sale, doctor, patient aur Rx ke saath. Print karke file karein." />
+            <SectionTitle title={tt('Schedule H / H1 register')} sub={tt('Kanuni register — har scheduled dawa ki sale, doctor, patient aur Rx ke saath. Print karke file karein.')} />
             <div className="flex gap-2">
               <button className="btn-ghost px-2 py-1 text-xs" onClick={() => downloadCSV('h1-register.csv', h1Rows.map((r) => ({ date: dt(r.ts), invoice: r.invoiceNo, drug: r.productName, schedule: r.schedule, batch: r.batch, qty: r.qty, doctor: r.doctor, patient: r.patient, rx: r.rxNo })))}><Download size={13} /> CSV</button>
-              <button className="btn-ghost px-2 py-1 text-xs" onClick={() => printHTML(`<html><head><meta charset="utf-8"><title>H1 Register</title><style>body{font-family:system-ui,Arial;padding:24px;color:#111}table{width:100%;border-collapse:collapse;font-size:11px;margin-top:10px}td,th{border:1px solid #999;padding:5px}.r{text-align:right}</style></head><body><h2>${s.shopName} — Schedule H/H1 Register</h2><p>${dt(from)} → ${dt(to)}</p><table><tr><th>Date</th><th>Invoice</th><th>Drug</th><th>Sch</th><th>Batch</th><th class="r">Qty</th><th>Doctor</th><th>Patient</th><th>Rx no.</th></tr>${h1Rows.map((r) => `<tr><td>${dt(r.ts)}</td><td>${r.invoiceNo}</td><td>${r.productName}</td><td>${r.schedule}</td><td>${r.batch}</td><td class="r">${r.qty}</td><td>${r.doctor}</td><td>${r.patient}</td><td>${r.rxNo}</td></tr>`).join('')}</table></body></html>`)}><FileText size={13} /> Print register</button>
+              <button className="btn-ghost px-2 py-1 text-xs" onClick={() => printHTML(`<html><head><meta charset="utf-8"><title>H1 Register</title><style>body{font-family:system-ui,Arial;padding:24px;color:#111}table{width:100%;border-collapse:collapse;font-size:11px;margin-top:10px}td,th{border:1px solid #999;padding:5px}.r{text-align:right}</style></head><body><h2>${s.shopName} — Schedule H/H1 Register</h2><p>${dt(from)} → ${dt(to)}</p><table><tr><th>Date</th><th>Invoice</th><th>Drug</th><th>Sch</th><th>Batch</th><th class="r">Qty</th><th>Doctor</th><th>Patient</th><th>Rx no.</th></tr>${h1Rows.map((r) => `<tr><td>${dt(r.ts)}</td><td>${r.invoiceNo}</td><td>${r.productName}</td><td>${r.schedule}</td><td>${r.batch}</td><td class="r">${r.qty}</td><td>${r.doctor}</td><td>${r.patient}</td><td>${r.rxNo}</td></tr>`).join('')}</table></body></html>`)}><FileText size={13} /> {tt('Print register')}</button>
             </div>
           </div>
           {h1Rows.length === 0
-            ? <Empty title="Is period me koi H/H1 sale nahi" sub="Schedule H/H1 tag wali dawa bikegi to register apne aap banega." />
-            : <Table head={['Date', 'Invoice', 'Drug', 'Sch', 'Batch', 'Qty', 'Doctor', 'Patient', 'Rx']} rows={h1Rows.map((r) => [
+            ? <Empty title={tt('Is period me koi H/H1 sale nahi')} sub={tt('Schedule H/H1 tag wali dawa bikegi to register apne aap banega.')} />
+            : <Table head={[tt('Date'), tt('Invoice'), tt('Drug'), tt('Sch'), tt('Batch'), tt('Qty'), tt('Doctor'), tt('Patient'), 'Rx']} rows={h1Rows.map((r) => [
                 dt(r.ts), r.invoiceNo, r.productName, r.schedule, r.batch || '—', num(r.qty), r.doctor || '—', r.patient || '—', r.rxNo || '—',
               ])} />}
         </Card>
@@ -351,11 +351,11 @@ export default function Reports() {
       {tab === 'channels' && (
         <Card pad={false}>
           <div className="p-3">
-            <SectionTitle title="Channel profitability" sub={`Delivery par ~${s.deliveryCommissionPct}% aur online par ~${s.onlineCommissionPct}% platform commission katne ke baad ka asal net (Settings → POS me badal sakte hain)`} />
+            <SectionTitle title={tt('Channel profitability')} sub={tf('Delivery par ~{a}% aur online par ~{b}% platform commission katne ke baad ka asal net (Settings → POS me badal sakte hain)', { a: s.deliveryCommissionPct, b: s.onlineCommissionPct })} />
           </div>
-          <Table head={['Channel', 'Bills', 'Revenue', 'Gross profit', 'Commission', 'Net']}
+          <Table head={[tt('Channel'), tt('Bills'), tt('Revenue'), tt('Gross profit'), tt('Commission'), tt('Net')]}
             rows={channelRows.map((r) => [
-              r.channel === 'counter' ? 'Counter' : r.channel === 'takeaway' ? 'Takeaway' : r.channel === 'delivery' ? `Delivery (${r.commissionPct}%)` : `Online (${r.commissionPct}%)`,
+              r.channel === 'counter' ? tt('Counter') : r.channel === 'takeaway' ? tt('Takeaway') : r.channel === 'delivery' ? tf('Delivery ({p}%)', { p: r.commissionPct }) : tf('Online ({p}%)', { p: r.commissionPct }),
               num(r.bills), money(r.revenue, s.currency), money(r.grossProfit, s.currency),
               r.commission ? '−' + money(r.commission, s.currency) : '—', money(r.net, s.currency)])} />
         </Card>
@@ -368,9 +368,9 @@ export default function Reports() {
 
       {tab === 'staff' && (
         <Card pad={false}>
-          <div className="p-3"><SectionTitle title="Staff performance" sub={`${staff.length} users registered`} /></div>
-          {staffStats.length === 0 ? <Empty title="No attributed sales" /> :
-            <Table head={['Staff', 'Orders', 'Revenue', 'Profit', 'Avg ticket']} rows={staffStats.map((x) => [
+          <div className="p-3"><SectionTitle title={tt('Staff performance')} sub={tf('{n} users registered', { n: staff.length })} /></div>
+          {staffStats.length === 0 ? <Empty title={tt('No attributed sales')} /> :
+            <Table head={[tt('Staff'), tt('Orders'), tt('Revenue'), tt('Profit'), tt('Avg ticket')]} rows={staffStats.map((x) => [
               x.name, num(x.orders), money(x.revenue, s.currency), money(x.profit, s.currency), money(x.revenue / x.orders, s.currency)])} />}
         </Card>
       )}
@@ -379,7 +379,7 @@ export default function Reports() {
 }
 
 function Table({ head, rows }: { head: string[]; rows: (string | number)[][] }) {
-  if (!rows.length) return <Empty title="No data for this period" />;
+  if (!rows.length) return <Empty title={t('No data for this period')} />;
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[520px]">

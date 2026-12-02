@@ -14,6 +14,7 @@ import { jobStageLabel } from '@/lib/jobs';
 import { cx, money } from '@/lib/format';
 import { Badge, Empty, Select, Field } from '@/components/ui';
 import type { LiveOrder } from '@/db/types';
+import { useT, tf } from '@/lib/i18n';
 
 /* ------------------------------------------------------------ gate + shell */
 export function useLiveGate() {
@@ -25,6 +26,7 @@ export function useLiveGate() {
 }
 
 export function LockedState({ title }: { title: string }) {
+  const tt = useT();
   const { reason } = useLiveGate();
   return (
     <div className="grid min-h-[60vh] place-items-center p-4">
@@ -32,12 +34,11 @@ export function LockedState({ title }: { title: string }) {
         <Lock size={40} className="mx-auto text-warn" />
         <p className="mt-3 text-xl font-extrabold text-ink">{title}</p>
         <p className="mt-2 text-sm leading-relaxed text-ink2">
-          Ye live screen <b className="text-ink">Database judne par</b> khulti hai — billing counter par kata
-          order yahan apne aap, usi pal dikhta hai.
+          {tt('Ye live screen')} <b className="text-ink">{tt('Database judne par')}</b> {tt('khulti hai — billing counter par kata order yahan apne aap, usi pal dikhta hai.')}
         </p>
         <p className="mt-2 text-xs text-ink3">{reason}</p>
-        <Link to="/cloud" className="btn-primary mt-4 inline-flex">Database jodo — Setup Wizard</Link>
-        <p className="mt-3 text-[11px] text-ink3">Bina database ke aapka aam POS, Orders aur Customer Screen pehle ki tarah chalte rahenge.</p>
+        <Link to="/cloud" className="btn-primary mt-4 inline-flex">{tt('Database jodo — Setup Wizard')}</Link>
+        <p className="mt-3 text-[11px] text-ink3">{tt('Bina database ke aapka aam POS, Orders aur Customer Screen pehle ki tarah chalte rahenge.')}</p>
       </div>
     </div>
   );
@@ -49,18 +50,20 @@ function useTick(sec = 15) {
 }
 
 function FeedBadge() {
+  const tt = useT();
   const mode = useLive((s) => s.feedMode);
   const err = useLive((s) => s.feedError);
-  if (err) return <Badge tone="bad"><RefreshCw size={10} /> Feed error — dobara koshish ho rahi hai</Badge>;
+  if (err) return <Badge tone="bad"><RefreshCw size={10} /> {tt('Feed error — dobara koshish ho rahi hai')}</Badge>;
   return mode === 'realtime'
-    ? <Badge tone="ok"><span className="live-dot" /> LIVE · realtime</Badge>
-    : <Badge tone="brand"><span className="live-dot" /> LIVE · har 3 sec refresh</Badge>;
+    ? <Badge tone="ok"><span className="live-dot" /> {tt('LIVE · realtime')}</Badge>
+    : <Badge tone="brand"><span className="live-dot" /> {tt('LIVE · har 3 sec refresh')}</Badge>;
 }
 
 function FullBtn() {
+  const tt = useT();
   return (
     <button className="btn-soft" onClick={() => document.documentElement.requestFullscreen?.().catch(() => {})}>
-      <Maximize2 size={15} /> Fullscreen
+      <Maximize2 size={15} /> {tt('Fullscreen')}
     </button>
   );
 }
@@ -73,6 +76,7 @@ const STATUS_LABEL: Record<string, string> = {
 
 /* ------------------------------------------------------- station (kitchen) */
 function StationScreen({ mode }: { mode: 'kitchen' | 'counter' }) {
+  const tt = useT();
   const gate = useLiveGate();
   const { system } = useShop();
   const cfg = getLiveConfig(system.id);
@@ -107,7 +111,7 @@ function StationScreen({ mode }: { mode: 'kitchen' | 'counter' }) {
       </div>
 
       {queue.length === 0 ? (
-        <Empty title={`${station} par koi pending order nahi`} sub="Billing par naya order bante hi yahan apne aap aa jayega." icon={<CheckCheck size={22} />} />
+        <Empty title={tf('{station} par koi pending order nahi', { station })} sub={tt('Billing par naya order bante hi yahan apne aap aa jayega.')} icon={<CheckCheck size={22} />} />
       ) : (
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {queue.map((o) => {
@@ -117,8 +121,8 @@ function StationScreen({ mode }: { mode: 'kitchen' | 'counter' }) {
               <div key={o.id} className="rounded-2xl border border-line bg-surface p-3">
                 <div className="flex items-center gap-2">
                   <p className="font-mono text-xl font-extrabold text-brand">{o.orderNo}</p>
-                  {o.tableLabel && <Badge tone="muted">Table {o.tableLabel}</Badge>}
-                  <span className={cx('ml-auto flex items-center gap-1 font-mono text-xs', ageTone(m))}><Clock3 size={12} /> {m} min</span>
+                  {o.tableLabel && <Badge tone="muted">{tf('Table {x}', { x: o.tableLabel })}</Badge>}
+                  <span className={cx('ml-auto flex items-center gap-1 font-mono text-xs', ageTone(m))}><Clock3 size={12} /> {tf('{m} min', { m })}</span>
                 </div>
                 {o.customerName && <p className="truncate text-xs text-ink3">{o.customerName}</p>}
                 <div className="mt-2 space-y-1.5">
@@ -127,22 +131,22 @@ function StationScreen({ mode }: { mode: 'kitchen' | 'counter' }) {
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-bold text-ink">{l.qty} × {l.name}</p>
                         {l.note && <p className="truncate text-[11px] text-warn">{l.note}</p>}
-                        <p className="text-[10px] text-ink3">{STATUS_LABEL[l.status]}</p>
+                        <p className="text-[10px] text-ink3">{tt(STATUS_LABEL[l.status])}</p>
                       </div>
                       <button className="btn-primary px-3 py-1.5 text-xs" onClick={() => bumpLine(o, i)}>
-                        {l.status === 'new' ? 'Shuru karo' : l.status === 'preparing' ? 'Taiyaar ✓' : 'Pack ✓'}
+                        {l.status === 'new' ? tt('Shuru karo') : l.status === 'preparing' ? tt('Taiyaar ✓') : tt('Pack ✓')}
                       </button>
                     </div>
                   ))}
                 </div>
                 {mine.length > 1 && (
                   <button className="btn-soft mt-2 w-full" onClick={() => bumpAll(o)}>
-                    <CheckCheck size={14} /> Is station ka sab ek saath aage badhao
+                    <CheckCheck size={14} /> {tt('Is station ka sab ek saath aage badhao')}
                   </button>
                 )}
                 {mode === 'counter' && o.status === 'packed' && (
                   <button className="btn-primary mt-2 w-full" onClick={() => pushLiveOrderUpdate(setOrderStatus(o, 'delivered'))}>
-                    Customer ko de diya ✓
+                    {tt('Customer ko de diya ✓')}
                   </button>
                 )}
               </div>
@@ -159,6 +163,7 @@ export const CounterScreen = () => <StationScreen mode="counter" />;
 
 /* --------------------------------------------------------------- TV board */
 export function BoardScreen() {
+  const tt = useT();
   const gate = useLiveGate();
   const { system } = useShop();
   const cfg = getLiveConfig(system.id);
@@ -201,9 +206,9 @@ export function BoardScreen() {
                   <div key={o.id} className={cx('rounded-2xl border p-3 text-center',
                     col.status === 'ready' ? 'border-ok/50 bg-ok/10' : 'border-line bg-surface')}>
                     <p className="truncate font-mono text-4xl font-black tracking-tight text-ink">{idOf(o)}</p>
-                    {o.tableLabel && <p className="text-xs text-ink3">Table {o.tableLabel}</p>}
+                    {o.tableLabel && <p className="text-xs text-ink3">{tf('Table {x}', { x: o.tableLabel })}</p>}
                     {cfg.sortBySlot && o.meta?.slot && <p className="text-xs text-brand">{o.meta.orderFor || ''} · {o.meta.slot}</p>}
-                    {col.status === 'preparing' && <p className="font-mono text-[11px] text-ink3">{ageMin(o.ts)} min</p>}
+                    {col.status === 'preparing' && <p className="font-mono text-[11px] text-ink3">{tf('{m} min', { m: ageMin(o.ts) })}</p>}
                   </div>
                 ))}
               </div>
@@ -211,13 +216,14 @@ export function BoardScreen() {
           );
         })}
       </div>
-      <p className="text-center text-[11px] text-ink3">Apna number "{cfg.boardColumns[1]?.label}" me aate hi counter se order le lijiye 🙏</p>
+      <p className="text-center text-[11px] text-ink3">{tf('Apna number "{label}" me aate hi counter se order le lijiye 🙏', { label: cfg.boardColumns[1]?.label })}</p>
     </div>
   );
 }
 
 /* ------------------------------------------------------------ token board */
 export function QueueBoard() {
+  const tt = useT();
   const gate = useLiveGate();
   const { system } = useShop();
   const cfg = getLiveConfig(system.id);
@@ -233,9 +239,9 @@ export function QueueBoard() {
         <FeedBadge /><span className="flex-1" /><FullBtn />
       </div>
       <div className="rounded-3xl border border-ok/40 bg-surface p-5">
-        <p className="text-center text-sm font-extrabold uppercase tracking-widest text-ok">🔔 Taiyaar hai — counter par aaiye</p>
+        <p className="text-center text-sm font-extrabold uppercase tracking-widest text-ok">{tt('🔔 Taiyaar hai — counter par aaiye')}</p>
         {ready.length === 0
-          ? <p className="py-10 text-center text-2xl text-ink3">Abhi koi number taiyaar nahi</p>
+          ? <p className="py-10 text-center text-2xl text-ink3">{tt('Abhi koi number taiyaar nahi')}</p>
           : (
             <div className="mt-4 flex flex-wrap justify-center gap-3">
               {ready.map((o) => (
@@ -246,7 +252,7 @@ export function QueueBoard() {
       </div>
       {making.length > 0 && (
         <div className="rounded-3xl border border-line bg-surface p-4">
-          <p className="text-center text-xs font-bold uppercase tracking-widest text-ink3">Ban raha hai</p>
+          <p className="text-center text-xs font-bold uppercase tracking-widest text-ink3">{tt('Ban raha hai')}</p>
           <div className="mt-2 flex flex-wrap justify-center gap-2">
             {making.map((o) => <span key={o.id} className="rounded-xl bg-surface2 px-4 py-2 font-mono text-2xl font-bold text-ink2">{o.orderNo}</span>)}
           </div>
@@ -261,6 +267,7 @@ const APPT_FLOW = ['booked', 'confirmed', 'arrived', 'done'] as const;
 const JOB_NEXT: Record<string, string> = { received: 'repairing', diagnosing: 'repairing', 'awaiting-parts': 'repairing', repairing: 'ready', ready: 'delivered' };
 
 export function WorkerScreen() {
+  const tt = useT();
   const gate = useLiveGate();
   const { system } = useShop();
   const cfg = getLiveConfig(system.id);
@@ -308,12 +315,12 @@ export function WorkerScreen() {
         <FeedBadge />
         <span className="flex-1" />
         <div className="w-56">
-          <Field label="Worker">
+          <Field label={tt('Worker')}>
             <Select value={who} onChange={(e) => setWho(e.target.value)}>
-              <option value="all">Sab workers</option>
+              <option value="all">{tt('Sab workers')}</option>
               {workerNames.map((n) => <option key={n} value={n}>{n}</option>)}
               {!isServiceTrade && staff.filter((w: any) => w.active).map((w: any) => (
-                <option key={w.id} value={w.id}>{w.name} (staff)</option>
+                <option key={w.id} value={w.id}>{w.name} {tt('(staff)')}</option>
               ))}
             </Select>
           </Field>
@@ -322,7 +329,7 @@ export function WorkerScreen() {
       </div>
 
       {isServiceTrade ? (
-        myJobs.length === 0 ? <Empty title="Koi open job nahi" sub="Naya job card bante hi yahan dikhega (sync se)." /> : (
+        myJobs.length === 0 ? <Empty title={tt('Koi open job nahi')} sub={tt('Naya job card bante hi yahan dikhega (sync se).')} /> : (
           <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             {myJobs.map((j: any) => (
               <div key={j.id} className="rounded-2xl border border-line bg-surface p-3">
@@ -335,7 +342,7 @@ export function WorkerScreen() {
                 <p className="truncate text-xs text-ink3">{j.customerName} · {j.issue}</p>
                 {JOB_NEXT[j.status] && (
                   <button className="btn-primary mt-2 w-full" onClick={() => advanceJob(j)}>
-                    {j.status === 'ready' ? 'Customer ko de diya ✓' : `Aage: ${jobStageLabel(JOB_NEXT[j.status] as any)}`} <ChevronRight size={14} />
+                    {j.status === 'ready' ? tt('Customer ko de diya ✓') : tf('Aage: {x}', { x: jobStageLabel(JOB_NEXT[j.status] as any) })} <ChevronRight size={14} />
                   </button>
                 )}
               </div>
@@ -345,7 +352,7 @@ export function WorkerScreen() {
       ) : (
         <>
           {myAppts.length === 0 && myLines.length === 0 && (
-            <Empty title="Aaj koi kaam pending nahi" sub="Appointments aur live service orders yahan dikhenge." />
+            <Empty title={tt('Aaj koi kaam pending nahi')} sub={tt('Appointments aur live service orders yahan dikhenge.')} />
           )}
           <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             {myAppts.map((a: any) => (
@@ -355,10 +362,10 @@ export function WorkerScreen() {
                   <Badge tone="brand">{a.status}</Badge>
                   <span className="ml-auto font-mono text-xs text-ink3">{new Date(a.ts).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}</span>
                 </div>
-                <p className="mt-1 text-xs text-ink2">{a.service} · {a.durationMin} min · {money(a.price, s.currency)}</p>
-                <p className="text-[11px] text-ink3">Worker: {a.staffName || '—'}</p>
+                <p className="mt-1 text-xs text-ink2">{a.service} · {tf('{m} min', { m: a.durationMin })} · {money(a.price, s.currency)}</p>
+                <p className="text-[11px] text-ink3">{tf('Worker: {x}', { x: a.staffName || '—' })}</p>
                 <button className="btn-primary mt-2 w-full" onClick={() => advanceAppt(a)}>
-                  {a.status === 'arrived' ? 'Service ho gayi ✓ Done' : `Aage: ${APPT_FLOW[APPT_FLOW.indexOf(a.status) + 1] || ''}`} <ChevronRight size={14} />
+                  {a.status === 'arrived' ? tt('Service ho gayi ✓ Done') : tf('Aage: {x}', { x: APPT_FLOW[APPT_FLOW.indexOf(a.status) + 1] || '' })} <ChevronRight size={14} />
                 </button>
               </div>
             ))}
@@ -366,13 +373,13 @@ export function WorkerScreen() {
               <div key={o.id + i} className="rounded-2xl border border-brand/30 bg-surface p-3">
                 <div className="flex items-center gap-2">
                   <p className="font-mono text-sm font-extrabold text-brand">{o.orderNo}</p>
-                  <Badge tone="muted">{STATUS_LABEL[l.status]}</Badge>
+                  <Badge tone="muted">{tt(STATUS_LABEL[l.status])}</Badge>
                   <span className="ml-auto text-xs text-ink3">{l.workerName}</span>
                 </div>
                 <p className="mt-1 text-sm font-bold text-ink">{l.name}</p>
                 {l.status !== 'packed' && (
                   <button className="btn-soft mt-2 w-full" onClick={() => pushLiveOrderUpdate(advanceLine(o, i))}>
-                    Aage badhao <ChevronRight size={14} />
+                    {tt('Aage badhao')} <ChevronRight size={14} />
                   </button>
                 )}
               </div>

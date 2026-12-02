@@ -12,6 +12,7 @@ import { useSettings, useShop } from '@/store/settings';
 import { useCart } from '@/store/cart';
 import { toast, toastUndo } from '@/store/ui';
 import { printHTML, waLink } from '@/lib/receipt';
+import { useT, tf } from '@/lib/i18n';
 import type { ServiceJob } from '@/db/types';
 
 const STATUSES: ServiceJob['status'][] = ['received', 'diagnosing', 'awaiting-parts', 'repairing', 'ready', 'delivered', 'returned'];
@@ -19,6 +20,7 @@ const TONE: any = { received: 'warn', diagnosing: 'brand', 'awaiting-parts': 'ba
 
 /** Service / repair job cards — mobile, electronics, appliances, tailoring, anything that comes back later. */
 export default function Service() {
+  const tt = useT();
   const jobs = useServiceJobs() || [];
   const customers = useCustomers() || [];
   const staff = useStaff() || [];
@@ -55,7 +57,7 @@ export default function Service() {
       const text = `Namaste ${j.customerName}, aapka ${j.item} repair ho gaya hai. ${money(j.finalAmount ?? j.estimate, s.currency)} · ${s.shopName}. Aa kar collect kar lijiye.`;
       window.open(waLink(j.phone, text), '_blank');
     }
-    toast(`${j.jobNo} → ${next}`);
+    toast(tf('{no} → {status}', { no: j.jobNo, status: tt(next) }));
   };
 
   const billJob = (j: ServiceJob) => {
@@ -91,31 +93,31 @@ export default function Service() {
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Open jobs" value={num(open.length)} tone="brand" icon={<Wrench size={16} />} />
-        <Stat label="Ready to collect" value={num(ready.length)} tone="ok" icon={<ShieldCheck size={16} />} />
-        <Stat label="Overdue" value={num(overdue.length)} tone={overdue.length ? 'bad' : 'ok'} icon={<Clock size={16} />} />
-        <Stat label="Pipeline value" value={money(pipelineValue, s.currency)} tone="warn" icon={<IndianRupee size={16} />} />
+        <Stat label={tt('Open jobs')} value={num(open.length)} tone="brand" icon={<Wrench size={16} />} />
+        <Stat label={tt('Ready to collect')} value={num(ready.length)} tone="ok" icon={<ShieldCheck size={16} />} />
+        <Stat label={tt('Overdue')} value={num(overdue.length)} tone={overdue.length ? 'bad' : 'ok'} icon={<Clock size={16} />} />
+        <Stat label={tt('Pipeline value')} value={money(pipelineValue, s.currency)} tone="warn" icon={<IndianRupee size={16} />} />
       </div>
 
       <Card>
-        <SectionTitle title="Service & repair jobs" sub="Mobile, electronics, appliance, tailoring — job card se delivery tak"
+        <SectionTitle title={tt('Service & repair jobs')} sub={tt('Mobile, electronics, appliance, tailoring — job card se delivery tak')}
           right={<div className="flex gap-2">
             <button className="btn-soft" onClick={() => downloadCSV('service-jobs.csv', jobs.map((j: ServiceJob) => ({
               job: j.jobNo, date: dt(j.ts), customer: j.customerName, phone: j.phone || '', item: j.item, issue: j.issue,
               status: j.status, estimate: j.estimate, advance: j.advance, final: j.finalAmount ?? '', technician: j.technician || '',
-            })))}>Export</button>
-            <button className="btn-primary" onClick={() => setEditor(blank(s.defaultGst))}><Plus size={15} /> New job</button>
+            })))}>{tt('Export')}</button>
+            <button className="btn-primary" onClick={() => setEditor(blank(s.defaultGst))}><Plus size={15} /> {tt('New job')}</button>
           </div>} />
         <Tabs active={tab} onChange={(t) => setTab(t as any)} tabs={[
-          { id: 'open', label: 'Open', count: open.length },
-          { id: 'ready', label: 'Ready', count: ready.length },
-          { id: 'all', label: 'All', count: jobs.length },
+          { id: 'open', label: tt('Open'), count: open.length },
+          { id: 'ready', label: tt('Ready'), count: ready.length },
+          { id: 'all', label: tt('All'), count: jobs.length },
         ]} />
-        <div className="mt-2"><SearchBar value={q} onChange={setQ} placeholder="Job no, customer, phone or item…" /></div>
+        <div className="mt-2"><SearchBar value={q} onChange={setQ} placeholder={tt('Job no, customer, phone or item…')} /></div>
       </Card>
 
-      {list.length === 0 ? <Empty title="No jobs here" sub="Naya repair aaye to job card banaiye." icon={<Wrench size={22} />}
-        action={<button className="btn-primary mt-2" onClick={() => setEditor(blank(s.defaultGst))}><Plus size={15} /> New job</button>} /> : (
+      {list.length === 0 ? <Empty title={tt('No jobs here')} sub={tt('Naya repair aaye to job card banaiye.')} icon={<Wrench size={22} />}
+        action={<button className="btn-primary mt-2" onClick={() => setEditor(blank(s.defaultGst))}><Plus size={15} /> {tt('New job')}</button>} /> : (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {list.map((j: ServiceJob) => {
             const late = j.promisedAt && Date.now() > j.promisedAt && !['delivered', 'returned'].includes(j.status);
@@ -126,7 +128,7 @@ export default function Service() {
                     <p className="truncate text-sm font-bold text-ink">{j.jobNo} · {j.item}</p>
                     <p className="truncate text-[11px] text-ink3">{j.customerName}{j.phone ? ' · ' + j.phone : ''}</p>
                   </div>
-                  <Badge tone={TONE[j.status]}>{j.status}</Badge>
+                  <Badge tone={TONE[j.status]}>{tt(j.status)}</Badge>
                 </div>
                 <p className="mt-1 line-clamp-2 text-[11px] text-ink2">{j.issue}</p>
                 {/* Customer-facing pipeline: Received → In progress → Ready → Delivered */}
@@ -138,7 +140,7 @@ export default function Service() {
                       <div key={label} className="flex flex-1 items-center gap-1 last:flex-none">
                         <div className="flex flex-col items-center gap-0.5">
                           <span className={cx('h-2.5 w-2.5 rounded-full border', doneStage ? 'border-brand bg-brand' : 'border-line bg-surface2')} />
-                          <span className={cx('whitespace-nowrap text-[8.5px] font-bold', doneStage ? 'text-brand' : 'text-ink3')}>{label}</span>
+                          <span className={cx('whitespace-nowrap text-[8.5px] font-bold', doneStage ? 'text-brand' : 'text-ink3')}>{tt(label)}</span>
                         </div>
                         {i < JOB_STAGES.length - 1 && <span className={cx('mb-3 h-px flex-1', st > i ? 'bg-brand' : 'bg-line')} />}
                       </div>
@@ -146,18 +148,18 @@ export default function Service() {
                   })}
                 </div>
                 <div className="mt-2 flex items-center justify-between text-[11px]">
-                  <span className="text-ink3">{j.technician ? 'Tech: ' + j.technician : 'Unassigned'}{late ? ' · OVERDUE' : ''}</span>
+                  <span className="text-ink3">{j.technician ? tf('Tech: {name}', { name: j.technician }) : tt('Unassigned')}{late ? tt(' · OVERDUE') : ''}</span>
                   <span className="font-mono font-bold text-brand">{money((j.finalAmount ?? j.estimate) - j.advance, s.currency)}</span>
                 </div>
                 <div className="mt-2 flex flex-wrap gap-1.5">
-                  {!['delivered', 'returned'].includes(j.status) && <button className="btn-primary flex-1 px-2 py-1.5 text-xs" onClick={() => advance(j)}>Next stage</button>}
+                  {!['delivered', 'returned'].includes(j.status) && <button className="btn-primary flex-1 px-2 py-1.5 text-xs" onClick={() => advance(j)}>{tt('Next stage')}</button>}
                   <button className="btn-soft px-2 py-1.5 text-xs" onClick={() => jobCard(j)}><Printer size={13} /></button>
-                  {j.phone && <button className="btn-soft px-2 py-1.5 text-xs" title="WhatsApp status update" onClick={() => window.open(waLink(j.phone!, jobWhatsApp(j, s.shopName, s.currency)), '_blank')}><MessageCircle size={13} /></button>}
-                  <button className="btn-soft px-2 py-1.5 text-xs" onClick={() => billJob(j)}><ShoppingCart size={13} /> Bill</button>
-                  <button className="btn-ghost px-2 py-1.5 text-xs" onClick={() => setEditor(j)}>Edit</button>
+                  {j.phone && <button className="btn-soft px-2 py-1.5 text-xs" title={tt('WhatsApp status update')} onClick={() => window.open(waLink(j.phone!, jobWhatsApp(j, s.shopName, s.currency)), '_blank')}><MessageCircle size={13} /></button>}
+                  <button className="btn-soft px-2 py-1.5 text-xs" onClick={() => billJob(j)}><ShoppingCart size={13} /> {tt('Bill')}</button>
+                  <button className="btn-ghost px-2 py-1.5 text-xs" onClick={() => setEditor(j)}>{tt('Edit')}</button>
                   <button className="btn-ghost px-2 py-1.5 text-xs" onClick={async () => {
                     await db.serviceJobs.delete(j.id);
-                    toastUndo(`${j.jobNo} deleted`, async () => { await db.serviceJobs.put(j); toast('Restored'); });
+                    toastUndo(tf('{no} deleted', { no: j.jobNo }), async () => { await db.serviceJobs.put(j); toast(tt('Restored')); });
                   }}><Trash2 size={13} /></button>
                 </div>
               </Card>
@@ -168,19 +170,19 @@ export default function Service() {
 
       {system.id === 'electronics' && warranty.length > 0 && (
         <Card>
-          <SectionTitle title="Warranty register" sub="Becha hua har serial — warranty kab tak hai, serial se khojiye" />
-          <SearchBar value={wq} onChange={setWq} placeholder="IMEI / serial / customer…" />
+          <SectionTitle title={tt('Warranty register')} sub={tt('Becha hua har serial — warranty kab tak hai, serial se khojiye')} />
+          <SearchBar value={wq} onChange={setWq} placeholder={tt('IMEI / serial / customer…')} />
           <div className="mt-2 divide-y divide-line">
             {warrantyRows.slice(0, 60).map((w, i) => (
               <div key={w.serial + i} className="flex items-center gap-2 py-2 text-xs">
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold text-ink">{w.productName} · <span className="font-mono">{w.serial}</span></p>
-                  <p className="truncate text-[11px] text-ink3">{w.customerName} · {w.invoiceNo} · sold {dOnly(w.saleTs)} · {w.months} months</p>
+                  <p className="truncate text-[11px] text-ink3">{w.customerName} · {w.invoiceNo} · {tf('sold {date} · {months} months', { date: dOnly(w.saleTs), months: w.months })}</p>
                 </div>
-                <Badge tone={w.inWarranty ? 'ok' : 'bad'}>{w.inWarranty ? 'Warranty till ' + dOnly(w.tillTs) : 'Expired ' + dOnly(w.tillTs)}</Badge>
+                <Badge tone={w.inWarranty ? 'ok' : 'bad'}>{w.inWarranty ? tf('Warranty till {date}', { date: dOnly(w.tillTs) }) : tf('Expired {date}', { date: dOnly(w.tillTs) })}</Badge>
               </div>
             ))}
-            {warrantyRows.length === 0 && <p className="py-3 text-center text-xs text-ink3">Is serial ka koi record nahi mila.</p>}
+            {warrantyRows.length === 0 && <p className="py-3 text-center text-xs text-ink3">{tt('Is serial ka koi record nahi mila.')}</p>}
           </div>
         </Card>
       )}
@@ -197,61 +199,62 @@ const blank = (_gst?: number): ServiceJob => ({
 });
 
 function JobEditor({ job, customers, staff, onClose }: { job: ServiceJob; customers: any[]; staff: any[]; onClose: () => void }) {
+  const tt = useT();
   const s = useSettings();
   const [f, setF] = useState<ServiceJob>(job);
 
   const partsCost = (f.parts || []).reduce((t, p) => t + p.cost * p.qty, 0);
 
   const save = async () => {
-    if (!f.customerName.trim()) return toast('Customer name required', 'err');
-    if (!f.item.trim()) return toast('Item required', 'err');
+    if (!f.customerName.trim()) return toast(tt('Customer name required'), 'err');
+    if (!f.item.trim()) return toast(tt('Item required'), 'err');
     const rec = { ...f, id: f.id || uid('sj_') };
     if (rec.status === 'delivered' && !rec.deliveredAt) rec.deliveredAt = Date.now();
     await db.serviceJobs.put(rec);
     await logActivity('service', `Job ${rec.jobNo} · ${rec.item} · ${rec.status}`);
-    toast('Job saved'); onClose();
+    toast(tt('Job saved')); onClose();
   };
 
   return (
-    <Modal open onClose={onClose} wide title={f.id ? `Edit ${f.jobNo}` : 'New service job'}
-      footer={<button className="btn-primary w-full" onClick={save}>Save job card</button>}>
+    <Modal open onClose={onClose} wide title={f.id ? tf('Edit {no}', { no: f.jobNo }) : tt('New service job')}
+      footer={<button className="btn-primary w-full" onClick={save}>{tt('Save job card')}</button>}>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Job no"><Input value={f.jobNo} onChange={(e) => setF({ ...f, jobNo: e.target.value })} /></Field>
-        <Field label="Customer">
+        <Field label={tt('Job no')}><Input value={f.jobNo} onChange={(e) => setF({ ...f, jobNo: e.target.value })} /></Field>
+        <Field label={tt('Customer')}>
           <Select value={f.customerId || ''} onChange={(e) => { const c = customers.find((x: any) => x.id === e.target.value); setF({ ...f, customerId: c?.id, customerName: c?.name || f.customerName, phone: c?.phone }); }}>
-            <option value="">New / walk-in</option>
+            <option value="">{tt('New / walk-in')}</option>
             {customers.map((c: any) => <option key={c.id} value={c.id}>{c.name} · {c.phone}</option>)}
           </Select>
         </Field>
-        <Field label="Customer name"><Input value={f.customerName} onChange={(e) => setF({ ...f, customerName: e.target.value })} /></Field>
-        <Field label="Phone"><Input value={f.phone || ''} onChange={(e) => setF({ ...f, phone: e.target.value })} inputMode="tel" /></Field>
-        <Field label="Item"><Input value={f.item} onChange={(e) => setF({ ...f, item: e.target.value })} placeholder="Mobile / TV / Mixer…" /></Field>
-        <Field label="Brand & model"><Input value={f.brand || ''} onChange={(e) => setF({ ...f, brand: e.target.value })} /></Field>
-        <Field label="Serial / IMEI"><Input value={f.serial || ''} onChange={(e) => setF({ ...f, serial: e.target.value })} /></Field>
-        <Field label="Technician">
+        <Field label={tt('Customer name')}><Input value={f.customerName} onChange={(e) => setF({ ...f, customerName: e.target.value })} /></Field>
+        <Field label={tt('Phone')}><Input value={f.phone || ''} onChange={(e) => setF({ ...f, phone: e.target.value })} inputMode="tel" /></Field>
+        <Field label={tt('Item')}><Input value={f.item} onChange={(e) => setF({ ...f, item: e.target.value })} placeholder={tt('Mobile / TV / Mixer…')} /></Field>
+        <Field label={tt('Brand & model')}><Input value={f.brand || ''} onChange={(e) => setF({ ...f, brand: e.target.value })} /></Field>
+        <Field label={tt('Serial / IMEI')}><Input value={f.serial || ''} onChange={(e) => setF({ ...f, serial: e.target.value })} /></Field>
+        <Field label={tt('Technician')}>
           <Select value={f.technician || ''} onChange={(e) => setF({ ...f, technician: e.target.value })}>
-            <option value="">Unassigned</option>{staff.map((st: any) => <option key={st.id} value={st.name}>{st.name}</option>)}
+            <option value="">{tt('Unassigned')}</option>{staff.map((st: any) => <option key={st.id} value={st.name}>{st.name}</option>)}
           </Select>
         </Field>
       </div>
-      <Field label="Reported issue" className="mt-3"><Textarea rows={2} value={f.issue} onChange={(e) => setF({ ...f, issue: e.target.value })} /></Field>
-      <Field label="Accessories received" className="mt-3"><Input value={f.accessories || ''} onChange={(e) => setF({ ...f, accessories: e.target.value })} placeholder="Charger, cover, bill…" /></Field>
+      <Field label={tt('Reported issue')} className="mt-3"><Textarea rows={2} value={f.issue} onChange={(e) => setF({ ...f, issue: e.target.value })} /></Field>
+      <Field label={tt('Accessories received')} className="mt-3"><Input value={f.accessories || ''} onChange={(e) => setF({ ...f, accessories: e.target.value })} placeholder={tt('Charger, cover, bill…')} /></Field>
 
       <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Field label="Estimate"><Input inputMode="decimal" value={f.estimate} onChange={(e) => setF({ ...f, estimate: +e.target.value || 0 })} /></Field>
-        <Field label="Advance"><Input inputMode="decimal" value={f.advance} onChange={(e) => setF({ ...f, advance: +e.target.value || 0 })} /></Field>
-        <Field label="Final amount"><Input inputMode="decimal" value={f.finalAmount ?? ''} onChange={(e) => setF({ ...f, finalAmount: e.target.value === '' ? undefined : +e.target.value })} /></Field>
-        <Field label="Warranty (days)"><Input inputMode="numeric" value={f.warrantyDays ?? 0} onChange={(e) => setF({ ...f, warrantyDays: +e.target.value || 0 })} /></Field>
-        <Field label="Next service due (days)"><Input inputMode="numeric" value={f.dueDays ?? ''} onChange={(e) => setF({ ...f, dueDays: +e.target.value || undefined })} placeholder="90" /></Field>
+        <Field label={tt('Estimate')}><Input inputMode="decimal" value={f.estimate} onChange={(e) => setF({ ...f, estimate: +e.target.value || 0 })} /></Field>
+        <Field label={tt('Advance')}><Input inputMode="decimal" value={f.advance} onChange={(e) => setF({ ...f, advance: +e.target.value || 0 })} /></Field>
+        <Field label={tt('Final amount')}><Input inputMode="decimal" value={f.finalAmount ?? ''} onChange={(e) => setF({ ...f, finalAmount: e.target.value === '' ? undefined : +e.target.value })} /></Field>
+        <Field label={tt('Warranty (days)')}><Input inputMode="numeric" value={f.warrantyDays ?? 0} onChange={(e) => setF({ ...f, warrantyDays: +e.target.value || 0 })} /></Field>
+        <Field label={tt('Next service due (days)')}><Input inputMode="numeric" value={f.dueDays ?? ''} onChange={(e) => setF({ ...f, dueDays: +e.target.value || undefined })} placeholder="90" /></Field>
       </div>
 
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
-        <Field label="Status">
+        <Field label={tt('Status')}>
           <Select value={f.status} onChange={(e) => setF({ ...f, status: e.target.value as any })}>
-            {STATUSES.map((st) => <option key={st} value={st}>{st}</option>)}
+            {STATUSES.map((st) => <option key={st} value={st}>{tt(st)}</option>)}
           </Select>
         </Field>
-        <Field label="Promised date">
+        <Field label={tt('Promised date')}>
           <Input type="date" value={new Date(f.promisedAt || Date.now()).toISOString().slice(0, 10)}
             onChange={(e) => setF({ ...f, promisedAt: new Date(e.target.value).getTime() })} />
         </Field>
@@ -259,12 +262,12 @@ function JobEditor({ job, customers, staff, onClose }: { job: ServiceJob; custom
 
       <div className="mt-3 rounded-xl border border-line p-3">
         <div className="mb-2 flex items-center justify-between">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-ink3">Parts used · cost {money(partsCost, s.currency)}</p>
-          <button className="btn-soft px-2 py-1 text-[11px]" onClick={() => setF({ ...f, parts: [...(f.parts || []), { name: '', qty: 1, cost: 0 }] })}><Plus size={12} /> Add part</button>
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-ink3">{tf('Parts used · cost {amount}', { amount: money(partsCost, s.currency) })}</p>
+          <button className="btn-soft px-2 py-1 text-[11px]" onClick={() => setF({ ...f, parts: [...(f.parts || []), { name: '', qty: 1, cost: 0 }] })}><Plus size={12} /> {tt('Add part')}</button>
         </div>
         {(f.parts || []).map((p, i) => (
           <div key={i} className="mb-1.5 flex items-center gap-2">
-            <input className="input h-8 flex-1 text-xs" placeholder="Part name" value={p.name}
+            <input className="input h-8 flex-1 text-xs" placeholder={tt('Part name')} value={p.name}
               onChange={(e) => setF({ ...f, parts: f.parts!.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)) })} />
             <input className="input h-8 w-16 text-center font-mono text-xs" value={p.qty}
               onChange={(e) => setF({ ...f, parts: f.parts!.map((x, j) => (j === i ? { ...x, qty: +e.target.value || 0 } : x)) })} />
@@ -275,7 +278,7 @@ function JobEditor({ job, customers, staff, onClose }: { job: ServiceJob; custom
         ))}
       </div>
 
-      <Field label="Internal note" className="mt-3"><Textarea rows={2} value={f.note || ''} onChange={(e) => setF({ ...f, note: e.target.value })} /></Field>
+      <Field label={tt('Internal note')} className="mt-3"><Textarea rows={2} value={f.note || ''} onChange={(e) => setF({ ...f, note: e.target.value })} /></Field>
     </Modal>
   );
 }

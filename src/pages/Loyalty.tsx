@@ -12,11 +12,13 @@ import { toast, toastUndo } from '@/store/ui';
 import { printHTML, waLink } from '@/lib/receipt';
 import { qrDataUrl } from '@/lib/upi';
 import type { GiftCard, Customer, Sale } from '@/db/types';
+import { useT, tf } from '@/lib/i18n';
 
 const randomCode = (p = 'GC') => p + Math.random().toString(36).slice(2, 7).toUpperCase() + Date.now().toString().slice(-4);
 
 /** Gift cards, prepaid wallets, vouchers and referral codes. */
 export default function Loyalty() {
+  const tt = useT();
   const cards = useGiftCards() || [];
   const customers = useCustomers() || [];
   const sales = useSales() || [];
@@ -65,32 +67,32 @@ export default function Loyalty() {
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Outstanding balance" value={money(liability, s.currency)} tone="bad" icon={<Wallet size={16} />} sub="your liability" />
-        <Stat label="Total issued" value={money(issued, s.currency)} tone="brand" icon={<Gift size={16} />} sub={`${num(cards.length)} cards`} />
-        <Stat label="Redeemed" value={money(redeemed, s.currency)} tone="ok" />
-        <Stat label="Loyalty points live" value={num(pointsOutstanding)} tone="warn" icon={<Ticket size={16} />} sub={`≈ ${money(pointsValue, s.currency)}`} />
+        <Stat label={tt('Outstanding balance')} value={money(liability, s.currency)} tone="bad" icon={<Wallet size={16} />} sub={tt('your liability')} />
+        <Stat label={tt('Total issued')} value={money(issued, s.currency)} tone="brand" icon={<Gift size={16} />} sub={tf('{n} cards', { n: num(cards.length) })} />
+        <Stat label={tt('Redeemed')} value={money(redeemed, s.currency)} tone="ok" />
+        <Stat label={tt('Loyalty points live')} value={num(pointsOutstanding)} tone="warn" icon={<Ticket size={16} />} sub={`≈ ${money(pointsValue, s.currency)}`} />
       </div>
 
       <Card>
-        <SectionTitle title="Gift cards, wallets & vouchers" sub="Prepaid balance, gifting aur referral — sab yahan"
+        <SectionTitle title={tt('Gift cards, wallets & vouchers')} sub={tt('Prepaid balance, gifting aur referral — sab yahan')}
           right={<div className="flex gap-2">
             <button className="btn-soft" onClick={() => downloadCSV('gift-cards.csv', cards.map((c: GiftCard) => ({
               code: c.code, kind: c.kind, name: c.issuedName || '', phone: c.phone || '', face: c.faceValue,
               balance: c.balance, issued: dOnly(c.issuedAt), expiry: c.expiry || '', active: c.active ? 'yes' : 'no',
-            })))}>Export</button>
-            <button className="btn-primary" onClick={() => setEditor(blank())}><Plus size={15} /> Issue card</button>
+            })))}>{tt('Export')}</button>
+            <button className="btn-primary" onClick={() => setEditor(blank())}><Plus size={15} /> {tt('Issue card')}</button>
           </div>} />
         <Tabs active={tab} onChange={(t) => setTab(t as any)} tabs={[
-          { id: 'active', label: 'Active', count: cards.filter((c: GiftCard) => c.active && c.balance > 0).length },
-          { id: 'used', label: 'Used / expired' },
-          { id: 'all', label: 'All', count: cards.length },
+          { id: 'active', label: tt('Active'), count: cards.filter((c: GiftCard) => c.active && c.balance > 0).length },
+          { id: 'used', label: tt('Used / expired') },
+          { id: 'all', label: tt('All'), count: cards.length },
         ]} />
-        <div className="mt-2"><SearchBar value={q} onChange={setQ} placeholder="Card code, name or phone…" right={<Search size={15} className="text-ink3" />} /></div>
+        <div className="mt-2"><SearchBar value={q} onChange={setQ} placeholder={tt('Card code, name or phone…')} right={<Search size={15} className="text-ink3" />} /></div>
       </Card>
 
       {list.length === 0 ? (
-        <Empty title="No cards here" sub="Gift card ya prepaid wallet issue kijiye — customer paisa pehle de dega." icon={<Gift size={22} />}
-          action={<button className="btn-primary mt-2" onClick={() => setEditor(blank())}><Plus size={15} /> Issue card</button>} />
+        <Empty title={tt('No cards here')} sub={tt('Gift card ya prepaid wallet issue kijiye — customer paisa pehle de dega.')} icon={<Gift size={22} />}
+          action={<button className="btn-primary mt-2" onClick={() => setEditor(blank())}><Plus size={15} /> {tt('Issue card')}</button>} />
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {list.map((c: GiftCard) => (
@@ -98,30 +100,30 @@ export default function Loyalty() {
               <div className="flex items-start gap-2">
                 <div className="min-w-0 flex-1">
                   <p className="font-mono text-sm font-extrabold tracking-wider text-brand">{c.code}</p>
-                  <p className="truncate text-[11px] text-ink3">{c.issuedName || 'Bearer'}{c.phone ? ' · ' + c.phone : ''}</p>
+                  <p className="truncate text-[11px] text-ink3">{c.issuedName || tt('Bearer')}{c.phone ? ' · ' + c.phone : ''}</p>
                 </div>
-                <Badge tone={c.kind === 'wallet' ? 'brand' : c.kind === 'voucher' ? 'warn' : 'ok'}>{c.kind}</Badge>
+                <Badge tone={c.kind === 'wallet' ? 'brand' : c.kind === 'voucher' ? 'warn' : 'ok'}>{tt(c.kind)}</Badge>
               </div>
               <div className="mt-2 flex items-end justify-between">
                 <div>
-                  <p className="text-[10px] uppercase tracking-wide text-ink3">Balance</p>
+                  <p className="text-[10px] uppercase tracking-wide text-ink3">{tt('Balance')}</p>
                   <p className="font-mono text-xl font-extrabold text-ink">{money(c.balance, s.currency)}</p>
                 </div>
-                <p className="text-[11px] text-ink3">of {money(c.faceValue, s.currency)}</p>
+                <p className="text-[11px] text-ink3">{tt('of')} {money(c.faceValue, s.currency)}</p>
               </div>
               <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface2">
                 <div className="h-full rounded-full bg-brand" style={{ width: `${Math.min(100, (c.balance / Math.max(1, c.faceValue)) * 100)}%` }} />
               </div>
-              <p className="mt-1 text-[10px] text-ink3">Issued {dOnly(c.issuedAt)}{c.expiry ? ` · valid till ${c.expiry}` : ''} · {c.history.length} entries</p>
+              <p className="mt-1 text-[10px] text-ink3">{tf('Issued {date}', { date: dOnly(c.issuedAt) })}{c.expiry ? tf(' · valid till {date}', { date: c.expiry }) : ''}{tf(' · {n} entries', { n: c.history.length })}</p>
               <div className="mt-2 flex flex-wrap gap-1.5">
-                <button className="btn-primary flex-1 px-2 py-1.5 text-xs" disabled={!c.active || c.balance <= 0} onClick={() => setRedeem(c)}><Wallet size={13} /> Redeem</button>
+                <button className="btn-primary flex-1 px-2 py-1.5 text-xs" disabled={!c.active || c.balance <= 0} onClick={() => setRedeem(c)}><Wallet size={13} /> {tt('Redeem')}</button>
                 <button className="btn-soft px-2 py-1.5 text-xs" onClick={() => printCard(c)}><Printer size={13} /></button>
-                <button className="btn-soft px-2 py-1.5 text-xs" onClick={() => { void copyWithToast(c.code, 'Code copied'); }}><Copy size={13} /></button>
+                <button className="btn-soft px-2 py-1.5 text-xs" onClick={() => { void copyWithToast(c.code, tt('Code copied')); }}><Copy size={13} /></button>
                 {c.phone && <button className="btn-soft px-2 py-1.5 text-xs" onClick={() => window.open(waLink(c.phone!, `Namaste ${c.issuedName || ''}, aapka ${s.shopName} gift card code hai ${c.code} — balance ${money(c.balance, s.currency)}.`), '_blank')}><MessageCircle size={13} /></button>}
-                <button className="btn-ghost px-2 py-1.5 text-xs" onClick={() => setEditor(c)}>Edit</button>
+                <button className="btn-ghost px-2 py-1.5 text-xs" onClick={() => setEditor(c)}>{tt('Edit')}</button>
                 <button className="btn-ghost px-2 py-1.5 text-xs" onClick={async () => {
                   await db.giftCards.delete(c.id);
-                  toastUndo(`${c.code} deleted`, async () => { await db.giftCards.put(c); toast('Restored'); });
+                  toastUndo(tf('{name} deleted', { name: c.code }), async () => { await db.giftCards.put(c); toast(tt('Restored')); });
                 }}><Trash2 size={13} /></button>
               </div>
             </Card>
@@ -131,22 +133,22 @@ export default function Loyalty() {
 
       <div className="grid gap-3 lg:grid-cols-2">
         <Card>
-          <SectionTitle title="Loyalty programme" sub={`${s.pointsPer100 ?? 1} points per ${money(100, s.currency)} · 1 point = ${money(s.pointValue ?? 0.25, s.currency)}`} />
+          <SectionTitle title={tt('Loyalty programme')} sub={tf('{n} points per {a} · 1 point = {b}', { n: s.pointsPer100 ?? 1, a: money(100, s.currency), b: money(s.pointValue ?? 0.25, s.currency) })} />
           <div className="grid grid-cols-2 gap-2">
-            <Stat label="Points outstanding" value={num(pointsOutstanding)} tone="warn" />
-            <Stat label="Point liability" value={money(pointsValue, s.currency)} tone="bad" />
-            <Stat label="Bills with redemption" value={num(salesWithPoints)} tone="ok" />
-            <Stat label="Members" value={num(customers.filter((c: Customer) => c.points > 0).length)} tone="brand" />
+            <Stat label={tt('Points outstanding')} value={num(pointsOutstanding)} tone="warn" />
+            <Stat label={tt('Point liability')} value={money(pointsValue, s.currency)} tone="bad" />
+            <Stat label={tt('Bills with redemption')} value={num(salesWithPoints)} tone="ok" />
+            <Stat label={tt('Members')} value={num(customers.filter((c: Customer) => c.points > 0).length)} tone="brand" />
           </div>
-          <p className="mt-2 text-[11px] text-ink3">Rates Settings → Loyalty me badal sakte hain.</p>
+          <p className="mt-2 text-[11px] text-ink3">{tt('Rates Settings → Loyalty me badal sakte hain.')}</p>
         </Card>
         <Card>
-          <SectionTitle title="Top members" sub="Lifetime spend ke hisaab se" />
-          {topSpenders.length === 0 ? <Empty title="No customers yet" /> : topSpenders.map((c: Customer, i: number) => (
+          <SectionTitle title={tt('Top members')} sub={tt('Lifetime spend ke hisaab se')} />
+          {topSpenders.length === 0 ? <Empty title={tt('No customers yet')} /> : topSpenders.map((c: Customer, i: number) => (
             <div key={c.id} className="flex items-center gap-2 border-b border-line py-1.5 text-xs last:border-0">
               <Badge tone={i === 0 ? 'ok' : 'muted'}>{i + 1}</Badge>
               <span className="min-w-0 flex-1 truncate text-ink2">{c.name}</span>
-              <span className="text-ink3">{num(c.points)} pts</span>
+              <span className="text-ink3">{tf('{n} pts', { n: num(c.points) })}</span>
               <span className="font-mono text-ink">{money(c.totalSpend, s.currency)}</span>
               <button className="btn-soft px-2 py-1 text-[10px]" onClick={() => window.open(waLink(c.phone, `Namaste ${c.name}, aapke paas ${c.points} loyalty points hain (≈ ${money(c.points * (s.pointValue ?? 0.25), s.currency)}). Agli kharidari par use kijiye — ${s.shopName}`), '_blank')}>
                 <MessageCircle size={11} />
@@ -168,10 +170,11 @@ const blank = (): GiftCard => ({
 });
 
 function CardEditor({ card, customers, onClose }: { card: GiftCard; customers: any[]; onClose: () => void }) {
+  const tt = useT();
   const s = useSettings();
   const [f, setF] = useState<GiftCard>(card);
   const save = async () => {
-    if (!f.code.trim()) return toast('Code required', 'err');
+    if (!f.code.trim()) return toast(tt('Code required'), 'err');
     const isNew = !f.id;
     const rec: GiftCard = {
       ...f, id: f.id || uid('gc_'),
@@ -180,39 +183,40 @@ function CardEditor({ card, customers, onClose }: { card: GiftCard; customers: a
     };
     await db.giftCards.put(rec);
     await logActivity('giftcard', `${isNew ? 'Issued' : 'Updated'} ${rec.code} ${money(rec.faceValue, s.currency)}`);
-    toast(isNew ? 'Card issued' : 'Card updated'); onClose();
+    toast(isNew ? tt('Card issued') : tt('Card updated')); onClose();
   };
   return (
-    <Modal open onClose={onClose} title={f.id ? `Edit ${f.code}` : 'Issue new card'}
-      footer={<button className="btn-primary w-full" onClick={save}>{f.id ? 'Save' : 'Issue card'}</button>}>
+    <Modal open onClose={onClose} title={f.id ? tf('Edit {code}', { code: f.code }) : tt('Issue new card')}
+      footer={<button className="btn-primary w-full" onClick={save}>{f.id ? tt('Save') : tt('Issue card')}</button>}>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Card code">
+        <Field label={tt('Card code')}>
           <div className="flex gap-2">
             <Input value={f.code} onChange={(e) => setF({ ...f, code: e.target.value.toUpperCase() })} />
             <button className="btn-soft px-2" onClick={() => setF({ ...f, code: randomCode(f.kind === 'wallet' ? 'WL' : f.kind === 'voucher' ? 'VC' : 'GC') })}><QrCode size={15} /></button>
           </div>
         </Field>
-        <Field label="Type">
+        <Field label={tt('Type')}>
           <Select value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value as any })}>
-            <option value="gift">Gift card</option><option value="wallet">Prepaid wallet</option><option value="voucher">Voucher</option>
+            <option value="gift">{tt('Gift card')}</option><option value="wallet">{tt('Prepaid wallet')}</option><option value="voucher">{tt('Voucher')}</option>
           </Select>
         </Field>
-        <Field label="Value"><Input inputMode="decimal" value={f.faceValue} onChange={(e) => setF({ ...f, faceValue: +e.target.value || 0 })} /></Field>
-        <Field label="Expiry"><Input type="date" value={f.expiry || ''} onChange={(e) => setF({ ...f, expiry: e.target.value })} /></Field>
-        <Field label="Customer">
+        <Field label={tt('Value')}><Input inputMode="decimal" value={f.faceValue} onChange={(e) => setF({ ...f, faceValue: +e.target.value || 0 })} /></Field>
+        <Field label={tt('Expiry')}><Input type="date" value={f.expiry || ''} onChange={(e) => setF({ ...f, expiry: e.target.value })} /></Field>
+        <Field label={tt('Customer')}>
           <Select value={f.issuedTo || ''} onChange={(e) => { const c = customers.find((x: any) => x.id === e.target.value); setF({ ...f, issuedTo: c?.id, issuedName: c?.name, phone: c?.phone }); }}>
-            <option value="">Bearer / walk-in</option>
+            <option value="">{tt('Bearer / walk-in')}</option>
             {customers.map((c: any) => <option key={c.id} value={c.id}>{c.name} · {c.phone}</option>)}
           </Select>
         </Field>
-        <Field label="Phone"><Input value={f.phone || ''} onChange={(e) => setF({ ...f, phone: e.target.value })} inputMode="tel" /></Field>
+        <Field label={tt('Phone')}><Input value={f.phone || ''} onChange={(e) => setF({ ...f, phone: e.target.value })} inputMode="tel" /></Field>
       </div>
-      <Field label="Note" className="mt-3"><Textarea rows={2} value={f.note || ''} onChange={(e) => setF({ ...f, note: e.target.value })} /></Field>
+      <Field label={tt('Note')} className="mt-3"><Textarea rows={2} value={f.note || ''} onChange={(e) => setF({ ...f, note: e.target.value })} /></Field>
     </Modal>
   );
 }
 
 function RedeemModal({ card, onClose }: { card: GiftCard; onClose: () => void }) {
+  const tt = useT();
   const s = useSettings();
   const [amount, setAmount] = useState(String(card.balance));
   const [mode, setMode] = useState<'redeem' | 'topup'>('redeem');
@@ -220,8 +224,8 @@ function RedeemModal({ card, onClose }: { card: GiftCard; onClose: () => void })
 
   const apply = async () => {
     const amt = +amount;
-    if (!amt || amt <= 0) return toast('Enter an amount', 'err');
-    if (mode === 'redeem' && amt > card.balance) return toast('Amount exceeds balance', 'err');
+    if (!amt || amt <= 0) return toast(tt('Enter an amount'), 'err');
+    if (mode === 'redeem' && amt > card.balance) return toast(tt('Amount exceeds balance'), 'err');
     const balance = mode === 'redeem' ? +(card.balance - amt).toFixed(2) : +(card.balance + amt).toFixed(2);
     await db.giftCards.update(card.id, {
       balance,
@@ -230,28 +234,28 @@ function RedeemModal({ card, onClose }: { card: GiftCard; onClose: () => void })
       active: balance > 0 ? card.active : false,
     });
     await logActivity('giftcard', `${mode} ${money(amt, s.currency)} on ${card.code}`);
-    toast(`${mode === 'redeem' ? 'Redeemed' : 'Topped up'} ${money(amt, s.currency)}`);
+    toast(tf('{action} {amount}', { action: mode === 'redeem' ? tt('Redeemed') : tt('Topped up'), amount: money(amt, s.currency) }));
     onClose();
   };
 
   return (
     <Modal open onClose={onClose} title={`${card.code} · ${money(card.balance, s.currency)}`}
-      footer={<button className="btn-primary w-full" onClick={apply}>{mode === 'redeem' ? 'Redeem' : 'Top up'}</button>}>
+      footer={<button className="btn-primary w-full" onClick={apply}>{mode === 'redeem' ? tt('Redeem') : tt('Top up')}</button>}>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Action">
+        <Field label={tt('Action')}>
           <Select value={mode} onChange={(e) => setMode(e.target.value as any)}>
-            <option value="redeem">Redeem (customer uses balance)</option>
-            <option value="topup">Top up (customer adds money)</option>
+            <option value="redeem">{tt('Redeem (customer uses balance)')}</option>
+            <option value="topup">{tt('Top up (customer adds money)')}</option>
           </Select>
         </Field>
-        <Field label="Amount"><Input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} autoFocus /></Field>
+        <Field label={tt('Amount')}><Input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} autoFocus /></Field>
       </div>
-      <Field label="Reference (invoice no)" className="mt-3"><Input value={ref} onChange={(e) => setRef(e.target.value)} /></Field>
+      <Field label={tt('Reference (invoice no)')} className="mt-3"><Input value={ref} onChange={(e) => setRef(e.target.value)} /></Field>
       <div className="mt-3 rounded-xl border border-line p-3">
-        <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-ink3">History</p>
-        {card.history.length === 0 ? <p className="text-xs text-ink3">No entries yet.</p> : card.history.slice(-8).reverse().map((h, i) => (
+        <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-ink3">{tt('History')}</p>
+        {card.history.length === 0 ? <p className="text-xs text-ink3">{tt('No entries yet.')}</p> : card.history.slice(-8).reverse().map((h, i) => (
           <div key={i} className="flex justify-between text-[11px] text-ink2">
-            <span>{dt(h.ts)} · {h.type}{h.ref ? ' · ' + h.ref : ''}</span>
+            <span>{dt(h.ts)} · {tt(h.type)}{h.ref ? ' · ' + h.ref : ''}</span>
             <span className={cx('font-mono', h.type === 'redeem' ? 'text-bad' : 'text-ok')}>{h.type === 'redeem' ? '−' : '+'}{money(h.amount, s.currency)}</span>
           </div>
         ))}

@@ -3,6 +3,7 @@ import { CheckSquare, Plus, Trash2, Repeat, Flag, Calendar, ListTodo } from 'luc
 import { useTasks } from '@/hooks/useData';
 import { db, uid, logActivity } from '@/db/db';
 import { num, dOnly, cx } from '@/lib/format';
+import { useT, tf } from '@/lib/i18n';
 import { Card, Stat, Modal, Field, Input, Select, Textarea, Empty, Badge, Tabs, SectionTitle } from '@/components/ui';
 import { toast, toastUndo } from '@/store/ui';
 import type { Task } from '@/db/types';
@@ -14,6 +15,7 @@ const QUICK = ['Bank deposit karna', 'Vendor payment', 'Stock order lagana', 'Sh
 
 /** Daily task list / reminders for the shop — repeatable checklist with due dates. */
 export default function Tasks() {
+  const tt = useT();
   const tasks = useTasks() || [];
   const [tab, setTab] = useState<'open' | 'today' | 'done'>('open');
   const [editor, setEditor] = useState<Task | null>(null);
@@ -33,7 +35,7 @@ export default function Tasks() {
   const addQuick = async () => {
     if (!quick.trim()) return;
     await db.tasks.add({ id: uid('tk_'), title: quick.trim(), done: false, priority: 'normal', createdAt: Date.now(), due: today });
-    setQuick(''); toast('Task added');
+    setQuick(''); toast(tt('Task added'));
   };
 
   const toggle = async (t: Task) => {
@@ -45,37 +47,37 @@ export default function Tasks() {
       if (t.repeat === 'weekly') base.setDate(base.getDate() + 7);
       if (t.repeat === 'monthly') base.setMonth(base.getMonth() + 1);
       await db.tasks.add({ ...t, id: uid('tk_'), done: false, doneAt: undefined, createdAt: Date.now(), due: base.toISOString().slice(0, 10) });
-      toast('Done ✓ next one scheduled');
-    } else if (done) toast('Task complete ✓');
+      toast(tt('Done ✓ next one scheduled'));
+    } else if (done) toast(tt('Task complete ✓'));
   };
 
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Open tasks" value={num(open.length)} tone="brand" icon={<ListTodo size={16} />} />
-        <Stat label="Due today" value={num(dueToday.length)} tone="warn" icon={<Calendar size={16} />} />
-        <Stat label="Overdue" value={num(overdue.length)} tone="bad" icon={<Flag size={16} />} />
-        <Stat label="Completed" value={num(done.length)} tone="ok" icon={<CheckSquare size={16} />} />
+        <Stat label={tt('Open tasks')} value={num(open.length)} tone="brand" icon={<ListTodo size={16} />} />
+        <Stat label={tt('Due today')} value={num(dueToday.length)} tone="warn" icon={<Calendar size={16} />} />
+        <Stat label={tt('Overdue')} value={num(overdue.length)} tone="bad" icon={<Flag size={16} />} />
+        <Stat label={tt('Completed')} value={num(done.length)} tone="ok" icon={<CheckSquare size={16} />} />
       </div>
 
       <Card>
-        <SectionTitle title="Shop tasks & reminders" sub="Roz ke kaam ki checklist — repeat bhi ho sakti hai"
-          right={<button className="btn-primary" onClick={() => setEditor({ id: '', title: '', done: false, priority: 'normal', createdAt: Date.now(), due: today })}><Plus size={15} /> New task</button>} />
+        <SectionTitle title={tt('Shop tasks & reminders')} sub={tt('Roz ke kaam ki checklist — repeat bhi ho sakti hai')}
+          right={<button className="btn-primary" onClick={() => setEditor({ id: '', title: '', done: false, priority: 'normal', createdAt: Date.now(), due: today })}><Plus size={15} /> {tt('New task')}</button>} />
         <div className="flex gap-2">
-          <Input value={quick} onChange={(e) => setQuick(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addQuick()} placeholder="Quick add — type & press Enter" />
+          <Input value={quick} onChange={(e) => setQuick(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addQuick()} placeholder={tt('Quick add — type & press Enter')} />
           <button className="btn-soft" onClick={addQuick}><Plus size={15} /></button>
         </div>
         <div className="mt-2 flex flex-wrap gap-1.5">
-          {QUICK.map((q) => <button key={q} className="btn-soft px-2 py-1 text-[11px]" onClick={() => setQuick(q)}>{q}</button>)}
+          {QUICK.map((q) => <button key={q} className="btn-soft px-2 py-1 text-[11px]" onClick={() => setQuick(q)}>{tt(q)}</button>)}
         </div>
         <Tabs active={tab} onChange={(t) => setTab(t as any)} tabs={[
-          { id: 'open', label: 'Open', count: open.length },
-          { id: 'today', label: 'Due today', count: dueToday.length },
-          { id: 'done', label: 'Done', count: done.length },
+          { id: 'open', label: tt('Open'), count: open.length },
+          { id: 'today', label: tt('Due today'), count: dueToday.length },
+          { id: 'done', label: tt('Done'), count: done.length },
         ]} />
       </Card>
 
-      {sorted.length === 0 ? <Empty title="Nothing here" sub="Sab kaam ho gaya 🎉" icon={<CheckSquare size={22} />} /> : (
+      {sorted.length === 0 ? <Empty title={tt('Nothing here')} sub={tt('Sab kaam ho gaya 🎉')} icon={<CheckSquare size={22} />} /> : (
         <Card pad={false}>
           {sorted.map((t: Task) => {
             const late = !t.done && t.due && t.due < today;
@@ -87,22 +89,22 @@ export default function Tasks() {
                 <div className="min-w-0 flex-1" onClick={() => setEditor(t)}>
                   <p className={cx('truncate text-sm', t.done ? 'text-ink3 line-through' : 'text-ink')}>{t.title}</p>
                   <p className="truncate text-[10px] text-ink3">
-                    {t.due ? (late ? '⚠️ overdue · ' : '') + dOnly(new Date(t.due).getTime()) : 'no due date'}
+                    {t.due ? (late ? tt('⚠️ overdue · ') : '') + dOnly(new Date(t.due).getTime()) : tt('no due date')}
                     {t.assignee ? ' · ' + t.assignee : ''}{t.detail ? ' · ' + t.detail : ''}
                   </p>
                 </div>
-                {t.repeat && t.repeat !== 'none' && <Badge tone="muted"><Repeat size={10} /> {t.repeat}</Badge>}
-                <Badge tone={late ? 'bad' : PRIO[t.priority].tone}>{PRIO[t.priority].label}</Badge>
+                {t.repeat && t.repeat !== 'none' && <Badge tone="muted"><Repeat size={10} /> {tt(t.repeat)}</Badge>}
+                <Badge tone={late ? 'bad' : PRIO[t.priority].tone}>{tt(PRIO[t.priority].label)}</Badge>
                 <button className="rounded-lg p-1 text-ink3 hover:text-bad" onClick={async () => {
                   await db.tasks.delete(t.id);
-                  toastUndo('Task deleted', async () => { await db.tasks.put(t); toast('Restored'); });
+                  toastUndo(tt('Task deleted'), async () => { await db.tasks.put(t); toast(tt('Restored')); });
                 }}><Trash2 size={13} /></button>
               </div>
             );
           })}
           {tab === 'done' && done.length > 0 && (
             <div className="p-3">
-              <button className="btn-soft w-full" onClick={async () => { await db.tasks.bulkDelete(done.map((t: Task) => t.id)); toast('Completed tasks cleared'); }}>Clear completed</button>
+              <button className="btn-soft w-full" onClick={async () => { await db.tasks.bulkDelete(done.map((t: Task) => t.id)); toast(tt('Completed tasks cleared')); }}>{tt('Clear completed')}</button>
             </div>
           )}
         </Card>
@@ -114,32 +116,33 @@ export default function Tasks() {
 }
 
 function TaskEditor({ task, onClose }: { task: Task; onClose: () => void }) {
+  const tt = useT();
   const [f, setF] = useState<Task>(task);
   const save = async () => {
-    if (!f.title.trim()) return toast('Title likhiye', 'err');
+    if (!f.title.trim()) return toast(tt('Title likhiye'), 'err');
     const rec = { ...f, id: f.id || uid('tk_') };
     await db.tasks.put(rec);
     await logActivity('task', `task: ${rec.title}`);
-    toast('Task saved'); onClose();
+    toast(tt('Task saved')); onClose();
   };
   return (
-    <Modal open onClose={onClose} title={f.id ? 'Edit task' : 'New task'} footer={<button className="btn-primary w-full" onClick={save}>Save task</button>}>
-      <Field label="Title"><Input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} autoFocus /></Field>
+    <Modal open onClose={onClose} title={f.id ? tt('Edit task') : tt('New task')} footer={<button className="btn-primary w-full" onClick={save}>{tt('Save task')}</button>}>
+      <Field label={tt('Title')}><Input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} autoFocus /></Field>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
-        <Field label="Due date"><Input type="date" value={f.due || ''} onChange={(e) => setF({ ...f, due: e.target.value })} /></Field>
-        <Field label="Priority">
+        <Field label={tt('Due date')}><Input type="date" value={f.due || ''} onChange={(e) => setF({ ...f, due: e.target.value })} /></Field>
+        <Field label={tt('Priority')}>
           <Select value={f.priority} onChange={(e) => setF({ ...f, priority: e.target.value as any })}>
-            <option value="high">High</option><option value="normal">Normal</option><option value="low">Low</option>
+            <option value="high">{tt('High')}</option><option value="normal">{tt('Normal')}</option><option value="low">{tt('Low')}</option>
           </Select>
         </Field>
-        <Field label="Repeat">
+        <Field label={tt('Repeat')}>
           <Select value={f.repeat || 'none'} onChange={(e) => setF({ ...f, repeat: e.target.value as any })}>
-            <option value="none">No repeat</option><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option>
+            <option value="none">{tt('No repeat')}</option><option value="daily">{tt('Daily')}</option><option value="weekly">{tt('Weekly')}</option><option value="monthly">{tt('Monthly')}</option>
           </Select>
         </Field>
-        <Field label="Assign to"><Input value={f.assignee || ''} onChange={(e) => setF({ ...f, assignee: e.target.value })} placeholder="Staff name" /></Field>
+        <Field label={tt('Assign to')}><Input value={f.assignee || ''} onChange={(e) => setF({ ...f, assignee: e.target.value })} placeholder={tt('Staff name')} /></Field>
       </div>
-      <Field label="Note" className="mt-3"><Textarea rows={2} value={f.detail || ''} onChange={(e) => setF({ ...f, detail: e.target.value })} /></Field>
+      <Field label={tt('Note')} className="mt-3"><Textarea rows={2} value={f.detail || ''} onChange={(e) => setF({ ...f, detail: e.target.value })} /></Field>
     </Modal>
   );
 }

@@ -4,6 +4,7 @@ import { db, logActivity, addStockLog } from '@/db/db';
 import { useCatalog, useDebounced, searchProducts } from '@/hooks/useCatalog';
 import { money, num, cx } from '@/lib/format';
 import { downloadCSV } from '@/lib/csv';
+import { useT, tf } from '@/lib/i18n';
 import { Card, Stat, Field, Input, Select, SearchBar, SectionTitle, Empty, Badge } from '@/components/ui';
 import { VirtualList } from '@/components/ui/Virtual';
 import { useSettings } from '@/store/settings';
@@ -13,6 +14,7 @@ interface CountRow { id: string; name: string; unit: string; system: number; cou
 
 /** Physical stock take / audit — count, compare, and post adjustments in bulk. */
 export default function StockTake() {
+  const tt = useT();
   const { products, loading } = useCatalog();
   const s = useSettings();
   const [q, setQ] = useState('');
@@ -48,7 +50,7 @@ export default function StockTake() {
   const shrinkValue = diffRows.reduce((t, r) => t + (r.counted - r.system) * r.cost, 0);
 
   const post = async () => {
-    if (!diffRows.length) return toast('No differences to post', 'info');
+    if (!diffRows.length) return toast(tt('No differences to post'), 'info');
     setBusy(true);
     const ref = 'STK-' + Date.now().toString().slice(-6);
     for (const r of diffRows) {
@@ -60,7 +62,7 @@ export default function StockTake() {
     await logActivity('stocktake', `Stock take ${ref}: ${diffRows.length} adjustments, value ${money(shrinkValue, s.currency)}`);
     persist({});
     setBusy(false);
-    toast(`${diffRows.length} adjustments posted (${ref})`);
+    toast(tf('{count} adjustments posted ({ref})', { count: diffRows.length, ref }));
   };
 
   const exportSheet = () => downloadCSV(`stock-take-${Date.now()}.csv`, list.slice(0, 5000).map((p: any) => ({
@@ -71,34 +73,34 @@ export default function StockTake() {
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Counted" value={num(rows.length)} tone="brand" icon={<ClipboardList size={16} />} sub={`of ${num(products.length)} items`} />
-        <Stat label="Differences" value={num(diffRows.length)} tone="warn" icon={<AlertTriangle size={16} />} />
-        <Stat label="Shrink / gain" value={money(shrinkValue, s.currency)} tone={shrinkValue < 0 ? 'bad' : 'ok'} />
-        <Stat label="Progress" value={products.length ? ((rows.length / products.length) * 100).toFixed(1) + '%' : '0%'} tone="ok" />
+        <Stat label={tt('Counted')} value={num(rows.length)} tone="brand" icon={<ClipboardList size={16} />} sub={tf('of {count} items', { count: num(products.length) })} />
+        <Stat label={tt('Differences')} value={num(diffRows.length)} tone="warn" icon={<AlertTriangle size={16} />} />
+        <Stat label={tt('Shrink / gain')} value={money(shrinkValue, s.currency)} tone={shrinkValue < 0 ? 'bad' : 'ok'} />
+        <Stat label={tt('Progress')} value={products.length ? ((rows.length / products.length) * 100).toFixed(1) + '%' : '0%'} tone="ok" />
       </div>
 
       <Card>
-        <SectionTitle title="Physical stock take" sub="Count the shelf, type what you see. Nothing changes until you post."
+        <SectionTitle title={tt('Physical stock take')} sub={tt('Count the shelf, type what you see. Nothing changes until you post.')}
           right={<div className="flex gap-2">
-            <button className="btn-soft" onClick={exportSheet}><Download size={15} /> Count sheet</button>
-            <button className="btn-primary" disabled={busy || !diffRows.length} onClick={post}><Save size={15} /> Post {diffRows.length || ''}</button>
+            <button className="btn-soft" onClick={exportSheet}><Download size={15} /> {tt('Count sheet')}</button>
+            <button className="btn-primary" disabled={busy || !diffRows.length} onClick={post}><Save size={15} /> {tt('Post')} {diffRows.length || ''}</button>
           </div>} />
         <div className="grid gap-2 sm:grid-cols-[1fr_auto_auto]">
-          <SearchBar value={q} onChange={setQ} placeholder="Search or scan barcode…" right={<ScanLine size={15} className="text-ink3" />} />
-          <Select value={cat} onChange={(e) => setCat(e.target.value)}>{cats.map((c) => <option key={c}>{c}</option>)}</Select>
+          <SearchBar value={q} onChange={setQ} placeholder={tt('Search or scan barcode…')} right={<ScanLine size={15} className="text-ink3" />} />
+          <Select value={cat} onChange={(e) => setCat(e.target.value)}>{cats.map((c) => <option key={c}>{c === 'All' ? tt('All') : c}</option>)}</Select>
           <button className={cx('btn-soft text-xs', onlyCounted && 'ring-1 ring-brand')} onClick={() => setOnlyCounted(!onlyCounted)}>
-            {onlyCounted ? 'Showing counted' : 'Show counted only'}
+            {onlyCounted ? tt('Showing counted') : tt('Show counted only')}
           </button>
         </div>
         {rows.length > 0 && (
-          <button className="btn-ghost mt-2 text-xs" onClick={() => { persist({}); toast('Count sheet cleared'); }}>
-            <Trash2 size={13} /> Reset count sheet
+          <button className="btn-ghost mt-2 text-xs" onClick={() => { persist({}); toast(tt('Count sheet cleared')); }}>
+            <Trash2 size={13} /> {tt('Reset count sheet')}
           </button>
         )}
       </Card>
 
-      {loading ? <div className="grid h-64 place-items-center text-ink3">Loading catalogue…</div>
-      : list.length === 0 ? <Empty title="Nothing to count" sub="Adjust your filters." icon={<ClipboardList size={22} />} /> : (
+      {loading ? <div className="grid h-64 place-items-center text-ink3">{tt('Loading catalogue…')}</div>
+      : list.length === 0 ? <Empty title={tt('Nothing to count')} sub={tt('Adjust your filters.')} icon={<ClipboardList size={22} />} /> : (
         <Card pad={false}>
           <VirtualList
             items={list}
@@ -114,12 +116,12 @@ export default function StockTake() {
                   has && Math.abs(diff) > 0.001 ? 'bg-warn/5' : has ? 'bg-ok/5' : '')}>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold text-ink">{p.name}</p>
-                    <p className="truncate text-[11px] text-ink3">{p.sku} · {p.category} · system {p.stock} {p.unit}</p>
+                    <p className="truncate text-[11px] text-ink3">{p.sku} · {p.category} · {tf('system {stock} {unit}', { stock: p.stock, unit: p.unit })}</p>
                   </div>
                   {has && Math.abs(diff) > 0.001 && <Badge tone={diff < 0 ? 'bad' : 'ok'}>{diff > 0 ? '+' : ''}{diff.toFixed(2)}</Badge>}
-                  <input className="input h-9 w-24 text-center font-mono text-sm" inputMode="decimal" placeholder="count"
+                  <input className="input h-9 w-24 text-center font-mono text-sm" inputMode="decimal" placeholder={tt('count')}
                     value={raw ?? ''} onChange={(e) => persist({ ...counts, [p.id]: e.target.value })} />
-                  <button className="btn-ghost h-9 px-2 text-[11px]" onClick={() => persist({ ...counts, [p.id]: String(p.stock) })}>OK</button>
+                  <button className="btn-ghost h-9 px-2 text-[11px]" onClick={() => persist({ ...counts, [p.id]: String(p.stock) })}>{tt('OK')}</button>
                 </div>
               );
             }}
@@ -129,7 +131,7 @@ export default function StockTake() {
 
       {diffRows.length > 0 && (
         <Card>
-          <SectionTitle title={`Adjustment preview · ${diffRows.length} items`} sub="This is exactly what will be written when you post" />
+          <SectionTitle title={tf('Adjustment preview · {count} items', { count: diffRows.length })} sub={tt('This is exactly what will be written when you post')} />
           <div className="max-h-64 overflow-auto">
             {diffRows.map((r) => (
               <div key={r.id} className="flex items-center gap-2 border-b border-line py-1.5 text-xs last:border-0">
@@ -141,7 +143,7 @@ export default function StockTake() {
               </div>
             ))}
           </div>
-          <Field label="Total value impact" className="mt-3">
+          <Field label={tt('Total value impact')} className="mt-3">
             <Input readOnly value={money(shrinkValue, s.currency)} />
           </Field>
         </Card>

@@ -14,7 +14,7 @@ import { stockState, expiryBuckets } from '@/lib/calc';
 import { salesInRange, dailySeries, paymentMix as paymentMixOf, hourlyTotals, topProducts as topProductsOf } from '@/lib/analytics';
 import { Card, Stat, SectionTitle, Tabs, Badge, Empty, CountUp } from '@/components/ui';
 import { healthData, healthScore, healthNudges } from '@/lib/health';
-import { useT } from '@/lib/i18n';
+import { useT, tf } from '@/lib/i18n';
 import { HeartPulse, ArrowRight } from 'lucide-react';
 import { useCatalog } from '@/hooks/useCatalog';
 import { useSettings, useShop } from '@/store/settings';
@@ -120,10 +120,10 @@ export default function Dashboard() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Tabs tabs={[{ id: 'today', label: 'Today' }, { id: '7d', label: '7 days' }, { id: '30d', label: '30 days' }, { id: '90d', label: '90 days' }]} active={period} onChange={(v) => setPeriod(v as any)} />
+        <Tabs tabs={[{ id: 'today', label: tt('Today') }, { id: '7d', label: tt('7 days') }, { id: '30d', label: tt('30 days') }, { id: '90d', label: tt('90 days') }]} active={period} onChange={(v) => setPeriod(v as any)} />
         <div className="flex gap-2">
-          <Link to="/insights" className="btn-soft"><Zap size={15} /> Insights</Link>
-          <Link to="/pos" className="btn-primary"><Zap size={15} /> New Sale</Link>
+          <Link to="/insights" className="btn-soft"><Zap size={15} /> {tt('Insights')}</Link>
+          <Link to="/pos" className="btn-primary"><Zap size={15} /> {tt('New Sale')}</Link>
         </div>
       </div>
 
@@ -131,35 +131,35 @@ export default function Dashboard() {
 
       {(monthTarget || tasksDue.length > 0) && (
         <Card>
-          <SectionTitle title="Aaj ka focus" sub="Mahine ka target aur aaj ke kaam" />
+          <SectionTitle title={tt('Aaj ka focus')} sub={tt('Mahine ka target aur aaj ke kaam')} />
           <div className="grid gap-3 lg:grid-cols-2">
             {monthTarget && screenAllowed(system, '/targets') && (
               <Link to="/targets" className="rounded-xl border border-line p-3 hover:border-brand/40">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-ink3">Monthly revenue target</span>
+                  <span className="text-ink3">{tt('Monthly revenue target')}</span>
                   <Badge tone={targetPct >= expectedPct ? 'ok' : 'bad'}>{targetPct.toFixed(0)}%</Badge>
                 </div>
-                <p className="mt-1 font-mono text-lg font-extrabold text-ink">{moneyShort(monthRevenue, s.currency)} <span className="text-xs font-normal text-ink3">of {moneyShort(monthTarget.value, s.currency)}</span></p>
+                <p className="mt-1 font-mono text-lg font-extrabold text-ink">{moneyShort(monthRevenue, s.currency)} <span className="text-xs font-normal text-ink3">{tt('of')} {moneyShort(monthTarget.value, s.currency)}</span></p>
                 <div className="relative mt-2 h-2 overflow-hidden rounded-full bg-surface2">
                   <div className={cx('h-full rounded-full', targetPct >= expectedPct ? 'bg-ok' : 'bg-warn')} style={{ width: `${targetPct}%` }} />
                   <div className="absolute top-0 h-full w-[2px] bg-ink3/60" style={{ left: `${expectedPct}%` }} />
                 </div>
-                <p className="mt-1 text-[10px] text-ink3">{targetPct >= expectedPct ? 'Pace se aage 🎉' : `Pace se ${(expectedPct - targetPct).toFixed(0)}% peeche`}</p>
+                <p className="mt-1 text-[10px] text-ink3">{targetPct >= expectedPct ? tt('Pace se aage 🎉') : tf('Pace se {p}% peeche', { p: (expectedPct - targetPct).toFixed(0) })}</p>
               </Link>
             )}
             <Link to="/tasks" className="rounded-xl border border-line p-3 hover:border-brand/40">
               <div className="flex items-center justify-between text-xs">
-                <span className="text-ink3">Tasks due today</span>
+                <span className="text-ink3">{tt('Tasks due today')}</span>
                 <Badge tone={tasksDue.length ? 'warn' : 'ok'}>{num(tasksDue.length)}</Badge>
               </div>
-              {tasksDue.length === 0 ? <p className="mt-2 text-xs text-ink3">Aaj koi pending kaam nahi 🎉</p> : (
+              {tasksDue.length === 0 ? <p className="mt-2 text-xs text-ink3">{tt('Aaj koi pending kaam nahi 🎉')}</p> : (
                 <ul className="mt-1.5 space-y-1">
                   {tasksDue.slice(0, 4).map((t: any) => (
-                    <li key={t.id} className="truncate text-xs text-ink">• {t.title} {t.priority === 'high' && <span className="text-bad">(high)</span>}</li>
+                    <li key={t.id} className="truncate text-xs text-ink">• {t.title} {t.priority === 'high' && <span className="text-bad">({tt('high')})</span>}</li>
                   ))}
                 </ul>
               )}
-              <p className="mt-1 text-[10px] text-ink3">{num(openTasks.length)} open tasks total</p>
+              <p className="mt-1 text-[10px] text-ink3">{tf('{n} open tasks total', { n: num(openTasks.length) })}</p>
             </Link>
           </div>
         </Card>
@@ -169,40 +169,40 @@ export default function Dashboard() {
         {screenAllowed(system, '/orders') && (
         <Link to="/orders" className={cx('card card-hover flex items-center gap-2 p-3', liveOrders.length && 'ring-1 ring-brand/40')}>
           <span className="rounded-lg bg-brand/10 p-2 text-brand"><Zap size={15} /></span>
-          <span className="min-w-0"><span className="block text-sm font-bold text-ink">{num(liveOrders.length)} live orders</span>
-          <span className="block text-[11px] text-ink3">kitchen & delivery board</span></span>
+          <span className="min-w-0"><span className="block text-sm font-bold text-ink">{tf('{n} live orders', { n: num(liveOrders.length) })}</span>
+          <span className="block text-[11px] text-ink3">{tt('kitchen & delivery board')}</span></span>
         </Link>
         )}
         <Link to="/ledger" className={cx('card card-hover flex items-center gap-2 p-3', totalDues > 0 && 'ring-1 ring-bad/40')}>
           <span className="rounded-lg bg-bad/10 p-2 text-bad"><IndianRupee size={15} /></span>
-          <span className="min-w-0"><span className="block text-sm font-bold text-ink">{moneyShort(totalDues, s.currency)} udhaar</span>
-          <span className="block text-[11px] text-ink3">collect from khata</span></span>
+          <span className="min-w-0"><span className="block text-sm font-bold text-ink">{tf('{amount} udhaar', { amount: moneyShort(totalDues, s.currency) })}</span>
+          <span className="block text-[11px] text-ink3">{tt('collect from khata')}</span></span>
         </Link>
         {screenAllowed(system, '/subscriptions') && (
         <Link to="/subscriptions" className={cx('card card-hover flex items-center gap-2 p-3', dueSubs.length && 'ring-1 ring-warn/40')}>
           <span className="rounded-lg bg-warn/10 p-2 text-warn"><CalendarClock size={15} /></span>
-          <span className="min-w-0"><span className="block text-sm font-bold text-ink">{num(dueSubs.length)} repeat orders due</span>
-          <span className="block text-[11px] text-ink3">bill in one tap</span></span>
+          <span className="min-w-0"><span className="block text-sm font-bold text-ink">{tf('{n} repeat orders due', { n: num(dueSubs.length) })}</span>
+          <span className="block text-[11px] text-ink3">{tt('bill in one tap')}</span></span>
         </Link>
         )}
         <Link to="/inventory" className={cx('card card-hover flex items-center gap-2 p-3', outCount > 0 && 'ring-1 ring-warn/40')}>
           <span className="rounded-lg bg-warn/10 p-2 text-warn"><PackageX size={15} /></span>
-          <span className="min-w-0"><span className="block text-sm font-bold text-ink">{num(outCount)} out of stock</span>
-          <span className="block text-[11px] text-ink3">reorder now</span></span>
+          <span className="min-w-0"><span className="block text-sm font-bold text-ink">{tf('{n} out of stock', { n: num(outCount) })}</span>
+          <span className="block text-[11px] text-ink3">{tt('reorder now')}</span></span>
         </Link>
       </div>
 
       <div className={cx('card flex flex-wrap items-center gap-x-6 gap-y-2 p-4', munafa >= 0 ? 'ring-1 ring-ok/40' : 'ring-1 ring-bad/40')}>
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-wider text-ink3">Aaj ka Munafa</p>
+          <p className="text-[10px] font-bold uppercase tracking-wider text-ink3">{tt('Aaj ka Munafa')}</p>
           <p className={cx('text-3xl font-extrabold', munafa >= 0 ? 'text-ok' : 'text-bad')}><CountUp value={Math.round(munafa)} format={(n) => money(n, s.currency)} /></p>
         </div>
         <div className="flex gap-5 text-xs">
-          <span><span className="block text-ink3">Aaj ki bikri</span><b className="text-sm text-ink">{money(todayRevenue, s.currency)}</b> · {todaySales.length} bills</span>
-          <span><span className="block text-ink3">Gross profit (COGS ke baad)</span><b className="text-sm text-ink">{money(todayGross, s.currency)}</b></span>
-          <span><span className="block text-ink3">Aaj ke kharche</span><b className="text-sm text-ink">− {money(todayExp, s.currency)}</b></span>
+          <span><span className="block text-ink3">{tt('Aaj ki bikri')}</span><b className="text-sm text-ink">{money(todayRevenue, s.currency)}</b> · {tf('{n} bills', { n: todaySales.length })}</span>
+          <span><span className="block text-ink3">{tt('Gross profit (COGS ke baad)')}</span><b className="text-sm text-ink">{money(todayGross, s.currency)}</b></span>
+          <span><span className="block text-ink3">{tt('Aaj ke kharche')}</span><b className="text-sm text-ink">− {money(todayExp, s.currency)}</b></span>
         </div>
-        <span className="ml-auto hidden text-[11px] text-ink3 sm:block">Munafa = bill profit − aaj ke expenses</span>
+        <span className="ml-auto hidden text-[11px] text-ink3 sm:block">{tt('Munafa = bill profit − aaj ke expenses')}</span>
       </div>
 
       <Card>
@@ -216,14 +216,14 @@ export default function Dashboard() {
             </svg>
             <div className="text-center">
               <p className={cx('text-xl font-extrabold', hScore >= 80 ? 'text-ok' : hScore >= 60 ? 'text-warn' : 'text-bad')}>{hScore}</p>
-              <p className="text-[8px] uppercase tracking-wide text-ink3">health</p>
+              <p className="text-[8px] uppercase tracking-wide text-ink3">{tt('health')}</p>
             </div>
           </div>
           <div className="min-w-0 flex-1">
-            <SectionTitle title="Business Health" sub="Score aur salah — aapke asal data se, har salah ke saath seedha link"
-              right={<Link to="/insights" className="text-[11px] font-bold text-brand">Poora Insights →</Link>} />
+            <SectionTitle title={tt('Business Health')} sub={tt('Score aur salah — aapke asal data se, har salah ke saath seedha link')}
+              right={<Link to="/insights" className="text-[11px] font-bold text-brand">{tt('Poora Insights →')}</Link>} />
             {hNudges.length === 0 ? (
-              <p className="flex items-center gap-1.5 text-xs text-ok"><HeartPulse size={14} /> Sab badhiya chal raha hai — koi salah nahi.</p>
+              <p className="flex items-center gap-1.5 text-xs text-ok"><HeartPulse size={14} /> {tt('Sab badhiya chal raha hai — koi salah nahi.')}</p>
             ) : (
               <div className="grid gap-1.5 lg:grid-cols-2">
                 {hNudges.slice(0, 4).map((n) => (
@@ -247,15 +247,15 @@ export default function Dashboard() {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label={tt('Revenue')} value={moneyShort(revenue, s.currency)} icon={<IndianRupee size={16} />}
           sub={<span className={cx('inline-flex items-center gap-0.5 font-bold', growth >= 0 ? 'text-ok' : 'text-bad')}>
-            {growth >= 0 ? <ArrowUpRight size={12} /> : <ArrowDownRight size={12} />}{Math.abs(growth).toFixed(1)}% vs prev</span>} />
-        <Stat label="Gross Profit" value={moneyShort(profit, s.currency)} tone="ok" icon={<TrendingUp size={16} />} sub={`${revenue ? ((profit / revenue) * 100).toFixed(1) : 0}% margin`} />
-        <Stat label="Orders" value={num(orders)} icon={<ShoppingBag size={16} />} sub={`AOV ${money(aov, s.currency)}`} />
-        <Stat label={tt('Expenses')} value={moneyShort(expenseTotal, s.currency)} tone="warn" icon={<Percent size={16} />} sub={`Net ${moneyShort(profit - expenseTotal, s.currency)}`} />
+            {growth >= 0 ? <ArrowUpRight size={12} /> : <ArrowDownRight size={12} />}{tf('{v}% vs prev', { v: Math.abs(growth).toFixed(1) })}</span>} />
+        <Stat label={tt('Gross Profit')} value={moneyShort(profit, s.currency)} tone="ok" icon={<TrendingUp size={16} />} sub={tf('{v}% margin', { v: revenue ? ((profit / revenue) * 100).toFixed(1) : 0 })} />
+        <Stat label={tt('Orders')} value={num(orders)} icon={<ShoppingBag size={16} />} sub={tf('AOV {amount}', { amount: money(aov, s.currency) })} />
+        <Stat label={tt('Expenses')} value={moneyShort(expenseTotal, s.currency)} tone="warn" icon={<Percent size={16} />} sub={tf('Net {amount}', { amount: moneyShort(profit - expenseTotal, s.currency) })} />
       </div>
 
       <div className="grid gap-3 lg:grid-cols-3">
         <Card className="lg:col-span-2">
-          <SectionTitle title="Revenue & profit" sub="Daily trend" />
+          <SectionTitle title={tt('Revenue & profit')} sub={tt('Daily trend')} />
           <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={series} margin={{ left: -22, right: 6, top: 6 }}>
@@ -281,9 +281,9 @@ export default function Dashboard() {
         </Card>
 
         <Card>
-          <SectionTitle title="Payment mix" sub="Share of revenue" />
-          {sales.length === 0 ? <Empty title="No sales yet" /> : payMix.length === 0 ? (
-            <div className="grid h-56 place-items-center text-xs text-ink3">No sales in this period — pick a wider range.</div>
+          <SectionTitle title={tt('Payment mix')} sub={tt('Share of revenue')} />
+          {sales.length === 0 ? <Empty title={tt('No sales yet')} /> : payMix.length === 0 ? (
+            <div className="grid h-56 place-items-center text-xs text-ink3">{tt('No sales in this period — pick a wider range.')}</div>
           ) : (
             <div className="h-56">
               <ResponsiveContainer width="100%" height="100%">
@@ -308,7 +308,7 @@ export default function Dashboard() {
 
       <div className="grid gap-3 lg:grid-cols-3">
         <Card>
-          <SectionTitle title="Hourly heatmap" sub="Peak billing hours" />
+          <SectionTitle title={tt('Hourly heatmap')} sub={tt('Peak billing hours')} />
           <div className="h-40">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={hourly} margin={{ left: -28, right: 4 }}>
@@ -322,9 +322,9 @@ export default function Dashboard() {
         </Card>
 
         <Card>
-          <SectionTitle title="Top products" sub="By revenue" right={<Link to="/reports" className="text-[11px] font-bold text-brand">All →</Link>} />
+          <SectionTitle title={tt('Top products')} sub={tt('By revenue')} right={<Link to="/reports" className="text-[11px] font-bold text-brand">{tt('All →')}</Link>} />
           <div className="space-y-2">
-            {topProducts.length === 0 && (sales.length === 0 ? <Empty title="No data" /> : <p className="text-xs text-ink3">No sales in this period.</p>)}
+            {topProducts.length === 0 && (sales.length === 0 ? <Empty title={tt('No data')} /> : <p className="text-xs text-ink3">{tt('No sales in this period.')}</p>)}
             {topProducts.map((p, i) => (
               <div key={p.name} className="flex items-center gap-2.5">
                 <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-surface2 text-[11px] font-bold text-ink3">{i + 1}</span>
@@ -341,15 +341,15 @@ export default function Dashboard() {
         </Card>
 
         <Card>
-          <SectionTitle title="Attention needed" sub="Live alerts" />
+          <SectionTitle title={tt('Attention needed')} sub={tt('Live alerts')} />
           <div className="space-y-2">
-            <AlertRow to="/inventory" icon={<PackageX size={15} />} tone="bad" label="Out of stock" value={outStock.length} />
-            <AlertRow to="/inventory" icon={<AlertTriangle size={15} />} tone="warn" label="Low stock" value={lowStock.length} />
-            <AlertRow to="/inventory?tab=expiry" icon={<CalendarClock size={15} />} tone="warn" label="Expiring soon" value={expB.soon.length} />
-            <AlertRow to="/inventory?tab=expiry" icon={<CalendarClock size={15} />} tone="bad" label="Already expired" value={expB.expired.length} />
-            <AlertRow to="/customers" icon={<Users size={15} />} tone="brand" label="Credit dues" value={dues.length} />
+            <AlertRow to="/inventory" icon={<PackageX size={15} />} tone="bad" label={tt('Out of stock')} value={outStock.length} />
+            <AlertRow to="/inventory" icon={<AlertTriangle size={15} />} tone="warn" label={tt('Low stock')} value={lowStock.length} />
+            <AlertRow to="/inventory?tab=expiry" icon={<CalendarClock size={15} />} tone="warn" label={tt('Expiring soon')} value={expB.soon.length} />
+            <AlertRow to="/inventory?tab=expiry" icon={<CalendarClock size={15} />} tone="bad" label={tt('Already expired')} value={expB.expired.length} />
+            <AlertRow to="/customers" icon={<Users size={15} />} tone="brand" label={tt('Credit dues')} value={dues.length} />
             <div className="mt-3 rounded-xl border border-line bg-surface2/60 p-3">
-              <p className="text-[11px] uppercase tracking-wider text-ink3">Stock valuation (cost)</p>
+              <p className="text-[11px] uppercase tracking-wider text-ink3">{tt('Stock valuation (cost)')}</p>
               <p className="text-lg font-extrabold text-ink">{money(stockValue, s.currency)}</p>
             </div>
           </div>
@@ -357,19 +357,19 @@ export default function Dashboard() {
       </div>
 
       <Card>
-        <SectionTitle title="Recent invoices" right={<Link to="/sales" className="text-[11px] font-bold text-brand">View all →</Link>} />
+        <SectionTitle title={tt('Recent invoices')} right={<Link to="/sales" className="text-[11px] font-bold text-brand">{tt('View all →')}</Link>} />
         <div className="divide-y divide-line">
           {sales.slice(0, 8).map((x: any) => (
             <div key={x.id} className="flex items-center gap-3 py-2">
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold text-ink">{x.invoiceNo} <span className="text-ink3">· {x.customerName ?? 'Walk-in'}</span></p>
-                <p className="text-[11px] text-ink3">{ago(x.ts)} · {x.lines.length} items · {x.payMode}</p>
+                <p className="truncate text-sm font-semibold text-ink">{x.invoiceNo} <span className="text-ink3">· {x.customerName ?? tt('Walk-in')}</span></p>
+                <p className="text-[11px] text-ink3">{ago(x.ts)} · {tf('{n} items', { n: x.lines.length })} · {x.payMode}</p>
               </div>
               {x.status !== 'completed' && <Badge tone="bad">{x.status}</Badge>}
               <span className="font-mono text-sm font-bold text-ink">{money(x.total, s.currency)}</span>
             </div>
           ))}
-          {sales.length === 0 && <Empty title="No sales recorded" sub="Head to Billing to create your first invoice." />}
+          {sales.length === 0 && <Empty title={tt('No sales recorded')} sub={tt('Head to Billing to create your first invoice.')} />}
         </div>
       </Card>
     </div>
@@ -378,6 +378,7 @@ export default function Dashboard() {
 
 /** Phase G6 — Owner report strip + backup ki chetaavni (jo lagu hai wahi). */
 function OwnerStrip() {
+  const tt = useT();
   const lastBackup = useSettings((x) => x.lastBackup);
   const reminderDays = useSettings((x) => x.backupReminderDays);
   const anyChannel = useUnlocked('telegram') || useUnlocked('ntfy') || useUnlocked('discord') || useUnlocked('slack') || useUnlocked('email') || useUnlocked('webhook') || useUnlocked('whatsapp');
@@ -390,16 +391,16 @@ function OwnerStrip() {
       {backupDue && (
         <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-warn/40 bg-warn/10 px-4 py-3 text-sm">
           <ShieldAlert className="text-warn" size={18} />
-          <span className="flex-1">{lastBackup ? `Backup liye hue ${Math.floor((Date.now() - lastBackup) / 86400000)} din ho gaye.` : 'Abhi tak koi backup nahi liya gaya.'} Phone kho gaya to dukaan ka data bhi jayega.</span>
-          <Link to="/settings?tab=backup" className="btn-primary px-4 py-2">Abhi backup lo</Link>
+          <span className="flex-1">{lastBackup ? tf('Backup liye hue {n} din ho gaye.', { n: Math.floor((Date.now() - lastBackup) / 86400000) }) : tt('Abhi tak koi backup nahi liya gaya.')} {tt('Phone kho gaya to dukaan ka data bhi jayega.')}</span>
+          <Link to="/settings?tab=backup" className="btn-primary px-4 py-2">{tt('Abhi backup lo')}</Link>
         </div>
       )}
       {anyChannel && (
         <Card>
-          <SectionTitle title="Owner Report" sub="Aaj ki report jude hue channels par bhejo"
+          <SectionTitle title={tt('Owner Report')} sub={tt('Aaj ki report jude hue channels par bhejo')}
             right={<div className="flex gap-2">
-              <button className="btn-soft" onClick={async () => setText((await buildOwnerReport()).text)}>Preview</button>
-              <button className="btn-primary" disabled={busy} onClick={async () => { setBusy(true); const sent = await sendOwnerReport(); toast(sent.length ? `Report gaya: ${sent.join(', ')}` : 'Koi channel toggle on nahi', sent.length ? 'ok' : 'warn'); setBusy(false); }}><Send size={15} /> {busy ? 'Bhej raha…' : 'Bhejo'}</button>
+              <button className="btn-soft" onClick={async () => setText((await buildOwnerReport()).text)}>{tt('Preview')}</button>
+              <button className="btn-primary" disabled={busy} onClick={async () => { setBusy(true); const sent = await sendOwnerReport(); toast(sent.length ? tf('Report gaya: {channels}', { channels: sent.join(', ') }) : tt('Koi channel toggle on nahi'), sent.length ? 'ok' : 'warn'); setBusy(false); }}><Send size={15} /> {busy ? tt('Bhej raha…') : tt('Bhejo')}</button>
             </div>} />
           {text && <pre className="whitespace-pre-wrap rounded-xl bg-surface2 p-3 text-xs leading-relaxed text-ink2">{text}</pre>}
         </Card>

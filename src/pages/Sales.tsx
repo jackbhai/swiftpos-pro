@@ -9,6 +9,7 @@ import { money, moneyShort, dt, rangeFor, num } from '@/lib/format';
 import { downloadCSV } from '@/lib/csv';
 import { Card, Stat, Modal, Empty, SearchBar, Badge, Tabs, Field, Input } from '@/components/ui';
 import { useSettings, useShop } from '@/store/settings';
+import { useT, tf } from '@/lib/i18n';
 import { receiptHTML, printHTML } from '@/lib/receipt';
 import { refundSale, voidSale } from '@/lib/sale';
 import { toast } from '@/store/ui';
@@ -25,6 +26,7 @@ export default function SalesPage() {
   // Freedom First: pabandi sirf tab, jab malik ne Role Restrictions ON kiye hon.
   const canRefund = !enforceRoles || !role || permsFor(role).refund;
   const { terms } = useShop();
+  const tt = useT();
   const [q, setQ] = useState('');
   const [period, setPeriod] = useState<'today' | '7d' | '30d' | 'month' | 'all'>('today');
   const [mode, setMode] = useState('all');
@@ -54,33 +56,33 @@ export default function SalesPage() {
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label={terms.sales} value={num(list.length)} />
-        <Stat label="Revenue" value={moneyShort(revenue, s.currency)} tone="ok" />
-        <Stat label="Profit" value={moneyShort(profit, s.currency)} tone="ok" />
-        <Stat label="Avg ticket" value={moneyShort(list.length ? revenue / list.length : 0, s.currency)} />
+        <Stat label={tt('Revenue')} value={moneyShort(revenue, s.currency)} tone="ok" />
+        <Stat label={tt('Profit')} value={moneyShort(profit, s.currency)} tone="ok" />
+        <Stat label={tt('Avg ticket')} value={moneyShort(list.length ? revenue / list.length : 0, s.currency)} />
       </div>
 
       <Card className="space-y-2">
         <div className="flex flex-wrap items-center gap-2">
-          <SearchBar value={q} onChange={setQ} placeholder="Invoice, customer, item…" />
+          <SearchBar value={q} onChange={setQ} placeholder={tt('Invoice, customer, item…')} />
           <button className="btn-ghost" onClick={() => downloadCSV(`sales-${period}.csv`, list.map((x: Sale) => ({
             invoice: x.invoiceNo, date: dt(x.ts), customer: x.customerName ?? 'Walk-in', items: x.lines.length,
             subtotal: x.subTotal, discount: x.billDiscount + x.itemDiscount + x.couponValue, gst: x.gstAmount,
             total: x.total, profit: x.profit, mode: x.payMode, status: x.status, staff: x.staffName ?? '',
-          })))}><Download size={15} /> Export</button>
+          })))}><Download size={15} /> {tt('Export')}</button>
         </div>
         <div className="flex flex-wrap gap-2">
           <Tabs active={period} onChange={(v) => setPeriod(v as any)} tabs={[
-            { id: 'today', label: 'Today' }, { id: '7d', label: '7d' }, { id: '30d', label: '30d' },
-            { id: 'month', label: 'This month' }, { id: 'all', label: 'All' },
+            { id: 'today', label: tt('Today') }, { id: '7d', label: '7d' }, { id: '30d', label: '30d' },
+            { id: 'month', label: tt('This month') }, { id: 'all', label: tt('All') },
           ]} />
           <Tabs active={mode} onChange={setMode} tabs={[
-            { id: 'all', label: 'All modes' }, { id: 'cash', label: 'Cash' }, { id: 'upi', label: 'UPI' },
-            { id: 'card', label: 'Card' }, { id: 'credit', label: 'Credit' },
+            { id: 'all', label: tt('All modes') }, { id: 'cash', label: tt('Cash') }, { id: 'upi', label: 'UPI' },
+            { id: 'card', label: tt('Card') }, { id: 'credit', label: tt('Credit') },
           ]} />
         </div>
       </Card>
 
-      {list.length === 0 ? <Empty title={`No ${terms.sales.toLowerCase()} in this range`} /> : (
+      {list.length === 0 ? <Empty title={tf('No {term} in this range', { term: terms.sales.toLowerCase() })} /> : (
         <Card pad={false}>
           <VirtualList
             items={list}
@@ -95,13 +97,13 @@ export default function SalesPage() {
                     <Badge tone={x.status === 'completed' ? 'ok' : 'bad'}>{x.status}</Badge>
                     <Badge tone="muted">{x.payMode}</Badge>
                   </p>
-                  <p className="truncate text-[11px] text-ink3">{dt(x.ts)} · {x.customerName ?? 'Walk-in'} · {x.lines.length} items{x.staffName ? ' · ' + x.staffName : ''}</p>
+                  <p className="truncate text-[11px] text-ink3">{dt(x.ts)} · {x.customerName ?? tt('Walk-in')} · {tf('{count} items', { count: x.lines.length })}{x.staffName ? ' · ' + x.staffName : ''}</p>
                 </div>
                 <span className="font-mono text-base font-extrabold text-ink">{money(x.total, s.currency)}</span>
                 <div className="flex gap-1">
                   <button className="btn-ghost px-2 py-1.5" onClick={() => setView(x)}><Eye size={14} /></button>
                   <button className="btn-ghost px-2 py-1.5" onClick={() => printHTML(receiptHTML(x, s, '80mm'))}><Printer size={14} /></button>
-                  <button className="btn-ghost px-2 py-1.5" onClick={() => setShare(x)} title="Share / WhatsApp"><MessageCircle size={14} /></button>
+                  <button className="btn-ghost px-2 py-1.5" onClick={() => setShare(x)} title={tt('Share / WhatsApp')}><MessageCircle size={14} /></button>
                   <button className="btn-ghost px-2 py-1.5" onClick={() => { if (!canRefund) { toast('Refund ki ijazat is role ko nahi hai', 'warn'); return; } setRefund(x); }} disabled={x.status !== 'completed'}><RotateCcw size={14} /></button>
                   <button className="btn-ghost px-2 py-1.5 text-bad" title="Sale void / delete karo" onClick={() => { if (!canRefund) { toast('Sale void ki ijazat is role ko nahi hai', 'warn'); return; } setVoiding(x); }} disabled={x.status !== 'completed'}><Trash2 size={14} /></button>
                 </div>
@@ -115,12 +117,12 @@ export default function SalesPage() {
       {/* Thermal / A4 from the invoice view opens the in-app receipt preview
           first (Print / Download image / WhatsApp live there). */}
       <ReceiptModal sale={receiptView?.sale ?? null} initialTemplate={receiptView?.tpl}
-        autoPreview doneLabel="Close" onClose={() => setReceiptView(null)} />
+        autoPreview doneLabel={tt('Close')} onClose={() => setReceiptView(null)} />
 
       <Modal open={!!view} onClose={() => setView(null)} title={view?.invoiceNo} wide
         footer={view && <div className="flex gap-2">
           <button className="btn-soft flex-1" onClick={() => { setReceiptView({ sale: view, tpl: s.a4Template }); setView(null); }}><Printer size={15} /> A4</button>
-          <button className="btn-soft flex-1" onClick={() => { setReceiptView({ sale: view, tpl: s.defaultTemplate }); setView(null); }}><Printer size={15} /> Thermal</button>
+          <button className="btn-soft flex-1" onClick={() => { setReceiptView({ sale: view, tpl: s.defaultTemplate }); setView(null); }}><Printer size={15} /> {tt('Thermal')}</button>
         </div>}>
         {view && (
           <div className="space-y-3">
@@ -130,13 +132,13 @@ export default function SalesPage() {
               </p>
             )}
             <div className="grid grid-cols-2 gap-2 text-xs">
-              <Info label="Date" value={dt(view.ts)} /><Info label="Customer" value={view.customerName ?? 'Walk-in'} />
-              <Info label="Payment" value={view.payMode.toUpperCase()} /><Info label="Billed by" value={view.staffName ?? '—'} />
-              <Info label="Channel" value={view.channel ?? 'counter'} /><Info label="Status" value={view.status} />
+              <Info label={tt('Date')} value={dt(view.ts)} /><Info label={tt('Customer')} value={view.customerName ?? tt('Walk-in')} />
+              <Info label={tt('Payment')} value={view.payMode.toUpperCase()} /><Info label={tt('Billed by')} value={view.staffName ?? '—'} />
+              <Info label={tt('Channel')} value={view.channel ?? 'counter'} /><Info label={tt('Status')} value={view.status} />
             </div>
             <div className="overflow-hidden rounded-xl border border-line">
               <table className="w-full text-xs">
-                <thead className="bg-surface2"><tr><th className="th">Item</th><th className="th text-right">Qty</th><th className="th text-right">Rate</th><th className="th text-right">Total</th></tr></thead>
+                <thead className="bg-surface2"><tr><th className="th">{tt('Item')}</th><th className="th text-right">{tt('Qty')}</th><th className="th text-right">{tt('Rate')}</th><th className="th text-right">{tt('Total')}</th></tr></thead>
                 <tbody className="divide-y divide-line">
                   {view.lines.map((l) => (
                     <tr key={l.id}><td className="td text-ink">{l.name}</td><td className="td text-right">{l.qty}</td>
@@ -147,11 +149,11 @@ export default function SalesPage() {
               </table>
             </div>
             <div className="space-y-1 rounded-xl border border-line bg-surface2/50 p-3 text-xs">
-              <Line label="Subtotal" v={view.subTotal} /><Line label="Discounts" v={-(view.billDiscount + view.itemDiscount + view.couponValue)} />
-              <Line label="Taxable" v={view.taxable} /><Line label="CGST" v={view.gstAmount / 2} /><Line label="SGST" v={view.gstAmount / 2} />
-              <Line label="Round off" v={view.roundOff} />
-              <div className="flex justify-between border-t border-line pt-1 text-sm font-extrabold text-ink"><span>Total</span><span className="font-mono">{money(view.total, s.currency)}</span></div>
-              <div className="flex justify-between text-ok"><span>Profit</span><span className="font-mono">{money(view.profit, s.currency)}</span></div>
+              <Line label={tt('Subtotal')} v={view.subTotal} /><Line label={tt('Discounts')} v={-(view.billDiscount + view.itemDiscount + view.couponValue)} />
+              <Line label={tt('Taxable')} v={view.taxable} /><Line label="CGST" v={view.gstAmount / 2} /><Line label="SGST" v={view.gstAmount / 2} />
+              <Line label={tt('Round off')} v={view.roundOff} />
+              <div className="flex justify-between border-t border-line pt-1 text-sm font-extrabold text-ink"><span>{tt('Total')}</span><span className="font-mono">{money(view.total, s.currency)}</span></div>
+              <div className="flex justify-between text-ok"><span>{tt('Profit')}</span><span className="font-mono">{money(view.profit, s.currency)}</span></div>
             </div>
             {view.payLink && <PayLinkBox sale={view} />}
             {view.irn && <p className="rounded-lg border border-ok/40 bg-ok/10 px-3 py-2 text-xs">E-Invoice IRN: <b className="font-mono">{view.irn}</b></p>}
@@ -204,6 +206,7 @@ const Line = ({ label, v }: any) => {
  *  voidSale() stock wapas, khata ulta, points ulta kar deta hai; sale
  *  record VOID badge ke saath rehta hai, mit-ta nahi. */
 function VoidModal({ sale, onClose }: { sale: Sale; onClose: () => void }) {
+  const tt = useT();
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
@@ -223,7 +226,7 @@ function VoidModal({ sale, onClose }: { sale: Sale; onClose: () => void }) {
   return (
     <Modal open onClose={onClose} title={`Sale void karo — ${sale.invoiceNo}`}
       footer={<div className="flex gap-2">
-        <button className="btn-ghost flex-1" onClick={onClose} disabled={busy}>Cancel</button>
+        <button className="btn-ghost flex-1" onClick={onClose} disabled={busy}>{tt('Cancel')}</button>
         <button className="btn-danger flex-1" onClick={confirm} disabled={busy}>{busy ? 'Void ho rahi…' : 'Haan, void karo'}</button>
       </div>}>
       <div className="space-y-2 text-sm text-ink2">
@@ -241,17 +244,18 @@ function VoidModal({ sale, onClose }: { sale: Sale; onClose: () => void }) {
 }
 
 function RefundModal({ sale, onClose }: { sale: Sale | null; onClose: () => void }) {
+  const tt = useT();
   const [amt, setAmt] = useState('');
   const s = useSettings();
   if (!sale) return null;
   return (
-    <Modal open={!!sale} onClose={onClose} title={`Refund ${sale.invoiceNo}`}
+    <Modal open={!!sale} onClose={onClose} title={tf('Refund {invoice}', { invoice: sale.invoiceNo })}
       footer={<div className="flex gap-2">
-        <button className="btn-ghost flex-1" onClick={onClose}>Cancel</button>
-        <button className="btn-danger flex-1" onClick={async () => { await refundSale(sale.id, parseFloat(amt) || undefined); toast('Refund processed'); onClose(); }}>Confirm refund</button>
+        <button className="btn-ghost flex-1" onClick={onClose}>{tt('Cancel')}</button>
+        <button className="btn-danger flex-1" onClick={async () => { await refundSale(sale.id, parseFloat(amt) || undefined); toast(tt('Refund processed')); onClose(); }}>{tt('Confirm refund')}</button>
       </div>}>
-      <p className="text-sm text-ink2">Full amount <b className="text-ink">{money(sale.total, s.currency)}</b>. Leave blank for a full refund (stock is restored automatically).</p>
-      <Field label="Partial refund amount" className="mt-3"><Input inputMode="decimal" value={amt} onChange={(e) => setAmt(e.target.value)} placeholder={String(sale.total)} /></Field>
+      <p className="text-sm text-ink2">{tf('Full amount {amount}.', { amount: money(sale.total, s.currency) })} {tt('Leave blank for a full refund (stock is restored automatically).')}</p>
+      <Field label={tt('Partial refund amount')} className="mt-3"><Input inputMode="decimal" value={amt} onChange={(e) => setAmt(e.target.value)} placeholder={String(sale.total)} /></Field>
     </Modal>
   );
 }

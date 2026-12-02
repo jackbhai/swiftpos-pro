@@ -6,6 +6,7 @@ import { money, num, dt, dOnly, cx } from '@/lib/format';
 import { downloadCSV } from '@/lib/csv';
 import { Card, Stat, Modal, Field, Input, Select, Textarea, Empty, SearchBar, Badge, Tabs, SectionTitle } from '@/components/ui';
 import { useSettings } from '@/store/settings';
+import { useT, tf } from '@/lib/i18n';
 import { toast, toastUndo } from '@/store/ui';
 import { ledgerDeleteReversal, ledgerRestoreReversal } from '@/lib/ledger';
 import { printHTML, waLink } from '@/lib/receipt';
@@ -17,6 +18,7 @@ export default function Ledger() {
   const vendors = useVendors() || [];
   const entries = useLedger() || [];
   const s = useSettings();
+  const tt = useT();
 
   const [tab, setTab] = useState<'customer' | 'vendor' | 'entries'>('customer');
   const [q, setQ] = useState('');
@@ -72,30 +74,30 @@ export default function Ledger() {
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Receivable (udhaar)" value={money(receivable, s.currency)} tone="bad" icon={<ArrowDownLeft size={16} />} sub={`${custRows.filter((c: any) => c.credit > 0).length} customers`} />
-        <Stat label="Payable to vendors" value={money(payable, s.currency)} tone="warn" icon={<ArrowUpRight size={16} />} />
-        <Stat label="Customer advances" value={money(advance, s.currency)} tone="ok" />
-        <Stat label="Collected today" value={money(collectedToday, s.currency)} tone="brand" icon={<Wallet size={16} />} />
+        <Stat label={tt('Receivable (udhaar)')} value={money(receivable, s.currency)} tone="bad" icon={<ArrowDownLeft size={16} />} sub={tf('{count} customers', { count: custRows.filter((c: any) => c.credit > 0).length })} />
+        <Stat label={tt('Payable to vendors')} value={money(payable, s.currency)} tone="warn" icon={<ArrowUpRight size={16} />} />
+        <Stat label={tt('Customer advances')} value={money(advance, s.currency)} tone="ok" />
+        <Stat label={tt('Collected today')} value={money(collectedToday, s.currency)} tone="brand" icon={<Wallet size={16} />} />
       </div>
 
       <Card>
         <SectionTitle title="Khata / ledger" sub="Har udhaar, har payment — ek jagah, printable statement ke saath"
-          right={<button className="btn-primary" onClick={() => setPay({ party: 'customer', id: '', name: '', balance: 0 })}><Plus size={15} /> Record payment</button>} />
+          right={<button className="btn-primary" onClick={() => setPay({ party: 'customer', id: '', name: '', balance: 0 })}><Plus size={15} /> {tt('Record payment')}</button>} />
         <Tabs active={tab} onChange={(t) => setTab(t as any)} tabs={[
-          { id: 'customer', label: 'Customer dues', count: custRows.length },
-          { id: 'vendor', label: 'Vendor payables', count: vendRows.length },
-          { id: 'entries', label: 'All entries', count: entries.length },
+          { id: 'customer', label: tt('Customer dues'), count: custRows.length },
+          { id: 'vendor', label: tt('Vendor payables'), count: vendRows.length },
+          { id: 'entries', label: tt('All entries'), count: entries.length },
         ]} />
-        <div className="mt-2"><SearchBar value={q} onChange={setQ} placeholder="Name or phone…" /></div>
+        <div className="mt-2"><SearchBar value={q} onChange={setQ} placeholder={tt('Name or phone…')} /></div>
       </Card>
 
-      {tab === 'customer' && (custRows.length === 0 ? <Empty title="No outstanding balances" sub="Sab hisaab clear hai 🎉" icon={<BookUser size={22} />} /> : (
+      {tab === 'customer' && (custRows.length === 0 ? <Empty title={tt('No outstanding balances')} sub="Sab hisaab clear hai 🎉" icon={<BookUser size={22} />} /> : (
         <Card pad={false}>
           {custRows.map((c: any) => (
             <div key={c.id} className="flex items-center gap-2 border-b border-line px-3 py-2.5 last:border-0">
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold text-ink">{c.name}</p>
-                <p className="truncate text-[11px] text-ink3">{c.phone}{c.lastVisit ? ' · last visit ' + dOnly(c.lastVisit) : ''}{c.creditLimit ? ' · limit ' + money(c.creditLimit, s.currency) : ''}</p>
+                <p className="truncate text-[11px] text-ink3">{c.phone}{c.lastVisit ? ' · ' + tf('last visit {date}', { date: dOnly(c.lastVisit) }) : ''}{c.creditLimit ? ' · ' + tf('limit {amount}', { amount: money(c.creditLimit, s.currency) }) : ''}</p>
                 {!!c.creditLimit && (
                   <div className="mt-1.5 h-1.5 w-44 max-w-full overflow-hidden rounded-full bg-surface2">
                     <div className={cx('h-full rounded-full', c.credit > c.creditLimit ? 'bg-bad' : c.credit / c.creditLimit > 0.75 ? 'bg-warn' : 'bg-ok')}
@@ -103,17 +105,17 @@ export default function Ledger() {
                   </div>
                 )}
               </div>
-              {c.creditLimit && c.credit > c.creditLimit && <Badge tone="bad">over limit</Badge>}
+              {c.creditLimit && c.credit > c.creditLimit && <Badge tone="bad">{tt('over limit')}</Badge>}
               <span className={cx('font-mono text-sm font-bold', c.credit > 0 ? 'text-bad' : 'text-ok')}>{money(Math.abs(c.credit), s.currency)}</span>
-              <button className="rounded-lg p-1.5 text-ink3 hover:text-ok" title="WhatsApp reminder" onClick={() => remind(c)}><MessageCircle size={15} /></button>
-              <button className="rounded-lg p-1.5 text-ink3 hover:text-brand" title="Statement" onClick={() => setStatement({ party: 'customer', id: c.id, name: c.name })}><Printer size={15} /></button>
-              <button className="btn-soft px-2 py-1 text-xs" onClick={() => setPay({ party: 'customer', id: c.id, name: c.name, balance: c.credit })}>Receive</button>
+              <button className="rounded-lg p-1.5 text-ink3 hover:text-ok" title={tt('WhatsApp reminder')} onClick={() => remind(c)}><MessageCircle size={15} /></button>
+              <button className="rounded-lg p-1.5 text-ink3 hover:text-brand" title={tt('Statement')} onClick={() => setStatement({ party: 'customer', id: c.id, name: c.name })}><Printer size={15} /></button>
+              <button className="btn-soft px-2 py-1 text-xs" onClick={() => setPay({ party: 'customer', id: c.id, name: c.name, balance: c.credit })}>{tt('Receive')}</button>
             </div>
           ))}
         </Card>
       ))}
 
-      {tab === 'vendor' && (vendRows.length === 0 ? <Empty title="No vendor payables" icon={<BookUser size={22} />} /> : (
+      {tab === 'vendor' && (vendRows.length === 0 ? <Empty title={tt('No vendor payables')} icon={<BookUser size={22} />} /> : (
         <Card pad={false}>
           {vendRows.map((v: any) => (
             <div key={v.id} className="flex items-center gap-2 border-b border-line px-3 py-2.5 last:border-0">
@@ -123,16 +125,16 @@ export default function Ledger() {
               </div>
               <span className="font-mono text-sm font-bold text-warn">{money(v.payable, s.currency)}</span>
               <button className="rounded-lg p-1.5 text-ink3 hover:text-brand" onClick={() => setStatement({ party: 'vendor', id: v.id, name: v.name })}><Printer size={15} /></button>
-              <button className="btn-soft px-2 py-1 text-xs" onClick={() => setPay({ party: 'vendor', id: v.id, name: v.name, balance: v.payable })}>Pay</button>
+              <button className="btn-soft px-2 py-1 text-xs" onClick={() => setPay({ party: 'vendor', id: v.id, name: v.name, balance: v.payable })}>{tt('Pay')}</button>
             </div>
           ))}
         </Card>
       ))}
 
-      {tab === 'entries' && (entries.length === 0 ? <Empty title="No ledger entries yet" sub="Record a payment to start the khata." /> : (
+      {tab === 'entries' && (entries.length === 0 ? <Empty title={tt('No ledger entries yet')} sub={tt('Record a payment to start the khata.')} /> : (
         <Card pad={false}>
           <div className="flex items-center justify-between p-3">
-            <SectionTitle title="Payment history" sub={`${num(entries.length)} entries`} />
+            <SectionTitle title={tt('Payment history')} sub={tf('{count} entries', { count: num(entries.length) })} />
             <button className="btn-ghost px-2 py-1 text-xs" onClick={() => downloadCSV('ledger.csv', entries.map((e: LedgerEntry) => ({
               date: dt(e.ts), party: e.partyName, type: e.party, direction: e.direction, amount: e.amount, mode: e.mode, ref: e.ref || '', note: e.note || '',
             })))}><Download size={13} /> CSV</button>
@@ -165,6 +167,7 @@ export default function Ledger() {
 function PaymentEntry({ init, customers, vendors, onClose }:
   { init: { party: 'customer' | 'vendor'; id: string; name: string; balance: number }; customers: any[]; vendors: any[]; onClose: () => void }) {
   const s = useSettings();
+  const tt = useT();
   const [party, setParty] = useState(init.party);
   const [id, setId] = useState(init.id);
   const [amount, setAmount] = useState(init.balance > 0 ? String(Math.abs(init.balance)) : '');
@@ -182,8 +185,8 @@ function PaymentEntry({ init, customers, vendors, onClose }:
     // aur balance do baar kat jata tha (owner bug class).
     if (busy) return;
     const amt = +amount;
-    if (!id) return toast('Select a party', 'err');
-    if (!amt || amt <= 0) return toast('Enter an amount', 'err');
+    if (!id) return toast(tt('Select a party'), 'err');
+    if (!amt || amt <= 0) return toast(tt('Enter an amount'), 'err');
     setBusy(true);
     try {
       const after = +(balance - amt).toFixed(2);
@@ -202,32 +205,32 @@ function PaymentEntry({ init, customers, vendors, onClose }:
   };
 
   return (
-    <Modal open onClose={onClose} title={direction === 'in' ? 'Receive payment' : 'Pay vendor'}
-      footer={<button className="btn-primary w-full" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save entry'}</button>}>
+    <Modal open onClose={onClose} title={direction === 'in' ? tt('Receive payment') : tt('Pay vendor')}
+      footer={<button className="btn-primary w-full" disabled={busy} onClick={save}>{busy ? tt('Saving…') : tt('Save entry')}</button>}>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Party type">
+        <Field label={tt('Party type')}>
           <Select value={party} onChange={(e) => { setParty(e.target.value as any); setId(''); }}>
-            <option value="customer">Customer (receive)</option>
-            <option value="vendor">Vendor (pay)</option>
+            <option value="customer">{tt('Customer (receive)')}</option>
+            <option value="vendor">{tt('Vendor (pay)')}</option>
           </Select>
         </Field>
-        <Field label={party === 'customer' ? 'Customer' : 'Vendor'}>
+        <Field label={party === 'customer' ? tt('Customer') : tt('Vendor')}>
           <Select value={id} onChange={(e) => setId(e.target.value)}>
-            <option value="">Select…</option>
+            <option value="">{tt('Select…')}</option>
             {options.map((o: any) => <option key={o.id} value={o.id}>{o.name}{o.phone ? ' · ' + o.phone : ''}</option>)}
           </Select>
         </Field>
       </div>
       {selected && (
         <p className={cx('mt-3 rounded-xl border p-3 text-xs', balance > 0 ? 'border-bad/30 bg-bad/10 text-bad' : 'border-ok/30 bg-ok/10 text-ok')}>
-          Current balance: <b>{money(Math.abs(balance), s.currency)}</b> {balance > 0 ? (party === 'customer' ? 'to collect' : 'to pay') : 'advance'}
+          {tf('Current balance: {amount}', { amount: money(Math.abs(balance), s.currency) })} {balance > 0 ? (party === 'customer' ? tt('to collect') : tt('to pay')) : tt('advance')}
         </p>
       )}
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
-        <Field label="Amount"><Input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} autoFocus /></Field>
-        <Field label="Mode">
+        <Field label={tt('Amount')}><Input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} autoFocus /></Field>
+        <Field label={tt('Mode')}>
           <Select value={mode} onChange={(e) => setMode(e.target.value)}>
-            <option value="cash">Cash</option><option value="upi">UPI</option><option value="card">Card</option><option value="wallet">Wallet</option>
+            <option value="cash">{tt('Cash')}</option><option value="upi">UPI</option><option value="card">{tt('Card')}</option><option value="wallet">{tt('Wallet')}</option>
           </Select>
         </Field>
       </div>
@@ -236,9 +239,9 @@ function PaymentEntry({ init, customers, vendors, onClose }:
           <button key={i} className="btn-soft px-2 py-1 text-xs" onClick={() => setAmount(String(Math.round(v)))}>{money(Math.round(v), s.currency)}</button>
         ))}
       </div>
-      <Field label="Note" className="mt-3"><Textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Cheque no, remark…" /></Field>
+      <Field label={tt('Note')} className="mt-3"><Textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder={tt('Cheque no, remark…')} /></Field>
       {selected && +amount > 0 && (
-        <p className="mt-3 text-[11px] text-ink3">Balance after this entry: <b className="text-ink">{money(Math.abs(balance - +amount), s.currency)}</b></p>
+        <p className="mt-3 text-[11px] text-ink3">{tf('Balance after this entry: {amount}', { amount: money(Math.abs(balance - +amount), s.currency) })}</p>
       )}
     </Modal>
   );
@@ -246,6 +249,7 @@ function PaymentEntry({ init, customers, vendors, onClose }:
 
 function StatementModal({ party, entries, onClose }: { party: { party: 'customer' | 'vendor'; id: string; name: string }; entries: LedgerEntry[]; onClose: () => void }) {
   const s = useSettings();
+  const tt = useT();
   const rows = entries.filter((e) => e.partyId === party.id).sort((a, b) => a.ts - b.ts);
   const html = `<html><head><meta charset="utf-8"><title>Statement ${party.name}</title><style>
     body{font-family:system-ui,Arial;padding:22px;color:#111}table{width:100%;border-collapse:collapse;font-size:12px;margin-top:12px}
@@ -259,9 +263,9 @@ function StatementModal({ party, entries, onClose }: { party: { party: 'customer
     <p class=muted>E&OE. This statement is generated from ${s.shopName || 'shop'} records.</p></body></html>`;
 
   return (
-    <Modal open onClose={onClose} wide title={`Statement · ${party.name}`}
-      footer={<button className="btn-primary w-full" onClick={() => printHTML(html)}><Printer size={15} /> Print statement</button>}>
-      {rows.length === 0 ? <Empty title="No entries for this party yet" /> : (
+    <Modal open onClose={onClose} wide title={tf('Statement · {name}', { name: party.name })}
+      footer={<button className="btn-primary w-full" onClick={() => printHTML(html)}><Printer size={15} /> {tt('Print statement')}</button>}>
+      {rows.length === 0 ? <Empty title={tt('No entries for this party yet')} /> : (
         <div className="max-h-96 overflow-auto">
           {rows.map((e) => (
             <div key={e.id} className="flex items-center gap-2 border-b border-line py-2 text-xs last:border-0">

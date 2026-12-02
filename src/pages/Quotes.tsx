@@ -8,6 +8,7 @@ import { useCatalog, useDebounced, searchProducts } from '@/hooks/useCatalog';
 import { money, dt, cx } from '@/lib/format';
 import { Card, Stat, Modal, Field, Input, Select, Empty, SearchBar, Badge, Textarea, Tabs, SectionTitle } from '@/components/ui';
 import { useSettings } from '@/store/settings';
+import { useT, tf } from '@/lib/i18n';
 import { useCart } from '@/store/cart';
 import { toast, toastUndo } from '@/store/ui';
 import { printHTML, waLink } from '@/lib/receipt';
@@ -19,6 +20,7 @@ export default function Quotes() {
   const quotes = useLiveQuery(() => db.quotes.orderBy('ts').reverse().toArray(), [], [] as Quote[]) || [];
   const customers = useCustomers() || [];
   const s = useSettings();
+  const tt = useT();
   const nav = useNavigate();
   const [tab, setTab] = useState('open');
   const [q, setQ] = useState('');
@@ -37,7 +39,7 @@ export default function Quotes() {
   const convert = (x: Quote) => {
     useCart.getState().load(x.lines, x.customerId, x.customerName);
     db.quotes.update(x.id, { status: 'converted' });
-    toast('Loaded into billing cart');
+    toast(tt('Loaded into billing cart'));
     nav('/pos');
   };
 
@@ -54,41 +56,41 @@ export default function Quotes() {
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Open quotes" value={quotes.filter((x) => x.status === 'open').length} tone="brand" icon={<FileText size={16} />} />
-        <Stat label="Open value" value={money(openValue, s.currency)} tone="warn" />
-        <Stat label="Converted" value={money(wonValue, s.currency)} tone="ok" />
-        <Stat label="Win rate" value={winRate.toFixed(0) + '%'} tone="ok" />
+        <Stat label={tt('Open quotes')} value={quotes.filter((x) => x.status === 'open').length} tone="brand" icon={<FileText size={16} />} />
+        <Stat label={tt('Open value')} value={money(openValue, s.currency)} tone="warn" />
+        <Stat label={tt('Converted')} value={money(wonValue, s.currency)} tone="ok" />
+        <Stat label={tt('Win rate')} value={winRate.toFixed(0) + '%'} tone="ok" />
       </div>
 
       <Card>
-        <SectionTitle title="Quotations & estimates" sub="Share a price before billing; convert to invoice in one tap"
-          right={<button className="btn-primary" onClick={() => setEditor(blankQuote())}><Plus size={15} /> New quote</button>} />
-        <Tabs tabs={[{ id: 'open', label: 'Open' }, { id: 'converted', label: 'Converted' }, { id: 'expired', label: 'Expired' }, { id: 'all', label: 'All' }]} active={tab} onChange={setTab} />
-        <div className="mt-2"><SearchBar value={q} onChange={setQ} placeholder="Quote no or customer…" right={<Search size={15} className="text-ink3" />} /></div>
+        <SectionTitle title={tt('Quotations & estimates')} sub={tt('Share a price before billing; convert to invoice in one tap')}
+          right={<button className="btn-primary" onClick={() => setEditor(blankQuote())}><Plus size={15} /> {tt('New quote')}</button>} />
+        <Tabs tabs={[{ id: 'open', label: tt('Open') }, { id: 'converted', label: tt('Converted') }, { id: 'expired', label: tt('Expired') }, { id: 'all', label: tt('All') }]} active={tab} onChange={setTab} />
+        <div className="mt-2"><SearchBar value={q} onChange={setQ} placeholder={tt('Quote no or customer…')} right={<Search size={15} className="text-ink3" />} /></div>
       </Card>
 
-      {list.length === 0 ? <Empty title="No quotes yet" sub="Create an estimate and share it on WhatsApp." icon={<FileText size={22} />}
-        action={<button className="btn-primary mt-2" onClick={() => setEditor(blankQuote())}><Plus size={15} /> New quote</button>} /> : (
+      {list.length === 0 ? <Empty title={tt('No quotes yet')} sub={tt('Create an estimate and share it on WhatsApp.')} icon={<FileText size={22} />}
+        action={<button className="btn-primary mt-2" onClick={() => setEditor(blankQuote())}><Plus size={15} /> {tt('New quote')}</button>} /> : (
         <Card pad={false}>
           {list.map((x) => (
             <div key={x.id} className="flex items-center gap-2 border-b border-line px-3 py-2.5 last:border-0">
               <button className="min-w-0 flex-1 text-left" onClick={() => setEditor(x)}>
-                <p className="truncate text-sm font-semibold text-ink">{x.quoteNo} · {x.customerName || 'Walk-in'}</p>
-                <p className="truncate text-[11px] text-ink3">{dt(x.ts)} · {x.lines.length} items{x.validTill ? ' · valid till ' + x.validTill : ''}</p>
+                <p className="truncate text-sm font-semibold text-ink">{x.quoteNo} · {x.customerName || tt('Walk-in')}</p>
+                <p className="truncate text-[11px] text-ink3">{dt(x.ts)} · {tf('{count} items', { count: x.lines.length })}{x.validTill ? ' · ' + tf('valid till {date}', { date: x.validTill }) : ''}</p>
               </button>
               <Badge tone={x.status === 'converted' ? 'ok' : x.status === 'expired' ? 'bad' : 'warn'}>{x.status}</Badge>
-              {x.challanAt && <Badge tone="brand">Challan issued · {dt(x.challanAt)}</Badge>}
+              {x.challanAt && <Badge tone="brand">{tf('Challan issued · {date}', { date: dt(x.challanAt) })}</Badge>}
               <span className="font-mono text-sm font-bold text-ink">{money(x.total, s.currency)}</span>
               <button className="rounded-lg p-1.5 text-ink3 hover:text-brand" onClick={() => print(x)}><Printer size={15} /></button>
               <button className="rounded-lg p-1.5 text-ink3 hover:text-ok" onClick={() => share(x)}><Share2 size={15} /></button>
               {x.status === 'open' && !x.challanAt && (
                 <button className="btn-soft px-2 py-1 text-xs" title="Samaan site par bhej diya, bill baad me — challan mark karein"
                   onClick={async () => { await db.quotes.update(x.id, { challanAt: Date.now() }); await logActivity('quote', `Challan issued on ${x.quoteNo}`); toast(`${x.quoteNo} — challan issued (unbilled delivery)`); }}>
-                  <Truck size={13} /> Challan
+                  <Truck size={13} /> {tt('Challan')}
                 </button>
               )}
-              {x.status === 'open' && <button className="btn-soft px-2 py-1 text-xs" onClick={() => convert(x)}><ShoppingCart size={13} /> Bill</button>}
-              <button className="rounded-lg p-1.5 text-ink3 hover:text-bad" onClick={async () => { await db.quotes.delete(x.id); toastUndo(`${x.quoteNo} deleted`, async () => { await db.quotes.put(x); toast('Restored'); }); }}><Trash2 size={15} /></button>
+              {x.status === 'open' && <button className="btn-soft px-2 py-1 text-xs" onClick={() => convert(x)}><ShoppingCart size={13} /> {tt('Bill')}</button>}
+              <button className="rounded-lg p-1.5 text-ink3 hover:text-bad" onClick={async () => { await db.quotes.delete(x.id); toastUndo(tf('{no} deleted', { no: x.quoteNo }), async () => { await db.quotes.put(x); toast(tt('Restored')); }); }}><Trash2 size={15} /></button>
             </div>
           ))}
         </Card>
@@ -107,6 +109,7 @@ const blankQuote = (): Quote => ({
 
 function QuoteEditor({ quote, onClose }: { quote: Quote; onClose: () => void }) {
   const s = useSettings();
+  const tt = useT();
   const customers = useCustomers() || [];
   const { products } = useCatalog();
   const [f, setF] = useState<Quote>(quote);
@@ -125,31 +128,31 @@ function QuoteEditor({ quote, onClose }: { quote: Quote; onClose: () => void }) 
   };
 
   const save = async () => {
-    if (!f.lines.length) return toast('Add at least one item', 'err');
-    if (f.id) { await db.quotes.put(f); toast('Quote updated'); }
-    else { const rec = { ...f, id: uid('q_'), ts: Date.now() }; await db.quotes.add(rec); await logActivity('quote', `Created ${rec.quoteNo}`); toast('Quote created'); }
+    if (!f.lines.length) return toast(tt('Add at least one item'), 'err');
+    if (f.id) { await db.quotes.put(f); toast(tt('Quote updated')); }
+    else { const rec = { ...f, id: uid('q_'), ts: Date.now() }; await db.quotes.add(rec); await logActivity('quote', `Created ${rec.quoteNo}`); toast(tt('Quote created')); }
     onClose();
   };
 
   return (
-    <Modal open onClose={onClose} wide title={f.id ? `Edit ${f.quoteNo}` : 'New quote'}
+    <Modal open onClose={onClose} wide title={f.id ? tf('Edit {no}', { no: f.quoteNo }) : tt('New quote')}
       footer={<div className="flex items-center gap-2">
-        <div className="flex-1"><p className="text-[10px] uppercase tracking-wide text-ink3">Total</p><p className="font-mono text-lg font-bold text-brand">{money(f.total, s.currency)}</p></div>
-        <button className="btn-soft" onClick={() => printHTML(quoteHTML(f, s))}><Printer size={15} /> Print</button>
-        <button className="btn-primary" onClick={save}>Save quote</button>
+        <div className="flex-1"><p className="text-[10px] uppercase tracking-wide text-ink3">{tt('Total')}</p><p className="font-mono text-lg font-bold text-brand">{money(f.total, s.currency)}</p></div>
+        <button className="btn-soft" onClick={() => printHTML(quoteHTML(f, s))}><Printer size={15} /> {tt('Print')}</button>
+        <button className="btn-primary" onClick={save}>{tt('Save quote')}</button>
       </div>}>
       <div className="grid gap-3 sm:grid-cols-3">
-        <Field label="Quote no"><Input value={f.quoteNo} onChange={(e) => setF({ ...f, quoteNo: e.target.value })} /></Field>
-        <Field label="Customer">
+        <Field label={tt('Quote no')}><Input value={f.quoteNo} onChange={(e) => setF({ ...f, quoteNo: e.target.value })} /></Field>
+        <Field label={tt('Customer')}>
           <Select value={f.customerId || ''} onChange={(e) => { const c = customers.find((x: any) => x.id === e.target.value); setF({ ...f, customerId: c?.id, customerName: c?.name }); }}>
-            <option value="">Walk-in</option>
+            <option value="">{tt('Walk-in')}</option>
             {customers.map((c: any) => <option key={c.id} value={c.id}>{c.name} · {c.phone}</option>)}
           </Select>
         </Field>
-        <Field label="Valid till"><Input type="date" value={f.validTill || ''} onChange={(e) => setF({ ...f, validTill: e.target.value })} /></Field>
+        <Field label={tt('Valid till')}><Input type="date" value={f.validTill || ''} onChange={(e) => setF({ ...f, validTill: e.target.value })} /></Field>
       </div>
 
-      <Field label="Add item" className="mt-3"><Input value={pick} onChange={(e) => setPick(e.target.value)} placeholder="Search product…" /></Field>
+      <Field label={tt('Add item')} className="mt-3"><Input value={pick} onChange={(e) => setPick(e.target.value)} placeholder={tt('Search product…')} /></Field>
       {results.length > 0 && (
         <div className="mt-1 overflow-hidden rounded-xl border border-line">
           {results.map((p: any) => (
@@ -176,14 +179,14 @@ function QuoteEditor({ quote, onClose }: { quote: Quote; onClose: () => void }) 
       </div>
 
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
-        <Field label="Status">
+        <Field label={tt('Status')}>
           <Select value={f.status} onChange={(e) => setF({ ...f, status: e.target.value as any })}>
-            <option value="open">Open</option><option value="converted">Converted</option><option value="expired">Expired</option>
+            <option value="open">{tt('Open')}</option><option value="converted">{tt('Converted')}</option><option value="expired">{tt('Expired')}</option>
           </Select>
         </Field>
-        <Field label="Note"><Textarea rows={2} value={f.note || ''} onChange={(e) => setF({ ...f, note: e.target.value })} placeholder="Terms, delivery time, warranty…" /></Field>
+        <Field label={tt('Note')}><Textarea rows={2} value={f.note || ''} onChange={(e) => setF({ ...f, note: e.target.value })} placeholder={tt('Terms, delivery time, warranty…')} /></Field>
       </div>
-      <p className={cx('mt-2 text-[11px] text-ink3')}>In words: {amountInWords(f.total)}</p>
+      <p className={cx('mt-2 text-[11px] text-ink3')}>{tf('In words: {words}', { words: amountInWords(f.total) })}</p>
     </Modal>
   );
 }

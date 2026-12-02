@@ -7,6 +7,7 @@ import { db, uid, logActivity, addStockLog } from '@/db/db';
 import { money, dt, cx } from '@/lib/format';
 import { Card, Stat, Modal, Field, Input, Select, Empty, SearchBar, Badge, Textarea, SectionTitle } from '@/components/ui';
 import { useSettings } from '@/store/settings';
+import { useT, tf } from '@/lib/i18n';
 import { toast } from '@/store/ui';
 import { printSale } from '@/lib/receipt';
 import ShareBillModal from '@/components/pos/ShareBillModal';
@@ -17,6 +18,7 @@ import type { Sale } from '@/db/types';
 export default function Returns() {
   const sales = useSales() || [];
   const s = useSettings();
+  const tt = useT();
   const [q, setQ] = useState('');
   const [active, setActive] = useState<Sale | null>(null);
   const [shareSale, setShareSale] = useState<Sale | null>(null);
@@ -38,29 +40,29 @@ export default function Returns() {
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Returns logged" value={refunded.length} tone="warn" icon={<Undo2 size={16} />} />
-        <Stat label="Refund value" value={money(refundValue, s.currency)} tone="bad" icon={<IndianRupee size={16} />} />
-        <Stat label="Today" value={todayRefunds.length} tone="brand" />
-        <Stat label="Return rate" value={sales.length ? ((refunded.length / sales.length) * 100).toFixed(1) + '%' : '0%'} tone="ok" />
+        <Stat label={tt('Returns logged')} value={refunded.length} tone="warn" icon={<Undo2 size={16} />} />
+        <Stat label={tt('Refund value')} value={money(refundValue, s.currency)} tone="bad" icon={<IndianRupee size={16} />} />
+        <Stat label={tt('Today')} value={todayRefunds.length} tone="brand" />
+        <Stat label={tt('Return rate')} value={sales.length ? ((refunded.length / sales.length) * 100).toFixed(1) + '%' : '0%'} tone="ok" />
       </div>
 
       <Card>
-        <SectionTitle title="Find the bill" sub="Scan or type invoice number, customer name, or amount" />
-        <SearchBar value={q} onChange={setQ} placeholder="Invoice no / customer / amount…" autoFocus
+        <SectionTitle title={tt('Find the bill')} sub={tt('Scan or type invoice number, customer name, or amount')} />
+        <SearchBar value={q} onChange={setQ} placeholder={tt('Invoice no / customer / amount…')} autoFocus
           right={<Search size={15} className="text-ink3" />} />
       </Card>
 
-      {recent.length === 0 ? <Empty title="No bills found" sub="Try another invoice number." icon={<Undo2 size={22} />} /> : (
+      {recent.length === 0 ? <Empty title={tt('No bills found')} sub={tt('Try another invoice number.')} icon={<Undo2 size={22} />} /> : (
         <Card pad={false}>
           {recent.map((x: Sale) => (
             <button key={x.id} onClick={() => setActive(x)}
               className="flex w-full items-center gap-3 border-b border-line px-3 py-2.5 text-left last:border-0 hover:bg-surface2/50">
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold text-ink">{x.invoiceNo} · {x.customerName || 'Walk-in'}</p>
-                <p className="text-[11px] text-ink3">{dt(x.ts)} · {x.lines.length} items · {x.payMode}</p>
+                <p className="truncate text-sm font-semibold text-ink">{x.invoiceNo} · {x.customerName || tt('Walk-in')}</p>
+                <p className="text-[11px] text-ink3">{dt(x.ts)} · {tf('{count} items', { count: x.lines.length })} · {x.payMode}</p>
               </div>
-              {x.status === 'refunded' && <Badge tone="bad">refunded</Badge>}
-              {x.status === 'partial-refund' && <Badge tone="warn">partial</Badge>}
+              {x.status === 'refunded' && <Badge tone="bad">{tt('refunded')}</Badge>}
+              {x.status === 'partial-refund' && <Badge tone="warn">{tt('partial')}</Badge>}
               <span className="font-mono text-sm font-bold text-ink">{money(x.total, s.currency)}</span>
               <span role="button" tabIndex={0} className="btn-soft px-2 py-1 text-[11px]"
                 onClick={(e) => { e.stopPropagation(); setShareSale(x); }}><MessageCircle size={12} /></span>
@@ -77,6 +79,7 @@ export default function Returns() {
 
 function ReturnModal({ sale, onClose }: { sale: Sale; onClose: () => void }) {
   const s = useSettings();
+  const tt = useT();
   const nav = useNavigate();
   const [qty, setQty] = useState<Record<string, number>>({});
   const [restock, setRestock] = useState(true);
@@ -93,7 +96,7 @@ function ReturnModal({ sale, onClose }: { sale: Sale; onClose: () => void }) {
   const anySelected = Object.values(qty).some((v) => v > 0);
 
   const submit = async () => {
-    if (!anySelected) return toast('Select at least one item & quantity', 'err');
+    if (!anySelected) return toast(tt('Select at least one item & quantity'), 'err');
     setBusy(true);
     const returnedLines = sale.lines.filter((l) => (qty[l.id] || 0) > 0);
 
@@ -131,7 +134,7 @@ function ReturnModal({ sale, onClose }: { sale: Sale; onClose: () => void }) {
 
     await logActivity('return', `Return ${money(refundTotal, s.currency)} on ${sale.invoiceNo} (${mode})`);
     setBusy(false);
-    toast(`Return processed · ${money(refundTotal, s.currency)}`);
+    toast(tf('Return processed · {amount}', { amount: money(refundTotal, s.currency) }));
     onClose();
 
     // Fashion exchange: the returned value becomes an exchange credit on a
@@ -147,20 +150,20 @@ function ReturnModal({ sale, onClose }: { sale: Sale; onClose: () => void }) {
   };
 
   return (
-    <Modal open onClose={onClose} wide title={`Return · ${sale.invoiceNo}`}
+    <Modal open onClose={onClose} wide title={tf('Return · {invoice}', { invoice: sale.invoiceNo })}
       footer={
         <div className="flex items-center gap-2">
           <div className="flex-1">
-            <p className="text-[10px] uppercase tracking-wide text-ink3">Refund amount</p>
+            <p className="text-[10px] uppercase tracking-wide text-ink3">{tt('Refund amount')}</p>
             <p className="font-mono text-lg font-bold text-bad">{money(refundTotal, s.currency)}</p>
           </div>
-          <button className="btn-soft" onClick={() => printSale(sale, s, undefined, 'RETURN COPY')}>Print bill</button>
+          <button className="btn-soft" onClick={() => printSale(sale, s, undefined, 'RETURN COPY')}>{tt('Print bill')}</button>
           <button className="btn-primary" disabled={busy || !anySelected} onClick={submit}>
-            <RotateCcw size={15} /> {busy ? 'Processing…' : 'Process return'}
+            <RotateCcw size={15} /> {busy ? tt('Processing…') : tt('Process return')}
           </button>
         </div>
       }>
-      <p className="mb-2 text-[11px] text-ink3">{dt(sale.ts)} · {sale.customerName || 'Walk-in'} · paid by {sale.payMode}</p>
+      <p className="mb-2 text-[11px] text-ink3">{dt(sale.ts)} · {sale.customerName || tt('Walk-in')} · {tf('paid by {mode}', { mode: sale.payMode })}</p>
 
       <div className="space-y-1.5">
         {sale.lines.map((l) => {
@@ -185,38 +188,38 @@ function ReturnModal({ sale, onClose }: { sale: Sale; onClose: () => void }) {
       </div>
 
       <div className="mt-3 flex gap-2">
-        <button className="btn-soft flex-1 text-xs" onClick={() => setQty(Object.fromEntries(sale.lines.map((l) => [l.id, l.qty])))}>Select all</button>
-        <button className="btn-ghost flex-1 text-xs" onClick={() => setQty({})}>Clear</button>
+        <button className="btn-soft flex-1 text-xs" onClick={() => setQty(Object.fromEntries(sale.lines.map((l) => [l.id, l.qty])))}>{tt('Select all')}</button>
+        <button className="btn-ghost flex-1 text-xs" onClick={() => setQty({})}>{tt('Clear')}</button>
       </div>
 
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
-        <Field label="Refund via">
+        <Field label={tt('Refund via')}>
           <Select value={mode} onChange={(e) => setMode(e.target.value as any)}>
-            <option value="cash">Cash refund</option>
-            <option value="upi">UPI / bank transfer</option>
-            <option value="credit-note">Credit note (adjust dues)</option>
-            <option value="exchange">Exchange for other goods</option>
+            <option value="cash">{tt('Cash refund')}</option>
+            <option value="upi">{tt('UPI / bank transfer')}</option>
+            <option value="credit-note">{tt('Credit note (adjust dues)')}</option>
+            <option value="exchange">{tt('Exchange for other goods')}</option>
           </Select>
         </Field>
-        <Field label="Reason">
+        <Field label={tt('Reason')}>
           <Select value={reason} onChange={(e) => setReason(e.target.value)}>
-            <option>Customer changed mind</option>
-            <option>Damaged / defective</option>
-            <option>Wrong item billed</option>
-            <option>Expired stock</option>
-            <option>Short supply</option>
-            <option>Price dispute</option>
+            <option value="Customer changed mind">{tt('Customer changed mind')}</option>
+            <option value="Damaged / defective">{tt('Damaged / defective')}</option>
+            <option value="Wrong item billed">{tt('Wrong item billed')}</option>
+            <option value="Expired stock">{tt('Expired stock')}</option>
+            <option value="Short supply">{tt('Short supply')}</option>
+            <option value="Price dispute">{tt('Price dispute')}</option>
           </Select>
         </Field>
       </div>
 
       <label className="mt-3 flex items-center gap-2 text-xs text-ink2">
         <input type="checkbox" className="h-4 w-4 accent-cyan-400" checked={restock} onChange={(e) => setRestock(e.target.checked)} />
-        <PackageCheck size={14} /> Put items back into stock
+        <PackageCheck size={14} /> {tt('Put items back into stock')}
       </label>
 
-      <Field label="Note" className="mt-3"><Textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Optional remark for the audit log" /></Field>
-      <Field label="Reference" className="mt-3"><Input value={sale.invoiceNo} readOnly /></Field>
+      <Field label={tt('Note')} className="mt-3"><Textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder={tt('Optional remark for the audit log')} /></Field>
+      <Field label={tt('Reference')} className="mt-3"><Input value={sale.invoiceNo} readOnly /></Field>
     </Modal>
   );
 }

@@ -4,6 +4,7 @@ import {
 } from 'lucide-react';
 import { Field, Input, Select, Modal, Toggle, Badge } from '@/components/ui';
 import { useSettings } from '@/store/settings';
+import { useT } from '@/lib/i18n';
 import { db, uid } from '@/db/db';
 import { renderTemplate, buildContext, sampleSale } from '@/lib/templates';
 import { printHTML } from '@/lib/receipt';
@@ -20,6 +21,7 @@ import {
 const PAPER_W = { '58mm': 384, '80mm': 576, A4: 820 } as const;
 
 export default function CloneTemplateModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const tt = useT();
   const s = useSettings();
   const [step, setStep] = useState(0);
   const [photo, setPhoto] = useState('');
@@ -166,8 +168,8 @@ export default function CloneTemplateModal({ open, onClose }: { open: boolean; o
           {step < 2
             ? <button className="btn-primary" disabled={!canNext} onClick={() => setStep(step + 1)}>Aage <ArrowRight size={15} /></button>
             : <>
-              <button className="btn-soft" onClick={() => printHTML(preview, 1)}>Test print</button>
-              <button className="btn-primary" onClick={save}><Check size={15} /> Save template</button>
+              <button className="btn-soft" onClick={() => printHTML(preview, 1)}>{tt('Test print')}</button>
+              <button className="btn-primary" onClick={save}><Check size={15} /> {tt('Save template')}</button>
             </>}
         </div>
       }>
@@ -226,10 +228,10 @@ export default function CloneTemplateModal({ open, onClose }: { open: boolean; o
               })()}
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <button className="chip" onClick={() => setRotation(((rotation + 270) % 360) as any)}><RotateCcw size={12} className="mr-1 inline" />Left</button>
-              <button className="chip" onClick={() => setRotation(((rotation + 90) % 360) as any)}><RotateCw size={12} className="mr-1 inline" />Right</button>
+              <button className="chip" onClick={() => setRotation(((rotation + 270) % 360) as any)}><RotateCcw size={12} className="mr-1 inline" />{tt('Left')}</button>
+              <button className="chip" onClick={() => setRotation(((rotation + 90) % 360) as any)}><RotateCw size={12} className="mr-1 inline" />{tt('Right')}</button>
               <button className="chip" onClick={() => fileRef.current?.click()}><ImagePlus size={12} className="mr-1 inline" />Dusri photo</button>
-              <button className="chip" onClick={reset}><RefreshCw size={12} className="mr-1 inline" />Reset</button>
+              <button className="chip" onClick={reset}><RefreshCw size={12} className="mr-1 inline" />{tt('Reset')}</button>
               <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => pickFile(e.target.files?.[0])} />
             </div>
           </div>
@@ -255,11 +257,11 @@ export default function CloneTemplateModal({ open, onClose }: { open: boolean; o
               </Field>
             </div>
             <div className="grid grid-cols-2 gap-2">
-              <Field label="Paper size">
+              <Field label={tt('Paper size')}>
                 <Select value={paper} onChange={(e) => setPaper(e.target.value as any)}>
-                  <option value="58mm">58mm roll</option>
-                  <option value="80mm">80mm roll</option>
-                  <option value="A4">A4 sheet</option>
+                  <option value="58mm">{tt('58mm roll')}</option>
+                  <option value="80mm">{tt('80mm roll')}</option>
+                  <option value="A4">{tt('A4 sheet')}</option>
                 </Select>
               </Field>
               <Field label="Photo ka wazan">
@@ -269,17 +271,17 @@ export default function CloneTemplateModal({ open, onClose }: { open: boolean; o
                 </div>
               </Field>
             </div>
-            <Toggle checked={bw} onChange={setBw} label="Black & white (thermal friendly)"
+            <Toggle checked={bw} onChange={setBw} label={tt('Black & white (thermal friendly)')}
               hint="Thermal printer par saaf print ke liye — photo ka rang hatakar contrast badhata hai" />
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <p className="label">Header preview</p>
+                <p className="label">{tt('Header preview')}</p>
                 <div className="overflow-hidden rounded-lg border border-line bg-white">
                   {crops.header ? <img src={crops.header} alt="header" className="w-full" /> : <p className="p-3 text-[11px] text-ink3">Header 0% — kuch nahi</p>}
                 </div>
               </div>
               <div>
-                <p className="label">Footer preview</p>
+                <p className="label">{tt('Footer preview')}</p>
                 <div className="overflow-hidden rounded-lg border border-line bg-white">
                   {crops.footer ? <img src={crops.footer} alt="footer" className="w-full" /> : <p className="p-3 text-[11px] text-ink3">Footer 0% — kuch nahi</p>}
                 </div>
@@ -312,14 +314,14 @@ export default function CloneTemplateModal({ open, onClose }: { open: boolean; o
               <div className="mt-2 space-y-2">
                 <div className="grid gap-1.5 text-[11px] sm:grid-cols-2">
                   {ocr.parsed.shopName && <Row k="Dukaan" v={ocr.parsed.shopName} />}
-                  {ocr.parsed.tagline && <Row k="Tagline" v={ocr.parsed.tagline} />}
-                  {ocr.parsed.address && <Row k="Address" v={ocr.parsed.address} />}
-                  {ocr.parsed.phones.map((p, i) => <Row key={p} k={i === 0 ? 'Phone' : 'Phone 2'} v={p} />)}
-                  {ocr.parsed.gstin && <Row k="GSTIN" v={ocr.parsed.gstin} />}
-                  {ocr.parsed.fssai && <Row k="FSSAI" v={ocr.parsed.fssai} />}
-                  {ocr.parsed.cin && <Row k="CIN" v={ocr.parsed.cin} />}
-                  {ocr.parsed.email && <Row k="Email" v={ocr.parsed.email} />}
-                  {ocr.parsed.website && <Row k="Website" v={ocr.parsed.website} />}
+                  {ocr.parsed.tagline && <Row k={tt('Tagline')} v={ocr.parsed.tagline} />}
+                  {ocr.parsed.address && <Row k={tt('Address')} v={ocr.parsed.address} />}
+                  {ocr.parsed.phones.map((p, i) => <Row key={p} k={i === 0 ? tt('Phone') : tt('Phone 2')} v={p} />)}
+                  {ocr.parsed.gstin && <Row k={tt('GSTIN')} v={ocr.parsed.gstin} />}
+                  {ocr.parsed.fssai && <Row k={tt('FSSAI')} v={ocr.parsed.fssai} />}
+                  {ocr.parsed.cin && <Row k={tt('CIN')} v={ocr.parsed.cin} />}
+                  {ocr.parsed.email && <Row k={tt('Email')} v={ocr.parsed.email} />}
+                  {ocr.parsed.website && <Row k={tt('Website')} v={ocr.parsed.website} />}
                 </div>
                 <button className="btn-primary w-full" onClick={applyOcr}><Check size={15} /> Ye details settings me save karo</button>
               </div>
@@ -333,25 +335,25 @@ export default function CloneTemplateModal({ open, onClose }: { open: boolean; o
           <div className="space-y-3">
             <Field label="Template ka naam"><Input value={name} onChange={(e) => setName(e.target.value)} /></Field>
             <div className="grid grid-cols-2 gap-2">
-              <Field label="Items style">
+              <Field label={tt('Items style')}>
                 <Select value={itemsStyle} onChange={(e) => setItemsStyle(e.target.value as any)}>
-                  <option value="compact">Compact</option>
-                  <option value="detailed">Detailed + GST</option>
+                  <option value="compact">{tt('Compact')}</option>
+                  <option value="detailed">{tt('Detailed + GST')}</option>
                 </Select>
               </Field>
               <Field label="Beach ka font">
                 <Select value={font} onChange={(e) => setFont(e.target.value as any)}>
-                  <option value="mono">Bill style</option>
-                  <option value="sans">Modern</option>
+                  <option value="mono">{tt('Bill style')}</option>
+                  <option value="sans">{tt('Modern')}</option>
                 </Select>
               </Field>
             </div>
             <div className="space-y-2">
-              <Toggle checked={showMeta} onChange={setShowMeta} label="Bill no / date / customer" hint="Har bill par badalne wali line" />
+              <Toggle checked={showMeta} onChange={setShowMeta} label={tt('Bill no / date / customer')} hint="Har bill par badalne wali line" />
               <Toggle checked={showTaxRows} onChange={setShowTaxRows} label="CGST + SGST alag-alag" hint="Band karne par sirf ek GST line" />
-              <Toggle checked={showQr} onChange={setShowQr} label="UPI QR code" hint="Scan-to-pay" />
-              <Toggle checked={showWords} onChange={setShowWords} label="Rakam shabdon me" hint="Amount in words" />
-              <Toggle checked={showBarcode} onChange={setShowBarcode} label="Bill barcode" hint="Invoice number barcode" />
+              <Toggle checked={showQr} onChange={setShowQr} label={tt('UPI QR code')} hint={tt('Scan-to-pay')} />
+              <Toggle checked={showWords} onChange={setShowWords} label="Rakam shabdon me" hint={tt('Amount in words')} />
+              <Toggle checked={showBarcode} onChange={setShowBarcode} label={tt('Bill barcode')} hint={tt('Invoice number barcode')} />
               <Toggle checked={setDefault} onChange={setSetDefault} label="Default template banao" hint="Naye bill isi design me chhapenge" />
             </div>
           </div>

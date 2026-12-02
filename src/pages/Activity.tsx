@@ -7,8 +7,10 @@ import { downloadCSV } from '@/lib/csv';
 import { Card, Empty, Badge, SearchBar, ConfirmBtn } from '@/components/ui';
 import { VirtualList } from '@/components/ui/Virtual';
 import { toast } from '@/store/ui';
+import { useT } from '@/lib/i18n';
 
 export default function ActivityPage() {
+  const tt = useT();
   const activity = useActivity() || [];
   const [q, setQ] = useState('');
   const list = activity.filter((a: any) => !q || a.message.toLowerCase().includes(q.toLowerCase()) || a.type.includes(q.toLowerCase()));
@@ -16,11 +18,11 @@ export default function ActivityPage() {
   return (
     <div className="space-y-3">
       <Card className="flex flex-wrap gap-2">
-        <SearchBar value={q} onChange={setQ} placeholder="Search audit log…" />
-        <button className="btn-ghost" onClick={() => downloadCSV('activity.csv', list.map((a: any) => ({ time: dt(a.ts), type: a.type, message: a.message, by: a.by ?? '' })))}><Download size={15} /> Export</button>
-        <ConfirmBtn onConfirm={async () => { await db.activity.clear(); toast('Log cleared'); }}><Trash2 size={15} /> Clear log</ConfirmBtn>
+        <SearchBar value={q} onChange={setQ} placeholder={tt('Search audit log…')} />
+        <button className="btn-ghost" onClick={() => downloadCSV('activity.csv', list.map((a: any) => ({ time: dt(a.ts), type: a.type, message: a.message, by: a.by ?? '' })))}><Download size={15} /> {tt('Export')}</button>
+        <ConfirmBtn onConfirm={async () => { await db.activity.clear(); toast(tt('Log cleared')); }}><Trash2 size={15} /> {tt('Clear log')}</ConfirmBtn>
       </Card>
-      {list.length === 0 ? <Empty title="Nothing logged yet" icon={<Act size={26} />} /> : (
+      {list.length === 0 ? <Empty title={tt('Nothing logged yet')} icon={<Act size={26} />} /> : (
         <Card pad={false}>
           <VirtualList
             items={list}

@@ -1,5 +1,6 @@
 import type { Sale, Customer, Product } from '@/db/types';
 import { stockState, expiryState } from './calc';
+import { t, tf } from './i18n';
 
 /**
  * Business Health — EK hi hisaab, do screens (Dashboard card +
@@ -102,39 +103,39 @@ export function healthNudges(
 ): HealthNudge[] {
   const L: HealthNudge[] = [];
   if (d.out.length) L.push({
-    id: 'out', severity: 'critical', to: '/purchases', actionLabel: 'Reorder plan',
-    title: `${d.out.length} items out of stock hain`,
-    body: 'Har out-of-stock item ek lost sale hai — fast movers pehle reorder karein.',
+    id: 'out', severity: 'critical', to: '/purchases', actionLabel: t('Reorder plan'),
+    title: tf('{n} items out of stock hain', { n: d.out.length }),
+    body: t('Har out-of-stock item ek lost sale hai — fast movers pehle reorder karein.'),
   });
   if (d.expired.length) L.push({
-    id: 'expired', severity: 'critical', to: '/inventory', actionLabel: 'Inventory kholo',
-    title: `${d.expired.length} expired items abhi bhi stock me hain`,
-    body: 'Inhe turant shelf se hatayein — customer trust ka sawaal hai.',
+    id: 'expired', severity: 'critical', to: '/inventory', actionLabel: t('Inventory kholo'),
+    title: tf('{n} expired items abhi bhi stock me hain', { n: d.expired.length }),
+    body: t('Inhe turant shelf se hatayein — customer trust ka sawaal hai.'),
   });
   if (d.low.length) L.push({
-    id: 'low', severity: 'warn', to: '/purchases', actionLabel: 'New PO',
-    title: `${d.low.length} items low stock par hain`,
-    body: 'Stock khatm hone se pehle purchase order bana dein.',
+    id: 'low', severity: 'warn', to: '/purchases', actionLabel: t('New PO'),
+    title: tf('{n} items low stock par hain', { n: d.low.length }),
+    body: t('Stock khatm hone se pehle purchase order bana dein.'),
   });
   if (d.dues > 0) L.push({
-    id: 'dues', severity: d.rev30 && d.dues > d.rev30 * 0.2 ? 'critical' : 'warn', to: '/reminders', actionLabel: 'Reminder bhejo',
-    title: `${opts.fmt(d.dues)} khata me atka hai`,
-    body: 'Udhaar zyada atka hai — aaj reminder bhej dein, paisa ghoomega.',
+    id: 'dues', severity: d.rev30 && d.dues > d.rev30 * 0.2 ? 'critical' : 'warn', to: '/reminders', actionLabel: t('Reminder bhejo'),
+    title: tf('{amount} khata me atka hai', { amount: opts.fmt(d.dues) }),
+    body: t('Udhaar zyada atka hai — aaj reminder bhej dein, paisa ghoomega.'),
   });
   if (d.deadValue > 0) L.push({
-    id: 'dead', severity: 'warn', to: '/reports', actionLabel: 'Dead stock dekho',
-    title: `${opts.fmtShort(d.deadValue)} dead stock me fasa hai`,
-    body: `${d.dead.length} items 30 din me ek bhi nahi bike — clearance ya return sochein.`,
+    id: 'dead', severity: 'warn', to: '/reports', actionLabel: t('Dead stock dekho'),
+    title: tf('{amount} dead stock me fasa hai', { amount: opts.fmtShort(d.deadValue) }),
+    body: tf('{n} items 30 din me ek bhi nahi bike — clearance ya return sochein.', { n: d.dead.length }),
   });
   if (d.ydayRev > 0 && d.todayRev < d.ydayRev) L.push({
-    id: 'today', severity: 'warn', to: '/insights', actionLabel: 'Insights dekho',
-    title: `Aaj ki bikri kal se kam hai (${opts.fmtShort(d.todayRev)} vs ${opts.fmtShort(d.ydayRev)})`,
-    body: 'Top items ka stock aur offers check karein — shaam tak sudhar sakta hai.',
+    id: 'today', severity: 'warn', to: '/insights', actionLabel: t('Insights dekho'),
+    title: tf('Aaj ki bikri kal se kam hai ({today} vs {yday})', { today: opts.fmtShort(d.todayRev), yday: opts.fmtShort(d.ydayRev) }),
+    body: t('Top items ka stock aur offers check karein — shaam tak sudhar sakta hai.'),
   });
   if (!opts.loyaltyEnabled) L.push({
-    id: 'loyalty', severity: 'info', to: '/loyalty', actionLabel: 'Loyalty chalu karo',
-    title: 'Loyalty program band hai',
-    body: 'Points chalu karne se graahak dobara aata hai — repeat bikri badhti hai.',
+    id: 'loyalty', severity: 'info', to: '/loyalty', actionLabel: t('Loyalty chalu karo'),
+    title: t('Loyalty program band hai'),
+    body: t('Points chalu karne se graahak dobara aata hai — repeat bikri badhti hai.'),
   });
   const order = { critical: 0, warn: 1, info: 2 };
   return L.sort((a, b) => order[a.severity] - order[b.severity]).slice(0, 6);

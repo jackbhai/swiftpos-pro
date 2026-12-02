@@ -11,6 +11,7 @@ import { money, moneyShort, num, dt } from '@/lib/format';
 import { downloadCSV } from '@/lib/csv';
 import { Card, Stat, Modal, Field, Input, Select, Empty, Badge, Tabs, SearchBar } from '@/components/ui';
 import { useSettings } from '@/store/settings';
+import { useT, tf } from '@/lib/i18n';
 import { toast } from '@/store/ui';
 import type { POItem, PurchaseOrder } from '@/db/types';
 
@@ -19,6 +20,7 @@ export default function Purchases() {
   const vendors = useVendors() || [];
   const { products } = useCatalog();
   const s = useSettings();
+  const tt = useT();
   const [tab, setTab] = useState('all');
   const [open, setOpen] = useState(false);
   const [detail, setDetail] = useState<PurchaseOrder | null>(null);
@@ -47,40 +49,40 @@ export default function Purchases() {
       await db.purchaseOrders.update(po.id, { status: 'received', receivedAt: Date.now(), items: po.items.map((i) => ({ ...i, received: i.qty })) });
     });
     await logActivity('purchase', `Received ${po.poNo} · ₹${po.total}`);
-    toast('Stock received'); setDetail(null);
+    toast(tt('Stock received')); setDetail(null);
   };
 
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Purchase orders" value={num(pos.length)} icon={<Truck size={16} />} />
-        <Stat label="Pending" value={num(pending.length)} tone="warn" />
-        <Stat label="Received spend" value={moneyShort(spend, s.currency)} tone="ok" />
-        <Stat label="Open value" value={moneyShort(pending.reduce((t: number, p: PurchaseOrder) => t + p.total, 0), s.currency)} />
+        <Stat label={tt('Purchase orders')} value={num(pos.length)} icon={<Truck size={16} />} />
+        <Stat label={tt('Pending')} value={num(pending.length)} tone="warn" />
+        <Stat label={tt('Received spend')} value={moneyShort(spend, s.currency)} tone="ok" />
+        <Stat label={tt('Open value')} value={moneyShort(pending.reduce((t: number, p: PurchaseOrder) => t + p.total, 0), s.currency)} />
       </div>
 
       <Card className="flex flex-wrap items-center gap-2">
         <Tabs active={tab} onChange={setTab} tabs={[
-          { id: 'all', label: 'All' }, { id: 'draft', label: 'Draft' }, { id: 'ordered', label: 'Ordered' },
-          { id: 'received', label: 'Received' }, { id: 'cancelled', label: 'Cancelled' },
+          { id: 'all', label: tt('All') }, { id: 'draft', label: tt('Draft') }, { id: 'ordered', label: tt('Ordered') },
+          { id: 'received', label: tt('Received') }, { id: 'cancelled', label: tt('Cancelled') },
         ]} />
-        <button className="btn-primary ml-auto" onClick={() => setOpen(true)}><Plus size={16} /> New PO</button>
+        <button className="btn-primary ml-auto" onClick={() => setOpen(true)}><Plus size={16} /> {tt('New PO')}</button>
         <button className="btn-ghost" onClick={() => downloadCSV('purchase-orders.csv', pos.map((p: PurchaseOrder) => ({ po: p.poNo, vendor: p.vendorName, items: p.items.length, total: p.total, status: p.status, created: dt(p.createdAt) })))}><Download size={15} /></button>
       </Card>
 
-      {list.length === 0 ? <Empty title="No purchase orders" sub="Create one to restock from a vendor." /> : (
+      {list.length === 0 ? <Empty title={tt('No purchase orders')} sub={tt('Create one to restock from a vendor.')} /> : (
         <div className="space-y-2">
           {list.map((p: PurchaseOrder) => (
             <Card key={p.id} className="flex flex-wrap items-center gap-3">
               <div className="min-w-0 flex-1">
                 <p className="flex items-center gap-2 text-sm font-bold text-ink">{p.poNo} <Badge tone={p.status === 'received' ? 'ok' : p.status === 'cancelled' ? 'bad' : 'warn'}>{p.status}</Badge></p>
-                <p className="text-[11px] text-ink3">{p.vendorName} · {p.items.length} items · {dt(p.createdAt)}</p>
+                <p className="text-[11px] text-ink3">{p.vendorName} · {tf('{count} items', { count: p.items.length })} · {dt(p.createdAt)}</p>
               </div>
               <span className="font-mono text-sm font-bold text-ink">{money(p.total, s.currency)}</span>
               <div className="flex gap-1">
-                <button className="btn-ghost px-2 py-1.5" onClick={() => setDetail(p)}>View</button>
+                <button className="btn-ghost px-2 py-1.5" onClick={() => setDetail(p)}>{tt('View')}</button>
                 {p.status !== 'received' && p.status !== 'cancelled' && <button className="btn-primary px-2 py-1.5" onClick={() => receive(p)}><PackageCheck size={14} /></button>}
-                <button className="btn-ghost px-2 py-1.5" onClick={async () => { await db.purchaseOrders.delete(p.id); toast('Deleted'); }}><Trash2 size={14} /></button>
+                <button className="btn-ghost px-2 py-1.5" onClick={async () => { await db.purchaseOrders.delete(p.id); toast(tt('Deleted')); }}><Trash2 size={14} /></button>
               </div>
             </Card>
           ))}
@@ -89,11 +91,11 @@ export default function Purchases() {
 
       <POBuilder open={open} onClose={() => setOpen(false)} vendors={vendors} products={products} count={pos.length} />
       <Modal open={!!detail} onClose={() => setDetail(null)} title={detail?.poNo} wide
-        footer={detail && detail.status !== 'received' && <button className="btn-primary w-full" onClick={() => receive(detail)}><Check size={15} /> Receive all & update stock</button>}>
+        footer={detail && detail.status !== 'received' && <button className="btn-primary w-full" onClick={() => receive(detail)}><Check size={15} /> {tt('Receive all & update stock')}</button>}>
         {detail && (
           <div>
             <table className="w-full text-xs">
-              <thead><tr><th className="th">Item</th><th className="th text-right">Qty</th><th className="th text-right">Cost</th><th className="th text-right">Total</th></tr></thead>
+              <thead><tr><th className="th">{tt('Item')}</th><th className="th text-right">{tt('Qty')}</th><th className="th text-right">{tt('Cost')}</th><th className="th text-right">{tt('Total')}</th></tr></thead>
               <tbody className="divide-y divide-line">
                 {detail.items.map((i, k) => (
                   <tr key={k}><td className="td text-ink">{i.name}</td><td className="td text-right">{i.qty}</td>
@@ -110,7 +112,7 @@ export default function Purchases() {
                 setTimeout(() => URL.revokeObjectURL(a.href), 4000);
               }}><FileJson size={13} /> JSON</button>
               {(() => { const v = vendors.find((x: any) => x.id === detail.vendorId); return v?.phone ? (
-                <button className="btn-primary px-2 py-1.5 text-[11px]" onClick={() => window.open(waLink(v.phone, `Namaste, ${s.shopName} se naya order ${detail.poNo}:\n${detail.items.map((i) => `• ${i.name} × ${i.qty}`).join('\n')}\nTotal: ${money(detail.total, s.currency)}\nKripya confirm karein.`), '_blank')}><Send size={13} /> WhatsApp order</button>
+                <button className="btn-primary px-2 py-1.5 text-[11px]" onClick={() => window.open(waLink(v.phone, `Namaste, ${s.shopName} se naya order ${detail.poNo}:\n${detail.items.map((i) => `• ${i.name} × ${i.qty}`).join('\n')}\nTotal: ${money(detail.total, s.currency)}\nKripya confirm karein.`), '_blank')}><Send size={13} /> {tt('WhatsApp order')}</button>
               ) : null; })()}
             </div>
           </div>
@@ -122,6 +124,7 @@ export default function Purchases() {
 
 function POBuilder({ open, onClose, vendors, products, count }: any) {
   const s = useSettings();
+  const tt = useT();
   const geminiOn = useUnlocked('gemini');
   const [scanning, setScanning] = useState(false);
   const [vendorId, setVendorId] = useState('');
@@ -154,21 +157,21 @@ function POBuilder({ open, onClose, vendors, products, count }: any) {
   const vendor = vendors.find((v: any) => v.id === vendorId);
 
   const save = async (status: 'draft' | 'ordered') => {
-    if (!vendorId) return toast('Select a vendor', 'err');
-    if (!items.length) return toast('Add at least one item', 'err');
+    if (!vendorId) return toast(tt('Select a vendor'), 'err');
+    if (!items.length) return toast(tt('Add at least one item'), 'err');
     await db.purchaseOrders.add({
       id: uid('po_'), poNo: 'PO-' + String(count + 1).padStart(4, '0'), vendorId, vendorName: vendor?.name ?? '',
       items, status, total, paid: 0, createdAt: Date.now(),
     });
-    toast('Purchase order created'); setItems([]); setVendorId(''); onClose();
+    toast(tt('Purchase order created')); setItems([]); setVendorId(''); onClose();
   };
 
   return (
-    <Modal open={open} onClose={onClose} title="New purchase order" wide
-      footer={<div className="flex gap-2"><button className="btn-ghost flex-1" onClick={() => save('draft')}>Save draft</button><button className="btn-primary flex-1" onClick={() => save('ordered')}>Place order · {money(total, s.currency)}</button></div>}>
-      <Field label="Vendor">
+    <Modal open={open} onClose={onClose} title={tt('New purchase order')} wide
+      footer={<div className="flex gap-2"><button className="btn-ghost flex-1" onClick={() => save('draft')}>{tt('Save draft')}</button><button className="btn-primary flex-1" onClick={() => save('ordered')}>{tf('Place order · {amount}', { amount: money(total, s.currency) })}</button></div>}>
+      <Field label={tt('Vendor')}>
         <Select value={vendorId} onChange={(e) => setVendorId(e.target.value)}>
-          <option value="">Select vendor…</option>{vendors.map((v: any) => <option key={v.id} value={v.id}>{v.name}</option>)}
+          <option value="">{tt('Select vendor…')}</option>{vendors.map((v: any) => <option key={v.id} value={v.id}>{v.name}</option>)}
         </Select>
       </Field>
       {geminiOn && (
@@ -178,13 +181,13 @@ function POBuilder({ open, onClose, vendors, products, count }: any) {
             onChange={(e) => { const f = e.target.files?.[0]; if (f) scanBill(f); e.target.value = ''; }} />
         </label>
       )}
-      <div className="mt-3"><SearchBar value={q} onChange={setQ} placeholder="Search products to add…" /></div>
+      <div className="mt-3"><SearchBar value={q} onChange={setQ} placeholder={tt('Search products to add…')} /></div>
       {matches.length > 0 && (
         <div className="mt-2 space-y-1">
           {matches.map((p: any) => (
             <button key={p.id} className="flex w-full items-center gap-2 rounded-lg border border-line px-3 py-2 text-left text-xs hover:border-brand/50"
               onClick={() => { setItems([...items, { productId: p.id, name: p.name, qty: Math.max(1, p.lowStock * 2 - p.stock), cost: p.cost, received: 0 }]); setQ(''); }}>
-              <span className="flex-1 truncate text-ink">{p.name}</span><span className="text-ink3">stock {p.stock}</span>
+              <span className="flex-1 truncate text-ink">{p.name}</span><span className="text-ink3">{tf('Stock {count}', { count: p.stock })}</span>
             </button>
           ))}
         </div>

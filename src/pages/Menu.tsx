@@ -8,9 +8,11 @@ import { qrDataUrl } from '@/lib/upi';
 import { printHTML, waLink } from '@/lib/receipt';
 import { Card, Stat, Empty, Badge, Input, Select, SearchBar, SectionTitle, Toggle, Tabs } from '@/components/ui';
 import { toast } from '@/store/ui';
+import { useT, tf } from '@/lib/i18n';
 
 /** Digital menu / catalogue — build a shareable QR menu or printable price card from your stock. */
 export default function Menu() {
+  const tt = useT();
   const { products } = useCatalog();
   const s = useSettings();
   const [tab, setTab] = useState<'build' | 'qr'>('build');
@@ -80,47 +82,47 @@ ${body}
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Items on menu" value={num(items.length)} tone="brand" icon={<BookOpen size={16} />} />
-        <Stat label="Sections" value={num(grouped.length)} tone="ok" />
-        <Stat label="Catalogue size" value={num(products.length)} tone="ok" />
-        <Stat label="Favourites" value={num((products as any[]).filter((p) => p.favorite).length)} tone="warn" icon={<Star size={16} />} />
+        <Stat label={tt('Items on menu')} value={num(items.length)} tone="brand" icon={<BookOpen size={16} />} />
+        <Stat label={tt('Sections')} value={num(grouped.length)} tone="ok" />
+        <Stat label={tt('Catalogue size')} value={num(products.length)} tone="ok" />
+        <Stat label={tt('Favourites')} value={num((products as any[]).filter((p) => p.favorite).length)} tone="warn" icon={<Star size={16} />} />
       </div>
 
       <Card>
-        <SectionTitle title="Digital menu & QR catalogue" sub="Apne stock se hi menu/price-list banaiye — print, WhatsApp ya QR se share"
+        <SectionTitle title={tt('Digital menu & QR catalogue')} sub={tt('Apne stock se hi menu/price-list banaiye — print, WhatsApp ya QR se share')}
           right={<div className="flex flex-wrap gap-2">
             <button className="btn-soft" onClick={() => window.open(waLink('', textMenu()), '_blank')}><MessageCircle size={15} /> WhatsApp</button>
-            <button className="btn-soft" onClick={() => download(`menu-${Date.now()}.html`, menuHTML(), 'text/html')}><Download size={15} /> Download HTML</button>
-            <button className="btn-primary" onClick={() => { printHTML(menuHTML()); toast('Print dialog khul raha hai'); }}><Printer size={15} /> Print menu</button>
+            <button className="btn-soft" onClick={() => download(`menu-${Date.now()}.html`, menuHTML(), 'text/html')}><Download size={15} /> {tt('Download HTML')}</button>
+            <button className="btn-primary" onClick={() => { printHTML(menuHTML()); toast(tt('Print dialog khul raha hai')); }}><Printer size={15} /> {tt('Print menu')}</button>
           </div>} />
-        <Tabs active={tab} onChange={(t) => setTab(t as any)} tabs={[{ id: 'build', label: 'Build menu' }, { id: 'qr', label: 'QR code' }]} />
+        <Tabs active={tab} onChange={(t) => setTab(t as any)} tabs={[{ id: 'build', label: tt('Build menu') }, { id: 'qr', label: tt('QR code') }]} />
       </Card>
 
       {tab === 'build' && (
         <>
           <Card>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <label className="text-xs text-ink3">Menu title<Input className="mt-1" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={s.shopName} /></label>
-              <label className="text-xs text-ink3">Section / category
+              <label className="text-xs text-ink3">{tt('Menu title')}<Input className="mt-1" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={s.shopName} /></label>
+              <label className="text-xs text-ink3">{tt('Section / category')}
                 <Select className="mt-1" value={cat} onChange={(e) => setCat(e.target.value)}>
-                  <option value="">All categories</option>{cats.map((c) => <option key={c} value={c}>{c}</option>)}
+                  <option value="">{tt('All categories')}</option>{cats.map((c) => <option key={c} value={c}>{c}</option>)}
                 </Select></label>
-              <label className="text-xs text-ink3">Columns
+              <label className="text-xs text-ink3">{tt('Columns')}
                 <Select className="mt-1" value={cols} onChange={(e) => setCols(+e.target.value)}>
-                  <option value={1}>1 column</option><option value={2}>2 columns</option><option value={3}>3 columns</option>
+                  <option value={1}>{tt('1 column')}</option><option value={2}>{tt('2 columns')}</option><option value={3}>{tt('3 columns')}</option>
                 </Select></label>
               <div className="flex flex-col justify-end gap-1.5">
-                <Toggle checked={hideOut} onChange={setHideOut} label="Hide out-of-stock" />
-                <Toggle checked={onlyFav} onChange={setOnlyFav} label="Only favourites" />
-                <Toggle checked={showImages} onChange={setShowImages} label="Show item codes" />
+                <Toggle checked={hideOut} onChange={setHideOut} label={tt('Hide out-of-stock')} />
+                <Toggle checked={onlyFav} onChange={setOnlyFav} label={tt('Only favourites')} />
+                <Toggle checked={showImages} onChange={setShowImages} label={tt('Show item codes')} />
               </div>
             </div>
-            <div className="mt-3"><SearchBar value={q} onChange={setQ} placeholder="Filter items for the menu…" /></div>
+            <div className="mt-3"><SearchBar value={q} onChange={setQ} placeholder={tt('Filter items for the menu…')} /></div>
           </Card>
 
-          {grouped.length === 0 ? <Empty title="No items match" icon={<BookOpen size={22} />} /> : (
+          {grouped.length === 0 ? <Empty title={tt('No items match')} icon={<BookOpen size={22} />} /> : (
             <Card>
-              <p className="mb-2 text-[11px] uppercase tracking-widest text-ink3">Live preview</p>
+              <p className="mb-2 text-[11px] uppercase tracking-widest text-ink3">{tt('Live preview')}</p>
               <div className="rounded-xl border border-line bg-black p-4">
                 <div className="border-b border-line pb-2 text-center">
                   <p className="text-lg font-extrabold text-ink">{title || s.shopName}</p>
@@ -137,7 +139,7 @@ ${body}
                         </div>
                       ))}
                     </div>
-                    {list.length > 60 && <p className="mt-1 text-[10px] text-ink3">+{list.length - 60} more items in the exported menu</p>}
+                    {list.length > 60 && <p className="mt-1 text-[10px] text-ink3">{tf('+{count} more items in the exported menu', { count: list.length - 60 })}</p>}
                   </div>
                 ))}
               </div>
@@ -148,21 +150,21 @@ ${body}
 
       {tab === 'qr' && (
         <Card>
-          <SectionTitle title="Menu QR code" sub="Table par chipka dijiye — customer scan karke menu dekh lega" />
-          <label className="text-xs text-ink3">Link the QR should open
+          <SectionTitle title={tt('Menu QR code')} sub={tt('Table par chipka dijiye — customer scan karke menu dekh lega')} />
+          <label className="text-xs text-ink3">{tt('Link the QR should open')}
             <Input className="mt-1" value={url} onChange={(e) => setUrl(e.target.value)} /></label>
           <div className="mt-3 flex flex-wrap items-center gap-4">
             {qr && <div className="rounded-xl bg-white p-3 text-center"><img src={qr} alt="Menu QR" className="h-52 w-52" /><p className="mt-1 text-[11px] font-bold text-black">{title || s.shopName}</p></div>}
             <div className="space-y-2 text-xs text-ink3">
               <Badge tone="brand"><QrCode size={10} /> 320px PNG</Badge>
-              <p>1. Menu HTML download karke apni website / Google Drive par daaliye.</p>
-              <p>2. Us link ko upar paste kijiye — QR turant update ho jaega.</p>
-              <p>3. Print karke table tent ya counter par lagaiye.</p>
+              <p>{tt('1. Menu HTML download karke apni website / Google Drive par daaliye.')}</p>
+              <p>{tt('2. Us link ko upar paste kijiye — QR turant update ho jaega.')}</p>
+              <p>{tt('3. Print karke table tent ya counter par lagaiye.')}</p>
               <div className="flex gap-2 pt-1">
-                <button className="btn-soft" onClick={() => qr && download('menu-qr.png', dataUrlToBlob(qr), 'image/png')}><Download size={15} /> Save QR</button>
+                <button className="btn-soft" onClick={() => qr && download('menu-qr.png', dataUrlToBlob(qr), 'image/png')}><Download size={15} /> {tt('Save QR')}</button>
                 <button className="btn-soft" onClick={() => printHTML(`<div style="text-align:center;font-family:system-ui;padding:40px">
                   <h1 style="margin:0">${esc(title || s.shopName)}</h1><p style="color:#666">Scan for menu</p>
-                  <img src="${qr}" style="width:320px;height:320px"/><p style="color:#666;font-size:12px">${esc(s.phone || '')}</p></div>`)}><Printer size={15} /> Print table tent</button>
+                  <img src="${qr}" style="width:320px;height:320px"/><p style="color:#666;font-size:12px">${esc(s.phone || '')}</p></div>`)}><Printer size={15} /> {tt('Print table tent')}</button>
               </div>
             </div>
           </div>

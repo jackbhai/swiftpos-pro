@@ -5,6 +5,7 @@ import { num, cx } from '@/lib/format';
 import { download } from '@/lib/csv';
 import { downloadCSV } from '@/lib/csv';
 import { toast } from '@/store/ui';
+import { useT } from '@/lib/i18n';
 
 const BUILD = { version: 'v' + __APP_VERSION__, commit: __COMMIT__ };
 
@@ -12,6 +13,7 @@ interface Item { n: number; text: string; section: string; release: string }
 
 /** In-app feature index — every documented feature of the app, searchable. */
 export default function Features() {
+  const tt = useT();
   const [raw, setRaw] = useState('');
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState('');
@@ -52,22 +54,22 @@ export default function Features() {
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Total features" value={num(items.length)} tone="brand" icon={<ListChecks size={16} />} />
-        <Stat label="Matching search" value={num(filtered.length)} tone="ok" />
-        <Stat label="Sections" value={num(new Set(items.map((i) => i.section)).size)} tone="warn" />
-        <Stat label="App version" value={BUILD.version} tone="ok" sub={BUILD.commit} />
+        <Stat label={tt('Total features')} value={num(items.length)} tone="brand" icon={<ListChecks size={16} />} />
+        <Stat label={tt('Matching search')} value={num(filtered.length)} tone="ok" />
+        <Stat label={tt('Sections')} value={num(new Set(items.map((i) => i.section)).size)} tone="warn" />
+        <Stat label={tt('App version')} value={BUILD.version} tone="ok" sub={BUILD.commit} />
       </div>
 
       <Card>
-        <SectionTitle title="Feature index" sub="App ke saare documented features — search kar ke dekhiye kahan kya hai"
+        <SectionTitle title={tt('Feature index')} sub={tt('App ke saare documented features — search kar ke dekhiye kahan kya hai')}
           right={<div className="flex gap-2">
             <button className="btn-soft" onClick={() => downloadCSV('swiftpos-features.csv', filtered.map((i) => ({ no: i.n, feature: i.text, section: i.section, release: i.release })))}><Download size={15} /> CSV</button>
-            <button className="btn-soft" onClick={() => { download('FEATURES.md', raw, 'text/markdown'); toast('FEATURES.md downloaded'); }}><Download size={15} /> Markdown</button>
-            <button className="btn-soft" onClick={() => location.reload()}><RefreshCw size={15} /> Reload</button>
+            <button className="btn-soft" onClick={() => { download('FEATURES.md', raw, 'text/markdown'); toast(tt('FEATURES.md downloaded')); }}><Download size={15} /> {tt('Markdown')}</button>
+            <button className="btn-soft" onClick={() => location.reload()}><RefreshCw size={15} /> {tt('Reload')}</button>
           </div>} />
-        <SearchBar value={q} onChange={setQ} placeholder="Search 700+ features — e.g. gift card, expiry, target…" />
+        <SearchBar value={q} onChange={setQ} placeholder={tt('Search 700+ features — e.g. gift card, expiry, target…')} />
         <div className="mt-2 flex flex-wrap gap-1.5">
-          <button className={cx('btn-soft px-2 py-1 text-[11px]', !rel && 'ring-1 ring-brand')} onClick={() => setRel('')}>All releases</button>
+          <button className={cx('btn-soft px-2 py-1 text-[11px]', !rel && 'ring-1 ring-brand')} onClick={() => setRel('')}>{tt('All releases')}</button>
           {releases.map((r) => (
             <button key={r} className={cx('btn-soft px-2 py-1 text-[11px]', rel === r && 'ring-1 ring-brand')} onClick={() => setRel(r)}>{r}</button>
           ))}
@@ -75,8 +77,8 @@ export default function Features() {
       </Card>
 
       {loading ? <div className="grid place-items-center py-10"><Spinner /></div>
-        : items.length === 0 ? <Empty title="Feature list load nahi hui" sub="Offline cache purana ho sakta hai — Update button dabaiye." icon={<ListChecks size={22} />} />
-        : filtered.length === 0 ? <Empty title="Kuch nahi mila" sub="Doosra shabd try kijiye." icon={<Search size={22} />} />
+        : items.length === 0 ? <Empty title={tt('Feature list load nahi hui')} sub={tt('Offline cache purana ho sakta hai — Update button dabaiye.')} icon={<ListChecks size={22} />} />
+        : filtered.length === 0 ? <Empty title={tt('Kuch nahi mila')} sub={tt('Doosra shabd try kijiye.')} icon={<Search size={22} />} />
         : grouped.map(([sec, list]) => (
           <Card key={sec} pad={false}>
             <div className="flex items-center gap-2 border-b border-line p-3">

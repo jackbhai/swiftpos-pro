@@ -7,8 +7,10 @@ import { toast } from '@/store/ui';
 import { Check, Layers } from 'lucide-react';
 import { clickSound, successSound, buzz } from '@/lib/sound';
 import { useNavigate } from 'react-router-dom';
+import { useT, tf } from '@/lib/i18n';
 
 export default function QuickSystemModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const tt = useT();
   const s = useSettings();
   const { system } = useShop();
   const navigate = useNavigate();
@@ -20,15 +22,15 @@ export default function QuickSystemModal({ open, onClose }: { open: boolean; onC
     const selected = getSystem(sysId);
     successSound();
     buzz('success');
-    toast(`Switched to ${selected.emoji} ${selected.label}! All screens & UI updated.`);
+    toast(tf('Switched to {x}! All screens & UI updated.', { x: `${selected.emoji} ${selected.label}` }));
     onClose();
   };
 
   return (
-    <Modal open={open} onClose={onClose} title={`Switch Business Edition (${SYSTEMS.length} Systems)`} wide>
+    <Modal open={open} onClose={onClose} title={tf('Switch Business Edition ({n} Systems)', { n: SYSTEMS.length })} wide>
       <div className="space-y-4">
         <p className="text-xs text-ink3">
-          Select any business system below. The whole POS interface, billing fields, receipts, navigation screens, and terminology will dynamically transform for that industry.
+          {tt('Select any business system below. The whole POS interface, billing fields, receipts, navigation screens, and terminology will dynamically transform for that industry.')}
         </p>
 
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -54,7 +56,7 @@ export default function QuickSystemModal({ open, onClose }: { open: boolean; onC
                       </span>
                     ) : (
                       <span className="text-[11px] font-bold text-ink3 opacity-0 group-hover:opacity-100 transition">
-                        Tap to activate →
+                        {tt('Tap to activate →')}
                       </span>
                     )}
                   </div>
@@ -63,9 +65,9 @@ export default function QuickSystemModal({ open, onClose }: { open: boolean; onC
                 </div>
 
                 <div className="mt-3 pt-2 border-t border-line/50 flex items-center justify-between">
-                  <span className="text-[10px] text-ink3 uppercase font-semibold">{sys.caps.length} features on</span>
+                  <span className="text-[10px] text-ink3 uppercase font-semibold">{tf('{n} features on', { n: sys.caps.length })}</span>
                   <span className={cx('text-xs font-bold', active ? 'text-brand' : 'text-ink3 group-hover:text-ink')}>
-                    {active ? 'Currently Active' : 'Switch Now'}
+                    {active ? tt('Currently Active') : tt('Switch Now')}
                   </span>
                 </div>
               </div>
@@ -81,10 +83,10 @@ export default function QuickSystemModal({ open, onClose }: { open: boolean; onC
             }}
             className="btn-ghost text-xs"
           >
-            <Layers size={14} /> Full System Configuration & Modules
+            <Layers size={14} /> {tt('Full System Configuration & Modules')}
           </button>
           <button onClick={onClose} className="btn-primary text-xs">
-            Done
+            {tt('Done')}
           </button>
         </div>
       </div>

@@ -16,6 +16,7 @@ import { serviceDueList, serviceDueMessage } from '@/lib/jobs';
 import { useServiceJobs } from '@/hooks/useData';
 import { useShop } from '@/store/settings';
 import type { Customer, Sale } from '@/db/types';
+import { useT, tf } from '@/lib/i18n';
 
 type Seg = 'dues' | 'lapsed' | 'birthday' | 'top' | 'all';
 
@@ -29,6 +30,7 @@ const PRESETS: Record<Seg, string> = {
 
 /** Bulk WhatsApp reminders — dues collection, win-back, birthdays, restock alerts. */
 export default function Reminders() {
+  const tt = useT();
   const customers = useCustomers() || [];
   const sales = useSales() || [];
   const { products } = useCatalog();
@@ -95,9 +97,9 @@ export default function Reminders() {
   };
 
   const sendAll = () => {
-    if (!list.length) return toast('No customers in this segment', 'err');
+    if (!list.length) return toast(tt('No customers in this segment'), 'err');
     list.slice(0, 10).forEach((c, i) => setTimeout(() => sendOne(c), i * 700));
-    toast(`Opening WhatsApp for first ${Math.min(10, list.length)} customers`);
+    toast(tf('Opening WhatsApp for first {n} customers', { n: Math.min(10, list.length) }));
   };
 
   // Phase G — WhatsApp Cloud / SMS jude hon to bina chat khole khud bhejo.
@@ -105,7 +107,7 @@ export default function Reminders() {
   const smsAuto = useUnlocked('sms');
   const [autoBusy, setAutoBusy] = useState('');
   const sendAuto = async (kind: 'wa' | 'sms') => {
-    if (!list.length) return toast('No customers in this segment', 'err');
+    if (!list.length) return toast(tt('No customers in this segment'), 'err');
     setAutoBusy(kind);
     let ok = 0, fail = 0;
     for (const c of list.slice(0, 25)) {
@@ -114,13 +116,13 @@ export default function Reminders() {
       if (r.ok) { ok++; setSent((p) => new Set(p).add(c.id)); } else fail++;
     }
     setAutoBusy('');
-    toast(`Auto bhej diya: ${ok} safal${fail ? `, ${fail} fail` : ''}`, ok ? 'ok' : 'err');
+    toast(tf('Auto bhej diya: {ok} safal{suffix}', { ok, suffix: fail ? tf(', {n} fail', { n: fail }) : '' }), ok ? 'ok' : 'err');
   };
 
   const copyAll = async () => {
     const text = list.map((c) => `${c.phone}: ${build(c)}`).join('\n\n');
     const ok = await copyText(text);
-    toast(ok ? `${list.length} messages copied` : 'Copy nahi ho paya — clipboard band hai', ok ? 'ok' : 'err');
+    toast(ok ? tf('{n} messages copied', { n: list.length }) : tt('Copy nahi ho paya — clipboard band hai'), ok ? 'ok' : 'err');
   };
 
   const exportList = () => downloadCSV(`reminders-${seg}-${Date.now()}.csv`, list.map((c) => ({
@@ -132,49 +134,49 @@ export default function Reminders() {
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Outstanding dues" value={money(totalDue, s.currency)} tone="bad" icon={<IndianRupee size={16} />} />
-        <Stat label="Customers" value={num(customers.length)} tone="brand" icon={<Users size={16} />} />
-        <Stat label="In this segment" value={num(list.length)} tone="warn" icon={<MessageCircle size={16} />} />
-        <Stat label="Low stock alerts" value={num(lowStock)} tone="warn" icon={<Package size={16} />} />
+        <Stat label={tt('Outstanding dues')} value={money(totalDue, s.currency)} tone="bad" icon={<IndianRupee size={16} />} />
+        <Stat label={tt('Customers')} value={num(customers.length)} tone="brand" icon={<Users size={16} />} />
+        <Stat label={tt('In this segment')} value={num(list.length)} tone="warn" icon={<MessageCircle size={16} />} />
+        <Stat label={tt('Low stock alerts')} value={num(lowStock)} tone="warn" icon={<Package size={16} />} />
       </div>
 
       <Card>
-        <SectionTitle title="Bulk reminders" sub="Segment your customers and fire off WhatsApp messages in seconds"
+        <SectionTitle title={tt('Bulk reminders')} sub={tt('Segment your customers and fire off WhatsApp messages in seconds')}
           right={<div className="flex gap-2">
-            <button className="btn-soft" onClick={copyAll}><Copy size={15} /> Copy all</button>
-            <button className="btn-soft" onClick={exportList}>Export</button>
-            {waAuto && <button className="btn-soft" disabled={!!autoBusy} onClick={() => sendAuto('wa')}><Send size={15} /> {autoBusy === 'wa' ? 'Bhej raha…' : 'WhatsApp Auto (sab ko)'}</button>}
-            {smsAuto && <button className="btn-soft" disabled={!!autoBusy} onClick={() => sendAuto('sms')}><Send size={15} /> {autoBusy === 'sms' ? 'Bhej raha…' : 'SMS Auto (sab ko)'}</button>}
-            <button className="btn-primary" onClick={sendAll}><Send size={15} /> Send batch</button>
+            <button className="btn-soft" onClick={copyAll}><Copy size={15} /> {tt('Copy all')}</button>
+            <button className="btn-soft" onClick={exportList}>{tt('Export')}</button>
+            {waAuto && <button className="btn-soft" disabled={!!autoBusy} onClick={() => sendAuto('wa')}><Send size={15} /> {autoBusy === 'wa' ? tt('Bhej raha…') : tt('WhatsApp Auto (sab ko)')}</button>}
+            {smsAuto && <button className="btn-soft" disabled={!!autoBusy} onClick={() => sendAuto('sms')}><Send size={15} /> {autoBusy === 'sms' ? tt('Bhej raha…') : tt('SMS Auto (sab ko)')}</button>}
+            <button className="btn-primary" onClick={sendAll}><Send size={15} /> {tt('Send batch')}</button>
           </div>} />
         <Tabs active={seg} onChange={(id) => { setSeg(id as Seg); setMsg(PRESETS[id as Seg]); }}
           tabs={[
-            { id: 'dues', label: 'Dues' }, { id: 'lapsed', label: 'Win-back' },
-            { id: 'birthday', label: 'Birthdays' }, { id: 'top', label: 'VIPs' }, { id: 'all', label: 'Everyone' },
+            { id: 'dues', label: tt('Dues') }, { id: 'lapsed', label: tt('Win-back') },
+            { id: 'birthday', label: tt('Birthdays') }, { id: 'top', label: tt('VIPs') }, { id: 'all', label: tt('Everyone') },
           ]} />
         <div className="mt-2 grid gap-3 sm:grid-cols-2">
-          {seg === 'dues' && <Field label="Minimum due amount"><Input inputMode="decimal" value={minDue} onChange={(e) => setMinDue(e.target.value)} /></Field>}
-          {seg === 'lapsed' && <Field label="Not seen for (days)"><Input inputMode="numeric" value={lapsedDays} onChange={(e) => setLapsedDays(e.target.value)} /></Field>}
-          <Field label="Template">
+          {seg === 'dues' && <Field label={tt('Minimum due amount')}><Input inputMode="decimal" value={minDue} onChange={(e) => setMinDue(e.target.value)} /></Field>}
+          {seg === 'lapsed' && <Field label={tt('Not seen for (days)')}><Input inputMode="numeric" value={lapsedDays} onChange={(e) => setLapsedDays(e.target.value)} /></Field>}
+          <Field label={tt('Template')}>
             <Select value={seg} onChange={(e) => setMsg(PRESETS[e.target.value as Seg])}>
-              <option value="dues">Payment reminder</option>
-              <option value="lapsed">Win-back offer</option>
-              <option value="birthday">Birthday wish</option>
-              <option value="top">VIP new stock</option>
-              <option value="all">Custom broadcast</option>
+              <option value="dues">{tt('Payment reminder')}</option>
+              <option value="lapsed">{tt('Win-back offer')}</option>
+              <option value="birthday">{tt('Birthday wish')}</option>
+              <option value="top">{tt('VIP new stock')}</option>
+              <option value="all">{tt('Custom broadcast')}</option>
             </Select>
           </Field>
         </div>
-        <Field label="Message" className="mt-3" hint="Tokens: {name} {shop} {due} {points} {spend} {last} {phone} {custom}">
+        <Field label={tt('Message')} className="mt-3" hint={tt('Tokens: {name} {shop} {due} {points} {spend} {last} {phone} {custom}')}>
           <Textarea rows={3} value={msg} onChange={(e) => setMsg(e.target.value)} />
         </Field>
         {msg.includes('{custom}') && (
-          <Field label="Custom text" className="mt-3"><Input value={custom} onChange={(e) => setCustom(e.target.value)} placeholder="Your offer / announcement" /></Field>
+          <Field label={tt('Custom text')} className="mt-3"><Input value={custom} onChange={(e) => setCustom(e.target.value)} placeholder={tt('Your offer / announcement')} /></Field>
         )}
-        {list[0] && <p className="mt-3 rounded-xl border border-line bg-surface2/40 p-3 text-[11px] text-ink2">Preview → {build(list[0])}</p>}
+        {list[0] && <p className="mt-3 rounded-xl border border-line bg-surface2/40 p-3 text-[11px] text-ink2">{tt('Preview →')} {build(list[0])}</p>}
       </Card>
 
-      {list.length === 0 ? <Empty title="No customers in this segment" sub="Try a different filter or add customer phone numbers." icon={<MessageCircle size={22} />} /> : (
+      {list.length === 0 ? <Empty title={tt('No customers in this segment')} sub={tt('Try a different filter or add customer phone numbers.')} icon={<MessageCircle size={22} />} /> : (
         <Card pad={false}>
           {list.slice(0, 300).map((c) => {
             const lv = lastVisitOf.get(c.id) || c.lastVisit || 0;
@@ -182,35 +184,35 @@ export default function Reminders() {
               <div key={c.id} className={cx('flex items-center gap-2 border-b border-line px-3 py-2.5 last:border-0', sent.has(c.id) && 'bg-ok/5')}>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold text-ink">{c.name}</p>
-                  <p className="truncate text-[11px] text-ink3">{c.phone}{lv ? ' · last ' + ago(lv) : ''}{c.birthday ? ' · 🎂 ' + c.birthday.slice(5) : ''}</p>
+                  <p className="truncate text-[11px] text-ink3">{c.phone}{lv ? tf(' · last {ago}', { ago: ago(lv) }) : ''}{c.birthday ? ' · 🎂 ' + c.birthday.slice(5) : ''}</p>
                 </div>
                 {c.credit > 0 && <Badge tone="bad">{money(c.credit, s.currency)}</Badge>}
-                {c.points > 0 && <Badge tone="ok">{c.points} pts</Badge>}
-                {sent.has(c.id) && <Badge tone="ok">sent</Badge>}
+                {c.points > 0 && <Badge tone="ok">{tf('{n} pts', { n: c.points })}</Badge>}
+                {sent.has(c.id) && <Badge tone="ok">{tt('sent')}</Badge>}
                 <button className="btn-soft px-2 py-1 text-xs" onClick={() => sendOne(c)}><MessageCircle size={13} /> WhatsApp</button>
               </div>
             );
           })}
-          {list.length > 300 && <p className="p-3 text-center text-[11px] text-ink3">Showing first 300 of {num(list.length)} — export CSV for the full list.</p>}
+          {list.length > 300 && <p className="p-3 text-center text-[11px] text-ink3">{tf('Showing first 300 of {n} — export CSV for the full list.', { n: num(list.length) })}</p>}
         </Card>
       )}
 
       {refills.length > 0 && (
         <Card>
-          <SectionTitle title="Medicine refill due" sub="Aakhiri sale + days-supply se auto — dawai khatm hone se pehle yaad dilaiye" />
+          <SectionTitle title={tt('Medicine refill due')} sub={tt('Aakhiri sale + days-supply se auto — dawai khatm hone se pehle yaad dilaiye')} />
           <div className="divide-y divide-line">
             {refills.slice(0, 50).map((r) => (
               <div key={r.customerId + r.productId} className="flex items-center gap-2 py-2">
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold text-ink">{r.customerName} · {r.productName}</p>
                   <p className="truncate text-[11px] text-ink3">
-                    Last {dOnly(r.lastSaleTs)} · {r.daysSupply} din ki supply · due {dOnly(r.dueTs)}
-                    {r.overdueDays > 0 && <span className="font-bold text-bad"> · {r.overdueDays} din overdue</span>}
+                    {tf('Last {a} · {days} din ki supply · due {b}', { a: dOnly(r.lastSaleTs), days: r.daysSupply, b: dOnly(r.dueTs) })}
+                    {r.overdueDays > 0 && <span className="font-bold text-bad">{tf(' · {n} din overdue', { n: r.overdueDays })}</span>}
                   </p>
                 </div>
                 {r.phone
                   ? <button className="btn-soft px-2 py-1 text-xs" onClick={() => window.open(waLink(r.phone, refillMessage(r, s.shopName)), '_blank')}><MessageCircle size={13} /> WhatsApp</button>
-                  : <Badge tone="muted">no phone</Badge>}
+                  : <Badge tone="muted">{tt('no phone')}</Badge>}
               </div>
             ))}
           </div>
@@ -219,20 +221,20 @@ export default function Reminders() {
 
       {serviceDues.length > 0 && (
         <Card>
-          <SectionTitle title="Service due (garage)" sub="Delivered jobs ki agli service due — customer ko bulaiye" />
+          <SectionTitle title={tt('Service due (garage)')} sub={tt('Delivered jobs ki agli service due — customer ko bulaiye')} />
           <div className="divide-y divide-line">
             {serviceDues.slice(0, 50).map((d) => (
               <div key={d.job.id} className="flex items-center gap-2 py-2">
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold text-ink">{d.job.customerName} · {d.job.item}</p>
                   <p className="truncate text-[11px] text-ink3">
-                    {d.job.jobNo} · delivered {d.job.deliveredAt ? dOnly(d.job.deliveredAt) : ''} · due {dOnly(d.dueTs)}
-                    {d.overdueDays > 0 && <span className="font-bold text-bad"> · {d.overdueDays} din overdue</span>}
+                    {tf('{no} · delivered {a} · due {b}', { no: d.job.jobNo, a: d.job.deliveredAt ? dOnly(d.job.deliveredAt) : '', b: dOnly(d.dueTs) })}
+                    {d.overdueDays > 0 && <span className="font-bold text-bad">{tf(' · {n} din overdue', { n: d.overdueDays })}</span>}
                   </p>
                 </div>
                 {d.job.phone
                   ? <button className="btn-soft px-2 py-1 text-xs" onClick={() => window.open(waLink(d.job.phone!, serviceDueMessage(d, s.shopName)), '_blank')}><MessageCircle size={13} /> WhatsApp</button>
-                  : <Badge tone="muted">no phone</Badge>}
+                  : <Badge tone="muted">{tt('no phone')}</Badge>}
               </div>
             ))}
           </div>
@@ -240,11 +242,11 @@ export default function Reminders() {
       )}
 
       <Card>
-        <SectionTitle title="Tips" />
+        <SectionTitle title={tt('Tips')} />
         <ul className="space-y-1 text-[11px] text-ink3">
-          <li className="flex gap-2"><Clock size={13} className="mt-0.5 shrink-0 text-brand" /> WhatsApp opens 10 chats at a time so your browser doesn't block popups — repeat "Send batch" for the rest.</li>
-          <li className="flex gap-2"><Cake size={13} className="mt-0.5 shrink-0 text-brand" /> Birthdays segment looks 7 days ahead so you can wish people early.</li>
-          <li className="flex gap-2"><IndianRupee size={13} className="mt-0.5 shrink-0 text-brand" /> Dues are pulled live from the customer ledger — settle a bill and the customer drops off this list.</li>
+          <li className="flex gap-2"><Clock size={13} className="mt-0.5 shrink-0 text-brand" /> {tt('WhatsApp opens 10 chats at a time so your browser doesn\'t block popups — repeat "Send batch" for the rest.')}</li>
+          <li className="flex gap-2"><Cake size={13} className="mt-0.5 shrink-0 text-brand" /> {tt('Birthdays segment looks 7 days ahead so you can wish people early.')}</li>
+          <li className="flex gap-2"><IndianRupee size={13} className="mt-0.5 shrink-0 text-brand" /> {tt('Dues are pulled live from the customer ledger — settle a bill and the customer drops off this list.')}</li>
         </ul>
       </Card>
     </div>

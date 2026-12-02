@@ -11,6 +11,7 @@ import { useSettings, useShop } from '@/store/settings';
 import { renderReceipt, printHTML, saleText, allTemplates } from '@/lib/receipt';
 import type { TemplateDef } from '@/lib/templates';
 import { download } from '@/lib/csv';
+import { useT, tf } from '@/lib/i18n';
 import { copyText, copyWithToast } from '@/lib/clipboard';
 
 import { money } from '@/lib/format';
@@ -27,6 +28,7 @@ export default function ReceiptModal({ sale, onClose, initialTemplate, autoPrevi
   autoPreview?: boolean;
   doneLabel?: string;
 }) {
+  const tt = useT();
   const s = useSettings();
   const { modules } = useShop();
   const hw = useHardware();
@@ -53,13 +55,13 @@ export default function ReceiptModal({ sale, onClose, initialTemplate, autoPrevi
   const doPrint = async (id: string, copyLabel?: string) => printHTML(await renderReceipt(sale, s, id, { copyLabel }), s.printCopies);
 
   return (
-    <Modal open={!!sale} onClose={onClose} title={`Invoice ${sale.invoiceNo}`} wide
-      footer={<button className="btn-primary w-full py-3" onClick={onClose}>{doneLabel}</button>}>
+    <Modal open={!!sale} onClose={onClose} title={tf('Invoice {no}', { no: sale.invoiceNo })} wide
+      footer={<button className="btn-primary w-full py-3" onClick={onClose}>{tt(doneLabel)}</button>}>
       <div className="rounded-2xl border border-ok/30 bg-ok/5 p-4 text-center">
-        <p className="text-[11px] uppercase tracking-widest text-ink3">Paid · {sale.payMode.toUpperCase()}</p>
+        <p className="text-[11px] uppercase tracking-widest text-ink3">{tf('Paid · {mode}', { mode: sale.payMode.toUpperCase() })}</p>
         <p className="font-mono text-3xl font-extrabold text-ok">{money(sale.total, s.currency)}</p>
-        {!!sale.change && <p className="text-xs text-ink2">Change returned {money(sale.change, s.currency)}</p>}
-        {!!sale.pointsEarned && <p className="text-xs text-brand">+{sale.pointsEarned} loyalty points</p>}
+        {!!sale.change && <p className="text-xs text-ink2">{tf('Change returned {amount}', { amount: money(sale.change, s.currency) })}</p>}
+        {!!sale.pointsEarned && <p className="text-xs text-brand">{tf('+{points} loyalty points', { points: sale.pointsEarned })}</p>}
       </div>
 
       {sale.payMode === 'upi' && s.showUpiQrOnPayment && s.upiAccounts.some((u) => u.active) && (
@@ -67,48 +69,48 @@ export default function ReceiptModal({ sale, onClose, initialTemplate, autoPrevi
       )}
 
       <div className="mt-3 grid gap-2 sm:grid-cols-2">
-        <Field label="Print template">
+        <Field label={tt('Print template')}>
           <Select value={tplId} onChange={(e) => setTplId(e.target.value)}>
             {templates.map((t) => <option key={t.id} value={t.id}>{t.name} · {t.paper}</option>)}
           </Select>
         </Field>
-        <Field label="Copies">
+        <Field label={tt('Copies')}>
           <Select value={s.printCopies} onChange={(e) => s.set({ printCopies: +e.target.value })}>
-            {[1, 2, 3].map((n) => <option key={n} value={n}>{n} cop{n > 1 ? 'ies' : 'y'}</option>)}
+            {[1, 2, 3].map((n) => <option key={n} value={n}>{n > 1 ? tf('{count} copies', { count: n }) : tf('{count} copy', { count: n })}</option>)}
           </Select>
         </Field>
       </div>
 
       <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
-        <button className="btn-primary" onClick={() => doPrint(tplId)}><Printer size={15} /> Print</button>
-        <button className="btn-soft" onClick={() => doPrint(s.a4Template)}><FileText size={15} /> A4 invoice</button>
-        {modules.tables && <button className="btn-soft" onClick={() => doPrint(s.kotTemplate)}><ChefHat size={15} /> Kitchen KOT</button>}
-        <button className="btn-soft" onClick={() => doPrint(tplId, s.duplicateLabel)}><Copy size={15} /> Duplicate</button>
-        <button className="btn-soft" onClick={() => setShowPreview((v) => !v)}><Eye size={15} /> {showPreview ? 'Hide' : 'Preview'}</button>
-        <button className="btn-soft" onClick={async () => download(`${sale.invoiceNo}.html`, await renderReceipt(sale, s, tplId), 'text/html')}><Download size={15} /> Save HTML</button>
-        <button className="btn-primary" onClick={() => setShareOpen(true)}><MessageCircle size={15} /> WhatsApp</button>
+        <button className="btn-primary" onClick={() => doPrint(tplId)}><Printer size={15} /> {tt('Print')}</button>
+        <button className="btn-soft" onClick={() => doPrint(s.a4Template)}><FileText size={15} /> {tt('A4 invoice')}</button>
+        {modules.tables && <button className="btn-soft" onClick={() => doPrint(s.kotTemplate)}><ChefHat size={15} /> {tt('Kitchen KOT')}</button>}
+        <button className="btn-soft" onClick={() => doPrint(tplId, s.duplicateLabel)}><Copy size={15} /> {tt('Duplicate')}</button>
+        <button className="btn-soft" onClick={() => setShowPreview((v) => !v)}><Eye size={15} /> {showPreview ? tt('Hide') : tt('Preview')}</button>
+        <button className="btn-soft" onClick={async () => download(`${sale.invoiceNo}.html`, await renderReceipt(sale, s, tplId), 'text/html')}><Download size={15} /> {tt('Save HTML')}</button>
+        <button className="btn-primary" onClick={() => setShareOpen(true)}><MessageCircle size={15} /> {tt('WhatsApp')}</button>
         {s.reviewAskEnabled && s.googleReviewLink && (sale as any).customerPhone && (
-          <button className="btn-soft" onClick={() => window.open(waLink((sale as any).customerPhone, reviewMessage(sale.customerName || 'Customer', s.shopName, s.googleReviewLink)), '_blank')}><Star size={15} /> Review mango</button>
+          <button className="btn-soft" onClick={() => window.open(waLink((sale as any).customerPhone, reviewMessage(sale.customerName || 'Customer', s.shopName, s.googleReviewLink)), '_blank')}><Star size={15} /> {tt('Ask for review')}</button>
         )}
-        {hw.printerReady && <button className="btn-soft" onClick={async () => { const r = await btPrintText(text); toast(r.message, r.ok ? 'ok' : 'err'); }}><Bluetooth size={15} /> Bluetooth Print ({hw.printerName})</button>}
-        {pnOn && <button className="btn-soft" onClick={async () => { const r = await printNodePrint(`Bill ${sale.invoiceNo}`, text); toast(r.message, r.ok ? 'ok' : 'err'); }}><CloudUpload size={15} /> Cloud Print</button>}
+        {hw.printerReady && <button className="btn-soft" onClick={async () => { const r = await btPrintText(text); toast(r.message, r.ok ? 'ok' : 'err'); }}><Bluetooth size={15} /> {tf('Bluetooth Print ({name})', { name: hw.printerName })}</button>}
+        {pnOn && <button className="btn-soft" onClick={async () => { const r = await printNodePrint(`Bill ${sale.invoiceNo}`, text); toast(r.message, r.ok ? 'ok' : 'err'); }}><CloudUpload size={15} /> {tt('Cloud Print')}</button>}
         <button className="btn-soft" disabled={imgBusy === 'dl'} onClick={async () => {
           setImgBusy('dl');
-          try { await downloadSaleImage(sale, s as any, tplId); toast('Bill image saved (PNG)'); }
-          catch { toast('Image save nahi hui', 'err'); }
+          try { await downloadSaleImage(sale, s as any, tplId); toast(tt('Bill image saved (PNG)')); }
+          catch { toast(tt('Image could not be saved'), 'err'); }
           setImgBusy('');
-        }}>{imgBusy === 'dl' ? <Loader2 size={15} className="animate-spin" /> : <ImageIcon size={15} />} Download image</button>
+        }}>{imgBusy === 'dl' ? <Loader2 size={15} className="animate-spin" /> : <ImageIcon size={15} />} {tt('Download image')}</button>
         <button className="btn-soft" onClick={async () => {
-          try { if (navigator.share) await navigator.share({ title: sale.invoiceNo, text }); else await copyWithToast(text, 'Receipt copied'); } catch { /* share cancelled */ }
-        }}><Share2 size={15} /> Share</button>
-        <button className="btn-soft" onClick={() => { void copyWithToast(text, 'Copied'); }}><Copy size={15} /> Copy text</button>
+          try { if (navigator.share) await navigator.share({ title: sale.invoiceNo, text }); else await copyWithToast(text, tt('Receipt copied')); } catch { /* share cancelled */ }
+        }}><Share2 size={15} /> {tt('Share')}</button>
+        <button className="btn-soft" onClick={() => { void copyWithToast(text, tt('Copied')); }}><Copy size={15} /> {tt('Copy text')}</button>
       </div>
 
       {shareOpen && <ShareBillModal sale={sale} onClose={() => setShareOpen(false)} />}
 
       {showPreview && (
         <div className="mt-3 overflow-hidden rounded-xl border border-line bg-white">
-          <iframe title="preview" srcDoc={preview} className="h-[420px] w-full" />
+          <iframe title={tt('Receipt preview')} srcDoc={preview} className="h-[420px] w-full" />
         </div>
       )}
     </Modal>
