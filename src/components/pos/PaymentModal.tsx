@@ -9,6 +9,7 @@ import { useT, tf } from '@/lib/i18n';
 import type { PayMode, SplitPart, GiftCard } from '@/db/types';
 import { db, uid } from '@/db/db';
 import { advanceOf } from '@/lib/khata';
+import { usedBalanceAmount, amountDue, effectiveTendered } from '@/lib/payDue';
 import { toast } from '@/store/ui';
 import { clickSound, buzz } from '@/lib/sound';
 
@@ -90,10 +91,15 @@ export default function PaymentModal({
   const custName = localCust?.name ?? customerName;
   const advance = custCredit != null ? advanceOf(custCredit) : 0;
   const balAllowed = mode !== 'credit' && mode !== 'wallet';
-  const usedAmt = useBal && balAllowed
-    ? Math.max(0, Math.min(parseFloat(useBalAmt || '0') || 0, advance, total))
-    : 0;
-  const payable = +(total - usedAmt).toFixed(2);
+  // "Abhi dena kitna hai" ka hisaab ek hi helper se (lib/payDue) —
+  // headline, tendered default aur UPI QR teeno wahi istemal karte hain.
+  const usedAmt = usedBalanceAmount({
+    enabled: useBal && balAllowed,
+    amount: parseFloat(useBalAmt || '0') || 0,
+    advance,
+    total,
+  });
+  const payable = amountDue(total, usedAmt);
 
   /** Walk-in par khata wala kaam ho to yahin naam+phone jod do —
    * pehle se maujood number mile to wahi graahak attach hoga. */
@@ -153,7 +159,7 @@ export default function PaymentModal({
   };
 
   const tenderNum = parseFloat(tendered || '0');
-  const cashDue = tendered ? tenderNum : payable; // khaali = pura diya mana jayega
+  const cashDue = effectiveTendered(tendered, payable); // khaali = bacha-hua due pura diya mana jayega
   const change = +(cashDue - payable).toFixed(2);
   const shortfall = +(payable - cashDue).toFixed(2); // cash par kam pada → khata
   const recvNum = received ? parseFloat(received || '0') : payable;
@@ -248,7 +254,7 @@ export default function PaymentModal({
       <div className="rounded-2xl border border-brand/40 bg-gradient-to-b from-brand/15 to-surface2/80 p-4 text-center shadow-sm">
         <p className="text-[11px] uppercase tracking-widest text-ink3 font-extrabold">{tt('Amount Due')}</p>
         <p className="font-mono text-4xl font-extrabold text-brand tracking-tight mt-0.5">
-          {money(total, s.currency)}
+          {money(payable, s.currency)}
         </p>
         {usedAmt > 0 && (
           <p className="mt-1 text-xs font-bold text-ok">
@@ -329,7 +335,7 @@ export default function PaymentModal({
               inputMode="decimal"
               value={tendered}
               onChange={(e) => setTendered(e.target.value)}
-              placeholder={String(total)}
+              placeholder={String(payable)}
               autoFocus
             />
           </Field>
@@ -436,7 +442,7 @@ export default function PaymentModal({
             <UpiPay
               amount={
                 mode === 'upi'
-                  ? total
+                  ? payable
                   : splits.filter((x) => x.mode === 'upi').reduce((t, x) => t + (+x.amount || 0), 0)
               }
               note="Bill payment"
