@@ -15,6 +15,14 @@ import type { LiveOrder, Order } from '@/db/types';
 const LIVE_TABLE = 'liveOrders';
 const CART_TABLE = 'liveCart';
 
+/** Feed me kaunsi rows asal order hain: billing device ke 'lo_'
+ * wale aur guest table-QR ke 'qr_' wale — DONO. (L6 fix: pehle
+ * sirf 'lo_' guzarta tha, isliye QR se aaya guest order shared DB
+ * me padta to tha, par kitchen/counter board par kabhi aata hi
+ * nahi tha — feed use chup-chaap gira deti thi.) */
+export const isLiveOrderRowId = (id: unknown): boolean =>
+  typeof id === 'string' && (id.startsWith('lo_') || id.startsWith('qr_'));
+
 export const liveGate = () => {
   const c = useCloud.getState();
   return isCloudConnected({ provider: c.cfg.provider, enabled: c.enabled, connected: c.connected });
@@ -84,7 +92,7 @@ async function pollOnce(): Promise<void> {
     let maxRowTime = sinceCursor;
     for (const row of res.rows) {
       if ((row?.updatedAt || 0) > maxRowTime) maxRowTime = row.updatedAt || 0;
-      if (!row?.id || !String(row.id).startsWith('lo_')) continue;
+      if (!isLiveOrderRowId(row?.id)) continue;
       const cur = store.orders.find((o) => o.id === row.id);
       if (!cur || (row.updatedAt || 0) >= (cur.updatedAt || 0)) store.upsertOrder(row as LiveOrder);
     }
@@ -114,7 +122,7 @@ export function startLiveFeed(): void {
     sub = subscribeSupabaseTable(
       c.cfg, LIVE_TABLE,
       (row) => {
-        if (!row?.id || !String(row.id).startsWith('lo_')) return;
+        if (!isLiveOrderRowId(row?.id)) return;
         const store = useLive.getState();
         const cur = store.orders.find((o) => o.id === row.id);
         if (!cur || (row.updatedAt || 0) >= (cur.updatedAt || 0)) store.upsertOrder(row as LiveOrder);
