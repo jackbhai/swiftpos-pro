@@ -3374,6 +3374,13 @@ const HI: Record<string, string> = {
   'Yes, add 100 items': 'Haan, 100 items jodo',
   'This is only for testing — 100 common items like sugar, flour, rice, pulses, oil and soap will be added at common rates, so that billing can be tried.': 'Ye sirf testing ke liye hai — chini, atta, maida, chawal, dalen, tel, sabun jaise 100 aam items aam rate ke saath jud jayenge, taaki billing parkhi ja sake.',
   'No fake customer, sale or khata entry will be created. An item that already exists by name will be skipped. Later, from right here, pressing "Remove seed items" removes only these items — your own items will not be touched.': 'Koi nakli customer, sale ya khata entry NAHI banegi. Jo item naam se pehle se maujood hai wo skip ho jayega. Baad me yahin se "Seed wale items hatao" dabakar sirf yehi items hataye ja sakte hain — aapke apne items ko haath nahi lagega.',
+  // L5 — distributor mode (halka): recovery sheet
+  'Recovery Sheet': 'रिकवरी शीट',
+  'No area': 'बिना area',
+  'Total recovery {amount}': 'कुल वसूली {amount}',
+  'Grouped by area — from tags or address': 'Area ke hisaab se — tags ya address se',
+  'Print recovery sheet': 'Recovery sheet print karo',
+  'Want to book the order first? Book it in Quotes — it becomes a bill in one tap later.': 'Order pehle book karna hai? Quotes me book karo — baad me ek tap me bill ban jayega.',
 };
 
 /** Romanised Hindi — the way shopkeepers actually type and talk. */
@@ -6737,6 +6744,13 @@ const HINGLISH: Record<string, string> = {
   'Yes, add 100 items': 'Haan, 100 items jodo',
   'This is only for testing — 100 common items like sugar, flour, rice, pulses, oil and soap will be added at common rates, so that billing can be tried.': 'Ye sirf testing ke liye hai — chini, atta, maida, chawal, dalen, tel, sabun jaise 100 aam items aam rate ke saath jud jayenge, taaki billing parkhi ja sake.',
   'No fake customer, sale or khata entry will be created. An item that already exists by name will be skipped. Later, from right here, pressing "Remove seed items" removes only these items — your own items will not be touched.': 'Koi nakli customer, sale ya khata entry NAHI banegi. Jo item naam se pehle se maujood hai wo skip ho jayega. Baad me yahin se "Seed wale items hatao" dabakar sirf yehi items hataye ja sakte hain — aapke apne items ko haath nahi lagega.',
+  // L5 — distributor mode (halka): recovery sheet
+  'Recovery Sheet': 'Recovery Sheet',
+  'No area': 'Bina area',
+  'Total recovery {amount}': 'Kul vasooli {amount}',
+  'Grouped by area — from tags or address': 'Area ke hisaab se — tags ya address se',
+  'Print recovery sheet': 'Recovery sheet print karo',
+  'Want to book the order first? Book it in Quotes — it becomes a bill in one tap later.': 'Order pehle book karna hai? Quotes me book karo — baad me ek tap me bill ban jayega.',
 };
 
 const DICTS = { hi: HI, hinglish: HINGLISH } as const;

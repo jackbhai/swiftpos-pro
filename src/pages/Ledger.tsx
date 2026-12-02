@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { BookUser, Plus, Download, Printer, MessageCircle, ArrowDownLeft, ArrowUpRight, Wallet, Trash2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { BookUser, Plus, Download, Printer, MessageCircle, ArrowDownLeft, ArrowUpRight, Wallet, Trash2, MapPin } from 'lucide-react';
 import { useCustomers, useVendors, useLedger } from '@/hooks/useData';
 import { db, uid, logActivity } from '@/db/db';
 import { money, num, dt, dOnly, cx } from '@/lib/format';
@@ -9,6 +10,7 @@ import { useSettings } from '@/store/settings';
 import { useT, tf } from '@/lib/i18n';
 import { toast, toastUndo } from '@/store/ui';
 import { ledgerDeleteReversal, ledgerRestoreReversal } from '@/lib/ledger';
+import { recoverySheet, NO_AREA } from '@/lib/distributor';
 import { printHTML, waLink } from '@/lib/receipt';
 import PaymentEntryModal from '@/components/PaymentEntryModal';
 import CustomerPanel from '@/components/CustomerPanel';
@@ -22,7 +24,7 @@ export default function Ledger() {
   const s = useSettings();
   const tt = useT();
 
-  const [tab, setTab] = useState<'customer' | 'vendor' | 'entries'>('customer');
+  const [tab, setTab] = useState<'customer' | 'vendor' | 'entries' | 'recovery'>('customer');
   const [q, setQ] = useState('');
   const [pay, setPay] = useState<{ party: 'customer' | 'vendor'; id: string; name: string; balance: number } | null>(null);
   const [statement, setStatement] = useState<{ party: 'customer' | 'vendor'; id: string; name: string } | null>(null);
@@ -39,6 +41,22 @@ export default function Ledger() {
     .sort((a: any, b: any) => b.credit - a.credit);
   const vendRows = vendors.filter((v: any) => v.payable !== 0).filter((v: any) => !term || v.name.toLowerCase().includes(term))
     .sort((a: any, b: any) => b.payable - a.payable);
+
+  // L5 — Recovery Sheet: wahi khata ankde, area ke hisaab se sajaye
+  // hue (lib/distributor). Search term yahan bhi lagu hai.
+  const sheet = recoverySheet(customers.filter((c: any) => !term || c.name.toLowerCase().includes(term) || (c.phone || '').includes(term)) as any);
+  const printRecovery = () => {
+    const body = sheet.areas.map((a) => `
+      <tr><td colspan="3" style="background:#f3f4f6;font-weight:700">${a.area === NO_AREA ? 'No area' : a.area} — ${money(a.total, s.currency)}</td></tr>
+      ${a.rows.map((r) => `<tr><td>${r.customer.name}</td><td>${r.customer.phone || ''}</td><td class="r">${r.due.toFixed(2)}</td></tr>`).join('')}`).join('');
+    printHTML(`<html><head><meta charset="utf-8"><title>Recovery sheet</title><style>
+      body{font-family:system-ui,Arial;padding:22px;color:#111}table{width:100%;border-collapse:collapse;font-size:12px;margin-top:12px}
+      td,th{border:1px solid #ddd;padding:6px}.r{text-align:right}.muted{color:#666;font-size:11px}</style></head><body>
+      <h2 style="margin:0">${s.shopName || 'Shop'} — Recovery sheet</h2>
+      <p class="muted">${dt(Date.now())} · ${sheet.count} customers · Total due ${money(sheet.totalDue, s.currency)}</p>
+      <table><thead><tr><th>Customer</th><th>Phone</th><th class="r">Due</th></tr></thead><tbody>${body}</tbody></table>
+      </body></html>`);
+  };
 
   const remind = (c: any) => {
     const text = `Namaste ${c.name}, ${s.shopName} par aapka balance ${money(c.credit, s.currency)} pending hai. Kripya settle kar dijiye. Dhanyavaad!`;
@@ -90,6 +108,7 @@ export default function Ledger() {
           { id: 'customer', label: tt('Customer dues'), count: custRows.length },
           { id: 'vendor', label: tt('Vendor payables'), count: vendRows.length },
           { id: 'entries', label: tt('All entries'), count: entries.length },
+          { id: 'recovery', label: tt('Recovery Sheet'), count: sheet.count },
         ]} />
         <div className="mt-2"><SearchBar value={q} onChange={setQ} placeholder={tt('Name or phone…')} /></div>
       </Card>
@@ -159,6 +178,45 @@ export default function Ledger() {
             </div>
           ))}
         </Card>
+      ))}
+
+      {tab === 'recovery' && (sheet.count === 0 ? <Empty title={tt('No outstanding balances')} sub={tt('All accounts are clear')} icon={<BookUser size={22} />} /> : (
+        <div className="space-y-3">
+          <Card>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-bold text-ink">{tf('Total recovery {amount}', { amount: money(sheet.totalDue, s.currency) })}</p>
+                <p className="text-[11px] text-ink3">{tf('{count} customers', { count: sheet.count })} · {tt('Grouped by area — from tags or address')}</p>
+              </div>
+              <button className="btn-soft" onClick={printRecovery}><Printer size={14} /> {tt('Print recovery sheet')}</button>
+            </div>
+            <p className="mt-2 text-[11px] text-ink3">
+              {tt('Want to book the order first? Book it in Quotes — it becomes a bill in one tap later.')}{' '}
+              <Link className="font-semibold text-brand" to="/quotes">{tt('Quotes')}</Link>
+            </p>
+          </Card>
+          {sheet.areas.map((a) => (
+            <Card key={a.area} pad={false}>
+              <div className="flex items-center gap-2 border-b border-line bg-surface2/40 px-3 py-2">
+                <MapPin size={14} className="shrink-0 text-brand" />
+                <p className="min-w-0 flex-1 truncate text-sm font-bold text-ink">{a.area === NO_AREA ? tt('No area') : a.area}</p>
+                <span className="shrink-0 text-[11px] text-ink3">{tf('{count} customers', { count: a.rows.length })}</span>
+                <span className="shrink-0 font-mono text-sm font-bold text-bad">{money(a.total, s.currency)}</span>
+              </div>
+              {a.rows.map((r) => (
+                <div key={r.customer.id} className="flex items-center gap-2 border-b border-line px-3 py-2.5 last:border-0">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-ink">{r.customer.name}</p>
+                    <p className="truncate text-[11px] text-ink3">{r.customer.phone || '—'}</p>
+                  </div>
+                  <span className="font-mono text-sm font-bold text-bad">{money(r.due, s.currency)}</span>
+                  <button className="rounded-lg p-1.5 text-ink3 hover:text-ok" title={tt('WhatsApp reminder')} onClick={() => remind(r.customer)}><MessageCircle size={15} /></button>
+                  <button className="btn-soft px-2 py-1 text-xs" onClick={() => setPay({ party: 'customer', id: r.customer.id, name: r.customer.name, balance: r.customer.credit })}>{tt('Receive')}</button>
+                </div>
+              ))}
+            </Card>
+          ))}
+        </div>
       ))}
 
       {pay && <PaymentEntryModal init={pay} customers={customers} vendors={vendors} onClose={() => setPay(null)} />}
