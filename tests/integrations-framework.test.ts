@@ -172,12 +172,21 @@ describe('jhutha pass band — custompay / sms / gsp / telegram / db', () => {
     expect(init.method).toBe('POST');
     expect(JSON.parse(init.body).event).toBe('swiftpos.test');
   });
-  it('db-supabase: table na mile to NOTFOUND, key mana kare to AUTH', async () => {
+  it('db-supabase: table baki ho to SETUP (fail nahi), URL galat to NOTFOUND, key mana kare to AUTH', async () => {
     const def = integrationById('db-supabase')!;
     const cfg = { url: 'https://abc.supabase.co', anonKey: 'anon-key' };
-    vi.stubGlobal('fetch', vi.fn(async () => jsonRes(404, { message: 'not found' })));
+    // Naya project: root (URL+key) sahi, table abhi nahi bana → SETUP
+    vi.stubGlobal('fetch', vi.fn(async (url: any) => String(url).endsWith('/rest/v1/')
+      ? jsonRes(200, {})
+      : jsonRes(404, { code: 'PGRST205', message: "Could not find the table 'public.swiftpos_sync' in the schema cache" })));
     let r = await def.test(cfg);
+    expect(r.ok).toBe(false); expect(r.code).toBe('SETUP');
+    expect(r.message).not.toContain('auto-fix');
+    // Project hi nahi (root bhi 404, koi table-chinh nahi) → NOTFOUND
+    vi.stubGlobal('fetch', vi.fn(async () => jsonRes(404, { message: 'not found' })));
+    r = await def.test(cfg);
     expect(r.ok).toBe(false); expect(r.code).toBe('NOTFOUND');
+    // Key galat → AUTH
     vi.stubGlobal('fetch', vi.fn(async () => jsonRes(401, { message: 'unauthorized' })));
     r = await def.test(cfg);
     expect(r.ok).toBe(false); expect(r.code).toBe('AUTH');

@@ -29,7 +29,7 @@ export interface FieldDef {
   validate?: (v: string) => string | null;
 }
 export interface ToggleDef { key: string; label: LText; hint?: LText; def: boolean }
-export interface TestResult { ok: boolean; message: string; code?: 'AUTH' | 'NETWORK' | 'NOTFOUND' | 'CONFIG' | 'SERVER'; extraCfg?: Cfg }
+export interface TestResult { ok: boolean; message: string; code?: 'AUTH' | 'NETWORK' | 'NOTFOUND' | 'CONFIG' | 'SERVER' | 'SETUP'; extraCfg?: Cfg }
 
 export interface IntegrationDef {
   id: string; name: string; brand: string; tagline: LText;
@@ -913,7 +913,7 @@ const dbPreset = (provider: ProviderId, name: string, brand: string, tagline: LT
     const adapter = getAdapter(provider);
     if (!adapter) return { ok: false, message: 'Adapter nahi mila', code: 'SERVER' };
     const r = await adapter.test({ provider, ...cfg } as CloudConfig);
-    return { ok: r.ok, message: r.message, code: r.ok ? undefined : (r.code === '401' || r.code === '403' ? 'AUTH' : r.code === '404' || r.code === 'NO_TABLE' ? 'NOTFOUND' : r.code === 'CONFIG' ? 'CONFIG' : r.code === 'NETWORK' ? 'NETWORK' : 'SERVER') };
+    return { ok: r.ok, message: r.message, code: r.ok ? undefined : (r.code === '401' || r.code === '403' || r.code === 'AUTH' ? 'AUTH' : r.code === 'SETUP' || r.code === 'NO_TABLE' ? 'SETUP' : r.code === '404' ? 'NOTFOUND' : r.code === 'CONFIG' ? 'CONFIG' : r.code === 'NETWORK' ? 'NETWORK' : 'SERVER') };
   },
   apply: (cfg) => {
     useCloud.getState().setCfg({ ...cfg, provider } as Partial<CloudConfig>);
@@ -932,7 +932,7 @@ const dbSupabase = dbPreset('supabase', 'Supabase', 'supabase',
   ],
   dbSteps(
     L('supabase.com पर free project बनाओ (Region: Singapore चुनो)।', 'supabase.com par free project banao (Region: Singapore chuno).', 'Create a free project on supabase.com (choose Region: Singapore).'),
-    L('SQL Editor में Cloud page पर दिया SQL चलाओ — `swiftpos_sync` table बनेगी। फिर Settings → API से URL + anon key लो।', 'SQL Editor me Cloud page par diya SQL chalao — `swiftpos_sync` table banegi. Phir Settings → API se URL + anon key lo.', 'Run the SQL given on the Cloud page in the SQL Editor — it creates the `swiftpos_sync` table. Then take the URL + anon key from Settings → API.')));
+    L('यहाँ URL + key भरकर Test दबाओ। Table न बना हो तो Test "fail" नहीं होगा — wizard वहीं पूरा SQL दे देगा; उसे Supabase → SQL Editor में एक बार चलाना है, table `swiftpos_sync` बन जाएगी। URL + anon (publishable) key Settings → API से लो।', 'Yahan URL + key bharkar Test dabao. Table na bana ho to Test "fail" nahi hoga — wizard wahin pura SQL de dega; use Supabase → SQL Editor me ek baar chalana hai, table `swiftpos_sync` ban jayegi. URL + anon (publishable) key Settings → API se lo.', 'Fill the URL + key here and press Test. If the table does not exist yet, the test will not "fail" — the wizard shows the full SQL right there; run it once in Supabase → SQL Editor to create the `swiftpos_sync` table. Get the URL + anon (publishable) key from Settings → API.')));
 const dbFirebase = dbPreset('firebase', 'Firebase', 'firebase',
   L('Google का free realtime database', 'Google ka free realtime database', 'Google’s free realtime database'),
   [

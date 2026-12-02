@@ -27,7 +27,7 @@ export function diagnose(code?: string, message = ''): Diagnosis {
     return D({ kind: 'auth', title: 'Auth / key problem', hindi: 'API key ya permission galat hai. Key dobara daaliye ya RLS policy allow kijiye.', fix: 'Retried once with alternate auth header', autoFixable: false, retry: false, needsUser: 'Check API key / RLS policy' });
 
   if (c === 'NO_TABLE' || c === '404' || m.includes('does not exist') || m.includes('not found') || m.includes('relation'))
-    return D({ kind: 'missing-table', title: 'Cloud table missing', hindi: 'Cloud me table nahi tha — app ne khud banane ki koshish ki (Supabase me SQL ek baar chalana padta hai).', fix: 'Auto-create attempted; SQL shown in UI', backoffMs: 4000 });
+    return D({ kind: 'missing-table', title: 'Cloud table missing', hindi: 'Cloud me table/collection nahi mila. Kuch providers (Turso, MongoDB) ye pehle sync par khud bana dete hain — Supabase par SQL Editor se ek baar chalana padta hai; pura SQL connection wizard aur Cloud screen par diya hai, app publishable key se table bana nahi sakta.', fix: 'One-time setup needed — full SQL/steps shown in the wizard & Cloud screen', autoFixable: false, retry: false, needsUser: 'Run the one-time setup (SQL) shown in the wizard', backoffMs: 4000 });
 
   if (c === '429' || m.includes('rate') || m.includes('too many'))
     return D({ kind: 'rate-limit', title: 'Rate limited', hindi: 'Bahut tezi se bhej rahe the — speed apne aap kam kar di gayi.', fix: 'Batch size halved + 15s cooldown', backoffMs: 15000, shrinkBatch: true });

@@ -176,10 +176,33 @@ const supabase: Adapter = {
   id: 'supabase', label: 'Supabase (Postgres)',
   async test(cfg) {
     if (!cfg.url || !cfg.anonKey) return { ok: false, message: 'Project URL aur anon key chahiye', code: 'CONFIG' };
+    const base = cfg.url.replace(/\/$/, '');
+    const authMsg = 'Key sahi nahi hai — Supabase ne mana kar diya. Publishable / anon key dobara copy karke daliye (service_role wali nahi).';
     try {
-      const r = await fetch(`${cfg.url.replace(/\/$/, '')}/rest/v1/swiftpos_sync?select=id&limit=1`, { headers: sbHeaders(cfg) });
+      // Kadam 1 — URL + key ki asal jaanch (REST root). Key galat ho to
+      // Supabase yahin 401/403 deta hai; project hi na ho to root bhi
+      // nahi milta. Isse "key galat" aur "table baki hai" alag pehchane
+      // jate hain — naya project hote hi har user dusri haalat me hota hai.
+      let rootOk = false;
+      try {
+        const root = await fetch(`${base}/rest/v1/`, { headers: sbHeaders(cfg) });
+        if (root.status === 401 || root.status === 403) return { ok: false, message: authMsg, code: 'AUTH' };
+        rootOk = root.ok;
+      } catch { /* root jaanch na ho payi to table wali jaanch hi faisla karegi */ }
+      // Kadam 2 — table hai ya abhi banana baki hai.
+      const r = await fetch(`${base}/rest/v1/swiftpos_sync?select=id&limit=1`, { headers: sbHeaders(cfg) });
       if (r.ok) return { ok: true, message: 'Supabase table mil gaya ' };
-      if (r.status === 404) return { ok: false, message: 'Table `swiftpos_sync` nahi mila — auto-fix se bana sakte hain', code: 'NO_TABLE' };
+      if (r.status === 401 || r.status === 403) return { ok: false, message: authMsg, code: 'AUTH' };
+      if (r.status === 404) {
+        const txt = await r.text().catch(() => '');
+        // Table gayab ke pakke chinh: Postgres 42P01 / PostgREST PGRST205,
+        // ya root jaanch pass (URL + key pehle hi sabit). Dono me ye
+        // "galti" nahi — ek baar ka setup baki hai (code SETUP).
+        if (rootOk || /42P01|PGRST205|swiftpos_sync/i.test(txt)) {
+          return { ok: false, code: 'SETUP', message: 'URL aur key bilkul sahi hain — bas ek kadam baki hai: table `swiftpos_sync` banana hai. App khud table nahi bana sakta (uske liye Supabase ka SQL Editor chahiye) — neeche diya SQL wahan ek baar chalaiye, phir yahan "Phir se test karo" dabaiye.' };
+        }
+        return { ok: false, message: 'Is URL par Supabase project nahi mila — Project URL dobara check kijiye (Supabase → Settings → API wala).', code: '404' };
+      }
       const txt = await r.text();
       return { ok: false, message: txt.slice(0, 200) || `HTTP ${r.status}`, code: String(r.status) };
     } catch (e) { return { ok: false, message: err(e), code: 'NETWORK' }; }
@@ -212,7 +235,14 @@ const supabase: Adapter = {
   },
 };
 
-/** SQL the user runs once in Supabase (shown in the UI, copy-paste). */
+/** SQL the user runs once in Supabase (shown in the UI, copy-paste).
+ * Columns bilkul wahi hain jo is adapter ke push/pull istemal karte hain
+ * (tests/supabase-setup.test.ts is drift ko band karta hai). Poora block
+ * idempotent hai — dobara chalane par bhi error nahi ayega. Policy sirf
+ * isi ek table par hai aur adapter ke chaaro operations (select / insert /
+ * update / delete) ke liye hai — publishable (anon) key se sync chal sake,
+ * isiliye isi table par khuli policy zaroori hai; baaki tables par iska
+ * koi asar nahi. */
 export const SUPABASE_SQL = `create table if not exists swiftpos_sync (
   id text primary key,
   table_name text not null,
@@ -224,9 +254,13 @@ export const SUPABASE_SQL = `create table if not exists swiftpos_sync (
 );
 create index if not exists swiftpos_sync_tbl on swiftpos_sync (table_name, updated_at);
 alter table swiftpos_sync enable row level security;
+drop policy if exists "swiftpos all" on swiftpos_sync;
 create policy "swiftpos all" on swiftpos_sync for all using (true) with check (true);
 -- Live screens (kitchen / TV board) ke liye realtime on:
-alter publication supabase_realtime add table swiftpos_sync;`;
+do $$ begin
+  alter publication supabase_realtime add table swiftpos_sync;
+exception when duplicate_object then null;
+end $$;`;
 
 /** Firestore security rules — user apne Firebase console → Firestore →
  * Rules me paste karta hai. Sirf API-key wale test setup ke liye open

@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 
 import { BrandLogo } from '@/components/icons';
-import { CheckCircle2, XCircle, Plug, Unplug, ChevronRight, ExternalLink, Copy, ShieldCheck, Clock3, Wallet, Sparkles, Loader2, Lock } from 'lucide-react';
+import { CheckCircle2, XCircle, Plug, Unplug, ChevronRight, ExternalLink, Copy, ShieldCheck, Clock3, Wallet, Sparkles, Loader2, Lock, Wrench } from 'lucide-react';
+import { SUPABASE_SQL } from '@/lib/cloud/providers';
 import { Card, SectionTitle, Badge, Modal, Toggle, Input } from '@/components/ui';
 import { INTEGRATIONS, MODE_LABEL, integrationState, disconnectIntegration, setIntegrationToggle, prepareIntegrationConfig, validateIntegrationConfig, recordIntegrationTest, isFieldRequired, type IntegrationDef } from '@/lib/integrations';
 import { SHEETS_SCRIPT, GCAL_SCRIPT } from '@/lib/integrations';
@@ -61,9 +62,11 @@ export default function IntegrationsTab() {
                         <span className="truncate font-bold">{d.name}</span>
                         {st.connected
                           ? <Badge tone="ok">{tt('Connected ✓')}</Badge>
-                          : (st.testedAt && st.lastOk === false)
-                            ? <Badge tone="bad">Error — test fail</Badge>
-                            : <Badge tone="muted">{tt('Not connected')}</Badge>}
+                          : (st.testedAt && st.lastOk === false && st.lastCode === 'SETUP')
+                            ? <Badge tone="warn">Setup baki hai</Badge>
+                            : (st.testedAt && st.lastOk === false)
+                              ? <Badge tone="bad">Error — test fail</Badge>
+                              : <Badge tone="muted">{tt('Not connected')}</Badge>}
                       </div>
                       <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-ink2">{lt(d.tagline, lang)}</p>
                       {st.testedAt > 0 && <p className="mt-1 text-[11px] font-medium text-ink3">Aakhri test: {new Date(st.testedAt).toLocaleString('en-IN')} · {st.lastOk ? 'Pass' : 'Fail'}</p>}
@@ -156,6 +159,15 @@ function Wizard({ def, onClose }: { def: IntegrationDef; onClose: () => void }) 
 
   const script = def.id === 'sheets' ? SHEETS_SCRIPT : def.id === 'gcal' ? GCAL_SCRIPT : null;
   const dots = [1, 2, 3];
+  // SETUP haalat = galti nahi: URL/key sahi, sirf ek baar ka setup baki
+  // (jaise Supabase table banana). Ye laal error nahi, setup card hai.
+  const isSetup = !!result && !result.ok && result.code === 'SETUP';
+  const supabaseSteps = [
+    lt({ hi: 'Supabase खोलो — supabase.com पर अपने project में जाओ', hinglish: 'Supabase kholo — supabase.com par apne project me jao', en: 'Open Supabase — go to your project on supabase.com' }, lang),
+    lt({ hi: 'बाएँ मेनू में SQL Editor खोलो → New query दबाओ', hinglish: 'Baayein menu me SQL Editor kholo → New query dabao', en: 'In the left menu, open SQL Editor → press New query' }, lang),
+    lt({ hi: 'नीचे दिया पूरा SQL paste करो → Run दबाओ ("Success" आना चाहिए)', hinglish: 'Neeche diya pura SQL paste karo → Run dabao ("Success" aana chahiye)', en: 'Paste the full SQL below → press Run (you should see "Success")' }, lang),
+    lt({ hi: 'यहाँ वापस आकर नीचे "फिर से test करो" दबाओ', hinglish: 'Yahan wapas aakar neeche "Phir se test karo" dabao', en: 'Come back here and press "Test again" below' }, lang),
+  ];
 
   return (
     <Modal open onClose={onClose} title={def.name} wide
@@ -249,13 +261,59 @@ function Wizard({ def, onClose }: { def: IntegrationDef; onClose: () => void }) 
           <div className="animate-[fadein_.25s_ease] space-y-3">
             <p className="rounded-xl border border-line bg-surface2 p-3 text-xs leading-relaxed text-ink2">{testHint(def)}</p>
             {dirty && <p className="rounded-xl border border-warn/40 bg-warn/10 p-3 text-xs font-semibold text-warn">Details badle hain — nayi details par abhi test nahi hua hai. Test dabane par hi nayi haalat save hogi.</p>}
-            {!result && saved?.testedAt ? <p className="text-xs text-ink3">Aakhri test: {new Date(saved.testedAt).toLocaleString('en-IN')} · {saved.lastOk ? 'Pass' : 'Fail'}{saved.lastMsg ? ` — ${saved.lastMsg}` : ''}</p> : null}
+            {!result && saved?.testedAt ? <p className="text-xs text-ink3">Aakhri test: {new Date(saved.testedAt).toLocaleString('en-IN')} · {saved.lastOk ? 'Pass' : saved.lastCode === 'SETUP' ? 'Setup baki hai' : 'Fail'}{saved.lastMsg ? ` — ${saved.lastMsg}` : ''}</p> : null}
             {!result && !(saved?.connected && !dirty) && (
               <button className="btn-primary min-h-[56px] w-full text-base" disabled={busy} onClick={runTest}>
                 {busy ? <Loader2 className="animate-spin" size={19} /> : <Plug size={19} />} {busy ? 'Test ho raha hai…' : 'Test Connection — bada button'}
               </button>
             )}
-            {(result || (saved?.connected && !dirty)) && (
+            {isSetup && result && (
+              <div className="rounded-2xl border border-warn/50 bg-warn/10 p-4">
+                <div className="flex items-start gap-3">
+                  <Wrench className="mt-0.5 shrink-0 text-warn" size={26} />
+                  <div className="min-w-0 flex-1">
+                    <div className="font-bold">{lt({ hi: 'एक कदम बाकी है — setup पूरा करो', hinglish: 'Ek kadam baki hai — setup pura karo', en: 'One step left — finish the setup' }, lang)}</div>
+                    <p className="mt-0.5 text-sm text-ink2">{result.message}</p>
+                    {TEST_EXPLAIN[result.code!] && <p className="mt-1.5 text-sm">{lt(TEST_EXPLAIN[result.code!], lang)}</p>}
+                  </div>
+                </div>
+                {def.id === 'db-supabase' ? (
+                  <div className="mt-3 space-y-3">
+                    <ol className="space-y-2">
+                      {supabaseSteps.map((st, i) => (
+                        <li key={i} className="flex gap-2.5 text-sm leading-relaxed">
+                          <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-warn/25 text-xs font-bold">{i + 1}</span>
+                          <span>{st}</span>
+                        </li>
+                      ))}
+                    </ol>
+                    <div className="rounded-xl border border-line bg-surface2 p-3">
+                      <div className="mb-2 flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold">{lt({ hi: 'पूरा SQL — एक paste में चलेगा', hinglish: 'Pura SQL — ek paste me chalega', en: 'The full SQL — runs in one paste' }, lang)}</span>
+                        <button className="btn-soft px-2.5 py-1.5 text-xs" onClick={() => { void copyWithToast(SUPABASE_SQL, 'SQL copy ho gaya'); }}><Copy size={13} /> {tt('Copy')}</button>
+                      </div>
+                      <pre className="max-h-44 overflow-auto whitespace-pre-wrap rounded-lg bg-scrim/40 p-3 font-mono text-[10.5px] leading-relaxed text-ink2">{SUPABASE_SQL}</pre>
+                    </div>
+                  </div>
+                ) : def.category === 'Database' ? (
+                  <ol className="mt-3 space-y-2">
+                    {def.setupSteps.map((st, i) => (
+                      <li key={i} className="flex gap-2.5 text-sm leading-relaxed">
+                        <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-warn/25 text-xs font-bold">{i + 1}</span>
+                        <span>{lt(st, lang)}</span>
+                      </li>
+                    ))}
+                  </ol>
+                ) : null}
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button className="btn-primary min-h-[52px] flex-1 text-sm" disabled={busy} onClick={runTest}>
+                    {busy ? <Loader2 className="animate-spin" size={17} /> : <Plug size={17} />} {lt({ hi: 'फिर से test करो', hinglish: 'Phir se test karo', en: 'Test again' }, lang)}
+                  </button>
+                  <button className="btn-soft min-h-[52px]" onClick={() => setStep(2)}>{lt({ hi: 'Keys देखो', hinglish: 'Keys dekho', en: 'Check keys' }, lang)}</button>
+                </div>
+              </div>
+            )}
+            {!isSetup && (result || (saved?.connected && !dirty)) && (
               <div className={`rounded-2xl border p-4 ${(result ? result.ok : (saved?.connected && !dirty)) ? 'border-ok/40 bg-ok/10' : 'border-bad/40 bg-bad/10'}`}>
                 <div className="flex items-start gap-3">
                   {(result ? result.ok : (saved?.connected && !dirty)) ? <CheckCircle2 className="mt-0.5 shrink-0 text-ok" size={26} /> : <XCircle className="mt-0.5 shrink-0 text-bad" size={26} />}

@@ -202,7 +202,7 @@ export interface IntegrationState {
   testedAt: number;
   /** Aakhri test asal me pass hua tha ya nahi. Card ka Error badge isi se banta hai. */
   lastOk?: boolean;
-  /** Aakhri test fail hone ki shreni (AUTH/NETWORK/NOTFOUND/CONFIG/SERVER). */
+  /** Aakhri test fail hone ki shreni (AUTH/NETWORK/NOTFOUND/CONFIG/SERVER/SETUP). */
   lastCode?: string;
   lastMsg: string;
   toggles: Record<string, boolean>;
