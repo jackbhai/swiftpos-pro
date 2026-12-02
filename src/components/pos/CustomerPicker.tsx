@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import { UserPlus, Search } from 'lucide-react';
+import { UserPlus, Search, Eye } from 'lucide-react';
 import { Modal, Input, Field, Empty } from '@/components/ui';
 import { useCustomers } from '@/hooks/useData';
+import CustomerPanel from '@/components/CustomerPanel';
+import type { Customer } from '@/db/types';
 import { db, uid, logActivity } from '@/db/db';
 import { useCart } from '@/store/cart';
 import { money, initials } from '@/lib/format';
@@ -14,6 +16,7 @@ export default function CustomerPicker({ open, onClose }: { open: boolean; onClo
   const customers = useCustomers() || [];
   const cart = useCart();
   const [q, setQ] = useState('');
+  const [panelCustomer, setPanelCustomer] = useState<Customer | null>(null);
   const [creating, setCreating] = useState(false);
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState({ name: '', phone: '' });
@@ -65,18 +68,25 @@ export default function CustomerPicker({ open, onClose }: { open: boolean; onClo
           <div className="mt-3 max-h-[46vh] space-y-1.5 overflow-y-auto">
             {list.length === 0 && <Empty title={tt('No customers found')} sub={tt('Create one with the + button')} />}
             {list.map((c: any) => (
-              <button key={c.id} onClick={() => { cart.setCustomer(c.id, c.name); toast(tf('{name} attached', { name: c.name })); onClose(); }}
-                className="flex w-full items-center gap-3 rounded-xl border border-line px-3 py-2 text-left transition hover:border-brand/50">
-                <span className="grid h-9 w-9 place-items-center rounded-full bg-brand/15 text-xs font-bold text-brand">{initials(c.name)}</span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-semibold text-ink">{c.name}</span>
-                  <span className="block text-[11px] text-ink3">{tf('{phone} · {points} pts', { phone: c.phone, points: c.points })}{c.credit > 0 ? tf(' · due {amount}', { amount: money(c.credit) }) : ''}</span>
-                </span>
-              </button>
+              <div key={c.id} className="flex w-full items-center gap-2 rounded-xl border border-line px-3 py-2 transition hover:border-brand/50">
+                <button onClick={() => { cart.setCustomer(c.id, c.name); toast(tf('{name} attached', { name: c.name })); onClose(); }}
+                  className="flex min-w-0 flex-1 items-center gap-3 text-left">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand/15 text-xs font-bold text-brand">{initials(c.name)}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold text-ink">{c.name}</span>
+                    <span className="block text-[11px] text-ink3">{tf('{phone} · {points} pts', { phone: c.phone, points: c.points })}{c.credit > 0 ? tf(' · due {amount}', { amount: money(c.credit) }) : ''}</span>
+                  </span>
+                </button>
+                <button className="shrink-0 rounded-lg p-1.5 text-ink3 hover:text-brand" title={tt('Full customer panel')}
+                  onClick={() => setPanelCustomer(c)}>
+                  <Eye size={15} />
+                </button>
+              </div>
             ))}
           </div>
         </>
       )}
+      <CustomerPanel customer={panelCustomer} onClose={() => setPanelCustomer(null)} />
     </Modal>
   );
 }

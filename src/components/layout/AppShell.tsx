@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { Menu, Search, Calculator as CalcIcon, Sun, Moon, MoonStar, Sunset, Wifi, WifiOff, Bell, X, ShoppingCart, Lock, Download, RefreshCw, Cloud, Volume2, VolumeX, Smartphone } from 'lucide-react';
+import { Menu, Search, Calculator as CalcIcon, Sun, Moon, MoonStar, Sunset, Wifi, WifiOff, X, ShoppingCart, Lock, Download, RefreshCw, Cloud, Volume2, VolumeX, Smartphone } from 'lucide-react';
 import { NAV, BOTTOM_NAV, visibleNav, routeAllowed, LIVE_NAV } from './nav';
 import { isCloudConnected } from '@/lib/cloud/status';
 import { useUI } from '@/store/ui';
@@ -9,12 +9,11 @@ import { beginThemeTransition } from '@/lib/themeAnim';
 import { useCloud } from '@/store/cloud';
 import { startAutoSync, stopAutoSync, heartbeat } from '@/lib/cloud/engine';
 import { useCart } from '@/store/cart';
-import { useLiveQuery } from 'dexie-react-hooks';
-import { db } from '@/db/db';
 import { canInstall, hasUpdate, applyUpdate, onPwaChange, isStandalone } from '@/lib/pwa';
+import AlertsBell from '@/components/AlertsPanel';
 import { idle } from '@/lib/perf';
 import { cx, money } from '@/lib/format';
-import { stockState, expiryState, computeTotals } from '@/lib/calc';
+import { computeTotals } from '@/lib/calc';
 import { useHotkeys } from '@/hooks/useKeys';
 import { useSession } from '@/store/session';
 import { roleCanRoute } from '@/lib/roles';
@@ -115,6 +114,9 @@ export default function AppShell() {
   // Freedom First: role pabandi default OFF — malik Settings/Staff se ON kare tabhi lagu.
   const roleAllowed = !enforceRoles || !sessionStaff || roleCanRoute(sessionStaff.role, locPath === '/welcome' ? '/' : locPath);
   const [pwa, setPwa] = useState({ install: false, update: false, standalone: false });
+  const [updateBannerOff, setUpdateBannerOff] = useState(false);
+  // Naya update aaye to band ki hui patti phir dikhe.
+  useEffect(() => { if (pwa.update) setUpdateBannerOff(false); }, [pwa.update]);
 
   // Warm the most-used routes while the browser is idle — navigation feels instant.
   useEffect(() => {
@@ -200,20 +202,6 @@ export default function AppShell() {
       setCalc(true);
     },
   });
-
-  const alerts =
-    useLiveQuery(
-      () =>
-        db.products
-          .filter(
-            (p: any) =>
-              p.active &&
-              (stockState(p) !== 'ok' || expiryState(p, settings.expiryAlertDays) !== 'fresh'),
-          )
-          .count(),
-      [settings.expiryAlertDays],
-      0,
-    ) || 0;
 
   const current = NAV.find((n) => n.path === loc.pathname);
 
@@ -333,19 +321,11 @@ export default function AppShell() {
               </span>
             </NavLink>
 
-            {/* Inventory Alerts */}
-            <NavLink
-              to="/inventory?filter=alerts"
-              className="relative rounded-xl p-2 text-ink2 hover:bg-surface2 transition"
-              title={tt('Stock & Expiry Alerts')}
-            >
-              <Bell size={18} />
-              {alerts > 0 && (
-                <span className="absolute right-1 top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-bad px-1 text-[9px] font-extrabold leading-none text-white shadow-sm">
-                  {alerts}
-                </span>
-              )}
-            </NavLink>
+            {/* Alerts Centre — asal alerts (stock, khata, expiry,
+                backup, update) asal data se; pehle ye bell sirf
+                inventory par bhejta tha aur wo filter padhta hi
+                nahi tha. */}
+            <AlertsBell updateReadyFlag={pwa.update} />
 
             {/* PWA Update Banner button */}
             {pwa.update && (
@@ -420,6 +400,21 @@ export default function AppShell() {
             </span>
           </div>
         </header>
+
+        {/* Update suchna patti — naya version deploy ho aur app
+            khula ho to khud aati hai. Band ho sakti hai; billing ke
+            beech zabardasti reload KABHI nahi — laagu sirf "Update
+            karo" dabane par hota hai. */}
+        {pwa.update && !updateBannerOff && (
+          <div className="no-print flex shrink-0 items-center gap-2 border-b border-ok/40 bg-ok/15 px-3 py-1.5 text-xs">
+            <RefreshCw size={13} className="shrink-0 text-ok" />
+            <span className="min-w-0 flex-1 truncate font-semibold text-ink">{tt('A new update is available')}</span>
+            <button className="btn-primary shrink-0 px-2.5 py-1 text-[11px]" onClick={applyUpdate}>{tt('Update now')}</button>
+            <button className="shrink-0 rounded-lg p-1 text-ink3 hover:text-ink" title={tt('Dismiss')} onClick={() => setUpdateBannerOff(true)}>
+              <X size={14} />
+            </button>
+          </div>
+        )}
 
         {/* Main Content Viewport */}
         <main className="no-scrollbar flex-1 overflow-y-auto bg-canvas">

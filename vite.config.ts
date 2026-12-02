@@ -1,6 +1,7 @@
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'node:path';
+import fs from 'node:fs';
 import { execSync } from 'node:child_process';
 import pkg from './package.json';
 
@@ -8,8 +9,32 @@ const commit = (() => {
   try { return execSync('git rev-parse --short HEAD').toString().trim(); } catch { return 'local'; }
 })();
 
+/* Build ki pehchan — date-based stamp, jaise "2026-12-02-1905"
+ * (saal-mahina-din + us samay ke ghante-minute). Har naye build par
+ * badalta hai, taaki owner phone par Settings me dekh kar pakka kar
+ * sake ki naya version chal raha hai ya purana cache atka hai. */
+const _now = new Date();
+const _p2 = (n: number) => String(n).padStart(2, '0');
+const buildId = `${_now.getFullYear()}-${_p2(_now.getMonth() + 1)}-${_p2(_now.getDate())}-${_p2(_now.getHours())}${_p2(_now.getMinutes())}`;
+
+/* Service worker ke andar bhi yahi stamp ghusana zaroori hai: browser
+ * naya SW tabhi pehchanta hai jab sw.js ki bytes badli hon. Har build
+ * par VERSION badlegi → naya worker install hokar "waiting" me rukega
+ * → app banner dikhayegi → owner ke "Abhi update karo" par hi laagu
+ * hoga. Data (IndexedDB/localStorage) ko ye kabhi nahi chhoota. */
+const stampServiceWorker: Plugin = {
+  name: 'stamp-sw-build-id',
+  closeBundle() {
+    const swPath = path.resolve(process.cwd(), 'dist/sw.js');
+    if (fs.existsSync(swPath)) {
+      const src = fs.readFileSync(swPath, 'utf8');
+      if (src.includes('__SW_VERSION__')) fs.writeFileSync(swPath, src.replaceAll('__SW_VERSION__', buildId));
+    }
+  },
+};
+
 export default defineConfig(({ mode }) => ({
-  plugins: [react()],
+  plugins: [react(), stampServiceWorker],
   base: './',
   resolve: { alias: { '@': path.resolve(process.cwd(), 'src') } },
   server: { host: '0.0.0.0', port: 5173, allowedHosts: true, cors: true },
@@ -17,6 +42,7 @@ export default defineConfig(({ mode }) => ({
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
     __BUILD_TIME__: JSON.stringify(new Date().toISOString()),
+    __BUILD_ID__: JSON.stringify(buildId),
     __COMMIT__: JSON.stringify(commit),
   },
   esbuild: mode === 'production' ? { drop: ['debugger'], pure: ['console.debug', 'console.trace'] } : {},

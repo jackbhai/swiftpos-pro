@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { Plus, Download, Upload, Star, Pencil, Trash2, PackagePlus, ArrowUpDown, AlertTriangle, CalendarClock, Boxes, Grid3x3, List, Camera, ChevronDown, Tags } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useVendors, useStockLogs, usePOs } from '@/hooks/useData';
 import { purchaseHistory } from '@/lib/kirana';
 import { useCatalog, useDebounced, searchProducts } from '@/hooks/useCatalog';
@@ -46,7 +46,15 @@ export default function Inventory() {
   const tt = useT();
 
   const [q, setQ] = useState('');
-  const [tab, setTab] = useState('all');
+  // Alerts Centre / bell se aane wala ?filter= — pehle ye param
+  // padha hi nahi jata tha, isiliye bell dabane par aam inventory
+  // khul jati thi. Ab low/out/expiry/alerts seedha wahi tab kholta
+  // hai jiski suchna mili thi.
+  const [invParams] = useSearchParams();
+  const [tab, setTab] = useState(() => {
+    const f = invParams.get('filter');
+    return f && ['low', 'out', 'expiry', 'alerts'].includes(f) ? f : 'all';
+  });
   const [cat, setCat] = useState('All');
   const [sort, setSort] = useState<SortKey>('name');
   const [asc, setAsc] = useState(true);
@@ -87,6 +95,7 @@ export default function Inventory() {
     if (tab === 'low') list = list.filter((p) => stockState(p) === 'low');
     if (tab === 'out') list = list.filter((p) => stockState(p) === 'out');
     if (tab === 'expiry') { const ids = new Set(expB.attention.map((p) => p.id)); list = list.filter((p) => ids.has(p.id)); }
+    if (tab === 'alerts') { const ids = new Set(expB.attention.map((p) => p.id)); list = list.filter((p) => stockState(p) !== 'ok' || ids.has(p.id)); }
     if (tab === 'fav') list = list.filter((p) => p.favorite);
     if (tab === 'inactive') list = list.filter((p) => !p.active);
     if (cat !== 'All') list = list.filter((p) => p.category === cat);
@@ -187,6 +196,7 @@ export default function Inventory() {
             { id: 'low', label: tt('Low'), count: lowCount },
             { id: 'out', label: tt('Out'), count: outCount },
             { id: 'expiry', label: tf('Expiry ({soon} soon · {expired} expired)', { soon: expB.soon.length, expired: expB.expired.length }), count: expB.attention.length },
+            { id: 'alerts', label: tt('Alerts'), count: products.filter((p: Product) => p.active && (stockState(p) !== 'ok' || expB.attention.some((x) => x.id === p.id))).length },
             { id: 'fav', label: tt('Favourites') },
             { id: 'inactive', label: tt('Inactive') },
           ]} />

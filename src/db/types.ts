@@ -176,6 +176,7 @@ export interface Customer {
   address?: string;
   gstin?: string;
   birthday?: string;
+  anniversary?: string;
   notes?: string;
   tags?: string[];
   points: number;

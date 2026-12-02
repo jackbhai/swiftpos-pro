@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ScanLine, Trash2, Plus, Minus, User, Tag, Pause, Play, Percent, StickyNote, ShoppingCart, X, Grid3x3, List, Star, Truck, Store, Globe, Sparkles } from 'lucide-react';
+import { ScanLine, ScanBarcode, Trash2, Plus, Minus, User, Tag, Pause, Play, Percent, StickyNote, ShoppingCart, X, Grid3x3, List, Star, Truck, Store, Globe, Sparkles } from 'lucide-react';
 import { useHolds, useCoupons, useCustomers, useStaff } from '@/hooks/useData';
 import { useT, tf } from '@/lib/i18n';
 import { useCatalog, useDebounced, searchProducts } from '@/hooks/useCatalog';
@@ -23,6 +23,7 @@ import CustomerPicker from '@/components/pos/CustomerPicker';
 import SystemFields from '@/components/pos/SystemFields';
 import { useBillMeta } from '@/store/billMeta';
 import Scanner from '@/components/pos/Scanner';
+import SaleDetailModal from '@/components/pos/SaleDetailModal';
 import WeightPicker from '@/components/pos/WeightPicker';
 import { needsWeightPopup, weightPresets } from '@/lib/weight';
 import { loadModeCatalog, modeCatalogItems, modeTag, posModeOnlyKey, sortModeFirst } from '@/lib/modeCatalog';
@@ -70,6 +71,8 @@ export default function POS() {
   const [cartOpen, setCartOpen] = useState(false);
   const [payOpen, setPayOpen] = useState(false);
   const [scanOpen, setScanOpen] = useState(false);
+  const [billScanOpen, setBillScanOpen] = useState(false);
+  const [billSale, setBillSale] = useState<Sale | null>(null);
   const [custOpen, setCustOpen] = useState(false);
   const [holdOpen, setHoldOpen] = useState(false);
   const [discOpen, setDiscOpen] = useState(false);
@@ -306,6 +309,24 @@ export default function POS() {
       errorSound();
       buzz('warning');
       toast(tf('No {product} for barcode: {code}', { product: terms.product.toLowerCase(), code }), 'err');
+    }
+  };
+
+  // Bill ke neeche chhape barcode se wahi bill kholo — return /
+  // exchange ke samay. invoiceNo par index hai, match exact hai;
+  // haath se type kiye number ke liye case maaf (equalsIgnoreCase).
+  const onBillScan = async (code: string) => {
+    const c = code.trim();
+    if (!c) return;
+    const hit = (await db.sales.where('invoiceNo').equals(c).first())
+      ?? (await db.sales.where('invoiceNo').equalsIgnoreCase(c).first());
+    if (hit) {
+      beep();
+      setBillSale(hit as Sale);
+    } else {
+      errorSound();
+      buzz('warning');
+      toast(tf('No bill found for invoice {code}', { code: c }), 'err');
     }
   };
 
@@ -830,6 +851,13 @@ export default function POS() {
             <ScanLine size={18} />
           </button>
           <button
+            onClick={() => { clickSound(); setBillScanOpen(true); }}
+            className="btn-ghost px-3"
+            title={tt('Scan bill — open a bill from its barcode')}
+          >
+            <ScanBarcode size={18} />
+          </button>
+          <button
             onClick={() => { clickSound(); setLayout(layout === 'grid' ? 'list' : 'grid'); }}
             className="btn-ghost px-3"
             title={tt('Toggle View Mode')}
@@ -1004,6 +1032,9 @@ export default function POS() {
       <ReceiptModal sale={receipt} onClose={() => setReceipt(null)} />
       <CustomerPicker open={custOpen} onClose={() => setCustOpen(false)} />
       <Scanner open={scanOpen} onClose={() => setScanOpen(false)} onScan={onScan} />
+      <Scanner open={billScanOpen} onClose={() => setBillScanOpen(false)} onScan={onBillScan}
+        title="Scan bill" subtitle="Scan the barcode printed at the bottom of the bill — or type the invoice number" />
+      <SaleDetailModal sale={billSale} onClose={() => setBillSale(null)} />
       <WeightPicker product={weigh} onClose={() => setWeigh(null)} onConfirm={confirmWeight} />
       <VariantPicker product={variantFor} onClose={() => setVariantFor(null)} onPick={confirmVariant} />
       <LineEditor

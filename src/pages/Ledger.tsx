@@ -10,7 +10,9 @@ import { useT, tf } from '@/lib/i18n';
 import { toast, toastUndo } from '@/store/ui';
 import { ledgerDeleteReversal, ledgerRestoreReversal } from '@/lib/ledger';
 import { printHTML, waLink } from '@/lib/receipt';
-import type { LedgerEntry } from '@/db/types';
+import PaymentEntryModal from '@/components/PaymentEntryModal';
+import CustomerPanel from '@/components/CustomerPanel';
+import type { Customer, LedgerEntry } from '@/db/types';
 
 /** Khata / ledger — customer dues, vendor payables, and every payment in or out. */
 export default function Ledger() {
@@ -24,6 +26,7 @@ export default function Ledger() {
   const [q, setQ] = useState('');
   const [pay, setPay] = useState<{ party: 'customer' | 'vendor'; id: string; name: string; balance: number } | null>(null);
   const [statement, setStatement] = useState<{ party: 'customer' | 'vendor'; id: string; name: string } | null>(null);
+  const [panelCustomer, setPanelCustomer] = useState<Customer | null>(null);
 
   const receivable = customers.reduce((t: number, c: any) => t + Math.max(0, c.credit), 0);
   const advance = customers.reduce((t: number, c: any) => t + Math.max(0, -c.credit), 0);
@@ -95,7 +98,7 @@ export default function Ledger() {
         <Card pad={false}>
           {custRows.map((c: any) => (
             <div key={c.id} className="flex items-center gap-2 border-b border-line px-3 py-2.5 last:border-0">
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-1 cursor-pointer" onClick={() => setPanelCustomer(c)} title={tt('Full customer panel')}>
                 <p className="truncate text-sm font-semibold text-ink">{c.name}</p>
                 <p className="truncate text-[11px] text-ink3">{c.phone}{c.lastVisit ? ' · ' + tf('last visit {date}', { date: dOnly(c.lastVisit) }) : ''}{c.creditLimit ? ' · ' + tf('limit {amount}', { amount: money(c.creditLimit, s.currency) }) : ''}</p>
                 {!!c.creditLimit && (
@@ -158,92 +161,10 @@ export default function Ledger() {
         </Card>
       ))}
 
-      {pay && <PaymentEntry init={pay} customers={customers} vendors={vendors} onClose={() => setPay(null)} />}
+      {pay && <PaymentEntryModal init={pay} customers={customers} vendors={vendors} onClose={() => setPay(null)} />}
       {statement && <StatementModal party={statement} entries={entries} onClose={() => setStatement(null)} />}
+      <CustomerPanel customer={panelCustomer} onClose={() => setPanelCustomer(null)} />
     </div>
-  );
-}
-
-function PaymentEntry({ init, customers, vendors, onClose }:
-  { init: { party: 'customer' | 'vendor'; id: string; name: string; balance: number }; customers: any[]; vendors: any[]; onClose: () => void }) {
-  const s = useSettings();
-  const tt = useT();
-  const [party, setParty] = useState(init.party);
-  const [id, setId] = useState(init.id);
-  const [amount, setAmount] = useState(init.balance > 0 ? String(Math.abs(init.balance)) : '');
-  const [mode, setMode] = useState('cash');
-  const [note, setNote] = useState('');
-  const [busy, setBusy] = useState(false);
-
-  const options = party === 'customer' ? customers : vendors;
-  const selected = options.find((o: any) => o.id === id);
-  const balance = selected ? (party === 'customer' ? selected.credit : selected.payable) : 0;
-  const direction: 'in' | 'out' = party === 'customer' ? 'in' : 'out';
-
-  const save = async () => {
-    // Double-tap guard: pehle do tez click par entry do baar judti thi
-    // aur balance do baar kat jata tha (owner bug class).
-    if (busy) return;
-    const amt = +amount;
-    if (!id) return toast(tt('Select a party'), 'err');
-    if (!amt || amt <= 0) return toast(tt('Enter an amount'), 'err');
-    setBusy(true);
-    try {
-      const after = +(balance - amt).toFixed(2);
-      await db.ledger.add({
-        id: uid('lg_'), ts: Date.now(), party, partyId: id, partyName: selected.name,
-        direction, amount: amt, mode: mode as any, note, balanceAfter: after,
-      });
-      if (party === 'customer') await db.customers.update(id, { credit: after });
-      else await db.vendors.update(id, { payable: after });
-      await logActivity('ledger', `${direction === 'in' ? 'Received' : 'Paid'} ${money(amt, s.currency)} ${direction === 'in' ? 'from' : 'to'} ${selected.name}`);
-      toast(`✓ ${direction === 'in' ? 'Received' : 'Paid'} ${money(amt, s.currency)} — entry jud gayi`);
-      onClose();
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <Modal open onClose={onClose} title={direction === 'in' ? tt('Receive payment') : tt('Pay vendor')}
-      footer={<button className="btn-primary w-full" disabled={busy} onClick={save}>{busy ? tt('Saving…') : tt('Save entry')}</button>}>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Field label={tt('Party type')}>
-          <Select value={party} onChange={(e) => { setParty(e.target.value as any); setId(''); }}>
-            <option value="customer">{tt('Customer (receive)')}</option>
-            <option value="vendor">{tt('Vendor (pay)')}</option>
-          </Select>
-        </Field>
-        <Field label={party === 'customer' ? tt('Customer') : tt('Vendor')}>
-          <Select value={id} onChange={(e) => setId(e.target.value)}>
-            <option value="">{tt('Select…')}</option>
-            {options.map((o: any) => <option key={o.id} value={o.id}>{o.name}{o.phone ? ' · ' + o.phone : ''}</option>)}
-          </Select>
-        </Field>
-      </div>
-      {selected && (
-        <p className={cx('mt-3 rounded-xl border p-3 text-xs', balance > 0 ? 'border-bad/30 bg-bad/10 text-bad' : 'border-ok/30 bg-ok/10 text-ok')}>
-          {tf('Current balance: {amount}', { amount: money(Math.abs(balance), s.currency) })} {balance > 0 ? (party === 'customer' ? tt('to collect') : tt('to pay')) : tt('advance')}
-        </p>
-      )}
-      <div className="mt-3 grid gap-3 sm:grid-cols-2">
-        <Field label={tt('Amount')}><Input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} autoFocus /></Field>
-        <Field label={tt('Mode')}>
-          <Select value={mode} onChange={(e) => setMode(e.target.value)}>
-            <option value="cash">{tt('Cash')}</option><option value="upi">UPI</option><option value="card">{tt('Card')}</option><option value="wallet">{tt('Wallet')}</option>
-          </Select>
-        </Field>
-      </div>
-      <div className="mt-2 flex flex-wrap gap-2">
-        {[balance, balance / 2, 500, 1000, 5000].filter((v) => v > 0).map((v, i) => (
-          <button key={i} className="btn-soft px-2 py-1 text-xs" onClick={() => setAmount(String(Math.round(v)))}>{money(Math.round(v), s.currency)}</button>
-        ))}
-      </div>
-      <Field label={tt('Note')} className="mt-3"><Textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder={tt('Cheque no, remark…')} /></Field>
-      {selected && +amount > 0 && (
-        <p className="mt-3 text-[11px] text-ink3">{tf('Balance after this entry: {amount}', { amount: money(Math.abs(balance - +amount), s.currency) })}</p>
-      )}
-    </Modal>
   );
 }
 

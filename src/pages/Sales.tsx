@@ -1,19 +1,18 @@
-import { useMemo, useRef, useState } from 'react';
-import { Download, Printer, RotateCcw, Eye, MessageCircle, Trash2 } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Download, Printer, RotateCcw, Eye, MessageCircle, Trash2, ScanBarcode } from 'lucide-react';
 import { useSales } from '@/hooks/useData';
 import { VirtualList } from '@/components/ui/Virtual';
 import ShareBillModal from '@/components/pos/ShareBillModal';
-import ReceiptModal from '@/components/pos/ReceiptModal';
-import { db } from '@/db/db';
+import SaleDetailModal, { RefundModal, VoidModal } from '@/components/pos/SaleDetailModal';
+import Scanner from '@/components/pos/Scanner';
 import { money, moneyShort, dt, rangeFor, num } from '@/lib/format';
 import { downloadCSV } from '@/lib/csv';
-import { Card, Stat, Modal, Empty, SearchBar, Badge, Tabs, Field, Input } from '@/components/ui';
+import { Card, Stat, Empty, SearchBar, Badge, Tabs } from '@/components/ui';
 import { useSettings, useShop } from '@/store/settings';
 import { useT, tf } from '@/lib/i18n';
 import { receiptHTML, printHTML } from '@/lib/receipt';
-import { refundSale, voidSale } from '@/lib/sale';
+import { findSaleByInvoiceNo } from '@/lib/customerInsights';
 import { toast } from '@/store/ui';
-import { razorpayCheckLink, cashfreeCheckLink, bridgeCheckLink } from '@/lib/integrationsActions';
 import { useSession } from '@/store/session';
 import { permsFor } from '@/lib/roles';
 import type { Sale } from '@/db/types';
@@ -34,7 +33,7 @@ export default function SalesPage() {
   const [refund, setRefund] = useState<Sale | null>(null);
   const [voiding, setVoiding] = useState<Sale | null>(null);
   const [share, setShare] = useState<Sale | null>(null);
-  const [receiptView, setReceiptView] = useState<{ sale: Sale; tpl: string } | null>(null);
+  const [billScan, setBillScan] = useState(false);
 
   const [from, to] = rangeFor(period as any);
   const list = useMemo(() => sales.filter((x: Sale) => {
@@ -52,6 +51,15 @@ export default function SalesPage() {
   const revenue = list.reduce((t: number, x: Sale) => t + (x.status === 'refunded' || x.status === 'void' ? 0 : x.total), 0);
   const profit = list.reduce((t: number, x: Sale) => t + (x.status === 'void' ? 0 : x.profit), 0);
 
+  // Bill ke neeche chhape barcode ko scan karke wahi bill — return /
+  // exchange ke samay kaam aata hai. Match EXACT invoice number par;
+  // na mile to saaf sandesh, galat bill kabhi nahi khulta.
+  const onBillScan = (code: string) => {
+    const hit = findSaleByInvoiceNo(sales as Sale[], code);
+    if (hit) setView(hit);
+    else toast(tf('No bill found for invoice {code}', { code: code.trim() }), 'err');
+  };
+
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -64,6 +72,7 @@ export default function SalesPage() {
       <Card className="space-y-2">
         <div className="flex flex-wrap items-center gap-2">
           <SearchBar value={q} onChange={setQ} placeholder={tt('Invoice, customer, item…')} />
+          <button className="btn-ghost" onClick={() => setBillScan(true)}><ScanBarcode size={15} /> {tt('Scan bill')}</button>
           <button className="btn-ghost" onClick={() => downloadCSV(`sales-${period}.csv`, list.map((x: Sale) => ({
             invoice: x.invoiceNo, date: dt(x.ts), customer: x.customerName ?? 'Walk-in', items: x.lines.length,
             subtotal: x.subTotal, discount: x.billDiscount + x.itemDiscount + x.couponValue, gst: x.gstAmount,
@@ -114,148 +123,11 @@ export default function SalesPage() {
       )}
 
       <ShareBillModal sale={share} onClose={() => setShare(null)} />
-      {/* Thermal / A4 from the invoice view opens the in-app receipt preview
-          first (Print / Download image / WhatsApp live there). */}
-      <ReceiptModal sale={receiptView?.sale ?? null} initialTemplate={receiptView?.tpl}
-        autoPreview doneLabel={tt('Close')} onClose={() => setReceiptView(null)} />
-
-      <Modal open={!!view} onClose={() => setView(null)} title={view?.invoiceNo} wide
-        footer={view && <div className="flex gap-2">
-          <button className="btn-soft flex-1" onClick={() => { setReceiptView({ sale: view, tpl: s.a4Template }); setView(null); }}><Printer size={15} /> A4</button>
-          <button className="btn-soft flex-1" onClick={() => { setReceiptView({ sale: view, tpl: s.defaultTemplate }); setView(null); }}><Printer size={15} /> {tt('Thermal')}</button>
-        </div>}>
-        {view && (
-          <div className="space-y-3">
-            {view.status === 'void' && (
-              <p className="rounded-lg border border-bad/50 bg-bad/10 px-3 py-2 text-center text-sm font-black tracking-widest text-bad">
-                ✕ VOID ✕{view.voidedAt ? <span className="block text-[11px] font-semibold normal-case tracking-normal">Ye sale void hai — {dt(view.voidedAt)}{view.voidReason ? ' · ' + view.voidReason : ''}. Iska stock wapas aa gaya hai aur ye reports me nahi gini jati.</span> : null}
-              </p>
-            )}
-            <div className="grid grid-cols-2 gap-2 text-xs">
-              <Info label={tt('Date')} value={dt(view.ts)} /><Info label={tt('Customer')} value={view.customerName ?? tt('Walk-in')} />
-              <Info label={tt('Payment')} value={view.payMode.toUpperCase()} /><Info label={tt('Billed by')} value={view.staffName ?? '—'} />
-              <Info label={tt('Channel')} value={view.channel ?? 'counter'} /><Info label={tt('Status')} value={view.status} />
-            </div>
-            <div className="overflow-hidden rounded-xl border border-line">
-              <table className="w-full text-xs">
-                <thead className="bg-surface2"><tr><th className="th">{tt('Item')}</th><th className="th text-right">{tt('Qty')}</th><th className="th text-right">{tt('Rate')}</th><th className="th text-right">{tt('Total')}</th></tr></thead>
-                <tbody className="divide-y divide-line">
-                  {view.lines.map((l) => (
-                    <tr key={l.id}><td className="td text-ink">{l.name}</td><td className="td text-right">{l.qty}</td>
-                      <td className="td text-right font-mono">{money(l.price, s.currency)}</td>
-                      <td className="td text-right font-mono text-ink">{money(l.price * l.qty - l.discount, s.currency)}</td></tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <div className="space-y-1 rounded-xl border border-line bg-surface2/50 p-3 text-xs">
-              <Line label={tt('Subtotal')} v={view.subTotal} /><Line label={tt('Discounts')} v={-(view.billDiscount + view.itemDiscount + view.couponValue)} />
-              <Line label={tt('Taxable')} v={view.taxable} /><Line label="CGST" v={view.gstAmount / 2} /><Line label="SGST" v={view.gstAmount / 2} />
-              <Line label={tt('Round off')} v={view.roundOff} />
-              <div className="flex justify-between border-t border-line pt-1 text-sm font-extrabold text-ink"><span>{tt('Total')}</span><span className="font-mono">{money(view.total, s.currency)}</span></div>
-              <div className="flex justify-between text-ok"><span>{tt('Profit')}</span><span className="font-mono">{money(view.profit, s.currency)}</span></div>
-            </div>
-            {view.payLink && <PayLinkBox sale={view} />}
-            {view.irn && <p className="rounded-lg border border-ok/40 bg-ok/10 px-3 py-2 text-xs">E-Invoice IRN: <b className="font-mono">{view.irn}</b></p>}
-          </div>
-        )}
-      </Modal>
-
+      <SaleDetailModal sale={view} onClose={() => setView(null)} />
+      <Scanner open={billScan} onClose={() => setBillScan(false)} onScan={onBillScan}
+        title="Scan bill" subtitle="Scan the barcode printed at the bottom of the bill — or type the invoice number" />
       <RefundModal sale={refund} onClose={() => setRefund(null)} />
       {voiding && <VoidModal key={voiding.id} sale={voiding} onClose={() => setVoiding(null)} />}
     </div>
-  );
-}
-
-/** Phase G — payment link ki haalat + "Payment check karo". */
-function PayLinkBox({ sale }: { sale: Sale }) {
-  const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState(sale.payLink!.status);
-  const check = async () => {
-    setBusy(true);
-    const p = sale.payLink!.provider;
-    const r = p === 'razorpay' ? await razorpayCheckLink(sale.payLink!.id)
-      : p === 'cashfree' ? await cashfreeCheckLink(sale.payLink!.id)
-      : (p === 'payu' || p === 'phonepe' || p === 'paytm') ? await bridgeCheckLink(p as any, sale.payLink!.id)
-      : { ok: false, status: undefined as string | undefined, message: 'Is provider ke liye status yahan nahi milta — link kholkar dekho' };
-    if (r.status === 'paid') {
-      await db.sales.update(sale.id, { payLink: { ...sale.payLink!, status: 'paid' } });
-      setStatus('paid');
-    } else if (r.status === 'expired') setStatus('expired');
-    toast(r.message, r.status === 'paid' ? 'ok' : 'info');
-    setBusy(false);
-  };
-  return (
-    <div className="flex flex-wrap items-center gap-2 rounded-xl border border-brand/30 bg-brand/5 px-3 py-2.5 text-xs">
-      <span>Payment link ({sale.payLink!.provider}): <Badge tone={status === 'paid' ? 'ok' : status === 'expired' ? 'bad' : 'warn'}>{status === 'paid' ? 'PAID ✅' : status}</Badge></span>
-      <a className="text-brand underline" href={sale.payLink!.url} target="_blank" rel="noreferrer">Link kholo</a>
-      {status !== 'paid' && <button className="btn-soft ml-auto px-3 py-1.5" disabled={busy} onClick={check}>{busy ? 'Check ho raha…' : 'Payment check karo'}</button>}
-    </div>
-  );
-}
-
-const Info = ({ label, value }: any) => (
-  <div className="rounded-lg border border-line px-2.5 py-1.5"><p className="text-[10px] uppercase tracking-wider text-ink3">{label}</p><p className="truncate font-semibold text-ink">{value}</p></div>
-);
-const Line = ({ label, v }: any) => {
-  const s = useSettings();
-  return <div className="flex justify-between text-ink2"><span>{label}</span><span className="font-mono">{money(v, s.currency)}</span></div>;
-};
-
-/** Sale VOID (delete) — confirm ke bina kuch ulta nahi hota. Confirm par
- *  voidSale() stock wapas, khata ulta, points ulta kar deta hai; sale
- *  record VOID badge ke saath rehta hai, mit-ta nahi. */
-function VoidModal({ sale, onClose }: { sale: Sale; onClose: () => void }) {
-  const tt = useT();
-  const [reason, setReason] = useState('');
-  const [busy, setBusy] = useState(false);
-  const busyRef = useRef(false);
-  const s = useSettings();
-  const confirm = async () => {
-    if (busyRef.current) return; // double-tap guard — void ek hi baar
-    busyRef.current = true; setBusy(true);
-    try {
-      await voidSale(sale.id, reason.trim() || undefined);
-      toast(`Sale ${sale.invoiceNo} void ho gayi — stock wapas, khata ulta kar diya gaya`);
-      onClose();
-    } catch (e: any) {
-      toast(e?.message || 'Sale void nahi ho payi', 'err');
-      busyRef.current = false; setBusy(false);
-    }
-  };
-  return (
-    <Modal open onClose={onClose} title={`Sale void karo — ${sale.invoiceNo}`}
-      footer={<div className="flex gap-2">
-        <button className="btn-ghost flex-1" onClick={onClose} disabled={busy}>{tt('Cancel')}</button>
-        <button className="btn-danger flex-1" onClick={confirm} disabled={busy}>{busy ? 'Void ho rahi…' : 'Haan, void karo'}</button>
-      </div>}>
-      <div className="space-y-2 text-sm text-ink2">
-        <p>Sale <b className="text-ink">{sale.invoiceNo}</b> · <b className="text-ink">{money(sale.total, s.currency)}</b>{sale.customerName ? <> · {sale.customerName}</> : null}</p>
-        <ul className="list-disc space-y-1 rounded-xl border border-warn/30 bg-warn/10 p-3 pl-7 text-[13px]">
-          <li>Is sale ka <b>stock wapas</b> aa jayega.</li>
-          <li><b>Khata ka asar ulta</b> ho jayega (udhaar aur points dono).</li>
-          <li>Ye sale <b>reports me nahi gini jayegi</b>.</li>
-          <li>Sale ka record delete nahi hoga — <b>VOID</b> mark ke saath rahega, taaki hisaab hamesha mile.</li>
-        </ul>
-        <Field label="Wajah (chaaho to)"><Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. galat bill ban gaya tha" /></Field>
-      </div>
-    </Modal>
-  );
-}
-
-function RefundModal({ sale, onClose }: { sale: Sale | null; onClose: () => void }) {
-  const tt = useT();
-  const [amt, setAmt] = useState('');
-  const s = useSettings();
-  if (!sale) return null;
-  return (
-    <Modal open={!!sale} onClose={onClose} title={tf('Refund {invoice}', { invoice: sale.invoiceNo })}
-      footer={<div className="flex gap-2">
-        <button className="btn-ghost flex-1" onClick={onClose}>{tt('Cancel')}</button>
-        <button className="btn-danger flex-1" onClick={async () => { await refundSale(sale.id, parseFloat(amt) || undefined); toast(tt('Refund processed')); onClose(); }}>{tt('Confirm refund')}</button>
-      </div>}>
-      <p className="text-sm text-ink2">{tf('Full amount {amount}.', { amount: money(sale.total, s.currency) })} {tt('Leave blank for a full refund (stock is restored automatically).')}</p>
-      <Field label={tt('Partial refund amount')} className="mt-3"><Input inputMode="decimal" value={amt} onChange={(e) => setAmt(e.target.value)} placeholder={String(sale.total)} /></Field>
-    </Modal>
   );
 }

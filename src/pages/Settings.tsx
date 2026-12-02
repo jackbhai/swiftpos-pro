@@ -224,6 +224,7 @@ function ChargesTab() {
 }
 
 import PrinterTestBench from '@/components/hardware/PrinterTestBench';
+import UpdateCard from '@/components/UpdateCard';
 
 /* ── PRINTING ──────────────────────────────────────────── */
 function PrintingTab() {
@@ -572,6 +573,8 @@ function AboutTab() {
   const tt = useT();
   const s = useSettings();
   return (
+    <div className="space-y-3">
+    <UpdateCard />
     <Card className="space-y-3">
       <SectionTitle title="SwiftPOS Pro v7.1" sub={tt('Offline-first point of sale for any business')} right={<Info size={16} className="text-ink3" />} />
       <div className="grid gap-2 sm:grid-cols-3">
@@ -585,5 +588,6 @@ function AboutTab() {
       </div>
       <p className="text-xs text-ink3">{tt('Every byte of your data stays on this device. Take regular backups from the Backup tab.')}</p>
     </Card>
+    </div>
   );
 }

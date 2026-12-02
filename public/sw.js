@@ -1,5 +1,12 @@
-/* SwiftPOS Pro service worker — ultra offline-first shell caching with background refresh. */
-const VERSION = 'swiftpos-v14-3';
+/* SwiftPOS Pro service worker — ultra offline-first shell caching with background refresh.
+ * VERSION har build par vite plugin se badalta hai (__SW_VERSION__ →
+ * build stamp). Isi badlav se browser naya worker pehchanta hai.
+ * NIYAM: naya worker khud laagu NAHI hota — wo "waiting" me rukta hai
+ * jab tak dukaan-daar "Abhi update karo" na dabaye (billing ke beech
+ * zabardasti reload kabhi nahi). Update sirf program files badalta
+ * hai; IndexedDB/localStorage wala dukaan ka data isse kabhi nahi
+ * udta — cache sirf app ki files ka hai. */
+const VERSION = 'swiftpos-__SW_VERSION__';
 const CORE = [
   './',
   './index.html',
@@ -20,11 +27,13 @@ const CORE = [
 ];
 
 self.addEventListener('install', (e) => {
+  // skipWaiting JANBOOJH kar nahi bulaya — naya worker waiting me
+  // rukega; app use tabhi activate karegi jab user "Abhi update
+  // karo" dabayega (neeche 'message' handler dekho).
   e.waitUntil(
     caches
       .open(VERSION)
-      .then((c) => c.addAll(CORE).catch((err) => console.warn('SW precache error:', err)))
-      .then(() => self.skipWaiting()),
+      .then((c) => c.addAll(CORE).catch((err) => console.warn('SW precache error:', err))),
   );
 });
 
