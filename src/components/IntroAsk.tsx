@@ -27,7 +27,7 @@ export default function IntroAsk() {
   };
 
   return (
-    <Modal open={open} onClose={() => answer(false)} title={tt('🎓 Ek chhota sa sawaal')}
+    <Modal open={open} onClose={() => answer(false)} title={tt(' Ek chhota sa sawaal')}
       footer={<div className="flex gap-2">
         <button className="btn-ghost flex-1" onClick={() => answer(false)}>
           <Rocket size={15} /> {tt('Nahi, seedha app me jao')}

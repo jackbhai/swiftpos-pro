@@ -173,8 +173,8 @@ export default function POS() {
   const cols = vw >= 1536 ? 5 : vw >= 1280 ? 4 : vw >= 768 ? 4 : s.gridCols;
 
   /** Line-scope capture values that live on the product itself — pharmacy
-   *  batch/expiry are prefilled onto the bill line so they print on the bill
-   *  and can be corrected per line in the Line Editor. */
+   * batch/expiry are prefilled onto the bill line so they print on the bill
+   * and can be corrected per line in the Line Editor. */
   const lineMetaFor = (p: Product) => {
     const meta: Record<string, string> = {};
     for (const f of system.capture) {
@@ -396,7 +396,7 @@ export default function POS() {
           errorSound(); buzz('warning');
           return toast(`Khata limit cross: total udhaar ${money(chk.projected, s.currency)} > limit ${money(chk.limit, s.currency)}`, 'err');
         }
-        toast(`⚠ Khata limit cross hoga — udhaar ${money(chk.projected, s.currency)} / limit ${money(chk.limit, s.currency)}`);
+        toast(` Khata limit cross hoga — udhaar ${money(chk.projected, s.currency)} / limit ${money(chk.limit, s.currency)}`);
       }
     }
     try {
@@ -665,7 +665,7 @@ export default function POS() {
                 {l.kind === 'service' && cart.customerId && (
                   l.meta?.packageAccountId ? (
                     <div className="mt-2 flex items-center gap-2 border-t border-line/50 pt-2">
-                      <span className="flex-1 text-[11px] font-bold text-ok">{tt('🎟 Package visit — this session is prepaid (₹0)')}</span>
+                      <span className="flex-1 text-[11px] font-bold text-ok">{tt(' Package visit — this session is prepaid (₹0)')}</span>
                       <button className="btn-ghost px-2 py-1 text-[11px]" onClick={() => {
                         cart.setPrice(l.id, l.basePrice);
                         cart.setLineMeta(l.id, 'packageAccountId', '');
@@ -674,7 +674,7 @@ export default function POS() {
                   ) : packageBalance(pkgAccounts as any, cart.customerId, l.productId) > 0 ? (
                     <div className="mt-2 flex items-center gap-2 border-t border-line/50 pt-2">
                       <span className="flex-1 text-[11px] font-semibold text-ink2">
-                        {tf('🎟 Package: {count} visits left', { count: packageBalance(pkgAccounts as any, cart.customerId, l.productId) })}
+                        {tf(' Package: {count} visits left', { count: packageBalance(pkgAccounts as any, cart.customerId, l.productId) })}
                       </span>
                       <button className="btn-primary px-2 py-1 text-[11px]" onClick={() => {
                         const acc = usableAccounts(pkgAccounts as any, cart.customerId, l.productId)[0];
@@ -709,7 +709,7 @@ export default function POS() {
                           <option value="">{tt('— Unassigned —')}</option>
                           {workers.map((w: any) => <option key={w.id} value={w.id}>{w.name}{w.skill ? ` · ${w.skill}` : ''}</option>)}
                         </Select>
-                        {!l.workerId && <span className="shrink-0 text-[11px] font-extrabold text-warn">⚠ {tt('not selected')}</span>}
+                        {!l.workerId && <span className="shrink-0 text-[11px] font-extrabold text-warn"> {tt('not selected')}</span>}
                       </>
                     )}
                   </div>
@@ -1181,8 +1181,8 @@ export default function POS() {
 }
 
 /** Exchange / buyback against the current bill (old phone, old jewellery,
- *  returns-desk credit…): the value is deducted from the payable total
- *  and recorded on the sale. */
+ * returns-desk credit…): the value is deducted from the payable total
+ * and recorded on the sale. */
 function ExchangeModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const tt = useT();
   const cart = useCart();
@@ -1463,7 +1463,7 @@ function DiscountModal({ open, onClose, coupons, subtotal, customer }: any) {
             if (!c) return toast(tt('Invalid coupon code'), 'err');
             if (subtotal < c.minBill) return toast(tf('Minimum bill {amount}', { amount: money(c.minBill, s.currency) }), 'err');
             cart.setCoupon(c);
-            toast(tf('Coupon {code} applied 🎉', { code: c.code }));
+            toast(tf('Coupon {code} applied ', { code: c.code }));
           }}
         >
           {tt('Apply')}

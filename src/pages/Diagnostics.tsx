@@ -61,7 +61,7 @@ export default function Diagnostics() {
 
   const askPersist = async () => {
     const ok = await navigator.storage?.persist?.();
-    toast(ok ? tt('Storage ab persistent hai — browser data delete nahi karega ✅') : tt('Browser ne persistent storage mana kar diya'), ok ? 'ok' : 'err');
+    toast(ok ? tt('Storage ab persistent hai — browser data delete nahi karega ') : tt('Browser ne persistent storage mana kar diya'), ok ? 'ok' : 'err');
     load();
   };
 
@@ -99,7 +99,7 @@ export default function Diagnostics() {
               <button className="btn-soft mt-2 w-full" onClick={askPersist}><ShieldCheck size={15} /> {tt('Data ko permanent banaiye')}</button>
             )}
             <div className="mt-3 flex flex-wrap gap-2">
-              <button className="btn-soft" onClick={async () => { const f = await repairLocalDb(); toast(f.length ? tf('Fixed: {list}', { list: f.join(', ') }) : tt('Database bilkul theek hai ✅')); load(); }}><Stethoscope size={15} /> {tt('Run self-repair')}</button>
+              <button className="btn-soft" onClick={async () => { const f = await repairLocalDb(); toast(f.length ? tf('Fixed: {list}', { list: f.join(', ') }) : tt('Database bilkul theek hai ')); load(); }}><Stethoscope size={15} /> {tt('Run self-repair')}</button>
               <button className="btn-ghost" onClick={async () => { await db.syncLog.clear(); toast(tt('Log cleared')); }}><Trash2 size={15} /> {tt('Clear log')}</button>
             </div>
           </div>
@@ -120,7 +120,7 @@ export default function Diagnostics() {
 
       <Card pad={false}>
         <div className="border-b border-line p-3"><p className="text-sm font-bold text-ink">{tt('Recent errors & auto-fixes')}</p></div>
-        {logs.length === 0 ? <Empty title={tt('Koi error nahi 🎉')} sub={tt('App bilkul saaf chal raha hai.')} icon={<CheckCircle2 size={22} />} /> : logs.slice(0, 40).map((l: any) => (
+        {logs.length === 0 ? <Empty title={tt('Koi error nahi ')} sub={tt('App bilkul saaf chal raha hai.')} icon={<CheckCircle2 size={22} />} /> : logs.slice(0, 40).map((l: any) => (
           <div key={l.id} className="flex gap-2 border-b border-line px-3 py-2 text-xs last:border-0">
             {l.level === 'fix' ? <CheckCircle2 size={13} className="mt-0.5 shrink-0 text-ok" /> : <AlertTriangle size={13} className="mt-0.5 shrink-0 text-bad" />}
             <div className="min-w-0 flex-1">

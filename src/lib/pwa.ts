@@ -4,9 +4,9 @@ let deferredPrompt: any = null;
 let updateReady: ServiceWorkerRegistration | null = null;
 let registration: ServiceWorkerRegistration | null = null;
 /** true sirf tab jab user ne khud "Abhi update karo" dabaya ho —
- *  controllerchange par reload SIRF isi haal me hoga. Bina iske
- *  naya worker activate ho bhi jaye (dusri tab se) to billing ke
- *  beech zabardasti reload kabhi nahi hoga. */
+ * controllerchange par reload SIRF isi haal me hoga. Bina iske
+ * naya worker activate ho bhi jaye (dusri tab se) to billing ke
+ * beech zabardasti reload kabhi nahi hoga. */
 let applyingUpdate = false;
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
@@ -96,10 +96,10 @@ export type UpdateCheckResult = 'latest' | 'update' | 'offline' | 'unsupported';
  * Taaza jaanch — service worker se abhi puchho ki naya version hai
  * ya nahi. Settings ke "Update check karo" button aur background
  * periodic check dono yahi istemal karte hain.
- *  - 'update'  → naya version mil gaya, waiting me hai (banner /
- *                "Abhi update karo" ke liye updateReady set hai)
- *  - 'latest'  → yahi sabse naya version chal raha hai
- *  - 'offline' → internet nahi, jaanch ho hi nahi payi
+ * - 'update' → naya version mil gaya, waiting me hai (banner /
+ * "Abhi update karo" ke liye updateReady set hai)
+ * - 'latest' → yahi sabse naya version chal raha hai
+ * - 'offline' → internet nahi, jaanch ho hi nahi payi
  */
 export async function checkForUpdate(): Promise<UpdateCheckResult> {
   if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return 'unsupported';
@@ -157,7 +157,7 @@ export function initPWA() {
   window.addEventListener('appinstalled', () => {
     deferredPrompt = null;
     emit();
-    toast('🎉 SwiftPOS Pro successfully installed!');
+    toast(' SwiftPOS Pro successfully installed!');
   });
 
   if ('serviceWorker' in navigator && (location.protocol.startsWith('http') || location.hostname === 'localhost')) {

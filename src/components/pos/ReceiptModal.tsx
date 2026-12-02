@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { WhatsAppGlyph } from '@/components/icons';
 import { Printer, Share2, Download, MessageCircle, Copy, FileText, ChefHat, Eye, Image as ImageIcon, Loader2, Bluetooth, CloudUpload, Star } from 'lucide-react';
 import { waLink } from '@/lib/receipt';
 import { reviewMessage } from '@/lib/salon';
@@ -88,7 +89,7 @@ export default function ReceiptModal({ sale, onClose, initialTemplate, autoPrevi
         <button className="btn-soft" onClick={() => doPrint(tplId, s.duplicateLabel)}><Copy size={15} /> {tt('Duplicate')}</button>
         <button className="btn-soft" onClick={() => setShowPreview((v) => !v)}><Eye size={15} /> {showPreview ? tt('Hide') : tt('Preview')}</button>
         <button className="btn-soft" onClick={async () => download(`${sale.invoiceNo}.html`, await renderReceipt(sale, s, tplId), 'text/html')}><Download size={15} /> {tt('Save HTML')}</button>
-        <button className="btn-primary" onClick={() => setShareOpen(true)}><MessageCircle size={15} /> {tt('WhatsApp')}</button>
+        <button className="btn-primary" onClick={() => setShareOpen(true)}><WhatsAppGlyph size={16} /> {tt('WhatsApp')}</button>
         {s.reviewAskEnabled && s.googleReviewLink && sale.customerPhone && (
           <button className="btn-soft" onClick={() => window.open(waLink(sale.customerPhone!, reviewMessage(sale.customerName || 'Customer', s.shopName, s.googleReviewLink)), '_blank')}><Star size={15} /> {tt('Ask for review')}</button>
         )}

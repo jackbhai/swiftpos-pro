@@ -38,9 +38,9 @@ export function jobWhatsApp(job: ServiceJob, shopName: string, currency = '₹')
 export interface ServiceDue { job: ServiceJob; dueTs: number; overdueDays: number }
 
 /** Delivered jobs whose next service falls due within the window
- *  (overdue included). Interval: job.dueDays → the billed service
- *  product's serviceDueDays is not tracked on jobs, so the shop default
- *  from settings is the fallback. */
+ * (overdue included). Interval: job.dueDays → the billed service
+ * product's serviceDueDays is not tracked on jobs, so the shop default
+ * from settings is the fallback. */
 export function serviceDueList(jobs: ServiceJob[], defaultDays: number, now = Date.now(), withinDays = 30): ServiceDue[] {
   const horizon = now + withinDays * 864e5;
   return jobs
@@ -68,8 +68,8 @@ export interface WarrantyRow {
 }
 
 /** Every serialised unit ever sold, with its warranty end date. Built
- *  from sale lines: the serial comes from the line capture (imei/serial),
- *  the period from the line capture, else the product default, else 12. */
+ * from sale lines: the serial comes from the line capture (imei/serial),
+ * the period from the line capture, else the product default, else 12. */
 export function warrantyRegister(sales: Sale[], products: Product[], now = Date.now()): WarrantyRow[] {
   const byId = new Map(products.map((p) => [p.id, p]));
   const out: WarrantyRow[] = [];

@@ -4,8 +4,8 @@
  * zyada 2 banein, uske baad confirmation mange — chahe customer ho ya item."
  *
  * Sirf EXACT match par rok hai:
- *  - Product: naam (trim/case/extra-space normalize) + selling price dono same.
- *  - Customer: naam same + phone (ho to) same; phone khaali ho to sirf naam.
+ * - Product: naam (trim/case/extra-space normalize) + selling price dono same.
+ * - Customer: naam same + phone (ho to) same; phone khaali ho to sirf naam.
  * Milta-julta naam ya alag rate = koi rok nahi (freedom-first).
  * 2 tak free, 3sre se pehle confirmation — ye file sirf ginati aur
  * faisla deti hai; dialog UI taraf (confirm) hota hai taaki ye pure
@@ -50,7 +50,7 @@ export function exactCustomerDupCount(
 }
 
 /** count = pehle se maujood exact duplicates. 3sra banane se pehle
- *  (count >= DUP_FREE_LIMIT) confirmation zaroori hai. */
+ * (count >= DUP_FREE_LIMIT) confirmation zaroori hai. */
 export function dupNeedsConfirm(existingCount: number): boolean {
   return existingCount >= DUP_FREE_LIMIT;
 }

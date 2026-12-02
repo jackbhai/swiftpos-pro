@@ -64,7 +64,7 @@ export function buildAlerts(inp: AlertsInput): AppAlert[] {
   }
 
   // 3) Khata dues — sabse bada baki wala graahak (ek alert, kul
-  //    due ke saath). Click Ledger par le jata hai.
+  // due ke saath). Click Ledger par le jata hai.
   const debtors = inp.customers.filter((c) => c.credit > 0).sort((a, b) => b.credit - a.credit);
   if (debtors.length) {
     const totalDue = debtors.reduce((t, c) => t + c.credit, 0);
@@ -86,7 +86,7 @@ export function buildAlerts(inp: AlertsInput): AppAlert[] {
   }
 
   // 5) Backup yaad-dihani — kabhi backup nahi hua, ya reminder
-  //    dinon se zyada purana hai.
+  // dinon se zyada purana hai.
   const daysSince = inp.lastBackup > 0 ? Math.floor((now - inp.lastBackup) / 864e5) : Infinity;
   if (inp.lastBackup <= 0 || daysSince >= inp.backupReminderDays) {
     out.push({
@@ -97,7 +97,7 @@ export function buildAlerts(inp: AlertsInput): AppAlert[] {
   }
 
   // 6) Health ke sabse bade nudge (upar wale 2) — Dashboard wale hi,
-  //    naye nahi bane.
+  // naye nahi bane.
   for (const n of (inp.nudges ?? []).slice(0, 2)) {
     out.push({ id: `nudge:${n.id}`, kind: 'nudge', severity: n.severity, title: n.title, to: n.to, nudgeId: n.id });
   }
@@ -106,7 +106,7 @@ export function buildAlerts(inp: AlertsInput): AppAlert[] {
 }
 
 /** Read/dismiss haalat — localStorage me (data nahi, sirf suchna
- *  ki haalat hai; update/data se iska koi lena-dena nahi). */
+ * ki haalat hai; update/data se iska koi lena-dena nahi). */
 const READ_KEY = 'swiftpos-alerts-read';
 const DISMISS_KEY = 'swiftpos-alerts-dismissed';
 const readSet = (k: string): Set<string> => {

@@ -14,9 +14,9 @@ function trTerms<T extends Record<string, string>>(terms: T): T {
 }
 
 /** A business-mode switch invalidates everything that was specific to the
- *  old mode: cart charges (service charge, delivery, packaging, tip), the
- *  table anchor, the channel, and every captured bill field (KOT/table,
- *  prescription, membership…). Lines and customer stay — only mode state goes. */
+ * old mode: cart charges (service charge, delivery, packaging, tip), the
+ * table anchor, the channel, and every captured bill field (KOT/table,
+ * prescription, membership…). Lines and customer stay — only mode state goes. */
 function resetModeState() {
   useCart.getState().resetModeCharges();
   useBillMeta.getState().clear();
@@ -24,10 +24,10 @@ function resetModeState() {
 
 export interface UpiAccount {
   id: string;
-  label: string;          // "HDFC Current", "Owner GPay"
-  vpa: string;            // name@bank
+  label: string; // "HDFC Current", "Owner GPay"
+  vpa: string; // name@bank
   payeeName: string;
-  merchantCode?: string;  // optional MCC for merchant VPAs
+  merchantCode?: string; // optional MCC for merchant VPAs
   active: boolean;
   isDefault: boolean;
   note?: string;
@@ -39,10 +39,10 @@ export interface BankAccount {
 
 /* ── Themes — kul 4 (owner ka hukum, 2026-11-30): har rang index.css ke
    tokens se aata hai, theme sirf token-values badalti hai.
-   1) amoled  — AMOLED Black (true black dark)
+   1) amoled — AMOLED Black (true black dark)
    2) midnight — gehra neela dark
-   3) light   — Day Light (saaf safed light)
-   4) warm    — halki garam cream light
+   3) light — Day Light (saaf safed light)
+   4) warm — halki garam cream light
    bg/surface/ink yahan sirf theme-picker ke chhote preview dabbo aur
    switch-ripple ke liye hain — asal app hamesha CSS tokens se rangti hai. */
 export type ThemeId = 'amoled' | 'midnight' | 'light' | 'warm';
@@ -61,7 +61,7 @@ export interface Settings {
   showAllScreens: boolean;
   capOverrides: Partial<Record<CapKey, boolean>>;
   /** Per-system managed category lists (Category Manager) — key = SystemId.
-   *  Khaali/absent = us system ki pre-loaded list (lib/categoryCatalog). */
+   * Khaali/absent = us system ki pre-loaded list (lib/categoryCatalog). */
   categoriesBySystem: Record<string, string[]>;
   shopType: ShopTypeId;
   moduleOverrides: Partial<ShopProfile['modules']>;
@@ -73,15 +73,15 @@ export interface Settings {
   /** Software (app UI) ki bhasha — bill se BILKUL alag setting hai. */
   language: 'en' | 'hinglish' | 'hi';
   /** Bill (receipt + WhatsApp bill) ki bhasha — software ki bhasha se
-   *  alag ho sakti hai (jaise software Hindi, bill English). */
+   * alag ho sakti hai (jaise software Hindi, bill English). */
   billLanguage: 'en' | 'hinglish' | 'hi';
   /** Bill ke hisse-wise bhasha override: jo hissa set hai wo billLanguage
-   *  ko override karta hai; khaali (undefined) = billLanguage chalegi.
-   *  items = bill ka upar wala hissa + item table ke labels ·
-   *  totals = subtotal/discount/GST/total/payment wala hissa ·
-   *  khata = khata/balance wali lines · footer = thank-you/terms/neeche
-   *  wali lines. Dukaan ka naam/address jaise likha hai waisa hi
-   *  chhapega — wo kabhi translate nahi hota. */
+   * ko override karta hai; khaali (undefined) = billLanguage chalegi.
+   * items = bill ka upar wala hissa + item table ke labels ·
+   * totals = subtotal/discount/GST/total/payment wala hissa ·
+   * khata = khata/balance wali lines · footer = thank-you/terms/neeche
+   * wali lines. Dukaan ka naam/address jaise likha hai waisa hi
+   * chhapega — wo kabhi translate nahi hota. */
   billLangSections: {
     items?: 'en' | 'hinglish' | 'hi';
     totals?: 'en' | 'hinglish' | 'hi';
@@ -133,30 +133,30 @@ export interface Settings {
    * salon/garage/electronics/bakery, OFF elsewhere). The owner can force
    * it on or off for ANY system from Settings. */
   workerServiceEnabled: boolean | null;
-  workerProductCommission: boolean;   // product lines earn commission too (default: services only)
-  workerNameOnBill: boolean;          // print "Service — by Worker" on receipts
+  workerProductCommission: boolean; // product lines earn commission too (default: services only)
+  workerNameOnBill: boolean; // print "Service — by Worker" on receipts
 
   /* Phase E — per-trade depth */
-  creditLimitBlock: boolean;          // khata: true = block credit sale over limit, false = warn only (default)
-  foodCostThresholdPct: number;       // restaurant: dishes above this food-cost % are flagged (default 35)
-  deliveryCommissionPct: number;      // estimated platform commission on delivery-channel sales (default 20)
-  onlineCommissionPct: number;        // estimated platform commission on online-channel sales (default 25)
-  serviceDueDays: number;             // garage: default days after delivery when next service is due (default 90)
+  creditLimitBlock: boolean; // khata: true = block credit sale over limit, false = warn only (default)
+  foodCostThresholdPct: number; // restaurant: dishes above this food-cost % are flagged (default 35)
+  deliveryCommissionPct: number; // estimated platform commission on delivery-channel sales (default 20)
+  onlineCommissionPct: number; // estimated platform commission on online-channel sales (default 25)
+  serviceDueDays: number; // garage: default days after delivery when next service is due (default 90)
 
   /* Phase I — Freedom First: har pabandi OPT-IN hai, default band.
    * Ye toggles malik khud chahe to on kare; software apne aap kabhi
    * bill nahi rokta — sirf warning deta hai. */
-  requireRxForScheduleH: boolean;   // pharmacy: ON = H/H1 line par doctor+patient bina bill nahi; OFF = sirf badge (default)
-  blockResourceConflict: boolean;   // salon: ON = staff/resource double-booking block; OFF = warning (default)
-  reviewAskEnabled: boolean;        // ON = bill ke baad "Review mango" WhatsApp sujhav
-  googleReviewLink: string;         // dukaan ka Google review link
-  royaltyPct: number;               // franchise: branch sales par royalty % (report ke liye)
-  varianceThresholdPct: number;     // restaurant: isse zyada recipe variance red flag
-  selfieAttendance: boolean;        // ON = punch par camera selfie attendance ke saath
-  geoFenceEnabled: boolean;         // ON = punch par dukaan se doori note (flag only)
-  geoBlockOutside: boolean;         // ON = ghare se bahar punch block (geoFence ke upar malik ki pabandi)
+  requireRxForScheduleH: boolean; // pharmacy: ON = H/H1 line par doctor+patient bina bill nahi; OFF = sirf badge (default)
+  blockResourceConflict: boolean; // salon: ON = staff/resource double-booking block; OFF = warning (default)
+  reviewAskEnabled: boolean; // ON = bill ke baad "Review mango" WhatsApp sujhav
+  googleReviewLink: string; // dukaan ka Google review link
+  royaltyPct: number; // franchise: branch sales par royalty % (report ke liye)
+  varianceThresholdPct: number; // restaurant: isse zyada recipe variance red flag
+  selfieAttendance: boolean; // ON = punch par camera selfie attendance ke saath
+  geoFenceEnabled: boolean; // ON = punch par dukaan se doori note (flag only)
+  geoBlockOutside: boolean; // ON = ghare se bahar punch block (geoFence ke upar malik ki pabandi)
   shopLat: number; shopLng: number; geoRadiusM: number;
-  currentBranchId: string;          // ye device kis branch par hai — sale par stamp hota hai
+  currentBranchId: string; // ye device kis branch par hai — sale par stamp hota hai
 
   /* security */
   requirePin: boolean; appLockPin: string; autoLockMinutes: number;
@@ -173,8 +173,8 @@ export interface Settings {
   /* system */
   onboarded: boolean; onboardedAt: number;
   /** Introduction/tutorial ka sawaal sirf PEHLI baar (wizard ke baad)
-   *  puchha jata hai — ye flag true hote hi dobara kabhi nahi aata.
-   *  Tutorial baad me Help → Tutorial Centre se kabhi bhi khul sakta hai. */
+   * puchha jata hai — ye flag true hote hi dobara kabhi nahi aata.
+   * Tutorial baad me Help → Tutorial Centre se kabhi bhi khul sakta hai. */
   introAsked: boolean;
   backupReminderDays: number; lastBackup: number; autoBackupOnClose: boolean;
 
@@ -183,16 +183,16 @@ export interface Settings {
    * features app me kahin NAHI dikhte — sirf Settings → Integrations hub
    * me connect card dikhta hai). Secrets sirf is device par rehte hain. */
   integrations: Record<string, IntegrationState>;
-  guideLang: 'hi' | 'hinglish' | 'en' | null;  // tutorial/wizard ki bhasha; null = default English (Settings→Appearance ki explicit choice lagu hoti hai)
-  enforceRoles: boolean;             // Freedom First: default FALSE — role pabandiyan sirf malik ke ON karne par
-  includeSecretsInBackup: boolean;   // default false — backup me keys NAHI jati
+  guideLang: 'hi' | 'hinglish' | 'en' | null; // tutorial/wizard ki bhasha; null = default English (Settings→Appearance ki explicit choice lagu hoti hai)
+  enforceRoles: boolean; // Freedom First: default FALSE — role pabandiyan sirf malik ke ON karne par
+  includeSecretsInBackup: boolean; // default false — backup me keys NAHI jati
   autoBackupFreq: 'off' | 'daily' | 'weekly';
   lastAutoBackup: number;
-  bigSaleAlertRs: number;            // isse badi sale par owner alert (Telegram/ntfy)
+  bigSaleAlertRs: number; // isse badi sale par owner alert (Telegram/ntfy)
 }
 
 /** Ek integration ki saved haalat: user ki bhari hui keys, aakhri test ka
- *  nateeja, aur us integration ke apne on/off toggles (jaise auto-WhatsApp). */
+ * nateeja, aur us integration ke apne on/off toggles (jaise auto-WhatsApp). */
 export interface IntegrationState {
   cfg: Record<string, string>;
   connected: boolean;
@@ -208,7 +208,7 @@ export const defaultSettings: Settings = {
   address: 'Connaught Place, New Delhi 110001', phone: '+91 98100 00000', phone2: '',
   email: 'hello@swiftpos.app', website: '', gstin: '07AAACS1234A1Z5', fssai: '', drugLicense: '', panNo: '', cinNo: '',
   currency: '₹', currencyPosition: 'before', decimals: 2,
-  logoEmoji: '⚡', logoDataUrl: '', signatureDataUrl: '',
+  logoEmoji: 'icon:zap', logoDataUrl: '', signatureDataUrl: '',
   dateFormat: 'dd MMM yyyy', language: 'en', billLanguage: 'en', billLangSections: {},
 
   taxInclusive: true, roundOff: true, roundMode: 'nearest',
@@ -260,7 +260,7 @@ export const defaultSettings: Settings = {
 
   waBillTemplate: 'Hi {customer}, thanks for shopping at {shop}! Your bill {invoice} of {total} is attached. {footer}',
   waDueTemplate: 'Hi {customer}, a gentle reminder from {shop}: {due} is pending on your account. Kindly settle at your convenience.',
-  waMarketingTemplate: 'Hi {customer}! New arrivals just landed at {shop}. Show this message for a special discount 🎁',
+  waMarketingTemplate: 'Hi {customer}! New arrivals just landed at {shop}. Show this message for a special discount',
   notifyLowStock: true, notifyExpiry: true, notifyDues: true, dailySummary: false,
 
   theme: 'amoled', accent: 'cyan', density: 'normal', fontScale: 1, animations: true,

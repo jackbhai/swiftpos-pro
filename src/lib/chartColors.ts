@@ -44,7 +44,7 @@ export function chartThemeColors(): ChartTheme {
 }
 
 /** Theme/accent badle to re-render karne wala hook — rang upar wale
- *  function se har render par taze padhe jate hain. */
+ * function se har render par taze padhe jate hain. */
 export function useChartTheme(): ChartTheme {
   const [, force] = useReducer((x: number) => x + 1, 0);
   useEffect(() => {

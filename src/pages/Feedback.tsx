@@ -92,9 +92,9 @@ export default function FeedbackPage() {
           <div className="mt-3 flex flex-wrap items-center gap-4">
             <button className="btn-primary" onClick={makeQr} disabled={!reviewUrl.trim()}><QrCode size={15} /> {tt('Generate QR')}</button>
             {qr && <>
-              <div className="rounded-xl bg-white p-3 text-center"><img src={qr} className="h-48 w-48" alt={tt('Review QR')} /><p className="mt-1 text-[11px] font-bold text-black">{tt('Rate us ⭐')}</p></div>
+              <div className="rounded-xl bg-white p-3 text-center"><img src={qr} className="h-48 w-48" alt={tt('Review QR')} /><p className="mt-1 text-[11px] font-bold text-black">{tt('Rate us ')}</p></div>
               <button className="btn-soft" onClick={() => printHTML(`<div style="text-align:center;font-family:system-ui;padding:40px">
-                <h1 style="margin:0">${s.shopName}</h1><p style="color:#555">Aapka feedback humare liye keemti hai 🙏<br/>Scan kar ke rating dijiye</p>
+                <h1 style="margin:0">${s.shopName}</h1><p style="color:#555">Aapka feedback humare liye keemti hai <br/>Scan kar ke rating dijiye</p>
                 <img src="${qr}" style="width:300px;height:300px"/></div>`)}>{tt('Print counter card')}</button>
             </>}
           </div>
@@ -114,7 +114,7 @@ export default function FeedbackPage() {
               {r.comment && <p className="mt-1 text-xs text-ink2">{r.comment}</p>}
               {(r.tags || []).length > 0 && <div className="mt-1 flex flex-wrap gap-1">{(r.tags || []).map((t) => <Badge key={t} tone="muted">{t}</Badge>)}</div>}
               <div className="mt-2 flex flex-wrap gap-1.5">
-                {r.phone && <button className="btn-soft px-2 py-1 text-[11px]" onClick={() => window.open(waLink(r.phone!, `Namaste ${r.customerName || ''} 🙏\n\nAapke feedback ke liye dhanyavaad. ${r.score < 7 ? 'Humein afsos hai ki experience achha nahi raha — hum isse theek kar rahe hain.' : 'Aapka support hamari taakat hai!'}\n\n— ${s.shopName}`), '_blank')}><MessageCircle size={12} /> {tt('Reply on WhatsApp')}</button>}
+                {r.phone && <button className="btn-soft px-2 py-1 text-[11px]" onClick={() => window.open(waLink(r.phone!, `Namaste ${r.customerName || ''} \n\nAapke feedback ke liye dhanyavaad. ${r.score < 7 ? 'Humein afsos hai ki experience achha nahi raha — hum isse theek kar rahe hain.' : 'Aapka support hamari taakat hai!'}\n\n— ${s.shopName}`), '_blank')}><MessageCircle size={12} /> {tt('Reply on WhatsApp')}</button>}
                 {!r.resolved && r.score < 7 && <button className="btn-soft px-2 py-1 text-[11px]" onClick={async () => { await db.feedback.update(r.id, { resolved: true }); toast(tt('Marked resolved')); }}>{tt('Mark resolved')}</button>}
                 <button className="btn-ghost px-2 py-1 text-[11px]" onClick={async () => { await db.feedback.delete(r.id); toastUndo(tt('Feedback deleted'), async () => { await db.feedback.put(r); toast(tt('Restored')); }); }}>{tt('Delete')}</button>
               </div>

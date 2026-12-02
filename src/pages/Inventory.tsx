@@ -490,8 +490,8 @@ function ProductEditor({ product, onClose, onSave, onDelete, vendors, terms }: a
                     ? tt('Local uploaded photo')
                     : f.image.startsWith('http')
                     ? f.image
-                    : tf('Emoji: {emoji}', { emoji: f.image })
-                  : tt('No photo selected (displays 📦 by default)')}
+                    : f.image.startsWith('icon:') ? tf('Icon: {name}', { name: f.image.slice(5) }) : tt('Icon selected')
+                  : tt('No photo selected (displays by default)')}
               </p>
               <div className="mt-2 flex flex-wrap gap-2">
                 <button

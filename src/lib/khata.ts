@@ -4,10 +4,10 @@ import type { Lang } from './billLang';
 /**
  * Customer Balance (khata) ka ek hi hisaab — koi alag balance system
  * NAHI hai. `customer.credit` hi ekmatra balance number hai:
- *   credit > 0  → graahak ke utne paise BAKI hain (dukaan ko lene hain)
- *   credit < 0  → graahak ke utne paise JAMA hain (advance — agle bill
- *                 me adjust honge)
- *   credit = 0  → khata saaf
+ * credit > 0 → graahak ke utne paise BAKI hain (dukaan ko lene hain)
+ * credit < 0 → graahak ke utne paise JAMA hain (advance — agle bill
+ * me adjust honge)
+ * credit = 0 → khata saaf
  * Saari screens (POS, Ledger, Reports, receipt) yahi convention padhti
  * hain, isliye do jagah do number kabhi nahi bante.
  */
@@ -48,9 +48,9 @@ export function khataStateText(credit: number, fmt: (n: number) => string, lang:
  * Ek sale ke khata-asar ki receipt/WhatsApp par chhapne wali lines —
  * bill ki KHATA section ki bhasha me (teeno bhashaon me uplabdh).
  * Sirf wahi lines banti hain jo is bill par asal me hui hon:
- *  - balanceUsed  → purani jama is bill me adjust hui
- *  - credit hissa → is bill ka kuch hissa khate me baki gaya
- *  - balanceDeposit → change graahak ke khate me jama hua
+ * - balanceUsed → purani jama is bill me adjust hui
+ * - credit hissa → is bill ka kuch hissa khate me baki gaya
+ * - balanceDeposit → change graahak ke khate me jama hua
  * Har line ke saath bill ke BAAD ki kul haalat (sale.khataAfter) bhi
  * aati hai taaki graahak ko apna poora hisaab ek nazar me mile.
  */

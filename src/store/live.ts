@@ -5,12 +5,12 @@ import type { LiveOrder } from '@/db/types';
 export type DeviceRole = 'billing' | 'kitchen' | 'counter' | 'board' | 'packing' | 'worker';
 
 export const ROLE_LABELS: Record<DeviceRole, string> = {
-  billing: '🧾 Billing counter (aam POS)',
-  kitchen: '👨‍🍳 Kitchen / banane wali screen',
-  counter: '🧺 Counter screen (apna station)',
-  board: '📺 Badi TV — order status board',
-  packing: '📦 Packing counter',
-  worker: '💇 Worker screen (stylist / mechanic)',
+  billing: ' Billing counter (aam POS)',
+  kitchen: ' Kitchen / banane wali screen',
+  counter: ' Counter screen (apna station)',
+  board: ' Badi TV — order status board',
+  packing: ' Packing counter',
+  worker: ' Worker screen (stylist / mechanic)',
 };
 
 interface LiveStore {

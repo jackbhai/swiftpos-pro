@@ -1,9 +1,9 @@
 /**
  * Phase G5 — Hardware deepen.
  * • Web Bluetooth thermal printer (Chrome/Android): Settings → Printing
- *   me ek baar jodo, phir receipt par "Bluetooth Print".
+ * me ek baar jodo, phir receipt par "Bluetooth Print".
  * • Web Serial tarazu (weighing scale): port kholo, wazan seedha POS ke
- *   weight picker me aata hai.
+ * weight picker me aata hai.
  * Browser support na ho to saaf sandesh — koi dead button nahi.
  */
 import { create } from 'zustand';
@@ -49,7 +49,7 @@ export async function connectBtPrinter(): Promise<{ ok: boolean; message: string
     btChar = found;
     useHardware.getState().set({ printerName: device.name || 'Bluetooth Printer', printerReady: true });
     device.addEventListener('gattserverdisconnected', () => useHardware.getState().set({ printerReady: false }));
-    return { ok: true, message: `Printer jud gaya: ${device.name || 'Bluetooth Printer'} ✅` };
+    return { ok: true, message: `Printer jud gaya: ${device.name || 'Bluetooth Printer'} ` };
   } catch (e: any) { return { ok: false, message: e?.message?.slice(0, 160) || 'Printer nahi juda' }; }
 }
 
@@ -63,7 +63,7 @@ export async function btPrintText(text: string): Promise<{ ok: boolean; message:
       if (btChar.properties.writeWithoutResponse) await btChar.writeValueWithoutResponse(chunk);
       else await btChar.writeValue(chunk);
     }
-    return { ok: true, message: 'Print bhej diya ✅' };
+    return { ok: true, message: 'Print bhej diya ' };
   } catch (e: any) { return { ok: false, message: e?.message?.slice(0, 160) || 'Print fail — printer paas hai na?' }; }
 }
 
@@ -93,7 +93,7 @@ export async function connectSerialScale(onWeight: (kg: number) => void): Promis
         }
       } catch { /* reader closed */ }
     })();
-    return { ok: true, message: 'Tarazu jud gaya ✅ — ab wazan khud aayega' };
+    return { ok: true, message: 'Tarazu jud gaya — ab wazan khud aayega' };
   } catch (e: any) { return { ok: false, message: e?.message?.slice(0, 160) || 'Tarazu nahi juda' }; }
 }
 export function disconnectSerialScale() { scaleStop = true; useHardware.getState().set({ scaleReady: false, scaleWeight: null }); }

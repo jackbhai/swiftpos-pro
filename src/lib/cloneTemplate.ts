@@ -9,14 +9,14 @@
 
 export interface CloneOptions {
   paper: '58mm' | '80mm' | 'A4';
-  headerImg: string;          // data URL (jpeg) or ''
-  footerImg: string;          // data URL (jpeg) or ''
-  showMeta: boolean;          // bill no / date / customer row
+  headerImg: string; // data URL (jpeg) or ''
+  footerImg: string; // data URL (jpeg) or ''
+  showMeta: boolean; // bill no / date / customer row
   itemsStyle: 'compact' | 'detailed';
-  showTaxRows: boolean;       // CGST/SGST rows (else single GST row)
+  showTaxRows: boolean; // CGST/SGST rows (else single GST row)
   showQr: boolean;
   showBarcode: boolean;
-  showWords: boolean;         // amount in words
+  showWords: boolean; // amount in words
   font: 'mono' | 'sans';
 }
 
@@ -113,15 +113,15 @@ export function loadImage(src: string): Promise<HTMLImageElement> {
 
 export interface CropOpts {
   rotation: 0 | 90 | 180 | 270;
-  headerPct: number;      // 5..70 — top slice kept as header
-  footerPct: number;      // 5..70 — bottom slice kept as footer
-  trimTopPct?: number;    // 0..40 — junk above the bill (table, device…) cut away first
+  headerPct: number; // 5..70 — top slice kept as header
+  footerPct: number; // 5..70 — bottom slice kept as footer
+  trimTopPct?: number; // 0..40 — junk above the bill (table, device…) cut away first
   trimBottomPct?: number; // 0..40 — junk below the bill (fingers, table…) cut away first
-  trimLeftPct?: number;   // 0..25 — left table/background edge
-  trimRightPct?: number;  // 0..25 — right table/background edge
-  bw: boolean;            // grayscale + contrast (thermal-printer friendly)
-  maxWidth: number;       // px — slices are resized to this width
-  quality: number;        // jpeg quality 0..1
+  trimLeftPct?: number; // 0..25 — left table/background edge
+  trimRightPct?: number; // 0..25 — right table/background edge
+  bw: boolean; // grayscale + contrast (thermal-printer friendly)
+  maxWidth: number; // px — slices are resized to this width
+  quality: number; // jpeg quality 0..1
 }
 
 /** Rotate an image onto a white canvas (exported for OCR prep reuse). */
@@ -146,8 +146,8 @@ function toBw(src: HTMLCanvasElement) {
   // grayscale + gentle contrast boost + paper-white floor
   for (let i = 0; i < px.length; i += 4) {
     let g = px[i] * 0.299 + px[i + 1] * 0.587 + px[i + 2] * 0.114;
-    g = (g - 128) * 1.25 + 128;                 // contrast
-    if (g > 225) g = 255;                        // clean paper background
+    g = (g - 128) * 1.25 + 128; // contrast
+    if (g > 225) g = 255; // clean paper background
     px[i] = px[i + 1] = px[i + 2] = Math.max(0, Math.min(255, g));
   }
   ctx.putImageData(d, 0, 0);

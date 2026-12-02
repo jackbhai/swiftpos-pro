@@ -7,15 +7,15 @@ import { useSettings } from '@/store/settings';
  *
  * Kaise kaam karta hai:
  * - `html.theme-anim` class ~650ms ke liye lagti hai; index.css us
- *   dauran saare themed rangon (bg/surface/text/border/fill/stroke/
- *   shadow) par 0.45s transition lagata hai. Class hat-te hi aam
- *   hover/state transitions bilkul waise ke waise rehte hain.
+ * dauran saare themed rangon (bg/surface/text/border/fill/stroke/
+ * shadow) par 0.45s transition lagata hai. Class hat-te hi aam
+ * hover/state transitions bilkul waise ke waise rehte hain.
  * - Ripple: ek fixed overlay div jo naye theme ke bg rang ke saath
- *   click wali jagah se clip-path circle me phailta hai (sirf
- *   transform-jaisa GPU-friendly clip-path + opacity; layout nahi
- *   hilta), phir fade hokar gayab.
+ * click wali jagah se clip-path circle me phailta hai (sirf
+ * transform-jaisa GPU-friendly clip-path + opacity; layout nahi
+ * hilta), phir fade hokar gayab.
  * - prefers-reduced-motion ya Settings → Animations OFF ho to
- *   kuch nahi hota — theme seedha badalta hai.
+ * kuch nahi hota — theme seedha badalta hai.
  */
 
 let timer: number | undefined;

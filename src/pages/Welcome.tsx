@@ -1,4 +1,6 @@
 import { useState } from 'react';
+
+import { TradeIcon } from '@/components/icons';
 import { useNavigate } from 'react-router-dom';
 import {
   Rocket, Store, Boxes, Database, Wallet, ShieldCheck, Check, ArrowRight, ArrowLeft, Sparkles, Upload,
@@ -49,7 +51,7 @@ export default function Welcome() {
     /* Owner ka pakka niyam: starting me KOI seed/demo option nahi — har
        dukaan bilkul 0 se shuru hoti hai. Testing ka data sirf Settings se
        aata hai (100 main items ya poora demo store), yahan se kabhi nahi. */
-    toast(tt('Setup complete — happy billing! 🎉'));
+    toast(tt('Setup complete — happy billing! '));
     nav('/pos');
   };
 
@@ -103,7 +105,7 @@ export default function Welcome() {
               <button key={sys.id} onClick={() => setSystemId(sys.id)}
                 className={cx('rounded-2xl border p-3 text-left transition', systemId === sys.id ? 'border-brand bg-brand/10' : 'border-line hover:border-brand/40')}>
                 <div className="flex items-center gap-2">
-                  <p className="min-w-0 flex-1 truncate text-sm font-bold text-ink">{sys.emoji} {sys.short}</p>
+                  <p className="min-w-0 flex-1 truncate text-sm font-bold text-ink"><span className="inline-flex items-center gap-1.5"><TradeIcon id={sys.icon} size={15} /> {sys.short}</span></p>
                   {sys.id === 'sweets' && <Badge tone="brand">{tt('naya')}</Badge>}
                 </div>
                 <p className="text-[11px] text-ink3">{sys.blurb}</p>

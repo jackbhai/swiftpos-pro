@@ -16,11 +16,11 @@ import {
 export type ImportKind = 'backup' | 'products' | 'customers' | 'vendors' | 'unknown';
 
 export interface ImportOptions {
-  mode: 'merge' | 'replace';       // merge = keep existing, replace = wipe that table first
-  defaultMarginPct: number;        // used when cost is missing
+  mode: 'merge' | 'replace'; // merge = keep existing, replace = wipe that table first
+  defaultMarginPct: number; // used when cost is missing
   defaultGst: number;
   defaultLowStock: number;
-  categoryFrom: 'category' | 'unit_type';  // which source field becomes the app category
+  categoryFrom: 'category' | 'unit_type'; // which source field becomes the app category
   onProgress?: (done: number, total: number, label: string) => void;
 }
 
@@ -171,9 +171,9 @@ export interface ImportPreview {
 }
 
 /** Dry-run an import payload (Vyapar / Busy / Tally CSV exports included):
- *  maps every row exactly like importData would, and reports row-level
- *  errors (rows that would import broken) + warnings BEFORE anything is
- *  written. The UI shows this and only imports on confirm. */
+ * maps every row exactly like importData would, and reports row-level
+ * errors (rows that would import broken) + warnings BEFORE anything is
+ * written. The UI shows this and only imports on confirm. */
 export function previewImport(data: any, opts: ImportOptions = defaultImportOptions()): ImportPreview {
   const kind = detectKind(data);
   if (kind === 'backup' || kind === 'unknown') {
@@ -270,7 +270,7 @@ export async function importData(data: any, opts: ImportOptions): Promise<Import
     const p = mapProduct(r, opts, i, format);
     if (!p.name) { skipped++; return; }
     const dupId = (p.barcode && seenBarcode.get(p.barcode)) || seenName.get(p.name.toLowerCase());
-    if (dupId) { p.id = dupId; }           // upsert over the duplicate
+    if (dupId) { p.id = dupId; } // upsert over the duplicate
     else { if (p.barcode) seenBarcode.set(p.barcode, p.id); seenName.set(p.name.toLowerCase(), p.id); }
     mapped.push(p);
   });

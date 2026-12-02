@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
+
+import { LiveIcon } from '@/components/icons';
 import { Link } from 'react-router-dom';
 import { Lock, Maximize2, RefreshCw, CheckCheck, ChevronRight, Clock3 } from 'lucide-react';
 import { useCloud } from '@/store/cloud';
@@ -199,7 +201,7 @@ export function BoardScreen() {
           const rows = open.filter((o) => o.status === col.status);
           return (
             <div key={col.status} className="min-h-[46vh] rounded-3xl border border-line bg-surface p-4">
-              <p className="text-center text-sm font-extrabold uppercase tracking-widest text-ink3">{col.emoji} {col.label}</p>
+              <p className="text-center text-sm font-extrabold uppercase tracking-widest text-ink3"><span className="inline-flex items-center gap-1.5"><LiveIcon icon={col.icon} size={14} /> {col.label}</span></p>
               <div className="mt-3 space-y-2 overflow-hidden">
                 {rows.length === 0 && <p className="py-8 text-center text-ink3">—</p>}
                 {rows.slice(0, 12).map((o) => (
@@ -216,7 +218,7 @@ export function BoardScreen() {
           );
         })}
       </div>
-      <p className="text-center text-[11px] text-ink3">{tf('Apna number "{label}" me aate hi counter se order le lijiye 🙏', { label: cfg.boardColumns[1]?.label })}</p>
+      <p className="text-center text-[11px] text-ink3">{tf('Apna number "{label}" me aate hi counter se order le lijiye ', { label: cfg.boardColumns[1]?.label })}</p>
     </div>
   );
 }
@@ -239,7 +241,7 @@ export function QueueBoard() {
         <FeedBadge /><span className="flex-1" /><FullBtn />
       </div>
       <div className="rounded-3xl border border-ok/40 bg-surface p-5">
-        <p className="text-center text-sm font-extrabold uppercase tracking-widest text-ok">{tt('🔔 Taiyaar hai — counter par aaiye')}</p>
+        <p className="text-center text-sm font-extrabold uppercase tracking-widest text-ok">{tt(' Taiyaar hai — counter par aaiye')}</p>
         {ready.length === 0
           ? <p className="py-10 text-center text-2xl text-ink3">{tt('Abhi koi number taiyaar nahi')}</p>
           : (

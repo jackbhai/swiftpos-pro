@@ -6,11 +6,11 @@
  * nahi banta, phir bhi saare fields har dukaan ko ek jaise dikhte the.
  *
  * Form ke 3 hisse:
- *  1. CORE  — sabke liye, hamesha upar (naam/photo/kind structural hain,
- *             unke saath category, rate, cost, stock, unit, GST).
- *  2. TRADE — sirf us trade ke matlab wale fields, khule hue.
- *  3. MORE  — "Aur details (chaaho to)" band dibba: baaki saare fields.
- *             Data dalna namumkin nahi, par naye user ke saamne dher nahi.
+ * 1. CORE — sabke liye, hamesha upar (naam/photo/kind structural hain,
+ * unke saath category, rate, cost, stock, unit, GST).
+ * 2. TRADE — sirf us trade ke matlab wale fields, khule hue.
+ * 3. MORE — "Aur details (chaaho to)" band dibba: baaki saare fields.
+ * Data dalna namumkin nahi, par naye user ke saamne dher nahi.
  *
  * SAKHT NIYAM: DB se koi field nahi hata hai — sirf dikhavat badli hai.
  * Jis field me pehle se value saved hai, wo edit par khud dikhegi
@@ -40,14 +40,14 @@ export const PRODUCT_FORM_CORE: ProductFormField[] = [
 
 /**
  * Trade section — sirf usi trade ke matlab ke fields.
- *  - pharmacy: salt/schedule/batch/expiry hi uski duniya hai.
- *  - garage: SKU = part number, brand = gaadi make/model (fitment) —
- *    shopFormats ka hardware map bhi yahi convention rakhta hai
- *    (oem ← sku, vehicle_make ← brand), isliye naye DB fields nahi bane.
- *  - salon: trade content service-block hai (duration/commission/
- *    consumables/packages) — wo kind-driven hai, isliye list khaali.
- *  - sweets/bakery/rms/cafe: brand & supplier core/trade se bahar —
- *    khud banane wale ke liye unka matlab hi nahi.
+ * - pharmacy: salt/schedule/batch/expiry hi uski duniya hai.
+ * - garage: SKU = part number, brand = gaadi make/model (fitment) —
+ * shopFormats ka hardware map bhi yahi convention rakhta hai
+ * (oem ← sku, vehicle_make ← brand), isliye naye DB fields nahi bane.
+ * - salon: trade content service-block hai (duration/commission/
+ * consumables/packages) — wo kind-driven hai, isliye list khaali.
+ * - sweets/bakery/rms/cafe: brand & supplier core/trade se bahar —
+ * khud banane wale ke liye unka matlab hi nahi.
  */
 export const PRODUCT_FORM_TRADE: Record<SystemId, ProductFormField[]> = {
   pharmacy: ['salt', 'schedule', 'batch', 'expiry', 'daysSupply', 'mrp', 'vendor'],

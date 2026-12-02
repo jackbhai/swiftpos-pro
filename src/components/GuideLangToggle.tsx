@@ -1,7 +1,7 @@
 import { useGuideLang, type GuideLang } from '@/lib/guideLang';
 
 /** Teen-bhasha wala switch — har wizard / tutorial / Help guidance ke upar.
- *  Default English; user khud badle to hi Hindi/Hinglish aati hai. */
+ * Default English; user khud badle to hi Hindi/Hinglish aati hai. */
 export default function GuideLangToggle({ className = '' }: { className?: string }) {
   const [lang, setLang] = useGuideLang();
   const opts: { id: GuideLang; label: string }[] = [

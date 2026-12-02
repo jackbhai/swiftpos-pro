@@ -44,7 +44,7 @@ export async function razorpayCheckLink(id: string): Promise<ActionResult & { st
     const r = await fetch(`https://api.razorpay.com/v1/payment_links/${id}`, { headers: { Authorization: basic(cfg.keyId, cfg.keySecret) } });
     const j = await r.json().catch(() => ({}));
     const status = parseRazorpayStatus(j);
-    return { ok: r.ok, status, message: status === 'paid' ? 'Paisa aa gaya ✅' : status === 'expired' ? 'Link expire/cancel ho gaya' : 'Abhi payment nahi aaya' };
+    return { ok: r.ok, status, message: status === 'paid' ? 'Paisa aa gaya ' : status === 'expired' ? 'Link expire/cancel ho gaya' : 'Abhi payment nahi aaya' };
   } catch (e) { return { ok: false, message: err(e) }; }
 }
 
@@ -82,7 +82,7 @@ export async function stripeCheckLink(id: string): Promise<ActionResult & { stat
     const r = await fetch(`https://api.stripe.com/v1/checkout/sessions?payment_link=${id}&limit=5`, { headers: { Authorization: `Bearer ${cfg.secretKey}` } });
     const j = await r.json().catch(() => ({}));
     const paid = (j.data || []).find((x: any) => parseStripeStatus(x) === 'paid');
-    return { ok: r.ok, status: paid ? 'paid' : 'pending', message: paid ? 'Paisa aa gaya ✅' : 'Abhi payment nahi aaya' };
+    return { ok: r.ok, status: paid ? 'paid' : 'pending', message: paid ? 'Paisa aa gaya ' : 'Abhi payment nahi aaya' };
   } catch (e) { return { ok: false, message: err(e) }; }
 }
 
@@ -120,7 +120,7 @@ export async function cashfreeCheckLink(id: string): Promise<ActionResult & { st
     const r = await fetch(`${host}/pg/links/${id}`, { headers: { 'x-client-id': cfg.appId, 'x-client-secret': cfg.secretKey, 'x-api-version': '2023-08-01' } });
     const j = await r.json().catch(() => ({}));
     const status = parseCashfreeStatus(j);
-    return { ok: r.ok, status, message: status === 'paid' ? 'Paisa aa gaya ✅' : 'Abhi payment nahi aaya' };
+    return { ok: r.ok, status, message: status === 'paid' ? 'Paisa aa gaya ' : 'Abhi payment nahi aaya' };
   } catch (e) { return { ok: false, message: err(e) }; }
 }
 
@@ -167,7 +167,7 @@ export async function bridgeCheckLink(provider: 'payu' | 'phonepe' | 'paytm', id
     const r = await fetch(`${cfg.bridgeUrl.replace(/\/$/, '')}/pay/${provider}/status/${encodeURIComponent(id)}`, { headers: cfg.bridgeToken ? { Authorization: `Bearer ${cfg.bridgeToken}` } : {} });
     const j = await r.json().catch(() => ({}));
     const status = j?.paid ? 'paid' : 'pending';
-    return { ok: r.ok, status, message: j?.paid ? 'Paisa aa gaya ✅' : 'Abhi payment nahi aaya' };
+    return { ok: r.ok, status, message: j?.paid ? 'Paisa aa gaya ' : 'Abhi payment nahi aaya' };
   } catch (e) { return { ok: false, message: err(e) }; }
 }
 
@@ -206,7 +206,7 @@ export async function waSendText(to: string, text: string, templateParams?: stri
       r = await fetch(url, { method: 'POST', headers, body: JSON.stringify(buildWaTemplatePayload(to, cfg.templateBill, templateParams || [text.slice(0, 100)])) });
     }
     const j = await r.json().catch(() => ({}));
-    if (r.ok) return { ok: true, message: 'WhatsApp bhej diya ✅', id: j?.messages?.[0]?.id };
+    if (r.ok) return { ok: true, message: 'WhatsApp bhej diya ', id: j?.messages?.[0]?.id };
     return { ok: false, message: j?.error?.message || `WhatsApp HTTP ${r.status}` };
   } catch (e) { return { ok: false, message: err(e) }; }
 }
@@ -221,7 +221,7 @@ export async function smsSend(to: string, message: string): Promise<ActionResult
   try {
     const r = await fetch(buildMsg91Url(cfg, to, message));
     const t = await r.text();
-    if (r.ok && !/error/i.test(t.slice(0, 60))) return { ok: true, message: 'SMS bhej diya ✅' };
+    if (r.ok && !/error/i.test(t.slice(0, 60))) return { ok: true, message: 'SMS bhej diya ' };
     return { ok: false, message: `MSG91: ${t.slice(0, 140)}` };
   } catch (e) { return { ok: false, message: err(e) }; }
 }
@@ -235,7 +235,7 @@ export async function emailSend(to: string, subject: string, text: string): Prom
   try {
     const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${cfg.apiKey}` }, body: JSON.stringify(buildResendPayload(cfg, to, subject, text)) });
     const j = await r.json().catch(() => ({}));
-    if (r.ok) return { ok: true, message: 'Email bhej diya ✅', id: j.id };
+    if (r.ok) return { ok: true, message: 'Email bhej diya ', id: j.id };
     return { ok: false, message: j?.message || `Resend HTTP ${r.status}` };
   } catch (e) { return { ok: false, message: err(e) }; }
 }
@@ -246,7 +246,7 @@ export async function telegramSend(text: string): Promise<ActionResult> {
   const cfg = cfgOf('telegram');
   try {
     const r = await fetch(`https://api.telegram.org/bot${cfg.botToken}/sendMessage`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id: cfg.chatId, text }) });
-    return r.ok ? { ok: true, message: 'Telegram alert gaya ✅' } : { ok: false, message: `Telegram HTTP ${r.status}` };
+    return r.ok ? { ok: true, message: 'Telegram alert gaya ' } : { ok: false, message: `Telegram HTTP ${r.status}` };
   } catch (e) { return { ok: false, message: err(e) }; }
 }
 export async function ntfySend(text: string, title = 'SwiftPOS'): Promise<ActionResult> {
@@ -254,7 +254,7 @@ export async function ntfySend(text: string, title = 'SwiftPOS'): Promise<Action
   const cfg = cfgOf('ntfy');
   try {
     const r = await fetch(`${cfg.server.replace(/\/$/, '')}/${encodeURIComponent(cfg.topic)}`, { method: 'POST', headers: { Title: title, Tags: 'bell' }, body: text });
-    return r.ok ? { ok: true, message: 'ntfy alert gaya ✅' } : { ok: false, message: `ntfy HTTP ${r.status}` };
+    return r.ok ? { ok: true, message: 'ntfy alert gaya ' } : { ok: false, message: `ntfy HTTP ${r.status}` };
   } catch (e) { return { ok: false, message: err(e) }; }
 }
 export async function discordSend(text: string): Promise<ActionResult> {
@@ -262,7 +262,7 @@ export async function discordSend(text: string): Promise<ActionResult> {
   const cfg = cfgOf('discord');
   try {
     const r = await fetch(cfg.url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content: text.slice(0, 1900) }) });
-    return r.ok || r.status === 204 ? { ok: true, message: 'Discord alert gaya ✅' } : { ok: false, message: `Discord HTTP ${r.status}` };
+    return r.ok || r.status === 204 ? { ok: true, message: 'Discord alert gaya ' } : { ok: false, message: `Discord HTTP ${r.status}` };
   } catch (e) { return { ok: false, message: err(e) }; }
 }
 export async function slackSend(text: string): Promise<ActionResult> {
@@ -270,7 +270,7 @@ export async function slackSend(text: string): Promise<ActionResult> {
   const cfg = cfgOf('slack');
   try {
     const r = await fetch(cfg.url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }) });
-    return r.ok ? { ok: true, message: 'Slack alert gaya ✅' } : { ok: false, message: `Slack HTTP ${r.status}` };
+    return r.ok ? { ok: true, message: 'Slack alert gaya ' } : { ok: false, message: `Slack HTTP ${r.status}` };
   } catch (e) { return { ok: false, message: err(e) }; }
 }
 export function buildWebhookEvent(event: string, data: any) {
@@ -281,7 +281,7 @@ export async function webhookSend(event: string, data: any): Promise<ActionResul
   const cfg = cfgOf('webhook');
   try {
     const r = await fetch(cfg.url, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(cfg.secret ? { 'X-SwiftPOS-Secret': cfg.secret } : {}) }, body: JSON.stringify(buildWebhookEvent(event, data)) });
-    return r.ok ? { ok: true, message: 'Webhook event gaya ✅' } : { ok: false, message: `Webhook HTTP ${r.status}` };
+    return r.ok ? { ok: true, message: 'Webhook event gaya ' } : { ok: false, message: `Webhook HTTP ${r.status}` };
   } catch (e) { return { ok: false, message: err(e) }; }
 }
 
@@ -306,7 +306,7 @@ export async function sheetsPush(sheet: string, rows: any[][]): Promise<ActionRe
   try {
     const r = await fetch(cfg.scriptUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'append', sheet, rows }) });
     const j = await r.json().catch(() => ({}));
-    return r.ok && j.ok ? { ok: true, message: `Sheet "${sheet}" me ${rows.length} rows gayi ✅` } : { ok: false, message: 'Sheet ne sahi jawab nahi diya — script deploy check kijiye' };
+    return r.ok && j.ok ? { ok: true, message: `Sheet "${sheet}" me ${rows.length} rows gayi ` } : { ok: false, message: 'Sheet ne sahi jawab nahi diya — script deploy check kijiye' };
   } catch (e) { return { ok: false, message: err(e) }; }
 }
 export function buildCalendarEvent(title: string, startTs: number, endTs: number, description: string) {
@@ -318,7 +318,7 @@ export async function gcalPushEvent(title: string, startTs: number, endTs: numbe
   try {
     const r = await fetch(cfg.scriptUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(buildCalendarEvent(title, startTs, endTs, description)) });
     const j = await r.json().catch(() => ({}));
-    return r.ok && j.ok ? { ok: true, message: 'Calendar event ban gaya ✅', id: j.id } : { ok: false, message: 'Calendar script ne jawab nahi diya' };
+    return r.ok && j.ok ? { ok: true, message: 'Calendar event ban gaya ', id: j.id } : { ok: false, message: 'Calendar script ne jawab nahi diya' };
   } catch (e) { return { ok: false, message: err(e) }; }
 }
 
@@ -387,7 +387,7 @@ export async function printNodePrint(title: string, content: string): Promise<Ac
       if (!printerId) return { ok: false, message: 'PrintNode par koi printer nahi mila — pehle computer app jodiye' };
     }
     const r = await fetch('https://api.printnode.com/printjobs', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: basic(cfg.apiKey, '') }, body: JSON.stringify({ printerId, title, contentType: 'raw_base64', content: btoa(unescape(encodeURIComponent(content))), source: 'SwiftPOS Pro' }) });
-    return r.ok ? { ok: true, message: 'Cloud print bhej diya ✅' } : { ok: false, message: `PrintNode HTTP ${r.status}` };
+    return r.ok ? { ok: true, message: 'Cloud print bhej diya ' } : { ok: false, message: `PrintNode HTTP ${r.status}` };
   } catch (e) { return { ok: false, message: err(e) }; }
 }
 
@@ -405,7 +405,7 @@ export async function shiprocketPushOrder(order: any): Promise<ActionResult> {
     if (!token) { token = await login(); if (!token) return { ok: false, message: 'Shiprocket login fail — email/password check kijiye' }; saveIntegration('shiprocket', { cfg: { ...cfg, _token: token } }); }
     const r = await fetch('https://apiv2.shiprocket.in/v1/external/orders/create/adhoc', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify(order) });
     const j = await r.json().catch(() => ({}));
-    if (r.ok && (j.order_id || j.shipment_id)) return { ok: true, message: `Shiprocket order ban gaya (ID ${j.order_id || j.shipment_id}) ✅`, id: String(j.order_id || j.shipment_id) };
+    if (r.ok && (j.order_id || j.shipment_id)) return { ok: true, message: `Shiprocket order ban gaya (ID ${j.order_id || j.shipment_id}) `, id: String(j.order_id || j.shipment_id) };
     return { ok: false, message: j?.message || `Shiprocket HTTP ${r.status}` };
   } catch (e) { return { ok: false, message: err(e) }; }
 }
@@ -432,7 +432,7 @@ export async function gspGenerateIrn(einvoice: any): Promise<ActionResult & { ir
     const r = await fetch(`${cfg.baseUrl.replace(/\/$/, '')}/einvoice/generate`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: cfg.username, password: cfg.password, gstin: cfg.gstin, invoice: einvoice }) });
     const j = await r.json().catch(() => ({}));
     const irn = j.irn || j.Irn || j.data?.Irn;
-    if (r.ok && irn) return { ok: true, message: 'IRN ban gaya ✅', irn, ackNo: j.ackNo || j.data?.AckNo };
+    if (r.ok && irn) return { ok: true, message: 'IRN ban gaya ', irn, ackNo: j.ackNo || j.data?.AckNo };
     return { ok: false, message: j?.message || j?.error || `GSP HTTP ${r.status} — provider ka format alag ho to docs dekhiye` };
   } catch (e) { return { ok: false, message: err(e) }; }
 }

@@ -63,8 +63,8 @@ export interface DeadItem {
 }
 
 /** Dead stock: active item, stock pada hai, aur chune hue pichhle
- *  `days` dinon me ek bhi nahi bika. Fasa paisa cost par gina jata
- *  hai — Inventory ki stock-value ginati se wahi usool. */
+ * `days` dinon me ek bhi nahi bika. Fasa paisa cost par gina jata
+ * hai — Inventory ki stock-value ginati se wahi usool. */
 export function deadStock(
   products: Product[], sales: Sale[], days: number, now = Date.now(),
 ): { items: DeadItem[]; totalValue: number } {

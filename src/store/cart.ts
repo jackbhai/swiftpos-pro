@@ -6,8 +6,8 @@ import { itemKind } from '@/lib/itemKind';
 import { stockTracked } from '@/lib/freedom';
 
 /** cart.add ka nateeja: 'added' pura add hua · 'capped' stock ki wajah
- *  se utna hi add hua jitna shelf par tha · 'out' Out of Stock, kuch
- *  add nahi hua. Services / untracked items hamesha 'added'. */
+ * se utna hi add hua jitna shelf par tha · 'out' Out of Stock, kuch
+ * add nahi hua. Services / untracked items hamesha 'added'. */
 export type CartAddResult = 'added' | 'capped' | 'out';
 
 interface CartStore {
@@ -19,7 +19,7 @@ interface CartStore {
   coupon: Coupon | null;
   pointsRedeemed: number;
   /** Exchange / buyback against this bill (old phone, old item, or a
-   *  returns-desk exchange credit). Deducted from the payable total. */
+   * returns-desk exchange credit). Deducted from the payable total. */
   exchange: { description: string; value: number } | null;
   note: string;
   channel: 'counter' | 'delivery' | 'takeaway' | 'online';
@@ -37,8 +37,8 @@ interface CartStore {
   setLineMeta: (lineId: string, key: string, value: string) => void;
   setLineWorker: (lineId: string, workerId?: string, workerName?: string) => void;
   /** Swap the product behind a cart line (pharmacy same-salt substitute):
-   *  qty, discount and worker survive; price/cost/gst/name and the
-   *  batch/expiry meta come from the new product. */
+   * qty, discount and worker survive; price/cost/gst/name and the
+   * batch/expiry meta come from the new product. */
   swapLineProduct: (lineId: string, p: Product, meta?: Record<string, string>) => void;
   setExchange: (x: { description: string; value: number } | null) => void;
   remove: (lineId: string) => void;
@@ -52,9 +52,9 @@ interface CartStore {
   setTable: (id?: string) => void;
   setCharges: (p: Partial<{ serviceChargePct: number; deliveryCharge: number; packagingCharge: number; tip: number }>) => void;
   /** Zero every mode-specific charge and clear bill metadata anchors (table/channel).
-   *  Called whenever the business system / shop type changes so a charge that
-   *  belongs to the previous mode (e.g. a restaurant service charge) can never
-   *  leak into the new mode's totals. Cart lines and customer are kept. */
+   * Called whenever the business system / shop type changes so a charge that
+   * belongs to the previous mode (e.g. a restaurant service charge) can never
+   * leak into the new mode's totals. Cart lines and customer are kept. */
   resetModeCharges: () => void;
   load: (lines: CartLine[], customerId?: string, customerName?: string) => void;
 }

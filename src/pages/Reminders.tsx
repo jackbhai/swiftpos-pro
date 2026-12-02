@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { WhatsAppGlyph } from '@/components/icons';
 import { MessageCircle, Send, Copy, Users, IndianRupee, Cake, Clock, Package } from 'lucide-react';
 import { useCustomers, useSales } from '@/hooks/useData';
 import { useCatalog } from '@/hooks/useCatalog';
@@ -22,8 +23,8 @@ type Seg = 'dues' | 'lapsed' | 'birthday' | 'top' | 'all';
 
 const PRESETS: Record<Seg, string> = {
   dues: 'Namaste {name}, aapka {shop} par {due} ka balance pending hai. Kripya jaldi settle kar dijiye. Dhanyavaad!',
-  lapsed: 'Hi {name}, we miss you at {shop}! It has been {last} since your last visit. Special discount waiting for you 🎁',
-  birthday: 'Happy Birthday {name}! 🎂 {shop} wishes you a great year — show this message for a special birthday discount.',
+  lapsed: 'Hi {name}, we miss you at {shop}! It has been {last} since your last visit. Special discount waiting for you ',
+  birthday: 'Happy Birthday {name}! {shop} wishes you a great year — show this message for a special birthday discount.',
   top: 'Hi {name}, thank you for being one of our best customers at {shop}. New stock has arrived — visit us soon!',
   all: 'Hello {name}, greetings from {shop}. {custom}',
 };
@@ -184,12 +185,12 @@ export default function Reminders() {
               <div key={c.id} className={cx('flex items-center gap-2 border-b border-line px-3 py-2.5 last:border-0', sent.has(c.id) && 'bg-ok/5')}>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold text-ink">{c.name}</p>
-                  <p className="truncate text-[11px] text-ink3">{c.phone}{lv ? tf(' · last {ago}', { ago: ago(lv) }) : ''}{c.birthday ? ' · 🎂 ' + c.birthday.slice(5) : ''}</p>
+                  <p className="truncate text-[11px] text-ink3">{c.phone}{lv ? tf(' · last {ago}', { ago: ago(lv) }) : ''}{c.birthday ? ' · ' + c.birthday.slice(5) : ''}</p>
                 </div>
                 {c.credit > 0 && <Badge tone="bad">{money(c.credit, s.currency)}</Badge>}
                 {c.points > 0 && <Badge tone="ok">{tf('{n} pts', { n: c.points })}</Badge>}
                 {sent.has(c.id) && <Badge tone="ok">{tt('sent')}</Badge>}
-                <button className="btn-soft px-2 py-1 text-xs" onClick={() => sendOne(c)}><MessageCircle size={13} /> WhatsApp</button>
+                <button className="btn-soft px-2 py-1 text-xs" onClick={() => sendOne(c)}><WhatsAppGlyph size={14} /> WhatsApp</button>
               </div>
             );
           })}
@@ -211,7 +212,7 @@ export default function Reminders() {
                   </p>
                 </div>
                 {r.phone
-                  ? <button className="btn-soft px-2 py-1 text-xs" onClick={() => window.open(waLink(r.phone, refillMessage(r, s.shopName)), '_blank')}><MessageCircle size={13} /> WhatsApp</button>
+                  ? <button className="btn-soft px-2 py-1 text-xs" onClick={() => window.open(waLink(r.phone, refillMessage(r, s.shopName)), '_blank')}><WhatsAppGlyph size={14} /> WhatsApp</button>
                   : <Badge tone="muted">{tt('no phone')}</Badge>}
               </div>
             ))}
@@ -233,7 +234,7 @@ export default function Reminders() {
                   </p>
                 </div>
                 {d.job.phone
-                  ? <button className="btn-soft px-2 py-1 text-xs" onClick={() => window.open(waLink(d.job.phone!, serviceDueMessage(d, s.shopName)), '_blank')}><MessageCircle size={13} /> WhatsApp</button>
+                  ? <button className="btn-soft px-2 py-1 text-xs" onClick={() => window.open(waLink(d.job.phone!, serviceDueMessage(d, s.shopName)), '_blank')}><WhatsAppGlyph size={14} /> WhatsApp</button>
                   : <Badge tone="muted">{tt('no phone')}</Badge>}
               </div>
             ))}

@@ -116,7 +116,7 @@ export default function Orders() {
                 {o.address && <p className="mt-1 flex gap-1 text-[11px] text-ink3"><MapPin size={12} className="mt-0.5 shrink-0" />{o.address}</p>}
                 {(o.meta?.orderFor || o.meta?.slot || o.meta?.advance) && (
                   <div className="mt-1.5 flex flex-wrap gap-1">
-                    {o.meta?.orderFor && <Badge tone="brand">📅 {o.meta.orderFor}</Badge>}
+                    {o.meta?.orderFor && <Badge tone="brand"> {o.meta.orderFor}</Badge>}
                     {o.meta?.slot && <Badge tone="muted">{tt(o.meta.slot)}</Badge>}
                     {!!o.meta?.advance && +o.meta.advance > 0 && (
                       <Badge tone="ok">{tf('Advance {advance} · balance {balance}', { advance: money(+o.meta.advance, s.currency), balance: money(Math.max(0, o.total - +o.meta.advance), s.currency) })}</Badge>
@@ -142,7 +142,7 @@ export default function Orders() {
                       const cust = o.customerId ? await db.customers.get(o.customerId) : null;
                       const r = await shiprocketPushOrder(buildShiprocketOrder({ invoiceNo: o.orderNo, ts: o.ts, lines: o.lines, total: o.total, payMode: 'Prepaid', customerName: o.customerName }, cust || { name: o.customerName, phone: o.phone, address: o.address }, { name: s.shopName, phone: s.phone, address: s.address }));
                       toast(r.message, r.ok ? 'ok' : 'err');
-                    }}>🚚 Shiprocket</button>
+                    }}> Shiprocket</button>
                   )}
                   <button className="btn-soft px-2 py-1.5 text-xs" onClick={() => billIt(o)}><ShoppingCart size={13} /> {tt('Bill')}</button>
                   <button className="btn-ghost px-2 py-1.5 text-xs" onClick={async () => { const prev = o.status; await db.orders.update(o.id, { status: 'cancelled' }); toastUndo(tf('{no} cancelled', { no: o.orderNo }), async () => { await db.orders.update(o.id, { status: prev }); toast(tt('Restored')); }); }}><XCircle size={13} /></button>
@@ -174,7 +174,7 @@ export default function Orders() {
               </button>
             );
           })}
-          {live.length === 0 && <Empty title={tt('Kitchen is clear 🎉')} sub={tt('Koi pending order nahi hai.')} />}
+          {live.length === 0 && <Empty title={tt('Kitchen is clear ')} sub={tt('Koi pending order nahi hai.')} />}
         </div>
       )}
 

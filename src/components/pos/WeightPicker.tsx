@@ -118,7 +118,7 @@ export default function WeightPicker({ product, onClose, onConfirm }: Props) {
       <div className="mt-4 rounded-2xl border border-line bg-surface2/40 p-3">
         {scaleReady && (
           <div className="mb-2 flex items-center justify-between gap-2 rounded-xl border border-ok/40 bg-ok/10 px-3 py-2">
-            <span className="text-xs font-bold text-ok">⚖️ Tarazu live: {scaleWeight != null ? `${scaleWeight} kg` : 'wazan rakho…'}</span>
+            <span className="inline-flex items-center gap-1 text-xs font-bold text-ok"><Scale size={12} /> Tarazu live: {scaleWeight != null ? `${scaleWeight} kg` : 'wazan rakho…'}</span>
             <button className="btn-primary px-3 py-1.5 text-xs" disabled={!scaleWeight}
               onClick={() => { if (scaleWeight) { setCustom(String(scaleWeight)); setCustomUnit(product.unit === 'g' ? 'kg' : customUnit); setPicked(null); } }}>
               Ye wazan lo

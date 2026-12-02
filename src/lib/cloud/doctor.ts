@@ -1,5 +1,5 @@
 /** Auto error doctor — classifies every sync failure and repairs it by itself
- *  whenever a safe fix exists. Every attempt is written to the sync log. */
+ * whenever a safe fix exists. Every attempt is written to the sync log. */
 import { db, uid } from '@/db/db';
 
 export type ErrKind =

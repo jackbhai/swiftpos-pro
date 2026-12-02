@@ -17,13 +17,13 @@ const rs = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`;
 
 export function composeReportText(input: { shopName: string; dateLabel: string; totalSales: number; bills: number; profit: number; expenses: number; dues: number; lowStock: number; top: { name: string; qty: number }[] }): string {
   const lines = [
-    `📊 ${input.shopName} — Daily Report (${input.dateLabel})`,
-    `🧾 Bills: ${input.bills} · Kul bikri: ${rs(input.totalSales)}`,
-    `💰 Andaz munafa: ${rs(input.profit)} · Kharcha: ${rs(input.expenses)}`,
-    `📒 Khata udhaar baki: ${rs(input.dues)}`,
-    `⚠️ Kam stock items: ${input.lowStock}`,
+    ` ${input.shopName} — Daily Report (${input.dateLabel})`,
+    ` Bills: ${input.bills} · Kul bikri: ${rs(input.totalSales)}`,
+    ` Andaz munafa: ${rs(input.profit)} · Kharcha: ${rs(input.expenses)}`,
+    ` Khata udhaar baki: ${rs(input.dues)}`,
+    ` Kam stock items: ${input.lowStock}`,
   ];
-  if (input.top.length) lines.push(`🏆 Sabse zyada bike: ${input.top.map((t) => `${t.name} ×${t.qty}`).join(', ')}`);
+  if (input.top.length) lines.push(` Sabse zyada bike: ${input.top.map((t) => `${t.name} ×${t.qty}`).join(', ')}`);
   lines.push('— SwiftPOS Pro');
   return lines.join('\n');
 }

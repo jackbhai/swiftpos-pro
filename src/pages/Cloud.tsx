@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
+
+import { BrandLogo } from '@/components/icons';
 import {
   Cloud as CloudIcon, RefreshCw, Upload, Download, Wifi, WifiOff, Smartphone,
   Stethoscope, CheckCircle2, AlertTriangle, Copy, Trash2, Plug, Activity as ActIcon,
@@ -58,7 +60,7 @@ export default function CloudPage() {
     setTestMsg(r.message);
     c.set({ connected: r.ok });
     await logSync(r.ok ? 'info' : 'error', `Connection test: ${r.message}`, { code: r.code });
-    toast(r.ok ? tt('Connected ✅') : r.message, r.ok ? 'ok' : 'err');
+    toast(r.ok ? tt('Connected ') : r.message, r.ok ? 'ok' : 'err');
     setTesting(false);
   };
 
@@ -107,7 +109,7 @@ export default function CloudPage() {
             {PROVIDER_INFO.map((p) => (
               <button key={p.id} onClick={() => c.setCfg({ provider: p.id as ProviderId })}
                 className={cx('card p-3 text-left transition', c.cfg.provider === p.id ? 'border-brand ring-1 ring-brand' : 'hover:border-brand/40')}>
-                <p className="text-lg">{p.emoji} <span className="text-sm font-bold text-ink">{p.label}</span></p>
+                <p className="flex items-center gap-2"><BrandLogo brand={p.brand} size={26} /> <span className="text-sm font-bold text-ink">{p.label}</span></p>
                 <p className="mt-1 text-[11px] text-ink3">{p.blurb}</p>
               </button>
             ))}
@@ -115,7 +117,7 @@ export default function CloudPage() {
 
           {info && (
             <Card>
-              <SectionTitle title={tf('{emoji} {label} setup', { emoji: info.emoji, label: info.label })} sub={tt('Ye details sirf aapke device par save hoti hain')} />
+              <SectionTitle title={tf('{label} setup', { label: info.label })} sub={tt('Ye details sirf aapke device par save hoti hain')} />
               <div className="grid gap-3 sm:grid-cols-2">
                 {info.fields.map((f) => (
                   <Field key={String(f.key)} label={f.label} hint={f.hint}>
@@ -164,8 +166,8 @@ export default function CloudPage() {
             return (
               <Card>
                 <div className="mb-2 flex justify-end"><GuideLangToggle /></div>
-                <SectionTitle title={tt('🧭 Setup Wizard — step by step')}
-                  sub={gt && guide ? `${gt.title} · ⏱ ${guide.time} · 💰 ${guide.cost} · ${gt.realtime}` : tt('Pehle upar se provider chuniye')} />
+                <SectionTitle title={tt(' Setup Wizard — step by step')}
+                  sub={gt && guide ? `${gt.title} · ${guide.time} · ${guide.cost} · ${gt.realtime}` : tt('Pehle upar se provider chuniye')} />
                 {!v.ok && (
                   <p className="mb-2 rounded-xl border border-warn/30 bg-warn/10 p-2 text-xs text-warn">
                     {tt('Abhi ye fields khali/galat hain:')} <b>{v.missing.join(', ')}</b> {tt('— pehle ye bharo, phir Test dabao.')}
@@ -176,7 +178,7 @@ export default function CloudPage() {
                     {gt.steps.map((st, i) => <li key={i}>{st}</li>)}
                   </ol>
                 )}
-                {gt && <p className="mt-2 text-xs text-ink3">✅ {gt.after}</p>}
+                {gt && <p className="mt-2 text-xs text-ink3"> {gt.after}</p>}
 
                 {c.cfg.provider === 'firebase' && (
                   <div className="mt-3">
@@ -196,7 +198,7 @@ export default function CloudPage() {
                       setStats(await tableStats());
                     }}>{tt('▶ Sync ON karo')}</button>
                   )}
-                  {gateOn && <Badge tone="ok">{tt('🟢 Database live hai — LIVE screens khul gayi hain (Live Screens tab dekho)')}</Badge>}
+                  {gateOn && <Badge tone="ok">{tt(' Database live hai — LIVE screens khul gayi hain (Live Screens tab dekho)')}</Badge>}
                 </div>
               </Card>
             );
@@ -277,7 +279,7 @@ export default function CloudPage() {
           <Card>
             <SectionTitle title={tt('Auto error doctor')} sub={tt('Har error khud pehchana jata hai aur mumkin ho to khud theek bhi ho jata hai')}
               right={<div className="flex gap-2">
-                <button className="btn-soft" onClick={async () => { const f = await repairLocalDb(); toast(f.length ? tf('Fixed: {list}', { list: f.join(', ') }) : tt('Sab theek hai ✅')); }}><Stethoscope size={15} /> {tt('Repair local DB')}</button>
+                <button className="btn-soft" onClick={async () => { const f = await repairLocalDb(); toast(f.length ? tf('Fixed: {list}', { list: f.join(', ') }) : tt('Sab theek hai ')); }}><Stethoscope size={15} /> {tt('Repair local DB')}</button>
                 <button className="btn-ghost" onClick={async () => { await db.syncLog.clear(); toast(tt('Log cleared')); }}><Trash2 size={15} /> {tt('Clear log')}</button>
               </div>} />
             <div className="flex flex-wrap gap-2 text-[11px]">
@@ -328,8 +330,8 @@ export default function CloudPage() {
 }
 
 /** Phase F — is device ko live screen banana: role, apna station,
- *  aur category → station mapping. Sab kuch database judne par hi
- *  kaam karta hai; bina DB ke screens locked dikhti hain. */
+ * aur category → station mapping. Sab kuch database judne par hi
+ * kaam karta hai; bina DB ke screens locked dikhti hain. */
 function LiveScreensTab() {
   const tt = useT();
   const c = useCloud();
@@ -341,12 +343,12 @@ function LiveScreensTab() {
   const categories = [...new Set(products.map((p: any) => p.category).filter(Boolean))].sort();
 
   const screens = [
-    { to: '/live/kitchen', label: `👨‍🍳 ${cfg.kitchenTitle}`, sub: tt('Station ke pending items, ageing timer, bump button') },
-    { to: '/live/counter', label: `🧺 ${cfg.counterTitle}`, sub: tt('Apne station ki queue + taiyaar/pack mark karna') },
-    { to: '/live/board', label: `📺 ${cfg.boardTitle} (TV)`, sub: tt('Bade aksharon me Ban raha / Taiyaar / Pack — door se padha jaye') },
-    { to: '/live/worker', label: `💇 ${cfg.workerTitle || 'Worker Screen'}`, sub: tt('Worker ke apne appointments / job cards') },
-    { to: '/live/queue', label: tt('🔔 Token Board'), sub: tt('Taiyaar orders ke number — waiting area ke liye') },
-    { to: '/display', label: tt('🖥️ Customer Display'), sub: tt('DB on ho to doosre device ka cart cloud se live mirror') },
+    { to: '/live/kitchen', label: ` ${cfg.kitchenTitle}`, sub: tt('Station ke pending items, ageing timer, bump button') },
+    { to: '/live/counter', label: ` ${cfg.counterTitle}`, sub: tt('Apne station ki queue + taiyaar/pack mark karna') },
+    { to: '/live/board', label: ` ${cfg.boardTitle} (TV)`, sub: tt('Bade aksharon me Ban raha / Taiyaar / Pack — door se padha jaye') },
+    { to: '/live/worker', label: ` ${cfg.workerTitle || 'Worker Screen'}`, sub: tt('Worker ke apne appointments / job cards') },
+    { to: '/live/queue', label: tt(' Token Board'), sub: tt('Taiyaar orders ke number — waiting area ke liye') },
+    { to: '/display', label: tt(' Customer Display'), sub: tt('DB on ho to doosre device ka cart cloud se live mirror') },
   ];
 
   return (
@@ -354,7 +356,7 @@ function LiveScreensTab() {
       {!gateOn && (
         <Card>
           <p className="text-sm text-ink2">
-            🔒 <b className="text-ink">{tt('Live screens abhi locked hain.')}</b> {tt('Pehle Connection tab me database jodo, Test pass karo aur Sync ON karo — screens apne aap khul jayengi. Neeche setup pehle se kar sakte ho.')}
+             <b className="text-ink">{tt('Live screens abhi locked hain.')}</b> {tt('Pehle Connection tab me database jodo, Test pass karo aur Sync ON karo — screens apne aap khul jayengi. Neeche setup pehle se kar sakte ho.')}
           </p>
         </Card>
       )}
@@ -404,7 +406,7 @@ function LiveScreensTab() {
           <Link key={sc.to} to={sc.to} className="card block p-3 transition hover:border-brand/40">
             <p className="text-sm font-bold text-ink">{sc.label}</p>
             <p className="mt-1 text-[11px] text-ink3">{sc.sub}</p>
-            <p className="mt-2 text-[11px] font-bold text-brand">{gateOn ? tt('Kholo →') : tt('🔒 Database judne par khulegi')}</p>
+            <p className="mt-2 text-[11px] font-bold text-brand">{gateOn ? tt('Kholo →') : tt(' Database judne par khulegi')}</p>
           </Link>
         ))}
       </div>

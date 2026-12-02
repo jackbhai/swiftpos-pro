@@ -82,7 +82,7 @@ export default function Recipes() {
                   {r.foodCostPct > 0 && (
                     <span className={cx('rounded-full px-1.5 py-0.5 font-mono font-bold', r.overThreshold ? 'bg-bad/15 text-bad' : 'bg-surface2 text-ink2')}
                       title={r.overThreshold ? tf('Food cost {pct}% se upar — price badhayein ya cost kam karein', { pct: s.foodCostThresholdPct }) : tt('Food cost %')}>
-                      FC {r.foodCostPct.toFixed(0)}%{r.overThreshold ? ' ⚠' : ''}
+                      FC {r.foodCostPct.toFixed(0)}%{r.overThreshold ? ' ' : ''}
                     </span>
                   )}
                   <span className={cx('font-mono font-bold', r.margin < 15 ? 'text-bad' : r.margin < 30 ? 'text-warn' : 'text-ok')}>{tf('{pct}% margin', { pct: r.margin.toFixed(0) })}</span>

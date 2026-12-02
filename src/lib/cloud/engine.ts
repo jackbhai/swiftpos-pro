@@ -1,5 +1,5 @@
 /** Sync engine: offline-first outbox → cloud, cloud → local merge,
- *  live progress, multi-device registry and self-healing retries. */
+ * live progress, multi-device registry and self-healing retries. */
 import { db, uid, flushPendingTombstones, SYNC_TABLE_NAMES } from '@/db/db';
 import { getAdapter, type Adapter, type CloudConfig } from './providers';
 import { diagnose, logSync, stripHeavy, repairLocalDb } from './doctor';
@@ -8,17 +8,17 @@ import type { TableProgress } from '@/store/cloud';
 import type { SyncState } from '@/db/types';
 
 /** Canonical list db.ts me hai (delete-hooks bhi wahi se lagte hain) —
- *  yahan sirf purane imports ke liye re-export. */
+ * yahan sirf purane imports ke liye re-export. */
 export const SYNC_TABLES = SYNC_TABLE_NAMES;
 
 const rowTime = (r: any) => r?.updatedAt || r?.ts || r?.createdAt || 0;
 const table = (name: string): any => (db as any)[name];
 
 /** Ek table ki progress. Pehle ye har sync par har table ka poora
- *  toArray() karke pending ginata tha — 27k products par phone dheema
- *  padta tha. Ab: total = count(), pending = cursor-streaming filter
- *  count (poori array memory me nahi banti), aur syncNow poori list
- *  baar-baar na gin kar sirf badli hui table ko refresh karta hai. */
+ * toArray() karke pending ginata tha — 27k products par phone dheema
+ * padta tha. Ab: total = count(), pending = cursor-streaming filter
+ * count (poori array memory me nahi banti), aur syncNow poori list
+ * baar-baar na gin kar sirf badli hui table ko refresh karta hai. */
 export async function tableStatOne(t: string, st?: SyncState | null): Promise<TableProgress | null> {
   try {
     const tbl = table(t);
@@ -110,8 +110,8 @@ async function pushTable(t: string, onTick: (msg: string) => void): Promise<numb
 }
 
 /** Ek page ke rows ko local table me merge karo. Tombstone (_deleted)
- *  aaye to local record hata do — par tabhi jab local record tombstone
- *  se purana ho; baad me dobara bana/bada record (resurrect) zinda rahe. */
+ * aaye to local record hata do — par tabhi jab local record tombstone
+ * se purana ho; baad me dobara bana/bada record (resurrect) zinda rahe. */
 async function mergePage(t: string, tbl: any, rows: any[], conflict: string): Promise<number> {
   let merged = 0;
   for (const row of rows) {
@@ -139,11 +139,11 @@ async function mergePage(t: string, tbl: any, rows: any[], conflict: string): Pr
 }
 
 /** Adapter se saare pages ek-ek karke lao jab tak hasMore khatm na ho.
- *  Cursor hamesha SERVER ka updated_at hai (adapter deta hai); adapter
- *  cursor na de to rows ke sabse bade rowTime ko cursor mana jata hai.
- *  Date.now() KABHI cursor nahi banta — wahi purana data-loss bug tha:
- *  client ghadi aage ho to server ki baad wali rows hamesha ke liye
- *  "purani" maan li jati thi. */
+ * Cursor hamesha SERVER ka updated_at hai (adapter deta hai); adapter
+ * cursor na de to rows ke sabse bade rowTime ko cursor mana jata hai.
+ * Date.now() KABHI cursor nahi banta — wahi purana data-loss bug tha:
+ * client ghadi aage ho to server ki baad wali rows hamesha ke liye
+ * "purani" maan li jati thi. */
 async function pullPaged(
   ad: Adapter, cfg: CloudConfig, t: string, startCursor: number,
   onPage?: (rows: any[], cursor: number) => Promise<void>,

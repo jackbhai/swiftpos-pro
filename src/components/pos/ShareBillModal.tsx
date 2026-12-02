@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { WhatsAppGlyph } from '@/components/icons';
 import { MessageCircle, Image as ImageIcon, Download, Type, Loader2, Copy, Share2 } from 'lucide-react';
 import { Modal, Field, Select, Input } from '@/components/ui';
 import { useSettings } from '@/store/settings';
@@ -17,9 +18,9 @@ import { useT, tf } from '@/lib/i18n';
 
 /**
  * One share sheet for a bill:
- *   • WhatsApp → as text
- *   • WhatsApp → as image (Web Share on mobile, auto-download + chat on desktop)
- *   • Download the bill as a PNG image
+ * • WhatsApp → as text
+ * • WhatsApp → as image (Web Share on mobile, auto-download + chat on desktop)
+ * • Download the bill as a PNG image
  */
 export default function ShareBillModal({ sale, onClose }: { sale: Sale | null; onClose: () => void }) {
   const tt = useT();
@@ -88,7 +89,7 @@ export default function ShareBillModal({ sale, onClose }: { sale: Sale | null; o
         </Field>
       </div>
 
-      <p className="mt-3 text-[11px] font-semibold uppercase tracking-wide text-ink3">{tt('Send on WhatsApp')}</p>
+      <p className="mt-3 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-ink3"><WhatsAppGlyph size={14} /> {tt('Send on WhatsApp')}</p>
       <div className="mt-1.5 grid gap-2 sm:grid-cols-2">
         <button className="btn-primary py-3" onClick={() => { shareSaleText(sale, s as any, phone); toast(tt('WhatsApp is opening')); }}>
           <Type size={16} /> {tt('As text')}

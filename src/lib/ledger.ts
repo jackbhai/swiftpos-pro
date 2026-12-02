@@ -31,7 +31,7 @@ export function ledgerDeleteReversal(
 }
 
 /** Undo (entry wapas lagana) par balance phir se waisa hi kata jaisa
- *  save ke waqt kata tha. */
+ * save ke waqt kata tha. */
 export function ledgerRestoreReversal(
   entry: { party: string; amount: number },
   currentBalance: number,

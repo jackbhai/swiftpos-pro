@@ -4,12 +4,12 @@ import type { Product } from './types';
 /**
  * TESTING KE 100 MAIN ITEMS — owner ka pakka niyam:
  * - Ye seed SIRF Settings se, owner ke khud dabane par chalta hai.
- *   Starting/wizard me iska koi option NAHI hai — har dukaan 0 se shuru hoti hai.
+ * Starting/wizard me iska koi option NAHI hai — har dukaan 0 se shuru hoti hai.
  * - SIRF items bante hain — koi customer, koi sale, koi vendor, koi khata
- *   entry kabhi nahi. (Poora nakli demo store isse alag hai — wo Settings ke
- *   "Poora demo store" button se aata hai.)
+ * entry kabhi nahi. (Poora nakli demo store isse alag hai — wo Settings ke
+ * "Poora demo store" button se aata hai.)
  * - Har item par `source: 'seed100'` ka nishan lagta hai, taaki "seed wale
- *   items hatao" sirf inhi ko hataye — user ke apne items salamat rahein.
+ * items hatao" sirf inhi ko hataye — user ke apne items salamat rahein.
  */
 
 export const SEED100_SOURCE = 'seed100';

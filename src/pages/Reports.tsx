@@ -326,7 +326,7 @@ export default function Reports() {
             : <Table head={[tt('Ingredient'), tt('Theoretical'), tt('Actual'), tt('Variance'), tt('Cost impact'), tt('Flag')]} rows={varianceRows.map((r) => [
                 `${r.name} (${r.unit})`, num(r.theoretical), num(r.actual),
                 `${r.variancePct > 0 ? '+' : ''}${num(r.variancePct)}%`, money(r.costImpact, s.currency),
-                r.over ? tt('⚠ Zyada khapat') : tt('✓ Normal'),
+                r.over ? tt(' Zyada khapat') : tt('✓ Normal'),
               ])} />}
         </Card>
       )}

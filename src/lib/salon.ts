@@ -10,7 +10,7 @@ import type { Appointment, Customer, PackageAccount, Sale } from '@/db/types';
 export interface Conflict { kind: 'staff' | 'resource'; withName: string; service: string; ts: number }
 
 /** Ek naye/edit appointment ke takrao: wahi staff YA wahi resource,
- *  overlapping samay par, kisi aur active booking ke saath. */
+ * overlapping samay par, kisi aur active booking ke saath. */
 export function appointmentConflicts(
   appts: Appointment[], cand: Pick<Appointment, 'ts' | 'durationMin' | 'staffId' | 'resourceId' | 'id'>,
 ): Conflict[] {
@@ -40,7 +40,7 @@ export function freezeResult(a: PackageAccount, days: number, now = Date.now()):
 }
 
 /** Package transfer: bachi hui visits naye customer ke naam — purana
- *  account band (0 visits), naya account utni visits ke saath. */
+ * account band (0 visits), naya account utni visits ke saath. */
 export function transferPackage(
   a: PackageAccount, to: { id: string; name: string }, newId: string, now = Date.now(),
 ): { closeOld: PackageAccount; createNew: PackageAccount } {
@@ -59,8 +59,8 @@ export function transferPackage(
 }
 
 /** Dunning — package liya, visits bachi hain, par customer arse se
- *  aaya nahi: reminder list (packages yahan manual-payment hain, isliye
- *  ye "payment fail" ki jagah due-visit reminder hai). */
+ * aaya nahi: reminder list (packages yahan manual-payment hain, isliye
+ * ye "payment fail" ki jagah due-visit reminder hai). */
 export interface PackageDue { account: PackageAccount; daysSince: number; remaining: number }
 export function packageDunning(accounts: PackageAccount[], sales: Sale[], inactiveDays = 30, now = Date.now()): PackageDue[] {
   const lastVisit = new Map<string, number>();
@@ -79,7 +79,7 @@ export type WinbackBucket = 30 | 60 | 90;
 export interface WinbackRow { customer: Customer; days: number; bucket: WinbackBucket }
 
 /** Win-back segments: 30/60/90+ din se gayab customers, bucket-wise.
- *  Bucket = sabse bada milestone jo paar ho gaya (90 > 60 > 30). */
+ * Bucket = sabse bada milestone jo paar ho gaya (90 > 60 > 30). */
 export function winbackSegments(customers: Customer[], sales: Sale[], now = Date.now()): WinbackRow[] {
   const lastVisit = new Map<string, number>();
   for (const x of sales) if (x.customerId) lastVisit.set(x.customerId, Math.max(lastVisit.get(x.customerId) ?? 0, x.ts));

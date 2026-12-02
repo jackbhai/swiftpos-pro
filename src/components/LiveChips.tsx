@@ -16,7 +16,7 @@ const LABEL: Record<string, string> = {
 };
 
 /** Billing screen ke upar aaj ke live orders ki chhoti patti —
- *  status kitchen/TV se wapas yahi badalta hai. DB na ho to gayab. */
+ * status kitchen/TV se wapas yahi badalta hai. DB na ho to gayab. */
 export default function LiveChips() {
   const tt = useT();
   const provider = useCloud((c) => c.cfg.provider);

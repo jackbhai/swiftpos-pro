@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { Camera, Upload, Trash2, Check, RefreshCw, Search, Wand2, SwitchCamera, Layers, ExternalLink, Undo2, SunMedium, Bot } from 'lucide-react';
 import { Modal, Field, Input, Tabs } from '@/components/ui';
 import { useT, tf } from '@/lib/i18n';
-import ProductImage, { isImageUrl } from './ProductImage';
+import ProductImage, { isImageUrl, PRODUCT_ICON_NAMES, ProductIconGlyph } from './ProductImage';
 import { toast } from '@/store/ui';
 import { beep, clickSound, successSound, buzz } from '@/lib/sound';
 import { cx } from '@/lib/format';
@@ -73,13 +73,7 @@ const PRESETS = [
   },
 ];
 
-const EMOJIS = [
-  '📦', '🛒', '🛍️', '🏷️', '☕', '🍵', '🍔', '🍕', '🍟', '🥪', '🍜', '🍛',
-  '🍰', '🧁', '🍦', '🍩', '🍫', '🍬', '🥛', '🥤', '🧃', '🍎', '🍌', '🥭',
-  '🍇', '🥕', '🥔', '🧅', '🥚', '🍞', '🧈', '🧀', '💊', '💉', '🩹', '🩺',
-  '🧴', '🧼', '👕', '👖', '👗', '👟', '👠', '👜', '🎒', '🕶️', '⌚', '📱',
-  '💻', '🎧', '🔋', '🔌', '🛠️', '🔩', '🔧', '🛢️', '🚗', '🏍️', '✂️', '💈',
-];
+const ICONS = PRODUCT_ICON_NAMES;
 
 export default function ImagePickerModal({
   open,
@@ -89,7 +83,7 @@ export default function ImagePickerModal({
   productName = '',
 }: Props) {
   const tt = useT();
-  const [tab, setTab] = useState<'camera' | 'hd_search' | 'upload' | 'url' | 'presets' | 'emoji'>('camera');
+  const [tab, setTab] = useState<'camera' | 'hd_search' | 'upload' | 'url' | 'presets' | 'icons'>('camera');
   const [selectedImg, setSelectedImg] = useState<string | null>(value ?? null);
   const [originalRawImg, setOriginalRawImg] = useState<string | null>(value ?? null);
   const [urlInput, setUrlInput] = useState<string>(isImageUrl(value) ? value || '' : '');
@@ -194,7 +188,7 @@ export default function ImagePickerModal({
         setOriginalRawImg(dataUrl);
         beep();
         buzz('light');
-        toast(tt('Photo captured! Tap "✨ AI Clean BG" to remove background.'));
+        toast(tt('Photo captured! Tap " AI Clean BG" to remove background.'));
       }
     } catch {
       toast(tt('Failed to capture frame'), 'err');
@@ -331,7 +325,7 @@ export default function ImagePickerModal({
         setAiLoading(false);
         successSound();
         buzz('success');
-        toast(tf('✨ AI Neural Studio Cleaned ({mode} mode)!', { mode: targetMode }));
+        toast(tf(' AI Neural Studio Cleaned ({mode} mode)!', { mode: targetMode }));
       };
       cutImg.src = transparentDataUrl;
     } catch (err: any) {
@@ -414,7 +408,7 @@ export default function ImagePickerModal({
       setSelectedImg(out);
       setAiLoading(false);
       successSound();
-      toast(tt('Studio background cleaned ✨'));
+      toast(tt('Studio background cleaned '));
     };
     img.src = src;
   };
@@ -575,8 +569,8 @@ export default function ImagePickerModal({
                     ? tt('Local neural-cleaned photo (Stored offline)')
                     : selectedImg.startsWith('http')
                     ? tt('High-Definition Web Studio Image')
-                    : tf('Emoji: {emoji}', { emoji: selectedImg })
-                  : tt('No photo selected (Displays 📦 icon by default)')} 
+                    : tf('Icon: {name}', { name: selectedImg.replace('icon:', '') })
+                  : tt('No photo selected (Displays icon by default)')} 
               </p>
               {originalRawImg && originalRawImg !== selectedImg && (
                 <button
@@ -646,12 +640,12 @@ export default function ImagePickerModal({
           active={tab}
           onChange={(t) => setTab(t as any)}
           tabs={[
-            { id: 'camera', label: tt('📷 Camera Photo (Direct)') },
-            { id: 'hd_search', label: tt('🔍 Search Best HD Online') },
+            { id: 'camera', label: tt(' Camera Photo (Direct)') },
+            { id: 'hd_search', label: tt(' Search Best HD Online') },
             { id: 'upload', label: tt('Gallery / File') },
             { id: 'url', label: tt('Web URL') },
             { id: 'presets', label: tt('Curated 4K') },
-            { id: 'emoji', label: tt('Emoji') },
+            { id: 'icons', label: tt('Icon') },
           ]}
         />
 
@@ -936,28 +930,30 @@ export default function ImagePickerModal({
           </div>
         )}
 
-        {/* TAB 6: EMOJI ICONS */}
-        {tab === 'emoji' && (
+        {/* TAB 6: ICONS */}
+        {tab === 'icons' && (
           <div className="space-y-2">
-            <p className="label">{tt('Pick an Emoji Icon')}</p>
+            <p className="label">{tt('Pick an Icon')}</p>
             <div className="grid grid-cols-8 gap-2 sm:grid-cols-12 max-h-[40dvh] overflow-y-auto p-1">
-              {EMOJIS.map((emoji) => (
+              {ICONS.map((name) => (
                 <button
-                  key={emoji}
+                  key={name}
                   onClick={() => {
-                    setSelectedImg(emoji);
-                    setOriginalRawImg(emoji);
+                    const v = `icon:${name}`;
+                    setSelectedImg(v);
+                    setOriginalRawImg(v);
                     clickSound();
                     buzz('light');
                   }}
                   className={cx(
-                    'grid h-11 w-11 place-items-center rounded-xl border text-2xl transition active:scale-90',
-                    selectedImg === emoji
-                      ? 'border-brand bg-brand/20 shadow-glow ring-1 ring-brand'
-                      : 'border-line bg-surface2/50 hover:border-brand/40 hover:bg-surface2',
+                    'grid h-11 w-11 place-items-center rounded-xl border transition active:scale-90',
+                    selectedImg === `icon:${name}`
+                      ? 'border-brand bg-brand/20 text-brand shadow-glow ring-1 ring-brand'
+                      : 'border-line bg-surface2/50 text-ink2 hover:border-brand/40 hover:bg-surface2',
                   )}
+                  aria-label={name}
                 >
-                  {emoji}
+                  <ProductIconGlyph name={name} size={22} />
                 </button>
               ))}
             </div>

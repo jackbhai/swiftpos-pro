@@ -63,8 +63,8 @@ export const NAV: NavItem[] = [
 export const BOTTOM_NAV = ['/', '/pos', '/inventory', '/customers', '/reports'];
 
 /** Phase F — live multi-screen routes. Ye NAV me nahi hain: database
- *  judne par hi sidebar me dikhte hain (AppShell alag se jodta hai),
- *  aur bina DB ke URL khule to screen khud "locked" haalat dikhati hai. */
+ * judne par hi sidebar me dikhte hain (AppShell alag se jodta hai),
+ * aur bina DB ke URL khule to screen khud "locked" haalat dikhati hai. */
 export const LIVE_NAV: NavItem[] = [
   { path: '/live/kitchen', label: 'Kitchen Screen', icon: ChefHat, group: 'Live', hint: 'Banane wali screen — station ke orders' },
   { path: '/live/counter', label: 'Counter Screen', icon: CookingPot, group: 'Live', hint: 'Apne station ki queue' },

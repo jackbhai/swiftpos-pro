@@ -1,5 +1,5 @@
 /** Cloud database adapters. Everything goes over plain REST/fetch —
- *  no heavy SDK, works offline-first and inside the PWA. */
+ * no heavy SDK, works offline-first and inside the PWA. */
 
 export type ProviderId = 'firebase' | 'supabase' | 'rest' | 'mongodb' | 'airtable' | 'jsonbin' | 'none'
   | 'pocketbase' | 'turso' | 'upstash' | 'appwrite' | 'nocodb' | 'baserow';
@@ -23,7 +23,7 @@ export interface CloudConfig {
 }
 
 /** Pure config validation — the wizard shows exactly which fields are
- *  missing before it even tries a connection test. */
+ * missing before it even tries a connection test. */
 export function validateConfig(provider: ProviderId, cfg: CloudConfig): { ok: boolean; missing: string[] } {
   const missing: string[] = [];
   const need = (v: any, label: string) => { if (!v || !String(v).trim()) missing.push(label); };
@@ -66,15 +66,15 @@ export function validateConfig(provider: ProviderId, cfg: CloudConfig): { ok: bo
 
 export interface PushResult { ok: boolean; count: number; error?: string; code?: string }
 /** Pull contract (pagination): adapter ek page (max ~500 rows) lautaata hai.
- *  `cursor` = is page ki aakhri row ka SERVER-side updated_at — engine use hi
- *  save karta hai, device ki ghadi (Date.now) kabhi cursor nahi banti.
- *  `hasMore` true ho to engine cursor se aage dobara pull karta hai.
- *  Jo provider cursor nahi de sakta, wo sirf rows lautaaye — engine tab
- *  rows ke sabse bade rowTime ko cursor maan kar aage badhta hai. */
+ * `cursor` = is page ki aakhri row ka SERVER-side updated_at — engine use hi
+ * save karta hai, device ki ghadi (Date.now) kabhi cursor nahi banti.
+ * `hasMore` true ho to engine cursor se aage dobara pull karta hai.
+ * Jo provider cursor nahi de sakta, wo sirf rows lautaaye — engine tab
+ * rows ke sabse bade rowTime ko cursor maan kar aage badhta hai. */
 export interface PullResult { ok: boolean; rows: any[]; cursor?: number; hasMore?: boolean; error?: string; code?: string }
 
 /** Page result banane ka ek sa helper: rows pehle se updated_at ascending
- *  hone chahiye; aakhri ka at hi cursor hai. */
+ * hone chahiye; aakhri ka at hi cursor hai. */
 const paged = (rows: any[], ats: number[], limit: number): PullResult => ({
   ok: true,
   rows,
@@ -122,7 +122,7 @@ const firebase: Adapter = {
     if (!cfg.projectId || !cfg.apiKey) return { ok: false, message: 'Project ID aur Web API key dono chahiye', code: 'CONFIG' };
     try {
       const r = await fetch(`https://firestore.googleapis.com/v1/projects/${cfg.projectId}/databases/(default)/documents/${col(cfg, '_ping')}?pageSize=1&key=${cfg.apiKey}`);
-      if (r.ok) return { ok: true, message: 'Firestore se connection ban gaya ✅' };
+      if (r.ok) return { ok: true, message: 'Firestore se connection ban gaya ' };
       const j = await r.json().catch(() => ({}));
       return { ok: false, message: j?.error?.message || `HTTP ${r.status}`, code: String(r.status) };
     } catch (e) { return { ok: false, message: err(e), code: 'NETWORK' }; }
@@ -178,7 +178,7 @@ const supabase: Adapter = {
     if (!cfg.url || !cfg.anonKey) return { ok: false, message: 'Project URL aur anon key chahiye', code: 'CONFIG' };
     try {
       const r = await fetch(`${cfg.url.replace(/\/$/, '')}/rest/v1/swiftpos_sync?select=id&limit=1`, { headers: sbHeaders(cfg) });
-      if (r.ok) return { ok: true, message: 'Supabase table mil gaya ✅' };
+      if (r.ok) return { ok: true, message: 'Supabase table mil gaya ' };
       if (r.status === 404) return { ok: false, message: 'Table `swiftpos_sync` nahi mila — auto-fix se bana sakte hain', code: 'NO_TABLE' };
       const txt = await r.text();
       return { ok: false, message: txt.slice(0, 200) || `HTTP ${r.status}`, code: String(r.status) };
@@ -229,8 +229,8 @@ create policy "swiftpos all" on swiftpos_sync for all using (true) with check (t
 alter publication supabase_realtime add table swiftpos_sync;`;
 
 /** Firestore security rules — user apne Firebase console → Firestore →
- *  Rules me paste karta hai. Sirf API-key wale test setup ke liye open
- *  rules; production me auth-based rules ki salah tutorial me di hai. */
+ * Rules me paste karta hai. Sirf API-key wale test setup ke liye open
+ * rules; production me auth-based rules ki salah tutorial me di hai. */
 export const FIREBASE_RULES = `rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -249,7 +249,7 @@ const rest: Adapter = {
     if (!cfg.endpoint) return { ok: false, message: 'Endpoint URL chahiye', code: 'CONFIG' };
     try {
       const r = await fetch(join(cfg.endpoint, 'ping'), { headers: authH(cfg) });
-      return r.ok ? { ok: true, message: 'API ne jawab de diya ✅' } : { ok: false, message: `HTTP ${r.status}`, code: String(r.status) };
+      return r.ok ? { ok: true, message: 'API ne jawab de diya ' } : { ok: false, message: `HTTP ${r.status}`, code: String(r.status) };
     } catch (e) { return { ok: false, message: err(e), code: 'NETWORK' }; }
   },
   async push(cfg, table, rows) {
@@ -298,7 +298,7 @@ const mongodb: Adapter = {
     if (!v.ok) return { ok: false, message: `Ye fields chahiye: ${v.missing.join(', ')}`, code: 'CONFIG' };
     try {
       await mongoCall(cfg, 'findOne', { filter: { id: '_ping' } });
-      return { ok: true, message: 'MongoDB Atlas se connection ban gaya ✅' };
+      return { ok: true, message: 'MongoDB Atlas se connection ban gaya ' };
     } catch (e) { return { ok: false, message: err(e), code: 'NETWORK' }; }
   },
   async push(cfg, table, rows) {
@@ -346,7 +346,7 @@ const airtable: Adapter = {
     if (!v.ok) return { ok: false, message: `Ye fields chahiye: ${v.missing.join(', ')}`, code: 'CONFIG' };
     try {
       const r = await fetch(`${atBase(cfg)}?maxRecords=1`, { headers: atHeaders(cfg) });
-      if (r.ok) return { ok: true, message: 'Airtable base mil gaya ✅' };
+      if (r.ok) return { ok: true, message: 'Airtable base mil gaya ' };
       if (r.status === 404 || r.status === 422) return { ok: false, message: 'Table `swiftpos_sync` nahi mila — base me is naam ki table banaiye (tutorial)', code: 'NO_TABLE' };
       const j = await r.json().catch(() => ({}));
       return { ok: false, message: j?.error?.message || `HTTP ${r.status}`, code: String(r.status) };
@@ -413,7 +413,7 @@ const pocketbase: Adapter = {
       const h = await fetch(`${base(cfg.url)}/api/health`);
       if (!h.ok) return { ok: false, message: `PocketBase server nahi mila (HTTP ${h.status})`, code: String(h.status) };
       const r = await fetch(`${pbColl(cfg)}?perPage=1`, { headers: pbHeaders(cfg) });
-      if (r.ok) return { ok: true, message: 'PocketBase + swiftpos_sync collection mil gaya ✅' };
+      if (r.ok) return { ok: true, message: 'PocketBase + swiftpos_sync collection mil gaya ' };
       if (r.status === 404) return { ok: false, message: 'Collection `swiftpos_sync` nahi mila — tutorial ke steps se banaiye', code: 'NO_TABLE' };
       return { ok: false, message: `HTTP ${r.status}`, code: String(r.status) };
     } catch (e) { return { ok: false, message: err(e), code: 'NETWORK' }; }
@@ -469,7 +469,7 @@ const turso: Adapter = {
   id: 'turso', label: 'Turso (libSQL)',
   async test(cfg) {
     const v = validateConfig('turso', cfg); if (!v.ok) return { ok: false, message: `Ye chahiye: ${v.missing.join(', ')}`, code: 'CONFIG' };
-    try { await tursoExec(cfg, [{ sql: 'SELECT 1' }]); return { ok: true, message: 'Turso database mil gaya ✅ (table sync par khud ban jayega)' }; }
+    try { await tursoExec(cfg, [{ sql: 'SELECT 1' }]); return { ok: true, message: 'Turso database mil gaya (table sync par khud ban jayega)' }; }
     catch (e) { return { ok: false, message: err(e), code: 'NETWORK' }; }
   },
   async ensure(cfg) { try { await tursoExec(cfg, [{ sql: TURSO_DDL }]); return true; } catch { return false; } },
@@ -508,7 +508,7 @@ const upstash: Adapter = {
   id: 'upstash', label: 'Upstash Redis',
   async test(cfg) {
     const v = validateConfig('upstash', cfg); if (!v.ok) return { ok: false, message: `Ye chahiye: ${v.missing.join(', ')}`, code: 'CONFIG' };
-    try { const p = await upstashCmd(cfg, ['PING']); return { ok: p === 'PONG', message: p === 'PONG' ? 'Upstash Redis mil gaya ✅' : 'Ajeeb jawab mila' }; }
+    try { const p = await upstashCmd(cfg, ['PING']); return { ok: p === 'PONG', message: p === 'PONG' ? 'Upstash Redis mil gaya ' : 'Ajeeb jawab mila' }; }
     catch (e) { return { ok: false, message: err(e), code: 'NETWORK' }; }
   },
   async push(cfg, table, rows) {
@@ -550,7 +550,7 @@ const appwrite: Adapter = {
     const v = validateConfig('appwrite', cfg); if (!v.ok) return { ok: false, message: `Ye chahiye: ${v.missing.join(', ')}`, code: 'CONFIG' };
     try {
       const r = await fetch(`${awDocs(cfg)}?queries[]=${encodeURIComponent('limit(1)')}`, { headers: awHeaders(cfg) });
-      if (r.ok) return { ok: true, message: 'Appwrite collection mil gaya ✅' };
+      if (r.ok) return { ok: true, message: 'Appwrite collection mil gaya ' };
       if (r.status === 404) return { ok: false, message: 'Database/collection nahi mila — ID dobara check kijiye (tutorial)', code: 'NO_TABLE' };
       if (r.status === 401) return { ok: false, message: 'API key galat hai ya documents.read/create scope nahi diya', code: '401' };
       return { ok: false, message: `HTTP ${r.status}`, code: String(r.status) };
@@ -603,7 +603,7 @@ const nocodb: Adapter = {
     const v = validateConfig('nocodb', cfg); if (!v.ok) return { ok: false, message: `Ye chahiye: ${v.missing.join(', ')}`, code: 'CONFIG' };
     try {
       const r = await fetch(`${ncRows(cfg)}?limit=1`, { headers: ncHeaders(cfg) });
-      if (r.ok) return { ok: true, message: 'NocoDB table mil gaya ✅' };
+      if (r.ok) return { ok: true, message: 'NocoDB table mil gaya ' };
       if (r.status === 404) return { ok: false, message: 'Base/table ID nahi mila — tutorial se ID copy kijiye', code: 'NO_TABLE' };
       if (r.status === 401) return { ok: false, message: 'API token galat hai', code: '401' };
       return { ok: false, message: `HTTP ${r.status}`, code: String(r.status) };
@@ -652,7 +652,7 @@ const baserow: Adapter = {
     const v = validateConfig('baserow', cfg); if (!v.ok) return { ok: false, message: `Ye chahiye: ${v.missing.join(', ')}`, code: 'CONFIG' };
     try {
       const r = await fetch(`${brRows(cfg)}?user_field_names=true&size=1`, { headers: brHeaders(cfg) });
-      if (r.ok) return { ok: true, message: 'Baserow table mil gaya ✅' };
+      if (r.ok) return { ok: true, message: 'Baserow table mil gaya ' };
       if (r.status === 404) return { ok: false, message: 'Table ID nahi mila — table ke URL se ID copy kijiye', code: 'NO_TABLE' };
       if (r.status === 401) return { ok: false, message: 'Database token galat hai', code: '401' };
       return { ok: false, message: `HTTP ${r.status}`, code: String(r.status) };
@@ -706,13 +706,13 @@ export const getAdapter = (id: ProviderId): Adapter | null =>
   id === 'none' || id === 'jsonbin' ? null : ADAPTERS[id];
 
 /** Which providers can push changes the moment they happen (true realtime).
- *  Baaki providers par live screens 3-second polling se chalti hain —
- *  user ko yehi sach tutorial me bataya gaya hai. */
+ * Baaki providers par live screens 3-second polling se chalti hain —
+ * user ko yehi sach tutorial me bataya gaya hai. */
 export const REALTIME_PROVIDERS: ProviderId[] = ['supabase'];
 
-export const PROVIDER_INFO: { id: ProviderId; label: string; emoji: string; blurb: string; fields: { key: keyof CloudConfig; label: string; hint?: string; secret?: boolean }[] }[] = [
+export const PROVIDER_INFO: { id: ProviderId; label: string; brand: string; blurb: string; fields: { key: keyof CloudConfig; label: string; hint?: string; secret?: boolean }[] }[] = [
   {
-    id: 'firebase', label: 'Firebase Firestore', emoji: '🔥',
+    id: 'firebase', label: 'Firebase Firestore', brand: 'firebase',
     blurb: 'Google ka free-tier realtime DB. Sirf Project ID + Web API key chahiye.',
     fields: [
       { key: 'projectId', label: 'Project ID', hint: 'Firebase console → Project settings' },
@@ -721,7 +721,7 @@ export const PROVIDER_INFO: { id: ProviderId; label: string; emoji: string; blur
     ],
   },
   {
-    id: 'supabase', label: 'Supabase', emoji: '⚡',
+    id: 'supabase', label: 'Supabase', brand: 'supabase',
     blurb: 'Postgres + REST. Ek table banaiye (SQL neeche diya hai) aur chalu.',
     fields: [
       { key: 'url', label: 'Project URL', hint: 'https://xxxx.supabase.co' },
@@ -729,7 +729,7 @@ export const PROVIDER_INFO: { id: ProviderId; label: string; emoji: string; blur
     ],
   },
   {
-    id: 'rest', label: 'Custom REST API', emoji: '🛠️',
+    id: 'rest', label: 'Custom REST API', brand: 'rest',
     blurb: 'Apna server / MySQL / Mongo — POST /:table aur GET /:table?since=… bas.',
     fields: [
       { key: 'endpoint', label: 'Base endpoint', hint: 'https://api.mysite.com/sync' },
@@ -737,7 +737,7 @@ export const PROVIDER_INFO: { id: ProviderId; label: string; emoji: string; blur
     ],
   },
   {
-    id: 'mongodb', label: 'MongoDB Atlas', emoji: '🍃',
+    id: 'mongodb', label: 'MongoDB Atlas', brand: 'mongodb',
     blurb: 'Atlas ka free cluster + Data API. Koi server nahi chahiye.',
     fields: [
       { key: 'dataApiAppId', label: 'App ID', hint: 'Atlas → Data API → App ID (data-xxxxx)' },
@@ -747,7 +747,7 @@ export const PROVIDER_INFO: { id: ProviderId; label: string; emoji: string; blur
     ],
   },
   {
-    id: 'airtable', label: 'Airtable', emoji: '🗂️',
+    id: 'airtable', label: 'Airtable', brand: 'airtable',
     blurb: 'Spreadsheet jaisa database. Base me `swiftpos_sync` table banaiye.',
     fields: [
       { key: 'airtableBaseId', label: 'Base ID', hint: 'appXXXXXXXXXXXXXX — base ke URL me milta hai' },
@@ -755,7 +755,7 @@ export const PROVIDER_INFO: { id: ProviderId; label: string; emoji: string; blur
     ],
   },
   {
-    id: 'pocketbase', label: 'PocketBase', emoji: '🎒',
+    id: 'pocketbase', label: 'PocketBase', brand: 'pocketbase',
     blurb: 'Ek file wala apna server DB — free, self-host. `swiftpos_sync` collection banaiye (tutorial).',
     fields: [
       { key: 'url', label: 'PocketBase URL', hint: 'https://pb.mysite.com' },
@@ -763,7 +763,7 @@ export const PROVIDER_INFO: { id: ProviderId; label: string; emoji: string; blur
     ],
   },
   {
-    id: 'turso', label: 'Turso (libSQL)', emoji: '🌊',
+    id: 'turso', label: 'Turso (libSQL)', brand: 'turso',
     blurb: 'Serverless SQLite — generous free tier. Table sync par khud ban jata hai.',
     fields: [
       { key: 'url', label: 'Database URL', hint: 'libsql://your-db-xxxx.turso.io' },
@@ -771,7 +771,7 @@ export const PROVIDER_INFO: { id: ProviderId; label: string; emoji: string; blur
     ],
   },
   {
-    id: 'upstash', label: 'Upstash Redis', emoji: '🧰',
+    id: 'upstash', label: 'Upstash Redis', brand: 'upstash',
     blurb: 'Serverless Redis — REST URL + token se chalta hai, koi server nahi.',
     fields: [
       { key: 'url', label: 'Redis REST URL', hint: 'https://xxxx.upstash.io' },
@@ -779,7 +779,7 @@ export const PROVIDER_INFO: { id: ProviderId; label: string; emoji: string; blur
     ],
   },
   {
-    id: 'appwrite', label: 'Appwrite', emoji: '🧱',
+    id: 'appwrite', label: 'Appwrite', brand: 'appwrite',
     blurb: 'Open-source backend. Database + `swiftpos_sync` collection + API key chahiye.',
     fields: [
       { key: 'url', label: 'API endpoint', hint: 'https://cloud.appwrite.io/v1 ya apna server' },
@@ -790,7 +790,7 @@ export const PROVIDER_INFO: { id: ProviderId; label: string; emoji: string; blur
     ],
   },
   {
-    id: 'nocodb', label: 'NocoDB', emoji: '📊',
+    id: 'nocodb', label: 'NocoDB', brand: 'nocodb',
     blurb: 'Spreadsheet jaisa open-source DB. `swiftpos_sync` table ka ID chahiye.',
     fields: [
       { key: 'endpoint', label: 'NocoDB URL', hint: 'https://app.nocodb.com ya apna server' },
@@ -800,7 +800,7 @@ export const PROVIDER_INFO: { id: ProviderId; label: string; emoji: string; blur
     ],
   },
   {
-    id: 'baserow', label: 'Baserow', emoji: '🗃️',
+    id: 'baserow', label: 'Baserow', brand: 'baserow',
     blurb: 'Open-source Airtable alternative. `swiftpos_sync` table + database token chahiye.',
     fields: [
       { key: 'endpoint', label: 'Baserow URL', hint: 'https://baserow.io ya apna server' },

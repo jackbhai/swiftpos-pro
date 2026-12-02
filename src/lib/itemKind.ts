@@ -18,7 +18,7 @@ export const isServiceItem = (p: Pick<Product, 'kind' | 'unit'> & { type?: strin
   itemKind(p) === 'service';
 
 /** Systems whose counter sells services AND products side by side.
- *  Everyone else is product-only and never sees a Services tab. */
+ * Everyone else is product-only and never sees a Services tab. */
 export const SERVICE_SYSTEMS: SystemId[] = ['salon', 'garage', 'electronics', 'bakery'];
 
 export const systemHasServices = (id: string) => SERVICE_SYSTEMS.includes(id as SystemId);

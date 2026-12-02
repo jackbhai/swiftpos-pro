@@ -1,7 +1,7 @@
 /** Supabase Realtime — Phoenix channels protocol over a raw WebSocket.
- *  Koi SDK nahi: join `realtime:public:swiftpos_sync`, postgres_changes
- *  suno, har badlaav par row ka `data` nikalo. Socket fail ho jaye to
- *  caller polling par gir jata hai (engine dekhta hai). */
+ * Koi SDK nahi: join `realtime:public:swiftpos_sync`, postgres_changes
+ * suno, har badlaav par row ka `data` nikalo. Socket fail ho jaye to
+ * caller polling par gir jata hai (engine dekhta hai). */
 import type { CloudConfig } from './providers';
 
 export interface RealtimeSub { close: () => void }

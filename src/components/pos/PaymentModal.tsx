@@ -60,7 +60,7 @@ export default function PaymentModal({
   const [depositChange, setDepositChange] = useState(false);
   const [useBal, setUseBal] = useState(false);
   const [useBalAmt, setUseBalAmt] = useState('');
-  const [received, setReceived] = useState('');   // UPI/Card par kitna mila (khaali = pura)
+  const [received, setReceived] = useState(''); // UPI/Card par kitna mila (khaali = pura)
   const [localCust, setLocalCust] = useState<{ id: string; name: string; credit: number } | null>(null);
   const [qaName, setQaName] = useState('');
   const [qaPhone, setQaPhone] = useState('');
@@ -96,7 +96,7 @@ export default function PaymentModal({
   const payable = +(total - usedAmt).toFixed(2);
 
   /** Walk-in par khata wala kaam ho to yahin naam+phone jod do —
-   *  pehle se maujood number mile to wahi graahak attach hoga. */
+   * pehle se maujood number mile to wahi graahak attach hoga. */
   const quickAdd = async () => {
     const name = qaName.trim();
     const phone = qaPhone.replace(/\D/g, '');
@@ -153,11 +153,11 @@ export default function PaymentModal({
   };
 
   const tenderNum = parseFloat(tendered || '0');
-  const cashDue = tendered ? tenderNum : payable;         // khaali = pura diya mana jayega
+  const cashDue = tendered ? tenderNum : payable; // khaali = pura diya mana jayega
   const change = +(cashDue - payable).toFixed(2);
-  const shortfall = +(payable - cashDue).toFixed(2);      // cash par kam pada → khata
+  const shortfall = +(payable - cashDue).toFixed(2); // cash par kam pada → khata
   const recvNum = received ? parseFloat(received || '0') : payable;
-  const shortfall2 = +(payable - recvNum).toFixed(2);     // UPI/Card par kam pada → khata
+  const shortfall2 = +(payable - recvNum).toFixed(2); // UPI/Card par kam pada → khata
   const splitSum = splits.reduce((t, x) => t + (+x.amount || 0), 0);
 
   const quick = useMemo(() => {

@@ -144,7 +144,7 @@ export default function Dashboard() {
                   <div className={cx('h-full rounded-full', targetPct >= expectedPct ? 'bg-ok' : 'bg-warn')} style={{ width: `${targetPct}%` }} />
                   <div className="absolute top-0 h-full w-[2px] bg-ink3/60" style={{ left: `${expectedPct}%` }} />
                 </div>
-                <p className="mt-1 text-[10px] text-ink3">{targetPct >= expectedPct ? tt('Pace se aage 🎉') : tf('Pace se {p}% peeche', { p: (expectedPct - targetPct).toFixed(0) })}</p>
+                <p className="mt-1 text-[10px] text-ink3">{targetPct >= expectedPct ? tt('Pace se aage ') : tf('Pace se {p}% peeche', { p: (expectedPct - targetPct).toFixed(0) })}</p>
               </Link>
             )}
             <Link to="/tasks" className="rounded-xl border border-line p-3 hover:border-brand/40">
@@ -152,7 +152,7 @@ export default function Dashboard() {
                 <span className="text-ink3">{tt('Tasks due today')}</span>
                 <Badge tone={tasksDue.length ? 'warn' : 'ok'}>{num(tasksDue.length)}</Badge>
               </div>
-              {tasksDue.length === 0 ? <p className="mt-2 text-xs text-ink3">{tt('Aaj koi pending kaam nahi 🎉')}</p> : (
+              {tasksDue.length === 0 ? <p className="mt-2 text-xs text-ink3">{tt('Aaj koi pending kaam nahi ')}</p> : (
                 <ul className="mt-1.5 space-y-1">
                   {tasksDue.slice(0, 4).map((t: any) => (
                     <li key={t.id} className="truncate text-xs text-ink">• {t.title} {t.priority === 'high' && <span className="text-bad">({tt('high')})</span>}</li>

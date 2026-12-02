@@ -30,7 +30,7 @@ export interface ToggleDef { key: string; label: LText; hint?: LText; def: boole
 export interface TestResult { ok: boolean; message: string; code?: 'AUTH' | 'NETWORK' | 'NOTFOUND' | 'CONFIG' | 'SERVER'; extraCfg?: Cfg }
 
 export interface IntegrationDef {
-  id: string; name: string; emoji: string; tagline: LText;
+  id: string; name: string; brand: string; tagline: LText;
   category: 'Payments' | 'Messaging' | 'Alerts' | 'Database' | 'Data & AI' | 'Business';
   mode: IntegrationMode;
   costLabel: 'Free hai' | 'Free + Paid' | 'Paid hai';
@@ -113,7 +113,7 @@ const bridgeTest = async (cfg: Cfg): Promise<TestResult> => {
   if (need(cfg, 'bridgeUrl').length) return { ok: false, message: 'Pehle Bridge ka URL daliye', code: 'CONFIG' };
   try {
     const r = await fetch(`${cfg.bridgeUrl.replace(/\/$/, '')}/ping`, { headers: cfg.bridgeToken ? { Authorization: `Bearer ${cfg.bridgeToken}` } : {} });
-    if (r.ok) return { ok: true, message: 'Bridge mil gaya ✅ — ab ye service isi bridge se chalegi' };
+    if (r.ok) return { ok: true, message: 'Bridge mil gaya — ab ye service isi bridge se chalegi' };
     return { ok: false, message: `Bridge ne jawab diya HTTP ${r.status} — bridge chalu hai na? docs/INTEGRATIONS.md ke steps check kijiye`, code: 'SERVER' };
   } catch (e) { return { ok: false, message: `Bridge tak pahuncha nahi: ${err(e)}`, code: 'NETWORK' }; }
 };
@@ -124,7 +124,7 @@ const bridgeFields: FieldDef[] = [
 
 /* ================================================================ PAYMENTS */
 const razorpay: IntegrationDef = {
-  id: 'razorpay', name: 'Razorpay', emoji: '💳', category: 'Payments', mode: 'full',
+  id: 'razorpay', name: 'Razorpay', brand: 'razorpay', category: 'Payments', mode: 'full',
   tagline: L('बिल का payment link customer को भेजो — पैसा सीधे खाते में', 'Bill ka payment link customer ko bhejo — paisa seedha khate me', 'Send a payment link for the bill — money lands straight in your account'),
   costLabel: 'Free + Paid', timeLabel: '~2 minute', dashboardUrl: 'https://dashboard.razorpay.com/app/keys', dashboardLabel: 'Razorpay Dashboard',
   fields: [
@@ -144,12 +144,12 @@ const razorpay: IntegrationDef = {
   ],
   test: async (cfg) => {
     if (need(cfg, 'keyId', 'keySecret').length) return { ok: false, message: 'Key ID aur Key Secret dono daliye', code: 'CONFIG' };
-    return httpTest('https://api.razorpay.com/v1/payment_links?count=1', { headers: { Authorization: basic(cfg.keyId, cfg.keySecret) } }, 'Razorpay jud gaya ✅ — ab bill par payment link banega');
+    return httpTest('https://api.razorpay.com/v1/payment_links?count=1', { headers: { Authorization: basic(cfg.keyId, cfg.keySecret) } }, 'Razorpay jud gaya — ab bill par payment link banega');
   },
 };
 
 const stripe: IntegrationDef = {
-  id: 'stripe', name: 'Stripe', emoji: '🟣', category: 'Payments', mode: 'full',
+  id: 'stripe', name: 'Stripe', brand: 'stripe', category: 'Payments', mode: 'full',
   tagline: L('विदेशी customers के लिए card payment link', 'Bahar ke customers ke liye card payment link', 'Card payment links for international customers'),
   costLabel: 'Free + Paid', timeLabel: '~2 minute', dashboardUrl: 'https://dashboard.stripe.com/apikeys', dashboardLabel: 'Stripe Dashboard',
   fields: [
@@ -163,12 +163,12 @@ const stripe: IntegrationDef = {
   unlocks: [L('Bill पर Stripe payment link', 'Bill par Stripe payment link', 'Stripe payment link on bills'), L('Payment पर bill Paid mark', 'Payment par bill Paid mark', 'Bill marked Paid on payment')],
   test: async (cfg) => {
     if (need(cfg, 'secretKey').length) return { ok: false, message: 'Secret key daliye', code: 'CONFIG' };
-    return httpTest('https://api.stripe.com/v1/payment_links?limit=1', { headers: { Authorization: `Bearer ${cfg.secretKey}` } }, 'Stripe jud gaya ✅');
+    return httpTest('https://api.stripe.com/v1/payment_links?limit=1', { headers: { Authorization: `Bearer ${cfg.secretKey}` } }, 'Stripe jud gaya ');
   },
 };
 
 const cashfree: IntegrationDef = {
-  id: 'cashfree', name: 'Cashfree', emoji: '🟢', category: 'Payments', mode: 'full',
+  id: 'cashfree', name: 'Cashfree', brand: 'cashfree', category: 'Payments', mode: 'full',
   tagline: L('Payment link + UPI — भारत का लोकप्रिय gateway', 'Payment link + UPI — Bharat ka popular gateway', 'Payment links + UPI — a popular Indian gateway'),
   costLabel: 'Free + Paid', timeLabel: '~3 minute', dashboardUrl: 'https://merchant.cashfree.com/merchants/pg-dashboard/apikeys', dashboardLabel: 'Cashfree Dashboard',
   fields: [
@@ -185,12 +185,12 @@ const cashfree: IntegrationDef = {
   test: async (cfg) => {
     if (need(cfg, 'appId', 'secretKey').length) return { ok: false, message: 'App ID aur Secret Key dono daliye', code: 'CONFIG' };
     const host = cfg.env === 'production' ? 'https://api.cashfree.com' : 'https://sandbox.cashfree.com';
-    return httpTest(`${host}/pg/links?limit=1`, { headers: { 'x-client-id': cfg.appId, 'x-client-secret': cfg.secretKey, 'x-api-version': '2023-08-01' } }, 'Cashfree jud gaya ✅');
+    return httpTest(`${host}/pg/links?limit=1`, { headers: { 'x-client-id': cfg.appId, 'x-client-secret': cfg.secretKey, 'x-api-version': '2023-08-01' } }, 'Cashfree jud gaya ');
   },
 };
 
 const paypal: IntegrationDef = {
-  id: 'paypal', name: 'PayPal', emoji: '🅿️', category: 'Payments', mode: 'full',
+  id: 'paypal', name: 'PayPal', brand: 'paypal', category: 'Payments', mode: 'full',
   tagline: L('दुनिया भर के customers से PayPal payment', 'Duniya bhar ke customers se PayPal payment', 'PayPal payments from customers worldwide'),
   costLabel: 'Free + Paid', timeLabel: '~3 minute', dashboardUrl: 'https://developer.paypal.com/dashboard/applications', dashboardLabel: 'PayPal Developer',
   fields: [
@@ -208,17 +208,17 @@ const paypal: IntegrationDef = {
   test: async (cfg) => {
     if (need(cfg, 'clientId', 'secret').length) return { ok: false, message: 'Client ID aur Secret dono daliye', code: 'CONFIG' };
     const host = cfg.env === 'live' ? 'https://api-m.paypal.com' : 'https://api-m.sandbox.paypal.com';
-    return httpTest(`${host}/v1/oauth2/token`, { method: 'POST', headers: { Authorization: basic(cfg.clientId, cfg.secret), 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=client_credentials' }, 'PayPal jud gaya ✅');
+    return httpTest(`${host}/v1/oauth2/token`, { method: 'POST', headers: { Authorization: basic(cfg.clientId, cfg.secret), 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=client_credentials' }, 'PayPal jud gaya ');
   },
 };
 
-const bridgeGateway = (id: string, name: string, emoji: string, tagline: LText, extra: FieldDef[], steps: LText[]): IntegrationDef => ({
-  id, name, emoji, category: 'Payments', mode: 'bridge', tagline, costLabel: 'Free + Paid', timeLabel: '~10 minute (bridge ke saath)',
+const bridgeGateway = (id: string, name: string, brand: string, tagline: LText, extra: FieldDef[], steps: LText[]): IntegrationDef => ({
+  id, name, brand, category: 'Payments', mode: 'bridge', tagline, costLabel: 'Free + Paid', timeLabel: '~10 minute (bridge ke saath)',
   fields: [...extra, ...bridgeFields], setupSteps: steps,
   unlocks: [L('Bill पर payment link (bridge से)', 'Bill par payment link (bridge se)', 'Payment link on bills (via bridge)'), L('Payment check — bill Paid mark', 'Payment check — bill Paid mark', 'Payment check — bill marked Paid')],
   test: bridgeTest,
 });
-const payu = bridgeGateway('payu', 'PayU', '🟠',
+const payu = bridgeGateway('payu', 'PayU', 'payu',
   L('PayU payment link — सुरक्षा के लिए छोटा bridge server चाहिए', 'PayU payment link — suraksha ke liye chhota bridge server chahiye', 'PayU payment links — a small bridge server is needed for safety'),
   [
     { key: 'merchantKey', label: 'Merchant Key', help: L('PayU dashboard से — यह सिर्फ़ bridge को जाएगी', 'PayU dashboard se — ye sirf bridge ko jayegi', 'From the PayU dashboard — this goes only to your bridge') },
@@ -229,7 +229,7 @@ const payu = bridgeGateway('payu', 'PayU', '🟠',
     L('docs/INTEGRATIONS.md में bridge का तैयार code है — उसे अपने server पर चला दो।', 'docs/INTEGRATIONS.md me bridge ka ready code hai — use apne server par chala do.', 'Ready bridge code is in docs/INTEGRATIONS.md — run it on your server.'),
     L('Bridge का URL और PayU की Key/Salt यहाँ भरकर Test दबाओ।', 'Bridge ka URL aur PayU ki Key/Salt yahan bharkar Test dabao.', 'Fill the Bridge URL and PayU Key/Salt here, then press Test.'),
   ]);
-const phonepe = bridgeGateway('phonepe', 'PhonePe PG', '📱',
+const phonepe = bridgeGateway('phonepe', 'PhonePe PG', 'phonepe',
   L('PhonePe payment — signing के लिए bridge server चाहिए', 'PhonePe payment — signing ke liye bridge server chahiye', 'PhonePe payments — a bridge server is needed for signing'),
   [
     { key: 'merchantId', label: 'Merchant ID' , help: L('ऊपर के steps में बताया है कि Merchant ID कहाँ मिलेगा', 'Upar ke steps me bataya hai ki Merchant ID kahan milega', 'The steps above show where to find the Merchant ID')},
@@ -241,7 +241,7 @@ const phonepe = bridgeGateway('phonepe', 'PhonePe PG', '📱',
     L('docs/INTEGRATIONS.md में bridge का तैयार code और steps हैं।', 'docs/INTEGRATIONS.md me bridge ka ready code aur steps hain.', 'Ready bridge code and steps are in docs/INTEGRATIONS.md.'),
     L('Bridge URL और Merchant ID/Salt यहाँ भरकर Test दबाओ।', 'Bridge URL aur Merchant ID/Salt yahan bharkar Test dabao.', 'Fill the Bridge URL and Merchant ID/Salt here, then press Test.'),
   ]);
-const paytm = bridgeGateway('paytm', 'Paytm PG', '🔵',
+const paytm = bridgeGateway('paytm', 'Paytm PG', 'paytm',
   L('Paytm payment — checksum के लिए bridge server चाहिए', 'Paytm payment — checksum ke liye bridge server chahiye', 'Paytm payments — a bridge server is needed for the checksum'),
   [
     { key: 'mid', label: 'Merchant ID (MID)' , help: L('ऊपर के steps में बताया है कि MID कहाँ मिलेगा', 'Upar ke steps me bataya hai ki MID kahan milega', 'The steps above show where to find the MID')},
@@ -254,7 +254,7 @@ const paytm = bridgeGateway('paytm', 'Paytm PG', '🔵',
   ]);
 
 const custompay: IntegrationDef = {
-  id: 'custompay', name: 'Apna Payment Provider', emoji: '🧩', category: 'Payments', mode: 'full',
+  id: 'custompay', name: 'Apna Payment Provider', brand: 'custompay', category: 'Payments', mode: 'full',
   tagline: L('कोई भी provider जो REST से payment link बनाता हो', 'Koi bhi provider jo REST se payment link banata ho', 'Any provider that creates payment links over REST'),
   costLabel: 'Free hai', timeLabel: '~5 minute',
   fields: [
@@ -272,7 +272,7 @@ const custompay: IntegrationDef = {
     if (need(cfg, 'endpoint').length) return { ok: false, message: 'Pehle URL daliye', code: 'CONFIG' };
     try {
       const r = await fetch(cfg.endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(cfg.token ? { Authorization: `Bearer ${cfg.token}` } : {}) }, body: JSON.stringify({ test: true, amount: 0, currency: 'INR', reference: 'swiftpos-test' }) });
-      if (r.status < 500) return { ok: true, message: `Server ne jawab diya (HTTP ${r.status}) ✅ — asal link bill par banega` };
+      if (r.status < 500) return { ok: true, message: `Server ne jawab diya (HTTP ${r.status}) — asal link bill par banega` };
       return { ok: false, message: `Server error HTTP ${r.status} — provider ka URL check kijiye`, code: 'SERVER' };
     } catch (e) { return { ok: false, message: err(e), code: 'NETWORK' }; }
   },
@@ -280,7 +280,7 @@ const custompay: IntegrationDef = {
 
 /* =============================================================== MESSAGING */
 const whatsapp: IntegrationDef = {
-  id: 'whatsapp', name: 'WhatsApp (Auto)', emoji: '🟢', category: 'Messaging', mode: 'full',
+  id: 'whatsapp', name: 'WhatsApp (Auto)', brand: 'whatsapp', category: 'Messaging', mode: 'full',
   tagline: L('Bill, उधार reminder, order status — बिना दबाए खुद जाए (Meta Cloud API)', 'Bill, udhaar reminder, order status — bina dabaye khud jaye (Meta Cloud API)', 'Bills, due reminders, order status — sent automatically (Meta Cloud API)'),
   costLabel: 'Free + Paid', timeLabel: '~10 minute', dashboardUrl: 'https://developers.facebook.com/apps', dashboardLabel: 'Meta Developers',
   fields: [
@@ -304,12 +304,12 @@ const whatsapp: IntegrationDef = {
   ],
   test: async (cfg) => {
     if (need(cfg, 'phoneNumberId', 'token').length) return { ok: false, message: 'Phone Number ID aur Token dono daliye', code: 'CONFIG' };
-    return httpTest(`https://graph.facebook.com/v21.0/${cfg.phoneNumberId}`, { headers: { Authorization: `Bearer ${cfg.token}` } }, 'WhatsApp jud gaya ✅ — ab message khud jayenge');
+    return httpTest(`https://graph.facebook.com/v21.0/${cfg.phoneNumberId}`, { headers: { Authorization: `Bearer ${cfg.token}` } }, 'WhatsApp jud gaya — ab message khud jayenge');
   },
 };
 
 const sms: IntegrationDef = {
-  id: 'sms', name: 'SMS (MSG91)', emoji: '✉️', category: 'Messaging', mode: 'full',
+  id: 'sms', name: 'SMS (MSG91)', brand: 'sms', category: 'Messaging', mode: 'full',
   tagline: L('Bill और reminder SMS से — जिनके पास WhatsApp नहीं', 'Bill aur reminder SMS se — jinke paas WhatsApp nahi', 'Bills and reminders by SMS — for customers without WhatsApp'),
   costLabel: 'Paid hai', timeLabel: '~5 minute', dashboardUrl: 'https://control.msg91.com', dashboardLabel: 'MSG91 Panel',
   fields: [
@@ -328,13 +328,13 @@ const sms: IntegrationDef = {
     try {
       const r = await fetch('https://api.msg91.com/api/v5/flow/', { headers: { authkey: cfg.authkey } });
       if (r.status === 401) return { ok: false, message: 'Auth key mana kar di gayi', code: 'AUTH' };
-      return { ok: true, message: `MSG91 server mila (HTTP ${r.status}) ✅ — key save ho gayi, asal SMS reminder par jayega` };
+      return { ok: true, message: `MSG91 server mila (HTTP ${r.status}) — key save ho gayi, asal SMS reminder par jayega` };
     } catch (e) { return { ok: false, message: err(e), code: 'NETWORK' }; }
   },
 };
 
 const email: IntegrationDef = {
-  id: 'email', name: 'Email (Resend)', emoji: '📧', category: 'Messaging', mode: 'full',
+  id: 'email', name: 'Email (Resend)', brand: 'email', category: 'Messaging', mode: 'full',
   tagline: L('Bill email पर + मालिक की रोज़ की report email पर', 'Bill email par + malik ki roz ki report email par', 'Bills by email + the owner’s daily report by email'),
   costLabel: 'Free + Paid', timeLabel: '~3 minute', dashboardUrl: 'https://resend.com/api-keys', dashboardLabel: 'Resend Dashboard',
   fields: [
@@ -350,7 +350,7 @@ const email: IntegrationDef = {
   toggles: [{ key: 'reportEmail', label: L('Owner Report email पर भेजो', 'Owner Report email par bhejo', 'Send Owner Report by email'), def: true }],
   test: async (cfg) => {
     if (need(cfg, 'apiKey').length) return { ok: false, message: 'API key daliye', code: 'CONFIG' };
-    return httpTest('https://api.resend.com/domains', { headers: { Authorization: `Bearer ${cfg.apiKey}` } }, 'Email jud gaya ✅');
+    return httpTest('https://api.resend.com/domains', { headers: { Authorization: `Bearer ${cfg.apiKey}` } }, 'Email jud gaya ');
   },
 };
 
@@ -361,7 +361,7 @@ const alertToggles: ToggleDef[] = [
   { key: 'alertLowStock', label: L('कम stock की सूची', 'Kam stock ki suchi', 'Low-stock list'), def: false },
 ];
 const telegram: IntegrationDef = {
-  id: 'telegram', name: 'Telegram Alerts', emoji: '✈️', category: 'Alerts', mode: 'full',
+  id: 'telegram', name: 'Telegram Alerts', brand: 'telegram', category: 'Alerts', mode: 'full',
   tagline: L('मालिक को Telegram पर alert — बड़ी sale, day-close, कम stock', 'Malik ko Telegram par alert — badi sale, day-close, kam stock', 'Owner alerts on Telegram — big sales, day-close, low stock'),
   costLabel: 'Free hai', timeLabel: '~3 minute',
   fields: [
@@ -380,15 +380,15 @@ const telegram: IntegrationDef = {
     const me = await httpTest(`https://api.telegram.org/bot${cfg.botToken}/getMe`, {}, '');
     if (!me.ok) return { ...me, message: 'Bot token mana kar diya — BotFather se dobara copy kijiye', code: 'AUTH' };
     try {
-      const r = await fetch(`https://api.telegram.org/bot${cfg.botToken}/sendMessage`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id: cfg.chatId, text: '✅ SwiftPOS jud gaya! Ab yahan dukaan ke alert aayenge.' }) });
-      if (r.ok) return { ok: true, message: 'Telegram par test message gaya ✅ — phone par dekh lo' };
+      const r = await fetch(`https://api.telegram.org/bot${cfg.botToken}/sendMessage`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id: cfg.chatId, text: ' SwiftPOS jud gaya! Ab yahan dukaan ke alert aayenge.' }) });
+      if (r.ok) return { ok: true, message: 'Telegram par test message gaya — phone par dekh lo' };
       return { ok: false, message: 'Bot theek hai par Chat ID par message nahi gaya — bot ko pehle ek message bheja tha na?', code: 'SERVER' };
     } catch (e) { return { ok: false, message: err(e), code: 'NETWORK' }; }
   },
 };
 
 const ntfy: IntegrationDef = {
-  id: 'ntfy', name: 'ntfy Alerts', emoji: '🔔', category: 'Alerts', mode: 'webhook',
+  id: 'ntfy', name: 'ntfy Alerts', brand: 'ntfy', category: 'Alerts', mode: 'webhook',
   tagline: L('Free push alert — phone पर घंटी की तरह (ntfy app)', 'Free push alert — phone par ghanti ki tarah (ntfy app)', 'Free push alerts — like a bell on your phone (ntfy app)'),
   costLabel: 'Free hai', timeLabel: '~2 minute',
   fields: [
@@ -405,8 +405,8 @@ const ntfy: IntegrationDef = {
   test: async (cfg) => {
     if (need(cfg, 'server', 'topic').length) return { ok: false, message: 'Server aur Topic dono daliye', code: 'CONFIG' };
     try {
-      const r = await fetch(`${cfg.server.replace(/\/$/, '')}/${encodeURIComponent(cfg.topic)}`, { method: 'POST', headers: { Title: 'SwiftPOS jud gaya', Tags: 'white_check_mark' }, body: '✅ SwiftPOS ke alert ab yahan aayenge.' });
-      if (r.ok) return { ok: true, message: 'Phone par test alert gaya ✅' };
+      const r = await fetch(`${cfg.server.replace(/\/$/, '')}/${encodeURIComponent(cfg.topic)}`, { method: 'POST', headers: { Title: 'SwiftPOS jud gaya', Tags: 'white_check_mark' }, body: ' SwiftPOS ke alert ab yahan aayenge.' });
+      if (r.ok) return { ok: true, message: 'Phone par test alert gaya ' };
       return { ok: false, message: `ntfy server ne jawab diya HTTP ${r.status}`, code: 'SERVER' };
     } catch (e) { return { ok: false, message: err(e), code: 'NETWORK' }; }
   },
@@ -416,12 +416,12 @@ const webhookTest = (label: string) => async (cfg: Cfg): Promise<TestResult> => 
   if (need(cfg, 'url').length) return { ok: false, message: 'Pehle Webhook URL daliye', code: 'CONFIG' };
   try {
     const r = await fetch(cfg.url, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(cfg.secret ? { 'X-SwiftPOS-Secret': cfg.secret } : {}) }, body: JSON.stringify({ event: 'swiftpos.test', ts: Date.now(), message: `${label} test — SwiftPOS jud gaya` }) });
-    if (r.ok) return { ok: true, message: `${label} par test pahuncha ✅` };
+    if (r.ok) return { ok: true, message: `${label} par test pahuncha ` };
     return { ok: false, message: `Server ne jawab diya HTTP ${r.status} — URL sahi hai na?`, code: 'SERVER' };
   } catch (e) { return { ok: false, message: err(e), code: 'NETWORK' }; }
 };
 const discord: IntegrationDef = {
-  id: 'discord', name: 'Discord Alerts', emoji: '🎮', category: 'Alerts', mode: 'webhook',
+  id: 'discord', name: 'Discord Alerts', brand: 'discord', category: 'Alerts', mode: 'webhook',
   tagline: L('मालिक के Discord channel पर alert', 'Malik ke Discord channel par alert', 'Owner alerts in a Discord channel'),
   costLabel: 'Free hai', timeLabel: '~2 minute',
   fields: [{ key: 'url', label: 'Webhook URL', secret: true, placeholder: 'https://discord.com/api/webhooks/…', validate: (v) => (v.includes('discord.com/api/webhooks/') ? null : 'Ye Discord webhook URL nahi lag raha — discord.com/api/webhooks/ se shuru hota hai') , help: L('ऊपर के steps में बताया है — वही पता यहाँ डालो', 'Upar ke steps me bataya hai — wahi pata yahan dalo', 'Shown in the steps above — paste that address here')}],
@@ -435,14 +435,14 @@ const discord: IntegrationDef = {
   test: async (cfg) => {
     if (need(cfg, 'url').length) return { ok: false, message: 'Webhook URL daliye', code: 'CONFIG' };
     try {
-      const r = await fetch(cfg.url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content: '✅ SwiftPOS jud gaya! Ab yahan dukaan ke alert aayenge.' }) });
-      if (r.ok || r.status === 204) return { ok: true, message: 'Discord channel me test gaya ✅' };
+      const r = await fetch(cfg.url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content: ' SwiftPOS jud gaya! Ab yahan dukaan ke alert aayenge.' }) });
+      if (r.ok || r.status === 204) return { ok: true, message: 'Discord channel me test gaya ' };
       return { ok: false, message: `Discord ne jawab diya HTTP ${r.status}`, code: 'SERVER' };
     } catch (e) { return { ok: false, message: err(e), code: 'NETWORK' }; }
   },
 };
 const slack: IntegrationDef = {
-  ...discord, id: 'slack', name: 'Slack Alerts', emoji: '💬',
+  ...discord, id: 'slack', name: 'Slack Alerts', brand: 'slack',
   tagline: L('मालिक के Slack channel पर alert', 'Malik ke Slack channel par alert', 'Owner alerts in a Slack channel'),
   fields: [{ key: 'url', label: 'Webhook URL', secret: true, placeholder: 'https://hooks.slack.com/services/…', validate: (v) => (v.includes('hooks.slack.com/') ? null : 'Ye Slack webhook URL nahi lag raha — hooks.slack.com se shuru hota hai') , help: L('ऊपर के steps में बताया है — वही पता यहाँ डालो', 'Upar ke steps me bataya hai — wahi pata yahan dalo', 'Shown in the steps above — paste that address here')}],
   setupSteps: [
@@ -453,14 +453,14 @@ const slack: IntegrationDef = {
   test: async (cfg) => {
     if (need(cfg, 'url').length) return { ok: false, message: 'Webhook URL daliye', code: 'CONFIG' };
     try {
-      const r = await fetch(cfg.url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: '✅ SwiftPOS jud gaya! Ab yahan dukaan ke alert aayenge.' }) });
-      if (r.ok) return { ok: true, message: 'Slack channel me test gaya ✅' };
+      const r = await fetch(cfg.url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: ' SwiftPOS jud gaya! Ab yahan dukaan ke alert aayenge.' }) });
+      if (r.ok) return { ok: true, message: 'Slack channel me test gaya ' };
       return { ok: false, message: `Slack ne jawab diya HTTP ${r.status}`, code: 'SERVER' };
     } catch (e) { return { ok: false, message: err(e), code: 'NETWORK' }; }
   },
 };
 const webhook: IntegrationDef = {
-  id: 'webhook', name: 'Custom Webhook', emoji: '🪝', category: 'Alerts', mode: 'webhook',
+  id: 'webhook', name: 'Custom Webhook', brand: 'webhook', category: 'Alerts', mode: 'webhook',
   tagline: L('Zapier / Make / Pabbly + हज़ारों apps — हर घटना (event) अपने URL पर', 'Zapier / Make / Pabbly + hazaron apps — har event apne URL par', 'Zapier / Make / Pabbly + thousands of apps — every event to your URL'),
   costLabel: 'Free hai', timeLabel: '~3 minute',
   fields: [
@@ -514,14 +514,14 @@ const scriptTest = (label: string) => async (cfg: Cfg): Promise<TestResult> => {
   try {
     const r = await fetch(cfg.scriptUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'ping' }) });
     const j = await r.json().catch(() => ({}));
-    if (r.ok && j.ok) return { ok: true, message: `${label} jud gaya ✅` };
+    if (r.ok && j.ok) return { ok: true, message: `${label} jud gaya ` };
     return { ok: false, message: 'Script ne sahi jawab nahi diya — Deploy karte samay "Anyone" access diya tha na?', code: 'SERVER' };
   } catch (e) { return { ok: false, message: err(e), code: 'NETWORK' }; }
 };
 const scriptUrlField: FieldDef = { key: 'scriptUrl', label: 'Apps Script URL', secret: true, placeholder: 'https://script.google.com/macros/s/…/exec', help: L('नीचे दिया तैयार code Google में paste करके Deploy करने से मिलेगा', 'Neeche diya ready code Google me paste karke Deploy karne se milega', 'You get this by pasting the ready code below into Google and deploying it'), validate: (v) => (v.includes('script.google.com') ? null : 'Ye Apps Script URL nahi lag raha — script.google.com wala hona chahiye') };
 
 const gdrive: IntegrationDef = {
-  id: 'gdrive', name: 'Google Drive Backup', emoji: '💾', category: 'Data & AI', mode: 'full',
+  id: 'gdrive', name: 'Google Drive Backup', brand: 'gdrive', category: 'Data & AI', mode: 'full',
   tagline: L('Backup खुद Drive पर — phone खो जाए तो भी दुकान का data सलामत', 'Backup khud Drive par — phone kho jaye to bhi dukaan ka data salamat', 'Automatic backups to Drive — your shop data survives a lost phone'),
   costLabel: 'Free hai', timeLabel: '~5 minute', dashboardUrl: 'https://console.cloud.google.com/apis/credentials', dashboardLabel: 'Google Cloud Console',
   fields: [
@@ -537,12 +537,12 @@ const gdrive: IntegrationDef = {
   test: async (cfg) => {
     if (need(cfg, 'clientId').length) return { ok: false, message: 'Client ID daliye', code: 'CONFIG' };
     if (!cfg.accessToken) return { ok: false, message: 'Client ID save hai — ab neeche "Google से जोड़ो" दबाकर account जोड़िए, phir Test dabaiye', code: 'CONFIG' };
-    return httpTest('https://www.googleapis.com/drive/v3/about?fields=user', { headers: { Authorization: `Bearer ${cfg.accessToken}` } }, 'Google Drive jud gaya ✅');
+    return httpTest('https://www.googleapis.com/drive/v3/about?fields=user', { headers: { Authorization: `Bearer ${cfg.accessToken}` } }, 'Google Drive jud gaya ');
   },
 };
 
 const sheets: IntegrationDef = {
-  id: 'sheets', name: 'Google Sheets', emoji: '📗', category: 'Data & AI', mode: 'full',
+  id: 'sheets', name: 'Google Sheets', brand: 'sheets', category: 'Data & AI', mode: 'full',
   tagline: L('Products / Sales / Day-close — सीधे Google Sheet में', 'Products / Sales / Day-close — seedha Google Sheet me', 'Products / Sales / Day-close — straight into a Google Sheet'),
   costLabel: 'Free hai', timeLabel: '~4 minute',
   fields: [scriptUrlField],
@@ -557,7 +557,7 @@ const sheets: IntegrationDef = {
 };
 
 const gcal: IntegrationDef = {
-  id: 'gcal', name: 'Google Calendar', emoji: '📅', category: 'Data & AI', mode: 'full',
+  id: 'gcal', name: 'Google Calendar', brand: 'gcal', category: 'Data & AI', mode: 'full',
   tagline: L('Appointments सीधे Google Calendar में दिखें', 'Appointments seedha Google Calendar me dikhein', 'Appointments appear straight in Google Calendar'),
   costLabel: 'Free hai', timeLabel: '~4 minute',
   fields: [scriptUrlField],
@@ -572,7 +572,7 @@ const gcal: IntegrationDef = {
 };
 
 const gemini: IntegrationDef = {
-  id: 'gemini', name: 'AI — Gemini', emoji: '🤖', category: 'Data & AI', mode: 'full',
+  id: 'gemini', name: 'AI — Gemini', brand: 'gemini', category: 'Data & AI', mode: 'full',
   tagline: L('Photo से product, smart reorder सलाह, description लिखना', 'Photo se product, smart reorder salah, description likhna', 'Products from photos, smart reorder advice, description writing'),
   costLabel: 'Free + Paid', timeLabel: '~2 minute', dashboardUrl: 'https://aistudio.google.com/apikey', dashboardLabel: 'Google AI Studio',
   fields: [{ key: 'apiKey', label: 'Gemini API Key', secret: true, placeholder: 'AIza…', help: L('AI Studio में free मिलती है', 'AI Studio me free milti hai', 'Free from AI Studio'), validate: lenV(20, 'API key bahut chhoti lag rahi hai — poori copy kijiye') }],
@@ -584,11 +584,11 @@ const gemini: IntegrationDef = {
   unlocks: [L('Camera Intake में photo से naam/price का अंदाज़ा', 'Camera Intake me photo se naam/price ka andaza', 'Name/price guesses from photos in Camera Intake'), L('Auto Reorder में AI सलाह panel', 'Auto Reorder me AI salah panel', 'AI advice panel in Auto Reorder'), L('Product description लिखवाओ', 'Product description likhwao', 'AI-written product descriptions')],
   test: async (cfg) => {
     if (need(cfg, 'apiKey').length) return { ok: false, message: 'API key daliye', code: 'CONFIG' };
-    return httpTest(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(cfg.apiKey)}`, {}, 'Gemini AI jud gaya ✅');
+    return httpTest(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(cfg.apiKey)}`, {}, 'Gemini AI jud gaya ');
   },
 };
 const openai: IntegrationDef = {
-  ...gemini, id: 'openai', name: 'AI — OpenAI', emoji: '🧠',
+  ...gemini, id: 'openai', name: 'AI — OpenAI', brand: 'openai',
   dashboardUrl: 'https://platform.openai.com/api-keys', dashboardLabel: 'OpenAI Platform',
   fields: [{ key: 'apiKey', label: 'OpenAI API Key', secret: true, placeholder: 'sk-…', validate: (v) => (/^sk-/.test(v.trim()) ? null : "OpenAI key 'sk-' se shuru hoti hai") , help: L('ऊपर के steps में बताया है कि ये key कहाँ मिलेगी', 'Upar ke steps me bataya hai ki ye key kahan milegi', 'The steps above show where to find this key')}],
   setupSteps: [
@@ -598,13 +598,13 @@ const openai: IntegrationDef = {
   ],
   test: async (cfg) => {
     if (need(cfg, 'apiKey').length) return { ok: false, message: 'API key daliye', code: 'CONFIG' };
-    return httpTest('https://api.openai.com/v1/models', { headers: { Authorization: `Bearer ${cfg.apiKey}` } }, 'OpenAI jud gaya ✅');
+    return httpTest('https://api.openai.com/v1/models', { headers: { Authorization: `Bearer ${cfg.apiKey}` } }, 'OpenAI jud gaya ');
   },
 };
 
 /* ================================================================ BUSINESS */
 const printnode: IntegrationDef = {
-  id: 'printnode', name: 'PrintNode (Cloud Print)', emoji: '🖨️', category: 'Business', mode: 'full',
+  id: 'printnode', name: 'PrintNode (Cloud Print)', brand: 'printnode', category: 'Business', mode: 'full',
   tagline: L('कहीं से भी दुकान के printer पर bill print', 'Kahin se bhi dukaan ke printer par bill print', 'Print bills to the shop printer from anywhere'),
   costLabel: 'Free + Paid', timeLabel: '~4 minute', dashboardUrl: 'https://app.printnode.com/app/apikeys', dashboardLabel: 'PrintNode Panel',
   fields: [
@@ -619,12 +619,12 @@ const printnode: IntegrationDef = {
   unlocks: [L('Receipt पर "Cloud Print" button', 'Receipt par "Cloud Print" button', '"Cloud Print" button on receipts')],
   test: async (cfg) => {
     if (need(cfg, 'apiKey').length) return { ok: false, message: 'API key daliye', code: 'CONFIG' };
-    return httpTest('https://api.printnode.com/whoami', { headers: { Authorization: basic(cfg.apiKey, '') } }, 'PrintNode jud gaya ✅');
+    return httpTest('https://api.printnode.com/whoami', { headers: { Authorization: basic(cfg.apiKey, '') } }, 'PrintNode jud gaya ');
   },
 };
 
 const shiprocket: IntegrationDef = {
-  id: 'shiprocket', name: 'Shiprocket', emoji: '🚚', category: 'Business', mode: 'full',
+  id: 'shiprocket', name: 'Shiprocket', brand: 'shiprocket', category: 'Business', mode: 'full',
   tagline: L('Delivery orders Shiprocket पर भेजो — courier अपने आप', 'Delivery orders Shiprocket par bhejo — courier apne aap', 'Push delivery orders to Shiprocket — courier arranged automatically'),
   costLabel: 'Free + Paid', timeLabel: '~3 minute', dashboardUrl: 'https://app.shiprocket.in', dashboardLabel: 'Shiprocket Panel',
   fields: [
@@ -642,7 +642,7 @@ const shiprocket: IntegrationDef = {
     try {
       const r = await fetch('https://apiv2.shiprocket.in/v1/external/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: cfg.email, password: cfg.password }) });
       const j = await r.json().catch(() => ({}));
-      if (r.ok && j.token) return { ok: true, message: 'Shiprocket login ho gaya ✅', extraCfg: { _token: j.token } };
+      if (r.ok && j.token) return { ok: true, message: 'Shiprocket login ho gaya ', extraCfg: { _token: j.token } };
       if (r.status === 401 || r.status === 403) return { ok: false, message: 'Email/password mana kar diya — Shiprocket wala hi password hai na?', code: 'AUTH' };
       return { ok: false, message: `Shiprocket ne jawab diya HTTP ${r.status} — ho sakta hai browser-login roka gaya ho (CORS); tab ye feature panel se haath se chalega`, code: 'SERVER' };
     } catch (e) { return { ok: false, message: `Login pahuncha hi nahi (CORS/नेटवर्क): ${err(e)}`, code: 'NETWORK' }; }
@@ -650,7 +650,7 @@ const shiprocket: IntegrationDef = {
 };
 
 const gsp: IntegrationDef = {
-  id: 'gsp', name: 'E-Invoice (GSP)', emoji: '🧾', category: 'Business', mode: 'bridge',
+  id: 'gsp', name: 'E-Invoice (GSP)', brand: 'gsp', category: 'Business', mode: 'bridge',
   tagline: L('B2B bill का सरकारी IRN नंबर — GSP provider के ज़रिए', 'B2B bill ka sarkari IRN number — GSP provider ke zariye', 'Government IRN for B2B bills — via a GSP provider'),
   costLabel: 'Paid hai', timeLabel: '~10 minute',
   fields: [
@@ -669,15 +669,15 @@ const gsp: IntegrationDef = {
     if (need(cfg, 'baseUrl', 'username', 'password').length) return { ok: false, message: 'Base URL, username, password — teeno daliye', code: 'CONFIG' };
     try {
       const r = await fetch(cfg.baseUrl.replace(/\/$/, '') + '/', { method: 'GET' });
-      if (r.status < 500) return { ok: true, message: `GSP server mila (HTTP ${r.status}) ✅ — asal IRN pehle B2B bill par bane par hi pakka hoga` };
+      if (r.status < 500) return { ok: true, message: `GSP server mila (HTTP ${r.status}) — asal IRN pehle B2B bill par bane par hi pakka hoga` };
       return { ok: false, message: `GSP server error HTTP ${r.status}`, code: 'SERVER' };
     } catch (e) { return { ok: false, message: err(e), code: 'NETWORK' }; }
   },
 };
 
 /* ================================================================ DATABASE */
-const dbPreset = (provider: ProviderId, name: string, emoji: string, tagline: LText, fields: FieldDef[], steps: LText[], cost: IntegrationDef['costLabel'] = 'Free + Paid'): IntegrationDef => ({
-  id: `db-${provider}`, name, emoji, category: 'Database', mode: 'db', tagline, costLabel: cost, timeLabel: '~5 minute',
+const dbPreset = (provider: ProviderId, name: string, brand: string, tagline: LText, fields: FieldDef[], steps: LText[], cost: IntegrationDef['costLabel'] = 'Free + Paid'): IntegrationDef => ({
+  id: `db-${provider}`, name, brand, category: 'Database', mode: 'db', tagline, costLabel: cost, timeLabel: '~5 minute',
   fields, setupSteps: steps,
   unlocks: [L('Cloud sync इसी database पर चलेगा', 'Cloud sync isi database par chalega', 'Cloud sync will run on this database'), L('LIVE screens (kitchen/TV/counter) खुलेंगी', 'LIVE screens (kitchen/TV/counter) khulengi', 'LIVE screens (kitchen/TV/counter) unlock')],
   test: async (cfg) => {
@@ -695,7 +695,7 @@ const dbSteps = (make: LText, table: LText): LText[] => [
   make, table,
   L('यहाँ keys/URL paste करके Test दबाओ — pass होते ही sync इसी database पर set हो जाएगा।', 'Yahan keys/URL paste karke Test dabao — pass hote hi sync isi database par set ho jayega.', 'Paste the keys/URL here and press Test — once it passes, sync is set to this database.'),
 ];
-const dbSupabase = dbPreset('supabase', 'Supabase', '⚡',
+const dbSupabase = dbPreset('supabase', 'Supabase', 'supabase',
   L('सबसे तेज़ — LIVE screens के लिए सबसे अच्छा (true realtime)', 'Sabse tez — LIVE screens ke liye sabse best (true realtime)', 'The fastest — best for LIVE screens (true realtime)'),
   [
     { key: 'url', label: 'Project URL', placeholder: 'https://xxxx.supabase.co', validate: (v) => (/supabase\.co/.test(v) ? null : 'Supabase URL me ".supabase.co" hota hai') , help: L('ऊपर के steps में बताया है — वही पता यहाँ डालो', 'Upar ke steps me bataya hai — wahi pata yahan dalo', 'Shown in the steps above — paste that address here')},
@@ -704,7 +704,7 @@ const dbSupabase = dbPreset('supabase', 'Supabase', '⚡',
   dbSteps(
     L('supabase.com पर free project बनाओ (Region: Singapore चुनो)।', 'supabase.com par free project banao (Region: Singapore chuno).', 'Create a free project on supabase.com (choose Region: Singapore).'),
     L('SQL Editor में Cloud page पर दिया SQL चलाओ — `swiftpos_sync` table बनेगी। फिर Settings → API से URL + anon key लो।', 'SQL Editor me Cloud page par diya SQL chalao — `swiftpos_sync` table banegi. Phir Settings → API se URL + anon key lo.', 'Run the SQL given on the Cloud page in the SQL Editor — it creates the `swiftpos_sync` table. Then take the URL + anon key from Settings → API.')));
-const dbFirebase = dbPreset('firebase', 'Firebase', '🔥',
+const dbFirebase = dbPreset('firebase', 'Firebase', 'firebase',
   L('Google का free realtime database', 'Google ka free realtime database', 'Google’s free realtime database'),
   [
     { key: 'projectId', label: 'Project ID' , help: L('ऊपर के steps में बताया है कि Project ID कहाँ दिखता है', 'Upar ke steps me bataya hai ki Project ID kahan dikhta hai', 'The steps above show where the Project ID appears')},
@@ -714,7 +714,7 @@ const dbFirebase = dbPreset('firebase', 'Firebase', '🔥',
   dbSteps(
     L('console.firebase.google.com पर project बनाओ → Firestore Database शुरू करो।', 'console.firebase.google.com par project banao → Firestore Database shuru karo.', 'Create a project at console.firebase.google.com → start Firestore Database.'),
     L('Project Settings से Project ID और Web API Key लो (Firestore rules में read/write इजाज़त देना — Cloud page पर ready rules हैं)।', 'Project Settings se Project ID aur Web API Key lo (Firestore rules me read/write ijazat dena — Cloud page par ready rules hain).', 'Take the Project ID and Web API Key from Project Settings (allow read/write in Firestore rules — ready rules are on the Cloud page).')));
-const dbRest = dbPreset('rest', 'Custom REST Server', '🛠️',
+const dbRest = dbPreset('rest', 'Custom REST Server', 'rest',
   L('अपना server / MySQL / कोई भी — POST /:table वाला simple ठेका', 'Apna server / MySQL / koi bhi — POST /:table wala simple theka', 'Your own server / MySQL / anything — a simple POST /:table contract'),
   [
     { key: 'endpoint', label: 'Base Endpoint', placeholder: 'https://api.mysite.com/sync', validate: urlV , help: L('तुम्हारे अपने server का वो पता जो payment link बनाता है', 'Tumhare apne server ka wo pata jo payment link banata hai', 'Your own server endpoint that creates a payment link')},
@@ -723,7 +723,7 @@ const dbRest = dbPreset('rest', 'Custom REST Server', '🛠️',
   dbSteps(
     L('अपने server पर docs/bridge वाला तैयार bridge चलाओ (Node/PHP दोनों हैं) — MySQL/Postgres भी इसी से जुड़ेंगे।', 'Apne server par docs/bridge wala ready bridge chalao (Node/PHP dono hain) — MySQL/Postgres bhi isi se judenge.', 'Run the ready bridge from docs/bridge on your server (Node/PHP both included) — MySQL/Postgres also connect through it.'),
     L('Bridge का URL यहाँ डालो — table-वाला काम bridge खुद करता है।', 'Bridge ka URL yahan dalo — table-wala kaam bridge khud karta hai.', 'Put the bridge URL here — the bridge handles the tables.')));
-const dbMongodb = dbPreset('mongodb', 'MongoDB Atlas', '🍃',
+const dbMongodb = dbPreset('mongodb', 'MongoDB Atlas', 'mongodb',
   L('Atlas free cluster + Data API — server नहीं चाहिए', 'Atlas free cluster + Data API — server nahi chahiye', 'Atlas free cluster + Data API — no server needed'),
   [
     { key: 'dataApiAppId', label: 'App ID (Data API)', placeholder: 'data-xxxxx' , help: L('Atlas → Data API पेज पर दिखता है (data-xxxxx)', 'Atlas → Data API page par dikhta hai (data-xxxxx)', 'Shown on Atlas → Data API page (data-xxxxx)')},
@@ -734,7 +734,7 @@ const dbMongodb = dbPreset('mongodb', 'MongoDB Atlas', '🍃',
   dbSteps(
     L('mongodb.com/atlas पर free cluster बनाओ → Data API चालू करो।', 'mongodb.com/atlas par free cluster banao → Data API chalu karo.', 'Create a free cluster at mongodb.com/atlas → enable the Data API.'),
     L('App ID, API Key, cluster और database के नाम यहाँ भरो — collection `swiftpos_sync` sync पर खुद बनेगी।', 'App ID, API Key, cluster aur database ke naam yahan bharo — collection `swiftpos_sync` sync par khud banegi.', 'Fill the App ID, API Key, cluster and database names here — the `swiftpos_sync` collection is created on sync.')));
-const dbAirtable = dbPreset('airtable', 'Airtable', '🗂️',
+const dbAirtable = dbPreset('airtable', 'Airtable', 'airtable',
   L('Spreadsheet जैसा database', 'Spreadsheet jaisa database', 'A spreadsheet-like database'),
   [
     { key: 'airtableBaseId', label: 'Base ID', placeholder: 'appXXXXXXXXXXXXXX' , help: L('Base खुले हुए URL में appXXXX वाला हिस्सा', 'Base khule hue URL me appXXXX wala hissa', 'The appXXXX part of the open base URL')},
@@ -743,7 +743,7 @@ const dbAirtable = dbPreset('airtable', 'Airtable', '🗂️',
   dbSteps(
     L('airtable.com पर base बनाओ → उसमें `swiftpos_sync` नाम की table बनाओ (columns: id, table_name, row_id, data, updated_at, device_id)।', 'airtable.com par base banao → usme `swiftpos_sync` naam ki table banao (columns: id, table_name, row_id, data, updated_at, device_id).', 'Create a base on airtable.com → add a table named `swiftpos_sync` (columns: id, table_name, row_id, data, updated_at, device_id).'),
     L('Settings → Developer hub से token बनाओ और Base ID के साथ यहाँ भरो।', 'Settings → Developer hub se token banao aur Base ID ke saath yahan bharo.', 'Create a token in Settings → Developer hub and fill it here with the Base ID.')));
-const dbPocketbase = dbPreset('pocketbase', 'PocketBase', '🎒',
+const dbPocketbase = dbPreset('pocketbase', 'PocketBase', 'pocketbase',
   L('एक file वाला अपना server DB — free, self-host', 'Ek file wala apna server DB — free, self-host', 'A single-file self-hosted DB — free'),
   [
     { key: 'url', label: 'PocketBase URL', placeholder: 'https://pb.mysite.com', validate: urlV , help: L('ऊपर के steps में बताया है — वही पता यहाँ डालो', 'Upar ke steps me bataya hai — wahi pata yahan dalo', 'Shown in the steps above — paste that address here')},
@@ -752,7 +752,7 @@ const dbPocketbase = dbPreset('pocketbase', 'PocketBase', '🎒',
   dbSteps(
     L('PocketBase अपने server/VPS पर चलाओ (एक ही file है) — या pocketbase cloud host लो।', 'PocketBase apne server/VPS par chalao (ek hi file hai) — ya koi hosted PocketBase lo.', 'Run PocketBase on your server/VPS (a single file) — or use a hosted PocketBase.'),
     L('Admin panel में `swiftpos_sync` collection बनाओ — fields: key (unique), table_name, row_id, data (JSON), updated_at, device_id, deleted। Rules: सबके लिए open रखो या token वाला user बनाओ।', 'Admin panel me `swiftpos_sync` collection banao — fields: key (unique), table_name, row_id, data (JSON), updated_at, device_id, deleted. Rules: sabke liye open rakho ya token wala user banao.', 'In the admin panel create a `swiftpos_sync` collection — fields: key (unique), table_name, row_id, data (JSON), updated_at, device_id, deleted. Rules: open for all, or create a token user.')));
-const dbTurso = dbPreset('turso', 'Turso (libSQL)', '🌊',
+const dbTurso = dbPreset('turso', 'Turso (libSQL)', 'turso',
   L('Serverless SQLite — free tier बड़ा; table खुद बन जाता है', 'Serverless SQLite — free tier bada; table khud ban jata hai', 'Serverless SQLite — generous free tier; the table creates itself'),
   [
     { key: 'url', label: 'Database URL', placeholder: 'libsql://your-db.turso.io', validate: (v) => (/turso\.io|libsql/.test(v) ? null : 'Turso URL "libsql://…turso.io" jaisa hota hai') , help: L('ऊपर के steps में बताया है — वही पता यहाँ डालो', 'Upar ke steps me bataya hai — wahi pata yahan dalo', 'Shown in the steps above — paste that address here')},
@@ -761,7 +761,7 @@ const dbTurso = dbPreset('turso', 'Turso (libSQL)', '🌊',
   dbSteps(
     L('turso.tech पर free account → database बनाओ।', 'turso.tech par free account → database banao.', 'Free account on turso.tech → create a database.'),
     L('Database के page से URL और "Create Token" से token लो — table sync पर खुद बन जाएगी, कुछ बनाना नहीं है।', 'Database ke page se URL aur "Create Token" se token lo — table sync par khud ban jayegi, kuch banana nahi hai.', 'Take the URL and a token ("Create Token") from the database page — the table is created on sync, nothing to build.')));
-const dbUpstash = dbPreset('upstash', 'Upstash Redis', '🧰',
+const dbUpstash = dbPreset('upstash', 'Upstash Redis', 'upstash',
   L('Serverless Redis — REST से चलता है, server नहीं चाहिए', 'Serverless Redis — REST se chalta hai, server nahi chahiye', 'Serverless Redis — runs over REST, no server needed'),
   [
     { key: 'url', label: 'Redis REST URL', placeholder: 'https://xxxx.upstash.io', validate: urlV , help: L('ऊपर के steps में बताया है — वही पता यहाँ डालो', 'Upar ke steps me bataya hai — wahi pata yahan dalo', 'Shown in the steps above — paste that address here')},
@@ -770,7 +770,7 @@ const dbUpstash = dbPreset('upstash', 'Upstash Redis', '🧰',
   dbSteps(
     L('upstash.com पर free Redis database बनाओ।', 'upstash.com par free Redis database banao.', 'Create a free Redis database on upstash.com.'),
     L('Database page के "REST API" हिस्से से URL और token copy करके यहाँ भरो।', 'Database page ke "REST API" hisse se URL aur token copy karke yahan bharo.', 'Copy the URL and token from the "REST API" section of the database page.')));
-const dbAppwrite = dbPreset('appwrite', 'Appwrite', '🧱',
+const dbAppwrite = dbPreset('appwrite', 'Appwrite', 'appwrite',
   L('Open-source backend — cloud या अपना server', 'Open-source backend — cloud ya apna server', 'Open-source backend — cloud or your own server'),
   [
     { key: 'url', label: 'API Endpoint', placeholder: 'https://cloud.appwrite.io/v1', validate: urlV , help: L('ऊपर के steps में बताया है — वही पता यहाँ डालो', 'Upar ke steps me bataya hai — wahi pata yahan dalo', 'Shown in the steps above — paste that address here')},
@@ -782,7 +782,7 @@ const dbAppwrite = dbPreset('appwrite', 'Appwrite', '🧱',
   dbSteps(
     L('Appwrite में project → database → `swiftpos_sync` collection बनाओ — attributes: key, table_name, row_id, data (string, size 100000), updated_at (integer), deleted (boolean)।', 'Appwrite me project → database → `swiftpos_sync` collection banao — attributes: key, table_name, row_id, data (string, size 100000), updated_at (integer), deleted (boolean).', 'In Appwrite create project → database → a `swiftpos_sync` collection — attributes: key, table_name, row_id, data (string, size 100000), updated_at (integer), deleted (boolean).'),
     L('API Key बनाओ (documents read/create/update scope) और सारे ID यहाँ भरो।', 'API Key banao (documents read/create/update scope) aur saare ID yahan bharo.', 'Create an API Key (documents read/create/update scopes) and fill all the IDs here.')));
-const dbNocodb = dbPreset('nocodb', 'NocoDB', '📊',
+const dbNocodb = dbPreset('nocodb', 'NocoDB', 'nocodb',
   L('Spreadsheet जैसा open-source database', 'Spreadsheet jaisa open-source database', 'A spreadsheet-like open-source database'),
   [
     { key: 'endpoint', label: 'NocoDB URL', placeholder: 'https://app.nocodb.com', validate: urlV , help: L('तुम्हारे अपने server का वो पता जो payment link बनाता है', 'Tumhare apne server ka wo pata jo payment link banata hai', 'Your own server endpoint that creates a payment link')},
@@ -793,7 +793,7 @@ const dbNocodb = dbPreset('nocodb', 'NocoDB', '📊',
   dbSteps(
     L('NocoDB में base बनाओ → `swiftpos_sync` table बनाओ — columns: key, table_name, row_id, data (LongText), updated_at (number), device_id, deleted।', 'NocoDB me base banao → `swiftpos_sync` table banao — columns: key, table_name, row_id, data (LongText), updated_at (number), device_id, deleted.', 'In NocoDB create a base → a `swiftpos_sync` table — columns: key, table_name, row_id, data (LongText), updated_at (number), device_id, deleted.'),
     L('Profile → API Tokens से token बनाओ; base और table के ID table के URL से मिलेंगे — सब यहाँ भरो।', 'Profile → API Tokens se token banao; base aur table ke ID table ke URL se milenge — sab yahan bharo.', 'Create a token in Profile → API Tokens; base and table IDs are in the table URL — fill everything here.')));
-const dbBaserow = dbPreset('baserow', 'Baserow', '🗃️',
+const dbBaserow = dbPreset('baserow', 'Baserow', 'baserow',
   L('Open-source Airtable विकल्प', 'Open-source Airtable vikalp', 'An open-source Airtable alternative'),
   [
     { key: 'endpoint', label: 'Baserow URL', placeholder: 'https://baserow.io', validate: urlV , help: L('तुम्हारे अपने server का वो पता जो payment link बनाता है', 'Tumhare apne server ka wo pata jo payment link banata hai', 'Your own server endpoint that creates a payment link')},
@@ -804,21 +804,21 @@ const dbBaserow = dbPreset('baserow', 'Baserow', '🗃️',
     L('Baserow में `swiftpos_sync` table बनाओ — fields: key, table_name, row_id, data (long text), updated_at (number), device_id, deleted (checkbox)।', 'Baserow me `swiftpos_sync` table banao — fields: key, table_name, row_id, data (long text), updated_at (number), device_id, deleted (checkbox).', 'In Baserow create a `swiftpos_sync` table — fields: key, table_name, row_id, data (long text), updated_at (number), device_id, deleted (checkbox).'),
     L('Table की Settings → Database tokens से token बनाओ; table ID table के URL में होता है — दोनों यहाँ भरो।', 'Table ki Settings → Database tokens se token banao; table ID table ke URL me hota hai — dono yahan bharo.', 'Create a token in Table Settings → Database tokens; the table ID is in the table URL — fill both here.')));
 
-const dbBridge = (id: string, name: string, emoji: string, tagline: LText, steps: LText[]): IntegrationDef => ({
-  id, name, emoji, category: 'Database', mode: 'bridge', tagline, costLabel: 'Free + Paid', timeLabel: '~10 minute (bridge ke saath)',
+const dbBridge = (id: string, name: string, brand: string, tagline: LText, steps: LText[]): IntegrationDef => ({
+  id, name, brand, category: 'Database', mode: 'bridge', tagline, costLabel: 'Free + Paid', timeLabel: '~10 minute (bridge ke saath)',
   fields: [...bridgeFields], setupSteps: steps,
   unlocks: [L('Cloud sync bridge के ज़रिए इसी database पर', 'Cloud sync bridge ke zariye isi database par', 'Cloud sync on this database via the bridge')],
   test: bridgeTest,
   apply: (cfg) => { useCloud.getState().setCfg({ provider: 'rest', endpoint: cfg.bridgeUrl, token: cfg.bridgeToken } as Partial<CloudConfig>); return 'Cloud sync bridge par set ho gaya — Cloud page se "Sync ON" kijiye'; },
 });
-const dbNeon = dbBridge('db-neon', 'Neon (Postgres)', '🐘',
+const dbNeon = dbBridge('db-neon', 'Neon (Postgres)', 'neon',
   L('Serverless Postgres — browser से सीधा नहीं जुड़ता, bridge लगेगा', 'Serverless Postgres — browser se seedha nahi judta, bridge lagega', 'Serverless Postgres — cannot connect from a browser directly, a bridge is needed'),
   [
     L('सच बात: Neon/Postgres से browser सीधा बात नहीं कर सकता (उनका protocol browser के लिए नहीं है) — बीच में छोटा bridge server लगेगा।', 'Sach baat: Neon/Postgres se browser seedha baat nahi kar sakta — beech me chhota bridge server lagega.', 'The truth: browsers cannot talk to Neon/Postgres directly (their protocol is not for browsers) — a small bridge server sits in between.'),
     L('Neon में database बनाओ → docs/bridge का PHP/Node bridge अपने server पर चलाओ और उसे Neon की connection string दो।', 'Neon me database banao → docs/bridge ka PHP/Node bridge apne server par chalao aur use Neon ki connection string do.', 'Create a database in Neon → run the PHP/Node bridge from docs/bridge on your server and give it Neon’s connection string.'),
     L('Bridge का URL यहाँ डालकर Test दबाओ — pass होते ही sync bridge पर set हो जाएगा।', 'Bridge ka URL yahan dalkar Test dabao — pass hote hi sync bridge par set ho jayega.', 'Enter the bridge URL here and press Test — once it passes, sync is set to the bridge.'),
   ]);
-const dbPlanetscale = dbBridge('db-planetscale', 'PlanetScale (MySQL)', '🪐',
+const dbPlanetscale = dbBridge('db-planetscale', 'PlanetScale (MySQL)', 'planetscale',
   L('Serverless MySQL — browser से सीधा नहीं जुड़ता, bridge लगेगा', 'Serverless MySQL — browser se seedha nahi judta, bridge lagega', 'Serverless MySQL — cannot connect from a browser directly, a bridge is needed'),
   [
     L('सच बात: MySQL से browser सीधा बात नहीं कर सकता — छोटा bridge server लगेगा।', 'Sach baat: MySQL se browser seedha baat nahi kar sakta — chhota bridge server lagega.', 'The truth: browsers cannot talk to MySQL directly — a small bridge server is needed.'),

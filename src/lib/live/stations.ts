@@ -1,6 +1,6 @@
 /** Live order routing + status machine — pure functions, fully tested.
- *  Billing par kata bill kis station jayega aur uski haalat kaise
- *  aage badhegi, iska ek hi sach yahi hai. */
+ * Billing par kata bill kis station jayega aur uski haalat kaise
+ * aage badhegi, iska ek hi sach yahi hai. */
 import type { CartLine, LiveOrder, LiveOrderLine, Order, Product } from '@/db/types';
 
 export const LINE_FLOW: LiveOrderLine['status'][] = ['new', 'preparing', 'ready', 'packed'];
@@ -9,7 +9,7 @@ export const ORDER_FLOW: LiveOrder['status'][] = ['new', 'preparing', 'ready', '
 export const DEFAULT_STATION = 'Counter';
 
 /** Station resolution: product par likha station > category mapping >
- *  default station. Hamesha koi na koi station milta hai. */
+ * default station. Hamesha koi na koi station milta hai. */
 export function resolveStation(
   product: Pick<Product, 'station' | 'category'> | undefined,
   categoryMap: Record<string, string> = {},
@@ -33,7 +33,7 @@ export function nextLineStatus(s: LiveOrderLine['status']): LiveOrderLine['statu
 }
 
 /** Poore order ki haalat uski lines se banti hai — koi line baaki ho
- *  to order "taiyaar" nahi ho sakta. Cancelled/delivered haath se lagta hai. */
+ * to order "taiyaar" nahi ho sakta. Cancelled/delivered haath se lagta hai. */
 export function deriveOrderStatus(lines: Pick<LiveOrderLine, 'status'>[]): LiveOrder['status'] {
   if (!lines.length) return 'new';
   if (lines.every((l) => l.status === 'packed')) return 'packed';
@@ -60,7 +60,7 @@ export function advanceLine(order: LiveOrder, lineIdx: number, now = Date.now())
 }
 
 /** Ek station ki saari pending lines ko ek saath aage badhana
- *  (kitchen "sab taiyaar" bump). */
+ * (kitchen "sab taiyaar" bump). */
 export function advanceStationLines(order: LiveOrder, station: string, now = Date.now()): LiveOrder {
   let changed = false;
   const lines = order.lines.map((l) => {
@@ -80,7 +80,7 @@ export function setOrderStatus(order: LiveOrder, to: LiveOrder['status'], now = 
 }
 
 /** Local Order record + uski lines se LiveOrder banao. Products ki
- *  station jaankari yahi judti hai. */
+ * station jaankari yahi judti hai. */
 export function buildLiveOrder(
   order: Pick<Order, 'id' | 'orderNo' | 'ts' | 'channel' | 'lines' | 'total' | 'customerName' | 'phone' | 'saleId' | 'meta'>,
   productById: Map<string, Pick<Product, 'station' | 'category'>>,
@@ -120,7 +120,7 @@ export function buildLiveOrder(
 
 /* ------------------------------------------------------- cart mirror (CFD) */
 /** Customer display ke liye cart ki halki copy — DB par ek hi row
- *  (id: cart_main) baar-baar update hoti hai. */
+ * (id: cart_main) baar-baar update hoti hai. */
 export interface CartMirror {
   id: 'cart_main';
   updatedAt: number;
@@ -145,7 +145,7 @@ export function buildCartMirror(
 }
 
 /** Mirror tabhi use karo jab wo taza ho (billing device band ho jaye
- *  to purana cart TV par chipka na rahe). */
+ * to purana cart TV par chipka na rahe). */
 export function parseCartMirror(raw: any, now = Date.now(), maxAgeMs = 30_000): CartMirror | null {
   if (!raw || raw.id !== 'cart_main' || !Array.isArray(raw.lines)) return null;
   if (typeof raw.updatedAt !== 'number' || now - raw.updatedAt > maxAgeMs) return null;

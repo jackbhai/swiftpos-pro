@@ -74,7 +74,7 @@ export default function WriteOff() {
         )}
       </Card>
 
-      {tab === 'register' && (monthRows.length === 0 ? <Empty title={tt('Nothing written off this month 🎉')} icon={<PackageX size={22} />} /> : (
+      {tab === 'register' && (monthRows.length === 0 ? <Empty title={tt('Nothing written off this month ')} icon={<PackageX size={22} />} /> : (
         <Card pad={false}>
           {monthRows.map((r: WO) => (
             <div key={r.id} className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2 text-xs last:border-0">
@@ -105,7 +105,7 @@ export default function WriteOff() {
         </Card>
       ))}
 
-      {tab === 'expiring' && (expiring.length === 0 ? <Empty title={tt('Nothing expiring soon 🎉')} /> : (
+      {tab === 'expiring' && (expiring.length === 0 ? <Empty title={tt('Nothing expiring soon ')} /> : (
         <Card pad={false}>
           {expiring.slice(0, 300).map((p: any) => {
             const st = expiryState(p, s.expiryAlertDays);

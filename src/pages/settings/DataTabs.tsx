@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+
+import { TradeIcon } from '@/components/icons';
 import {
   Download, Upload, Trash2, FileJson, Copy, Check, Cloud, RefreshCw, Loader2, Sparkles, ListPlus,
 } from 'lucide-react';
@@ -38,7 +40,7 @@ export function ShopTypeTab() {
             <button key={p.id} onClick={() => setConfirm(p.id)}
               className={cx('rounded-2xl border p-3 text-left transition', s.shopType === p.id ? 'border-brand bg-brand/10 shadow-glow' : 'border-line hover:border-brand/50')}>
               <div className="flex items-center gap-2">
-                <span className="text-xl">{p.emoji}</span>
+                <span className="text-brand"><TradeIcon id={p.icon} size={20} /></span>
                 <span className="min-w-0 flex-1 truncate text-sm font-bold text-ink">{p.label}</span>
                 {s.shopType === p.id && <Badge tone="brand">{tt('active')}</Badge>}
               </div>
@@ -54,7 +56,7 @@ export function ShopTypeTab() {
       </Card>
 
       <Card>
-        <SectionTitle title={tf('Modules · {emoji} {label}', { emoji: profile.emoji, label: profile.label })} sub={tt('Override anything the profile turned on or off.')} />
+        <SectionTitle title={tf('Modules · {label}', { label: profile.label })} sub={tt('Override anything the profile turned on or off.')} />
         <div className="grid gap-2 sm:grid-cols-2">
           {Object.keys(profile.modules).map((k) => {
             const key = k as keyof typeof profile.modules;
@@ -349,7 +351,7 @@ function ShopFormatCard({ copied, setCopied, onLoad }: { copied: string; setCopi
     const products = await db.products.toArray();
     const payload = exportCatalog(products, { systemId: s.systemId, shopType: s.shopType, shopName: s.shopName });
     download(`swiftpos-${s.systemId}-catalog.json`, JSON.stringify(payload, null, 2), 'application/json');
-    toast(tf('{count} items exported · {emoji} {title}', { count: products.length, emoji: active.emoji, title: active.title }));
+    toast(tf('{count} items exported · {title}', { count: products.length, title: active.title }));
   };
 
   return (
@@ -359,19 +361,19 @@ function ShopFormatCard({ copied, setCopied, onLoad }: { copied: string; setCopi
         sub="Har tarah ki dukaan ka import/export alag hai — kirana, pharmacy, mithai, restaurant, cafe…"
       />
       <div className="mb-3 flex flex-wrap gap-2">
-        <button className="btn-primary" onClick={exportLive}><Download size={15} /> {tf('Export my catalogue ({emoji} {id})', { emoji: active.emoji, id: active.id })}</button>
+        <button className="btn-primary" onClick={exportLive}><Download size={15} /> {tf('Export my catalogue ({id})', { id: active.id })}</button>
       </div>
       <div className="no-scrollbar mb-3 flex gap-1.5 overflow-x-auto pb-1">
         {SHOP_CATALOG_FORMATS.map((f) => (
           <button key={f.id} onClick={() => setViewId(f.id)}
             className={cx('chip', viewId === f.id && 'chip-on')}>
-            {f.emoji} {f.id}{f.id === active.id ? tt(' · yours') : ''}
+            <TradeIcon id={f.icon} size={14} /> {f.id}{f.id === active.id ? tt(' · yours') : ''}
           </button>
         ))}
       </div>
       <div className="rounded-xl border border-line">
         <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2">
-          <p className="flex-1 text-sm font-bold text-ink">{fmt.emoji} {fmt.title}</p>
+          <p className="flex flex-1 items-center gap-1.5 text-sm font-bold text-ink"><TradeIcon id={fmt.icon} size={16} /> {fmt.title}</p>
           <Badge tone="brand">{fmt.formatVersion}</Badge>
           <button className="btn-ghost px-2 py-1 text-xs" onClick={async () => { if (await copyText(JSON.stringify(wrapped, null, 2))) { setCopied(fmt.id); setTimeout(() => setCopied(''), 1500); } else toast('Copy nahi ho paya', 'err'); }}>
             {copied === fmt.id ? <Check size={13} /> : <Copy size={13} />} {tt('Copy')}

@@ -28,8 +28,8 @@ export async function prepareOcrImage(src: string, rotation: 0 | 90 | 180 | 270)
 }
 
 /** Photo se saara text padho (0..1 progress callback ke saath).
- *  `opts.langPath` — self-hosted / test environments ke liye (Node me local
- *  file path bhi chalta hai); default CDN se model aata hai. */
+ * `opts.langPath` — self-hosted / test environments ke liye (Node me local
+ * file path bhi chalta hai); default CDN se model aata hai. */
 export async function recognizeBillText(
   img: string, onProgress?: (p01: number, status: string) => void,
   opts: { langPath?: string } = {},
@@ -162,7 +162,7 @@ export function parseBillDetails(raw: string): ParsedBill {
     if (/@/.test(l) || /www\./i.test(l)) continue;
     if (/^[-=*_~#]{3,}/.test(l)) continue;
     addr.push(l.replace(/^(address|add)\s*[:\-]\s*/i, ''));
-    if (/\b\d{6}\b/.test(l)) break;                              // pincode mil gaya
+    if (/\b\d{6}\b/.test(l)) break; // pincode mil gaya
   }
   out.address = addr.join(', ');
 

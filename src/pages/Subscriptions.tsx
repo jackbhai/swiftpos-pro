@@ -85,7 +85,7 @@ export default function Subscriptions() {
         ]} />
       </Card>
 
-      {list.length === 0 ? <Empty title={tab === 'due' ? tt('Nothing due today 🎉') : tt('No plans here')} icon={<Repeat size={22} />}
+      {list.length === 0 ? <Empty title={tab === 'due' ? tt('Nothing due today ') : tt('No plans here')} icon={<Repeat size={22} />}
         action={<button className="btn-primary mt-2" onClick={() => setEditor(blank())}><Plus size={15} /> {tt('New plan')}</button>} /> : (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {list.map((x: Subscription) => {

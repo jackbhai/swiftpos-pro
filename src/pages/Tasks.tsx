@@ -77,7 +77,7 @@ export default function Tasks() {
         ]} />
       </Card>
 
-      {sorted.length === 0 ? <Empty title={tt('Nothing here')} sub={tt('Sab kaam ho gaya 🎉')} icon={<CheckSquare size={22} />} /> : (
+      {sorted.length === 0 ? <Empty title={tt('Nothing here')} sub={tt('Sab kaam ho gaya ')} icon={<CheckSquare size={22} />} /> : (
         <Card pad={false}>
           {sorted.map((t: Task) => {
             const late = !t.done && t.due && t.due < today;
@@ -89,7 +89,7 @@ export default function Tasks() {
                 <div className="min-w-0 flex-1" onClick={() => setEditor(t)}>
                   <p className={cx('truncate text-sm', t.done ? 'text-ink3 line-through' : 'text-ink')}>{t.title}</p>
                   <p className="truncate text-[10px] text-ink3">
-                    {t.due ? (late ? tt('⚠️ overdue · ') : '') + dOnly(new Date(t.due).getTime()) : tt('no due date')}
+                    {t.due ? (late ? tt(' overdue · ') : '') + dOnly(new Date(t.due).getTime()) : tt('no due date')}
                     {t.assignee ? ' · ' + t.assignee : ''}{t.detail ? ' · ' + t.detail : ''}
                   </p>
                 </div>

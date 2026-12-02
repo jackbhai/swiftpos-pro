@@ -17,7 +17,7 @@ export interface TutorialTopic {
 
 export const TUTORIAL_TOPICS: TutorialTopic[] = [
   {
-    id: 'welcome-setup', icon: '🚀',
+    id: 'welcome-setup', icon: 'rocket',
     title: L('Shuruaat — dukaan setup', 'Shuruaat — dukaan setup', 'Getting started — shop setup'),
     what: L('Pehli baar app khulne par 5 steps ka wizard dukaan ka naam, system aur payment setup kar deta hai. Dukaan hamesha bilkul 0 se shuru hoti hai — koi nakli data nahi ghusta.',
       'Pehli baar app khulne par 5 steps ka wizard dukaan ka naam, system aur payment setup kar deta hai. Dukaan hamesha bilkul 0 se shuru hoti hai — koi nakli data nahi ghusta.',
@@ -32,7 +32,7 @@ export const TUTORIAL_TOPICS: TutorialTopic[] = [
     tip: L('Setup baad me kabhi bhi Settings se badla ja sakta hai — wizard dobara chalane ki zaroorat nahi.', 'Setup baad me kabhi bhi Settings se badla ja sakta hai — wizard dobara chalane ki zaroorat nahi.', 'Everything can be changed later in Settings — you never need to run the wizard again.'),
   },
   {
-    id: 'pos-billing', icon: '🧾',
+    id: 'pos-billing', icon: 'receipt',
     title: L('Billing (POS) — bill banana', 'Billing (POS) — bill banana', 'Billing (POS) — making a bill'),
     what: L('Billing screen par item jodkar, paisa lekar bill taiyaar hota hai. Barcode scan, search ya tap — teeno chalte hain. Internet band ho tab bhi billing chalti hai.',
       'Billing screen par item jodkar, paisa lekar bill taiyaar hota hai. Barcode scan, search ya tap — teeno chalte hain. Internet band ho tab bhi billing chalti hai.',
@@ -48,7 +48,7 @@ export const TUTORIAL_TOPICS: TutorialTopic[] = [
     tip: L('Keyboard par "/" dabane se search turant khulta hai aur Ctrl+Enter se bill charge ho jata hai.', 'Keyboard par "/" dabane se search turant khulta hai aur Ctrl+Enter se bill charge ho jata hai.', 'On a keyboard, "/" jumps to search and Ctrl+Enter charges the bill.'),
   },
   {
-    id: 'out-of-stock', icon: '🚫',
+    id: 'out-of-stock', icon: 'ban',
     title: L('Out of Stock ka niyam', 'Out of Stock ka niyam', 'The Out of Stock rule'),
     what: L('Jis item ka stock khatm, wo bill me jud hi nahi sakta — "Out of Stock" saaf dikhta hai. Ye jaan-bujh kar pakka niyam hai taaki kabhi ghate me ya bina maal ke bikri na ho.',
       'Jis item ka stock khatm, wo bill me jud hi nahi sakta — "Out of Stock" saaf dikhta hai. Ye jaan-bujh kar pakka niyam hai taaki kabhi ghate me ya bina maal ke bikri na ho.',
@@ -62,7 +62,7 @@ export const TUTORIAL_TOPICS: TutorialTopic[] = [
     tip: L('Item par stock ginati band karni ho to Inventory me item kholkar "stock track" band kar do — phir wo hamesha bikega.', 'Item par stock ginati band karni ho to Inventory me item kholkar "stock track" band kar do — phir wo hamesha bikega.', 'To stop counting stock for an item, open it in Inventory and turn off stock tracking — it will always sell.'),
   },
   {
-    id: 'inventory', icon: '📦',
+    id: 'inventory', icon: 'package',
     title: L('Inventory — items aur stock', 'Inventory — items aur stock', 'Inventory — items and stock'),
     what: L('Dukaan ka saara saaman yahan rehta hai: naam, rate, stock, GST. Naya item banana, purana badalna, stock ginana — sab yahin se.',
       'Dukaan ka saara saaman yahan rehta hai: naam, rate, stock, GST. Naya item banana, purana badalna, stock ginana — sab yahin se.',
@@ -77,7 +77,7 @@ export const TUTORIAL_TOPICS: TutorialTopic[] = [
     tip: L('Kam stock wale items Dashboard par apne aap dikhte hain — roz subah ek nazar dal lena kaafi hai.', 'Kam stock wale items Dashboard par apne aap dikhte hain — roz subah ek nazar dal lena kaafi hai.', 'Low-stock items surface on the Dashboard automatically — one look every morning is enough.'),
   },
   {
-    id: 'customers', icon: '👥',
+    id: 'customers', icon: 'users',
     title: L('Customers — grahak', 'Customers — grahak', 'Customers'),
     what: L('Grahakon ki list, unka khata bakaya, kul khareed aur loyalty points — sab ek jagah. Bill par customer jodne se uska hisaab khud banta rehta hai.',
       'Grahakon ki list, unka khata bakaya, kul khareed aur loyalty points — sab ek jagah. Bill par customer jodne se uska hisaab khud banta rehta hai.',
@@ -91,7 +91,7 @@ export const TUTORIAL_TOPICS: TutorialTopic[] = [
     tip: L('Bill banate samay customer jodna aadat bana lo — khata aur points dono bina mehnat ke bante rahenge.', 'Bill banate samay customer jodna aadat bana lo — khata aur points dono bina mehnat ke bante rahenge.', 'Make attaching the customer a habit while billing — khata and points then maintain themselves.'),
   },
   {
-    id: 'khata-ledger', icon: '📒',
+    id: 'khata-ledger', icon: 'book',
     title: L('Khata / Ledger — udhaar hisaab', 'Khata / Ledger — udhaar hisaab', 'Khata / Ledger — credit book'),
     what: L('Udhaar ka poora hisaab: kisne kitna liya, kitna wapas aaya, kitna bacha. Credit wali sale khud entry bana deti hai; paisa aane par payment entry dalti hai.',
       'Udhaar ka poora hisaab: kisne kitna liya, kitna wapas aaya, kitna bacha. Credit wali sale khud entry bana deti hai; paisa aane par payment entry dalti hai.',
@@ -105,7 +105,7 @@ export const TUTORIAL_TOPICS: TutorialTopic[] = [
     tip: L('Roz shaam Day Close se pehle Ledger ke bade bakaye ek baar dekh lo — vasuli aasan rehti hai.', 'Roz shaam Day Close se pehle Ledger ke bade bakaye ek baar dekh lo — vasuli aasan rehti hai.', 'Glance at the biggest balances in Ledger before Day Close each evening — recovery stays easy.'),
   },
   {
-    id: 'sales-refund-void', icon: '↩️',
+    id: 'sales-refund-void', icon: 'undo',
     title: L('Sales — refund aur void', 'Sales — refund aur void', 'Sales — refunds and void'),
     what: L('Saari bikri ka record yahan milta hai. Galat bill ko Void karne se stock aur khata dono ka asar ulta ho jata hai; wapas aaye saaman ke liye Refund/Return hai.',
       'Saari bikri ka record yahan milta hai. Galat bill ko Void karne se stock aur khata dono ka asar ulta ho jata hai; wapas aaye saaman ke liye Refund/Return hai.',
@@ -119,7 +119,7 @@ export const TUTORIAL_TOPICS: TutorialTopic[] = [
     tip: L('Receipt dobara print karne par void bill par bada laal "VOID" nishan khud chhap jata hai — koi bhram nahi rehta.', 'Receipt dobara print karne par void bill par bada laal "VOID" nishan khud chhap jata hai — koi bhram nahi rehta.', 'Reprinting a void bill stamps a big red "VOID" on the receipt automatically — no confusion later.'),
   },
   {
-    id: 'reports-munafa', icon: '📈',
+    id: 'reports-munafa', icon: 'chart',
     title: L('Reports aur Aaj ka Munafa', 'Reports aur Aaj ka Munafa', 'Reports and today\'s profit'),
     what: L('"Aaj ka Munafa" kharcha nikaal ke asli kamai dikhata hai. Reports me din/hafte/mahine ki bikri, munafa, sabse zyada bikne wale items aur revenue-vs-profit graph milta hai.',
       '"Aaj ka Munafa" kharcha nikaal ke asli kamai dikhata hai. Reports me din/hafte/mahine ki bikri, munafa, sabse zyada bikne wale items aur revenue-vs-profit graph milta hai.',
@@ -133,7 +133,7 @@ export const TUTORIAL_TOPICS: TutorialTopic[] = [
     tip: L('Munafa sahi chahiye to item banate samay cost (khareed rate) lazmi bharo — bina cost ke munafa andaza ban jata hai.', 'Munafa sahi chahiye to item banate samay cost (khareed rate) lazmi bharo — bina cost ke munafa andaza ban jata hai.', 'For accurate profit, always fill the cost when creating an item — without cost, profit becomes a guess.'),
   },
   {
-    id: 'dashboard', icon: '🏠',
+    id: 'dashboard', icon: 'home',
     title: L('Dashboard — dukaan ek nazar me', 'Dashboard — dukaan ek nazar me', 'Dashboard — your shop at a glance'),
     what: L('App khulte hi pehli screen: aaj ki bikri, Aaj ka Munafa, kam stock ki chetaavni, bakaya aur haal ki bikri — dukaan ki nabz ek nazar me.',
       'App khulte hi pehli screen: aaj ki bikri, Aaj ka Munafa, kam stock ki chetaavni, bakaya aur haal ki bikri — dukaan ki nabz ek nazar me.',
@@ -146,7 +146,7 @@ export const TUTORIAL_TOPICS: TutorialTopic[] = [
     tip: L('Dashboard ke number sirf asal bikri se bante hain — koi sample data inhe bigaad nahi sakta, kyunki dukaan 0 se shuru hoti hai.', 'Dashboard ke number sirf asal bikri se bante hain — koi sample data inhe bigaad nahi sakta, kyunki dukaan 0 se shuru hoti hai.', 'Dashboard numbers come only from real sales — sample data can never pollute them, because your shop starts from zero.'),
   },
   {
-    id: 'day-close', icon: '🌙',
+    id: 'day-close', icon: 'moon',
     title: L('Day Close — din ka hisaab band', 'Day Close — din ka hisaab band', 'Day Close — closing the day'),
     what: L('Din ke ant me galla milane ka kaam: kul bikri, cash/UPI/card ki alag ginati, kharcha aur bakaya — ek saaf summary ke saath din band hota hai.',
       'Din ke ant me galla milane ka kaam: kul bikri, cash/UPI/card ki alag ginati, kharcha aur bakaya — ek saaf summary ke saath din band hota hai.',
@@ -159,7 +159,7 @@ export const TUTORIAL_TOPICS: TutorialTopic[] = [
     tip: L('Roz day close karne ki aadat hisaab ki galtiyon ko usi din pakad leti hai — mahine ke ant me pareshaani nahi hoti.', 'Roz day close karne ki aadat hisaab ki galtiyon ko usi din pakad leti hai — mahine ke ant me pareshaani nahi hoti.', 'Closing daily catches accounting mistakes the same day — no month-end surprises.'),
   },
   {
-    id: 'gst-reports', icon: '🧮',
+    id: 'gst-reports', icon: 'calculator',
     title: L('GST reports', 'GST reports', 'GST reports'),
     what: L('GST ka hisaab apne aap banta hai: bikri par kitna tax bana, khareed par kitna credit (ITC) mila, aur GSTR ke liye taiyaar summary/exports.',
       'GST ka hisaab apne aap banta hai: bikri par kitna tax bana, khareed par kitna credit (ITC) mila, aur GSTR ke liye taiyaar summary/exports.',
@@ -172,7 +172,7 @@ export const TUTORIAL_TOPICS: TutorialTopic[] = [
     tip: L('Har item par sahi GST % bharna hi sahi report ki neev hai — item banate samay ek pal is par de do.', 'Har item par sahi GST % bharna hi sahi report ki neev hai — item banate samay ek pal is par de do.', 'The right GST % on each item is the foundation of a correct report — give it a second when creating items.'),
   },
   {
-    id: 'offers-coupons', icon: '🎁',
+    id: 'offers-coupons', icon: 'gift',
     title: L('Offers aur Coupons', 'Offers aur Coupons', 'Offers and coupons'),
     what: L('Discount wale code banao — jaise WELCOME10 (10% off). Grahak code bataye to bill par lag jata hai aur discount khud hisaab ho jata hai.',
       'Discount wale code banao — jaise WELCOME10 (10% off). Grahak code bataye to bill par lag jata hai aur discount khud hisaab ho jata hai.',
@@ -185,7 +185,7 @@ export const TUTORIAL_TOPICS: TutorialTopic[] = [
     tip: L('Har coupon par zyada-se-zyada discount ki hadd (max discount) zaroor rakho — bade bill par nuksan nahi hoga.', 'Har coupon par zyada-se-zyada discount ki hadd (max discount) zaroor rakho — bade bill par nuksan nahi hoga.', 'Always set a maximum discount cap on coupons — big bills cannot hurt you then.'),
   },
   {
-    id: 'loyalty', icon: '⭐',
+    id: 'loyalty', icon: 'star',
     title: L('Loyalty points', 'Loyalty points', 'Loyalty points'),
     what: L('Grahak ki har khareed par points bante hain jo agle bill me chhutt ban sakte hain. Isse grahak baar-baar wapas aata hai.',
       'Grahak ki har khareed par points bante hain jo agle bill me chhutt ban sakte hain. Isse grahak baar-baar wapas aata hai.',
@@ -201,7 +201,7 @@ export const TUTORIAL_TOPICS: TutorialTopic[] = [
 
 TUTORIAL_TOPICS.push(
   {
-    id: 'staff-workers', icon: '🧑‍🤝‍🧑',
+    id: 'staff-workers', icon: 'staff',
     title: L('Staff / Workers aur commission', 'Staff / Workers aur commission', 'Staff / Workers and commission'),
     what: L('Kaam karne walon ka record: hazri (attendance), tankhwah (payroll), advance aur har worker ki service par commission ka hisaab apne aap.',
       'Kaam karne walon ka record: hazri (attendance), tankhwah (payroll), advance aur har worker ki service par commission ka hisaab apne aap.',
@@ -215,7 +215,7 @@ TUTORIAL_TOPICS.push(
     tip: L('Sale void hone par us sale ka commission bhi khud ulta ho jata hai — hisaab kabhi bigadta nahi.', 'Sale void hone par us sale ka commission bhi khud ulta ho jata hai — hisaab kabhi bigadta nahi.', 'Voiding a sale also reverses that sale\'s commission automatically — the books never go wrong.'),
   },
   {
-    id: 'packages-salon', icon: '💆',
+    id: 'packages-salon', icon: 'care',
     title: L('Packages (salon)', 'Packages (salon)', 'Packages (salon)'),
     what: L('Salon/spa ke liye: grahak ek baar package khareede (jaise 10 baithak/visits), phir har aane par ek visit kat-ti jaye — hisaab app rakhta hai.',
       'Salon/spa ke liye: grahak ek baar package khareede (jaise 10 baithak/visits), phir har aane par ek visit kat-ti jaye — hisaab app rakhta hai.',
@@ -229,7 +229,7 @@ TUTORIAL_TOPICS.push(
     tip: L('Package ki sale void karne par usse bane package khate bhi khud hat jate hain — aadha hisaab nahi bachta.', 'Package ki sale void karne par usse bane package khate bhi khud hat jate hain — aadha hisaab nahi bachta.', 'Voiding a package sale also removes the package accounts it created — no half-finished records remain.'),
   },
   {
-    id: 'appointments', icon: '📅',
+    id: 'appointments', icon: 'calendar',
     title: L('Appointments (salon)', 'Appointments (salon)', 'Appointments (salon)'),
     what: L('Booking ki diary: kaun kab aayega, kis chair/room me, kis worker ke paas. Ek hi samay par do booking takrane par chetaavni mil sakti hai.',
       'Booking ki diary: kaun kab aayega, kis chair/room me, kis worker ke paas. Ek hi samay par do booking takrane par chetaavni mil sakti hai.',
@@ -243,7 +243,7 @@ TUTORIAL_TOPICS.push(
     tip: L('Din ki saari bookings subah ek nazar dekh lo — kis samay bheed hai, pehle se pata chal jata hai.', 'Din ki saari bookings subah ek nazar dekh lo — kis samay bheed hai, pehle se pata chal jata hai.', 'Glance at the day\'s bookings each morning — you will know the rush hours in advance.'),
   },
   {
-    id: 'tables-kitchen', icon: '🍽️',
+    id: 'tables-kitchen', icon: 'food',
     title: L('Tables aur Kitchen (restaurant)', 'Tables aur Kitchen (restaurant)', 'Tables and Kitchen (restaurant)'),
     what: L('Restaurant ke liye: table par order, kitchen ko token/KOT, aur order ki halat (ban raha hai → taiyaar). Table-wise bill ant me ek saath.',
       'Restaurant ke liye: table par order, kitchen ko token/KOT, aur order ki halat (ban raha hai → taiyaar). Table-wise bill ant me ek saath.',
@@ -257,7 +257,7 @@ TUTORIAL_TOPICS.push(
     tip: L('Item par kitchen note (kam teekha, bina pyaaz) line ke saath jod sakte ho — kitchen ko saaf samajh aata hai.', 'Item par kitchen note (kam teekha, bina pyaaz) line ke saath jod sakte ho — kitchen ko saaf samajh aata hai.', 'Attach a kitchen note to a line (less spicy, no onion) — the kitchen understands clearly.'),
   },
   {
-    id: 'live-screens', icon: '📺',
+    id: 'live-screens', icon: 'tv',
     title: L('Live screens', 'Live screens', 'Live screens'),
     what: L('Database judne par doosri screens zinda ho jati hain: kitchen screen, counter screen, badi TV par order board — bill bante hi har jagah usi pal dikhta hai.',
       'Database judne par doosri screens zinda ho jati hain: kitchen screen, counter screen, badi TV par order board — bill bante hi har jagah usi pal dikhta hai.',
@@ -271,7 +271,7 @@ TUTORIAL_TOPICS.push(
     tip: L('Sirf Supabase par ye pal-bhar (realtime) me hota hai; baaki providers par screens har 3 second me khud taaza ho jati hain.', 'Sirf Supabase par ye pal-bhar (realtime) me hota hai; baaki providers par screens har 3 second me khud taaza ho jati hain.', 'Only Supabase is instant (realtime); on other providers the screens refresh themselves every 3 seconds.'),
   },
   {
-    id: 'database', icon: '🗄️',
+    id: 'database', icon: 'database',
     title: L('Apna database jodna', 'Apna database jodna', 'Connecting your own database'),
     what: L('Bina database ke app ek device par poora chalta hai aur data device me hi rehta hai. Database jodne se saare devices ek ho jate hain aur Live screens khulti hain. Database hamesha AAPKA hota hai — dukaan ka data kahin aur nahi jata.',
       'Bina database ke app ek device par poora chalta hai aur data device me hi rehta hai. Database jodne se saare devices ek ho jate hain aur Live screens khulti hain. Database hamesha AAPKA hota hai — dukaan ka data kahin aur nahi jata.',
@@ -285,7 +285,7 @@ TUTORIAL_TOPICS.push(
     tip: L('Test fail ho to ghabrao mat — screen par wajah teeno bhashaon me saaf likhi aati hai (key galat, net band, aadi).', 'Test fail ho to ghabrao mat — screen par wajah teeno bhashaon me saaf likhi aati hai (key galat, net band, aadi).', 'If a test fails, do not worry — the reason is shown clearly in all three languages (wrong key, no network, etc.).'),
   },
   {
-    id: 'integrations', icon: '🔌',
+    id: 'integrations', icon: 'plug',
     title: L('Integrations — bahari services', 'Integrations — bahari services', 'Integrations — external services'),
     what: L('WhatsApp, Razorpay, Tally jaise 37 services OPTIONAL hain: jab tak aap apni keys jodkar test pass nahi karte, wo app me kahin dikhte hi nahi. Koi bandish nahi — bina inke app poora chalta hai.',
       'WhatsApp, Razorpay, Tally jaise 37 services OPTIONAL hain: jab tak aap apni keys jodkar test pass nahi karte, wo app me kahin dikhte hi nahi. Koi bandish nahi — bina inke app poora chalta hai.',
@@ -299,7 +299,7 @@ TUTORIAL_TOPICS.push(
     tip: L('Keys sirf is device par rehti hain aur backup file me bhi nahi jati (jab tak aap khud wo khatarnaak vikalp chalu na karo).', 'Keys sirf is device par rehti hain aur backup file me bhi nahi jati (jab tak aap khud wo khatarnaak vikalp chalu na karo).', 'Keys stay only on this device and are excluded from backups too (unless you deliberately enable that risky option).'),
   },
   {
-    id: 'themes', icon: '🎨',
+    id: 'themes', icon: 'palette',
     title: L('Themes — 4 rang-roop', 'Themes — 4 rang-roop', 'Themes — 4 looks'),
     what: L('App ke 4 themes hain: AMOLED Black (bilkul kaala), Midnight (gehra neela), Day Light (saaf safed) aur Warm (halki cream). Har cheez — screen, button, chart — theme ke rang se chalti hai, kahin zabardasti ka kaala-safed nahi.',
       'App ke 4 themes hain: AMOLED Black (bilkul kaala), Midnight (gehra neela), Day Light (saaf safed) aur Warm (halki cream). Har cheez — screen, button, chart — theme ke rang se chalti hai, kahin zabardasti ka kaala-safed nahi.',
@@ -313,7 +313,7 @@ TUTORIAL_TOPICS.push(
     tip: L('Print hone wali receipt hamesha safed kagaz par hi rahegi — wo theme se nahi badalti, yahi sahi hai. Screen wala preview theme ke hisaab se dikhta hai.', 'Print hone wali receipt hamesha safed kagaz par hi rahegi — wo theme se nahi badalti, yahi sahi hai. Screen wala preview theme ke hisaab se dikhta hai.', 'A printed receipt always stays on white paper — it does not change with the theme, and that is correct. The on-screen preview does follow the theme.'),
   },
   {
-    id: 'language', icon: '🗣️',
+    id: 'language', icon: 'language',
     title: L('Bhasha — Hindi / Hinglish / English', 'Bhasha — Hindi / Hinglish / English', 'Language — Hindi / Hinglish / English'),
     what: L('Poori app ki default bhasha English hai. Sirf seekhne wale hisse (tutorial, wizard ki salah, Help) teeno bhashaon me milte hain — Hindi ya Hinglish tabhi aati hai jab aap khud chuno.',
       'Poori app ki default bhasha English hai. Sirf seekhne wale hisse (tutorial, wizard ki salah, Help) teeno bhashaon me milte hain — Hindi ya Hinglish tabhi aati hai jab aap khud chuno.',
@@ -326,7 +326,7 @@ TUTORIAL_TOPICS.push(
     tip: L('Bhasha badalne se aapka data, bills ya settings par koi asar nahi padta — sirf seekhne wala text badalta hai.', 'Bhasha badalne se aapka data, bills ya settings par koi asar nahi padta — sirf seekhne wala text badalta hai.', 'Changing language never affects your data, bills or settings — only the guidance text changes.'),
   },
   {
-    id: 'backup', icon: '💾',
+    id: 'backup', icon: 'backup',
     title: L('Backup — Export / Import', 'Backup — Export / Import', 'Backup — export / import'),
     what: L('Poori dukaan ek file me: saare items, customers, sales, khata — sab. Phone badle ya kharab ho, file se dukaan wapas khadi ho jati hai.',
       'Poori dukaan ek file me: saare items, customers, sales, khata — sab. Phone badle ya kharab ho, file se dukaan wapas khadi ho jati hai.',
@@ -340,7 +340,7 @@ TUTORIAL_TOPICS.push(
     tip: L('Backup file me aapki integration keys NAHI jati — restore ke baad keys phir bharni padti hain. Ye jaan-bujh kar suraksha ke liye hai.', 'Backup file me aapki integration keys NAHI jati — restore ke baad keys phir bharni padti hain. Ye jaan-bujh kar suraksha ke liye hai.', 'Integration keys are NOT included in the backup file — you re-enter them after a restore. This is deliberate, for security.'),
   },
   {
-    id: 'testing-100', icon: '🧪',
+    id: 'testing-100', icon: 'flask',
     title: L('Testing ke 100 items (Settings)', 'Testing ke 100 items (Settings)', 'The 100 testing items (Settings)'),
     what: L('Billing parkhne ke liye Settings me ek halka option hai: chini, atta, maida, chawal, dalen, tel, sabun jaise 100 aam items ek saath jud jate hain. Ye SIRF items hain — koi nakli customer ya sale nahi banti.',
       'Billing parkhne ke liye Settings me ek halka option hai: chini, atta, maida, chawal, dalen, tel, sabun jaise 100 aam items ek saath jud jate hain. Ye SIRF items hain — koi nakli customer ya sale nahi banti.',
@@ -354,7 +354,7 @@ TUTORIAL_TOPICS.push(
     tip: L('Poora nakli demo store (customers/sales ke saath) isse alag hai — wo usi card me "Poora demo store load karo (purana wala)" button se aata hai.', 'Poora nakli demo store (customers/sales ke saath) isse alag hai — wo usi card me "Poora demo store load karo (purana wala)" button se aata hai.', 'The full fake demo store (with customers/sales) is separate — it comes from the "Poora demo store load karo (purana wala)" button in the same card.'),
   },
   {
-    id: 'pin-roles', icon: '🔐',
+    id: 'pin-roles', icon: 'lock',
     title: L('PIN aur Roles — suraksha', 'PIN aur Roles — suraksha', 'PIN and roles — security'),
     what: L('App lock PIN se app band rehta hai. Roles (Owner/Manager/Cashier) se tay hota hai kaun kya kar sakta hai — lekin ye pabandi sirf tab lagu hoti hai jab malik khud Settings se chalu kare (default band).',
       'App lock PIN se app band rehta hai. Roles (Owner/Manager/Cashier) se tay hota hai kaun kya kar sakta hai — lekin ye pabandi sirf tab lagu hoti hai jab malik khud Settings se chalu kare (default band).',
@@ -368,7 +368,7 @@ TUTORIAL_TOPICS.push(
     tip: L('PIN hamesha salted-hash bankar rehta hai — asal PIN device par kahin saaf nahi likha jata.', 'PIN hamesha salted-hash bankar rehta hai — asal PIN device par kahin saaf nahi likha jata.', 'PINs are always stored as a salted hash — the real PIN is never written in plain text on the device.'),
   },
   {
-    id: 'printing', icon: '🖨️',
+    id: 'printing', icon: 'printer',
     title: L('Printing — bill chhapna', 'Printing — bill chhapna', 'Printing — receipts'),
     what: L('Bill thermal printer (58mm/80mm) par chhap sakta hai, ya WhatsApp par photo/PDF bankar bheja ja sakta hai. Printer Bluetooth/USB se judta hai.',
       'Bill thermal printer (58mm/80mm) par chhap sakta hai, ya WhatsApp par photo/PDF bankar bheja ja sakta hai. Printer Bluetooth/USB se judta hai.',

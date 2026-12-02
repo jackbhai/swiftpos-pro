@@ -23,7 +23,7 @@ import { isServiceItem } from './itemKind';
  */
 
 /** Item stock-tracked hai? Services kabhi nahi (Phase A rule);
- *  trackStock band ho to nahi. sale.ts ke lineMovesStock se ek hi usool. */
+ * trackStock band ho to nahi. sale.ts ke lineMovesStock se ek hi usool. */
 export function stockTracked(
   p: Pick<Product, 'kind' | 'unit' | 'trackStock'> & { type?: string },
 ): boolean {

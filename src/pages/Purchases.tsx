@@ -34,9 +34,9 @@ export default function Purchases() {
     // (Freedom First). Malik chahe to khud vendor badal le.
     const vendor = vendors.find((v: any) => v.id === po.vendorId);
     if (vendor && licenceState(vendor) === 'expired') {
-      toast(`⚠ ${vendor.name} ka drug licence EXPIRE ho chuka hai (${vendor.licenceValidTill}) — phir bhi stock receive ho gaya. Licence renew karwayein.`, 'err');
+      toast(` ${vendor.name} ka drug licence EXPIRE ho chuka hai (${vendor.licenceValidTill}) — phir bhi stock receive ho gaya. Licence renew karwayein.`, 'err');
     } else if (vendor && licenceState(vendor) === 'expiring') {
-      toast(`⚠ ${vendor.name} ka licence jald expire hoga (${vendor.licenceValidTill})`);
+      toast(` ${vendor.name} ka licence jald expire hoga (${vendor.licenceValidTill})`);
     }
     await db.transaction('rw', [db.products, db.purchaseOrders, db.stockLogs, db.activity], async () => {
       for (const it of po.items) {

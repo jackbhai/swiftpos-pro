@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 
 /** Business-system capture fields for the bill currently on screen
- *  (table no, doctor/Rx, IMEI, vehicle number, stylist…). */
+ * (table no, doctor/Rx, IMEI, vehicle number, stylist…). */
 interface BillMetaStore {
   values: Record<string, any>;
   setField: (k: string, v: any) => void;

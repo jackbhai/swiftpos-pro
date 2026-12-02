@@ -78,7 +78,7 @@ export default function Branches() {
     ${t.items.map((i, n) => `<tr><td>${n + 1}</td><td>${i.name}</td><td class=r>${i.qty} ${i.unit}</td><td class=r>${(i.qty * i.cost).toFixed(2)}</td></tr>`).join('')}
     </tbody></table>
     <p class=r><b>Total value: ${t.value.toFixed(2)}</b></p>
-    <p class=muted>Sent by ____________  ·  Received by ____________</p></body></html>`);
+    <p class=muted>Sent by ____________ · Received by ____________</p></body></html>`);
 
   return (
     <div className="space-y-3">

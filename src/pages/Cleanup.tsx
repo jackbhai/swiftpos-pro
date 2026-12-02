@@ -154,7 +154,7 @@ export default function Cleanup() {
         </div>
       </Card>
 
-      {shown.length === 0 ? <Empty title={tt('Catalogue looks clean 🎉')} sub={tt('Koi issue nahi mila.')} icon={<CheckCircle2 size={22} />} /> : (
+      {shown.length === 0 ? <Empty title={tt('Catalogue looks clean ')} sub={tt('Koi issue nahi mila.')} icon={<CheckCircle2 size={22} />} /> : (
         <Card pad={false}>
           <div className="flex items-center justify-between p-3">
             <SectionTitle title={active ? active.label : tt('All flagged products')} sub={tf('{n} rows', { n: num(shown.length) })} />

@@ -47,9 +47,9 @@ let lastQuery = { stamp: '', q: '', res: [] as IndexedProduct[] };
 /**
  * Ranked search over the shared catalogue index.
  * Three layers of optimisation:
- *   1. LRU cache — repeated queries (backspace, tab switches) are instant.
- *   2. Prefix narrowing — "para" only re-scans the results of "par".
- *   3. Multi-word AND ranking with early rejection.
+ * 1. LRU cache — repeated queries (backspace, tab switches) are instant.
+ * 2. Prefix narrowing — "para" only re-scans the results of "par".
+ * 3. Multi-word AND ranking with early rejection.
  */
 export function searchProducts(list: IndexedProduct[], query: string, limit = 0): IndexedProduct[] {
   const q = searchKey(query);

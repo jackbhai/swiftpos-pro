@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { WhatsAppGlyph } from '@/components/icons';
 import { Wand2, Truck, Download, ShoppingCart, Sparkles, MessageCircle, RefreshCw } from 'lucide-react';
 import { useSales, useVendors, usePOs } from '@/hooks/useData';
 import { useCatalog } from '@/hooks/useCatalog';
@@ -28,7 +29,7 @@ function AiReorderPanel({ suggestions }: { suggestions: Sugg[] }) {
   const qtyOfSafe = (x: Sugg) => x.suggest;
   return (
     <Card className="border-brand/30 bg-brand/5">
-      <SectionTitle title={tt('🤖 AI Salah — Reorder')} sub={tt('Jude hue AI (Gemini/OpenAI) se — bikri ka data dekh kar')}
+      <SectionTitle title={tt(' AI Salah — Reorder')} sub={tt('Jude hue AI (Gemini/OpenAI) se — bikri ka data dekh kar')}
         right={<button className="btn-primary" disabled={busy} onClick={ask}><Sparkles size={15} /> {busy ? tt('AI soch raha…') : tt('AI se salah lo')}</button>} />
       {text && <p className="whitespace-pre-wrap text-sm leading-relaxed text-ink2">{text}</p>}
     </Card>
@@ -161,7 +162,7 @@ export default function AutoPO() {
       </Card>
 
       {groups.length === 0 ? (
-        <Empty title={tt('Kuch order karne ki zaroorat nahi 🎉')} sub={tt('Stock levels theek hain. Cover days badha kar dobara dekhiye.')} icon={<Wand2 size={22} />} />
+        <Empty title={tt('Kuch order karne ki zaroorat nahi ')} sub={tt('Stock levels theek hain. Cover days badha kar dobara dekhiye.')} icon={<Wand2 size={22} />} />
       ) : groups.map(([key, rows]) => {
         const vendor = vendors.find((v: any) => v.id === key);
         const val = rows.reduce((t, r) => t + qtyOf(r) * r.cost, 0);
@@ -173,7 +174,7 @@ export default function AutoPO() {
                 <p className="truncate text-sm font-bold text-ink">{vendor?.name || tt('Unassigned vendor')}</p>
                 <p className="text-[11px] text-ink3">{tf('{count} items · {total}', { count: rows.length, total: money(val, s.currency) })}{vendor?.phone ? ' · ' + vendor.phone : ''}</p>
               </div>
-              {vendor?.phone && <button className="btn-soft px-2 py-1.5 text-xs" onClick={() => waOrder(vendor.name, rows, vendor.phone)}><MessageCircle size={13} /> WhatsApp</button>}
+              {vendor?.phone && <button className="btn-soft px-2 py-1.5 text-xs" onClick={() => waOrder(vendor.name, rows, vendor.phone)}><WhatsAppGlyph size={14} /> WhatsApp</button>}
               <button className="btn-primary px-3 py-1.5 text-xs" onClick={() => createPO(key, rows)}><Wand2 size={13} /> {tt('Create PO')}</button>
             </div>
             {rows.slice(0, 60).map((r) => (

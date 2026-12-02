@@ -38,8 +38,8 @@ export default function Attendance() {
   const monthRows = rows.filter((r: Att) => monthOf(r.date) === month);
 
   /** Geo-fence: dukaan se doori (meter). Location na mile to null —
-   *  punch kabhi location ki wajah se nahi rukta (sirf malik ke
-   *  geoBlockOutside toggle par, woh bhi jab location pakki mile). */
+   * punch kabhi location ki wajah se nahi rukta (sirf malik ke
+   * geoBlockOutside toggle par, woh bhi jab location pakki mile). */
   const geoNow = (): Promise<number | null> => new Promise((res) => {
     if (!s.geoFenceEnabled || !s.shopLat || !navigator.geolocation) return res(null);
     const timer = setTimeout(() => res(null), 3500);
@@ -72,12 +72,12 @@ export default function Attendance() {
         ? { ...existing, inTs: now, status: 'present', photoIn: photo ?? existing.photoIn, ...geoPatch }
         : { id: uid('at_'), staffId: st.id, staffName: st.name, date: day, inTs: now, minutes: 0, status: 'present', photoIn: photo, ...geoPatch };
       await db.attendance.put(rec);
-      toast(tf('{name} punched in', { name: st.name }) + (gate === 'flag' ? tf(' · ⚠ dukaan se {dist}m door', { dist }) : ''));
+      toast(tf('{name} punched in', { name: st.name }) + (gate === 'flag' ? tf(' · dukaan se {dist}m door', { dist }) : ''));
     } else {
       if (!existing?.inTs) return toast(tt('Punch in first'), 'err');
       const minutes = Math.max(0, Math.round((now - existing.inTs) / 60000));
       await db.attendance.put({ ...existing, outTs: now, minutes, status: minutes < 240 ? 'half' : 'present', photoOut: photo ?? existing.photoOut, ...geoPatch });
-      toast(tf('{name} punched out · {hours} h', { name: st.name, hours: (minutes / 60).toFixed(1) }) + (gate === 'flag' ? tf(' · ⚠ {dist}m door', { dist }) : ''));
+      toast(tf('{name} punched out · {hours} h', { name: st.name, hours: (minutes / 60).toFixed(1) }) + (gate === 'flag' ? tf(' · {dist}m door', { dist }) : ''));
     }
     await logActivity('attendance', `${st.name} punch ${dir}`);
   };
@@ -156,7 +156,7 @@ export default function Attendance() {
     })));
     if (!text) return toast(tt('ECR ke liye kisi staff ka UAN nahi hai — Staff page me UAN bharein'), 'err');
     download(`pf-ecr-${month}.txt`, text);
-    toast(warnings.length ? tf('ECR bana · ⚠ {count} staff ke statutory ID missing (file me nahi gaye)', { count: warnings.length }) : tt('PF ECR file download ho gayi'));
+    toast(warnings.length ? tf('ECR bana · {count} staff ke statutory ID missing (file me nahi gaye)', { count: warnings.length }) : tt('PF ECR file download ho gayi'));
   };
   const exportEsi = () => {
     const { rows: rws, warnings } = esiSummaryRows(payroll.map((p) => ({
@@ -165,13 +165,13 @@ export default function Attendance() {
     })));
     if (!rws.length) return toast(tt('ESI ke liye kisi staff ka ESI no. nahi hai — Staff page me bharein'), 'err');
     downloadCSV(`esi-${month}.csv`, rws as any);
-    toast(warnings.length ? tf('ESI summary bana · ⚠ {count} warning', { count: warnings.length }) : tt('ESI summary download ho gayi'));
+    toast(warnings.length ? tf('ESI summary bana · {count} warning', { count: warnings.length }) : tt('ESI summary download ho gayi'));
   };
   const exportBank = () => {
     const { rows: rws, warnings } = bankFileRows(payroll.map((p) => ({ staff: p.st, amount: Math.max(0, Math.round(p.net)) })));
     if (!rws.length) return toast(tt('Bank file ke liye kisi staff ka account/IFSC nahi hai — Staff page me bharein'), 'err');
     downloadCSV(`bank-payroll-${month}.csv`, rws as any);
-    toast(warnings.length ? tf('Bank file bani · ⚠ {count} staff chhoota (account/IFSC missing)', { count: warnings.length }) : tt('Bank disbursement file download ho gayi'));
+    toast(warnings.length ? tf('Bank file bani · {count} staff chhoota (account/IFSC missing)', { count: warnings.length }) : tt('Bank disbursement file download ho gayi'));
   };
 
   const payrollTotal = payroll.reduce((t, p) => t + p.net, 0);
@@ -232,8 +232,8 @@ export default function Attendance() {
                 </div>
                 <p className="mt-2 text-[11px] text-ink3">
                   {tf('In: {intime} · Out: {outtime} · {hours} h', { intime: r?.inTs ? tOnly(r.inTs) : '—', outtime: r?.outTs ? tOnly(r.outTs) : '—', hours: ((r?.minutes || 0) / 60).toFixed(1) })}
-                  {r?.geoFlag && <span className="ml-1 font-bold text-warn">{tt('⚠ dukaan se door punch')}</span>}
-                  {(r?.geoInM != null || r?.geoOutM != null) && <span>{tf(' · 📍 {dist}m', { dist: r?.geoInM ?? r?.geoOutM ?? 0 })}</span>}
+                  {r?.geoFlag && <span className="ml-1 font-bold text-warn">{tt(' dukaan se door punch')}</span>}
+                  {(r?.geoInM != null || r?.geoOutM != null) && <span>{tf(' · {dist}m', { dist: r?.geoInM ?? r?.geoOutM ?? 0 })}</span>}
                 </p>
                 {(r?.photoIn || r?.photoOut) && (
                   <div className="mt-1.5 flex gap-1.5">

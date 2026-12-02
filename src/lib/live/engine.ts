@@ -1,8 +1,8 @@
 /** Live multi-screen engine. Database juda ho tabhi chalti hai —
- *  billing device live orders likhta hai, baaki screens padhti aur
- *  status badalti hain. Supabase par true realtime (websocket),
- *  baaki providers par 3-second polling. DB na ho to ye file
- *  hawa me hai — app bilkul pehle jaisa local chalta hai. */
+ * billing device live orders likhta hai, baaki screens padhti aur
+ * status badalti hain. Supabase par true realtime (websocket),
+ * baaki providers par 3-second polling. DB na ho to ye file
+ * hawa me hai — app bilkul pehle jaisa local chalta hai. */
 import { db } from '@/db/db';
 import { getAdapter } from '@/lib/cloud/providers';
 import { isCloudConnected } from '@/lib/cloud/status';
@@ -34,7 +34,7 @@ export async function publishLiveOrder(lo: LiveOrder): Promise<boolean> {
 }
 
 /** finalizeSale ke baad: local Order se LiveOrder bana kar bhej do.
- *  Fire-and-forget — billing kabhi iske liye rukti nahi. */
+ * Fire-and-forget — billing kabhi iske liye rukti nahi. */
 export async function publishOrderForSale(order: Order): Promise<void> {
   try {
     if (!liveGate()) return;
@@ -103,7 +103,7 @@ function startPolling() {
 function stopPollingOnly() { if (pollTimer) clearInterval(pollTimer); pollTimer = null; }
 
 /** Live screens khulte hi feed chalu. Supabase → websocket pehle,
- *  fail ho to polling. Baaki providers → seedha polling. */
+ * fail ho to polling. Baaki providers → seedha polling. */
 export function startLiveFeed(): void {
   if (!liveGate()) { useLive.setState({ feedMode: 'off' }); return; }
   if (sub || pollTimer) return;
@@ -143,7 +143,7 @@ let lastCartPush = 0;
 let cartPushTimer: any = null;
 
 /** Billing cart badle to customer display ke liye mirror bhejo
- *  (throttled — har keystroke par nahi). */
+ * (throttled — har keystroke par nahi). */
 export function publishCartMirror(mirror: CartMirror): void {
   if (!liveGate()) return;
   const now = Date.now();

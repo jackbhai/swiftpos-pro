@@ -88,7 +88,7 @@ export default function Service() {
       ${j.warrantyDays ? `<tr><td>Service warranty</td><td>${j.warrantyDays} days</td></tr>` : ''}
     </table>
     <p class=muted>Goods once delivered will not be accepted back without this job card. Items not collected within 90 days may be disposed of.</p>
-    <p class=muted>Customer sign: ______________  ·  Received by: ______________</p></body></html>`);
+    <p class=muted>Customer sign: ______________ · Received by: ______________</p></body></html>`);
 
   return (
     <div className="space-y-3">

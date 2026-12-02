@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Menu, Search, Calculator as CalcIcon, Sun, Moon, MoonStar, Sunset, Wifi, WifiOff, X, ShoppingCart, Lock, Download, RefreshCw, Cloud, Volume2, VolumeX, Smartphone } from 'lucide-react';
 import { NAV, BOTTOM_NAV, visibleNav, routeAllowed, LIVE_NAV } from './nav';
+import { TradeIcon, ShopLogo } from '@/components/icons';
 import { isCloudConnected } from '@/lib/cloud/status';
 import { useUI } from '@/store/ui';
 import { useSettings, useShop, applyTheme, THEME_ORDER, THEME_META, type ThemeId } from '@/store/settings';
@@ -265,7 +266,7 @@ export default function AppShell() {
               className="flex items-center gap-1.5 rounded-xl border border-brand/40 bg-brand/10 px-2.5 py-1.5 text-xs font-bold text-brand hover:border-brand hover:bg-brand/20 transition active:scale-95 shadow-sm"
               title={tt('Click to switch business system')}
             >
-              <span className="text-sm">{system.emoji}</span>
+              <TradeIcon id={system.icon} size={15} />
               <span className="hidden sm:inline font-extrabold">{system.short}</span>
               <span className="text-[10px] text-brand/80 font-mono hidden md:inline">▼</span>
             </button>
@@ -424,7 +425,7 @@ export default function AppShell() {
             ) : !roleAllowed ? (
               <RoleBlocked path={loc.pathname} />
             ) : (
-              <NotInSystem path={loc.pathname} systemShort={system.short} systemEmoji={system.emoji} />
+              <NotInSystem path={loc.pathname} systemShort={system.short} systemIcon={system.icon} />
             )}
           </div>
         </main>
@@ -497,7 +498,7 @@ function Brand({ onOpenSystemModal }: { onOpenSystemModal: () => void }) {
     <div className="flex items-center justify-between border-b border-line p-3.5">
       <div className="flex items-center gap-2.5 min-w-0">
         <div className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-brand/15 text-xl border border-brand/30 shadow-glow">
-          {s.logoEmoji || '⚡'}
+          <ShopLogo value={s.logoEmoji} size={20} />
         </div>
         <div className="min-w-0">
           <p className="truncate text-sm font-extrabold tracking-tight text-ink">{s.shopName}</p>
@@ -505,7 +506,7 @@ function Brand({ onOpenSystemModal }: { onOpenSystemModal: () => void }) {
             onClick={onOpenSystemModal}
             className="flex items-center gap-1 text-[11px] font-bold text-brand hover:underline"
           >
-            <span>{system.emoji} {system.short}</span>
+            <span className="inline-flex items-center gap-1"><TradeIcon id={system.icon} size={13} /> {system.short}</span>
             <span className="text-[9px] text-ink3">⇄</span>
           </button>
         </div>
@@ -515,14 +516,14 @@ function Brand({ onOpenSystemModal }: { onOpenSystemModal: () => void }) {
 }
 
 /** Friendly block shown when a URL belongs to a module the active business
- *  system does not use (e.g. /tables opened while in Salon mode). */
+ * system does not use (e.g. /tables opened while in Salon mode). */
 /** Phase G5 — role ke hisaab se band page. */
 function RoleBlocked({ path }: { path: string }) {
   const tt = useT();
   const staff = useSession((x) => x.staff);
   return (
     <div className="mx-auto max-w-md py-16 text-center">
-      <div className="text-4xl">🔒</div>
+      <div className="flex justify-center text-ink3"><Lock size={40} /></div>
       <h2 className="mt-3 text-lg font-bold">{tt('Ye page aapke role ke liye band hai')}</h2>
       <p className="mt-1 text-sm text-ink2">
         {staff ? `${staff.name} (${staff.role})` : ''} — <span className="font-mono text-xs">{path}</span> {tt('dekhne ki ijazat is role ko nahi hai. Malik (Owner) se login kijiye ya unse ijazat lijiye.')}
@@ -531,14 +532,14 @@ function RoleBlocked({ path }: { path: string }) {
   );
 }
 
-function NotInSystem({ path, systemShort, systemEmoji }: { path: string; systemShort: string; systemEmoji: string }) {
+function NotInSystem({ path, systemShort, systemIcon }: { path: string; systemShort: string; systemIcon: string }) {
   const tt = useT();
   const nav = useNavigate();
   const item = NAV.find((n) => n.path === path);
   return (
     <div className="grid min-h-[50vh] place-items-center">
       <div className="w-full max-w-md rounded-3xl border border-line bg-surface p-6 text-center shadow-card">
-        <p className="text-4xl">{systemEmoji}</p>
+        <p className="flex justify-center text-brand"><TradeIcon id={systemIcon} size={40} /></p>
         <h2 className="mt-3 text-lg font-extrabold text-ink">
           {tf('{label} {system} system me nahi hai', { label: item ? tt(item.label) : tt('Ye module'), system: systemShort })}
         </h2>

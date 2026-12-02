@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { WhatsAppGlyph } from '@/components/icons';
 import { Megaphone, MessageCircle, Users, Copy, Download, Cake, HeartCrack, Crown, Wallet } from 'lucide-react';
 import { useCustomers, useSales } from '@/hooks/useData';
 import { useSettings } from '@/store/settings';
@@ -16,12 +17,12 @@ import { useT, tf } from '@/lib/i18n';
 type SegId = 'all' | 'vip' | 'lapsed' | 'birthday' | 'dues' | 'new' | 'points';
 
 const TEMPLATES: { id: string; title: string; body: string }[] = [
-  { id: 'offer', title: 'Festival offer', body: 'Namaste {name} 🙏\n\n{shop} par is hafte *20% tak ki chhoot*! Aapke liye special offer — jaldi aaiye.\n\n📞 {phone}' },
-  { id: 'lapsed', title: 'We miss you', body: 'Hello {name}, bahut din se aap nahi aaye 🙂\nAapke liye ek special discount ready hai — is hafte {shop} par aaiye.\n\n📞 {phone}' },
-  { id: 'birthday', title: 'Birthday wish', body: 'Happy Birthday {name}! 🎂🎉\n{shop} ki taraf se aapko dher saari shubhkaamnaayein. Aaj shopping par special gift aapka intezaar kar raha hai!' },
-  { id: 'dues', title: 'Payment reminder', body: 'Namaste {name},\nAapka {shop} par *{due}* ka balance pending hai. Kripya jald settle kar dijiye.\n\nDhanyavaad 🙏' },
-  { id: 'newstock', title: 'New stock arrived', body: 'Hi {name}! 🆕\nNaya stock aa gaya hai {shop} par. Aa kar dekhiye — limited quantity!\n\n📞 {phone}' },
-  { id: 'points', title: 'Points reminder', body: 'Hi {name}, aapke paas *{points} loyalty points* jama hain 🎁\nAgli shopping par redeem kar ke paise bachaiye. — {shop}' },
+  { id: 'offer', title: 'Festival offer', body: 'Namaste {name} \n\n{shop} par is hafte *20% tak ki chhoot*! Aapke liye special offer — jaldi aaiye.\n\n {phone}' },
+  { id: 'lapsed', title: 'We miss you', body: 'Hello {name}, bahut din se aap nahi aaye \nAapke liye ek special discount ready hai — is hafte {shop} par aaiye.\n\n {phone}' },
+  { id: 'birthday', title: 'Birthday wish', body: 'Happy Birthday {name}! \n{shop} ki taraf se aapko dher saari shubhkaamnaayein. Aaj shopping par special gift aapka intezaar kar raha hai!' },
+  { id: 'dues', title: 'Payment reminder', body: 'Namaste {name},\nAapka {shop} par *{due}* ka balance pending hai. Kripya jald settle kar dijiye.\n\nDhanyavaad ' },
+  { id: 'newstock', title: 'New stock arrived', body: 'Hi {name}! \nNaya stock aa gaya hai {shop} par. Aa kar dekhiye — limited quantity!\n\n {phone}' },
+  { id: 'points', title: 'Points reminder', body: 'Hi {name}, aapke paas *{points} loyalty points* jama hain \nAgli shopping par redeem kar ke paise bachaiye. — {shop}' },
 ];
 
 /** Marketing campaigns — segment customers and blast personalised WhatsApp messages. */
@@ -102,7 +103,7 @@ export default function Campaigns() {
               name: c.name, phone: c.phone, spend: c.totalSpend, visits: c.visits, points: c.points, due: c.credit,
               last_visit: c.lastVisit ? dOnly(c.lastVisit) : '', message: render(c).replace(/\n/g, ' '),
             })))}><Download size={15} /> {tt('Export')}</button>
-            <button className="btn-primary" onClick={sendAll}><MessageCircle size={15} /> {tt('Send to all')}</button>
+            <button className="btn-primary" onClick={sendAll}><WhatsAppGlyph size={16} /> {tt('Send to all')}</button>
           </div>} />
         <div className="flex flex-wrap gap-1.5">
           {SEGS.map((x) => (
@@ -153,7 +154,7 @@ export default function Campaigns() {
                     <span className="min-w-0 flex-1 truncate font-semibold text-ink">{tf('{name} · {days} din', { name: c.name, days: w.daysSince })}</span>
                     <span className="text-ink3">{c.phone}</span>
                     <button className="btn-primary px-2 py-1 text-[11px]" onClick={() => window.open(waLink(c.phone, winbackMessage(w, s.shopName)), '_blank')}>
-                      <MessageCircle size={12} /> {tt('Wapas bulao')}
+                      <WhatsAppGlyph size={13} /> {tt('Wapas bulao')}
                     </button>
                   </div>
                 ); })}
@@ -172,7 +173,7 @@ export default function Campaigns() {
                 <p className="truncate text-[10px] text-ink3">{c.phone} · {tf('{n} visits', { n: c.visits })} · {money(c.totalSpend, s.currency)}{c.credit > 0 ? tf(' · due {amount}', { amount: money(c.credit, s.currency) }) : ''}{c.lastVisit ? tf(' · last {date}', { date: dOnly(c.lastVisit) }) : ''}</p>
               </div>
               {c.points > 0 && <Badge tone="brand">{tf('{n} pts', { n: c.points })}</Badge>}
-              <button className="btn-soft px-2 py-1 text-[11px]" onClick={() => sendOne(c)}><MessageCircle size={12} /> {tt('Send')}</button>
+              <button className="btn-soft px-2 py-1 text-[11px]" onClick={() => sendOne(c)}><WhatsAppGlyph size={13} /> {tt('Send')}</button>
             </div>
           ))}
         </Card>

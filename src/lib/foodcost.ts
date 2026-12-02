@@ -37,8 +37,8 @@ export interface ChannelRow {
 }
 
 /** Revenue and estimated net per sales channel. Delivery / online lose
- *  the platform commission configured in settings; counter / takeaway
- *  keep everything. Legacy sales without a channel count as counter. */
+ * the platform commission configured in settings; counter / takeaway
+ * keep everything. Legacy sales without a channel count as counter. */
 export function channelProfit(
   sales: Sale[], commissions: { delivery: number; online: number },
 ): ChannelRow[] {

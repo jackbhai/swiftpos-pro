@@ -7,8 +7,8 @@ import { accountsForSale, redemptionsForSale, consumablesForLine } from './packa
 import type { PackageAccount } from '@/db/types';
 
 /** A sale line moves stock only for stock-tracked PRODUCTS. Services
- *  (haircut, repair, labour) never decrement — even if a service row was
- *  created with trackStock accidentally on. */
+ * (haircut, repair, labour) never decrement — even if a service row was
+ * created with trackStock accidentally on. */
 export function lineMovesStock(p: Pick<Product, 'kind' | 'unit' | 'trackStock'> & { type?: string }): boolean {
   return !!p && p.trackStock !== false && !isServiceItem(p);
 }
@@ -18,12 +18,12 @@ import { useSettings } from '@/store/settings';
 import { useSession } from '@/store/session';
 
 /** creditPortionOf ab lib/khata.ts me hai (khata ka ek hi ghar);
- *  yahan se re-export taaki purane imports na tootein. */
+ * yahan se re-export taaki purane imports na tootein. */
 export { creditPortionOf } from './khata';
 import { creditPortionOf, advanceOf } from './khata';
 
 /** Khata entry for credit given at checkout — keeps Ledger "All entries"
- *  reconciled with the customer's outstanding due. */
+ * reconciled with the customer's outstanding due. */
 export function ledgerEntryForCredit(sale: Sale, creditAmount: number, balanceAfter: number): LedgerEntry {
   return {
     id: uid('lg_'), ts: sale.ts, party: 'customer', partyId: sale.customerId!, partyName: sale.customerName ?? 'Customer',
@@ -33,7 +33,7 @@ export function ledgerEntryForCredit(sale: Sale, creditAmount: number, balanceAf
 }
 
 /** Order-board record for a settled sale. Counter sales without a table
- *  are not orders; every other channel (and dine-in) lands on /#/orders. */
+ * are not orders; every other channel (and dine-in) lands on /#/orders. */
 export function orderForSale(sale: Sale): Order | null {
   const ch = sale.channel ?? 'counter';
   // Bakery / sweets custom orders are placed at the counter for a future
@@ -57,9 +57,9 @@ export function orderForSale(sale: Sale): Order | null {
 export async function finalizeSale(opts: {
   payMode: PayMode; tendered?: number; splits?: SplitPart[];
   /** Customer Balance (Hissa-1): depositChange = cash change wapas
-   *  dene ke bajaye graahak ke khate me jama karo; useBalance = graahak
-   *  ki purani jama (advance) is bill me itni adjust karo. Dono ka
-   *  hisaab customer.credit se hi chalta hai — alag balance NAHI. */
+   * dene ke bajaye graahak ke khate me jama karo; useBalance = graahak
+   * ki purani jama (advance) is bill me itni adjust karo. Dono ka
+   * hisaab customer.credit se hi chalta hai — alag balance NAHI. */
   balance?: { depositChange?: boolean; useBalance?: number };
 }): Promise<Sale> {
   const cart = useCart.getState();
@@ -289,7 +289,7 @@ export async function finalizeSale(opts: {
       const st = settings.useSettings.getState();
       if (sale.total >= (st.bigSaleAlertRs || 5000)) {
         const { sendOwnerAlert } = await import('@/lib/integrationsActions');
-        await sendOwnerAlert('bigSale', `🔔 Badi sale! ${sale.invoiceNo} — ₹${Math.round(sale.total).toLocaleString('en-IN')} (${sale.customerName || 'Walk-in'})`);
+        await sendOwnerAlert('bigSale', ` Badi sale! ${sale.invoiceNo} — ₹${Math.round(sale.total).toLocaleString('en-IN')} (${sale.customerName || 'Walk-in'})`);
       }
       if (toggleOn('webhook', 'evSale')) await acts.webhookSend('sale', { invoiceNo: sale.invoiceNo, total: sale.total, payMode: sale.payMode, customer: sale.customerName || '' });
       if (unlockedNow('whatsapp') && toggleOn('whatsapp', 'autoBill') && sale.customerId) {
@@ -338,14 +338,14 @@ export async function refundSale(saleId: string, amount?: number, restock = true
 /**
  * Sale VOID (delete) — record mita nahi, `status: 'void'` mark hota hai
  * aur finalizeSale ka har hisaab ulta ho jata hai:
- *  1. Tracked items ka stock wapas (+ service consumables bhi wapas).
- *  2. Khata: credit portion ka ulta asar — customer.credit ghata aur
- *     ek reversal ledger entry (direction 'in', ref = invoiceNo).
- *  3. Customer ke totalSpend / visits / loyalty points ulta
- *     (earned points wapas kate, redeemed points wapas mile).
- *  4. Worker commission entries (is sale ki) hat jati hain, package
- *     accounts (is sale se bane) hat-te hain, package redemption ke
- *     usedVisits wapas ghate hain, coupon ka used count −1.
+ * 1. Tracked items ka stock wapas (+ service consumables bhi wapas).
+ * 2. Khata: credit portion ka ulta asar — customer.credit ghata aur
+ * ek reversal ledger entry (direction 'in', ref = invoiceNo).
+ * 3. Customer ke totalSpend / visits / loyalty points ulta
+ * (earned points wapas kate, redeemed points wapas mile).
+ * 4. Worker commission entries (is sale ki) hat jati hain, package
+ * accounts (is sale se bane) hat-te hain, package redemption ke
+ * usedVisits wapas ghate hain, coupon ka used count −1.
  * Reports / Dashboard / GST pehle se hi `status === 'void'` ko gin-te
  * nahi hain (analytics.ts, Dashboard, gst.ts…) — void sale wahan se
  * khud gayab ho jati hai.

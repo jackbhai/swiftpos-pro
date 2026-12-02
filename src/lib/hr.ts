@@ -15,7 +15,7 @@ export const emiAdvances = (entries: WorkerLedgerEntry[], staffId: string) =>
   entries.filter((e) => e.workerId === staffId && e.type === 'advance' && (e.emiMonthly ?? 0) > 0 && (e.emiRemaining ?? 0) > 0);
 
 /** Is mahine ki EMI katauti — pehle se settle ho chuki ho to 0.
- *  Settlement entry: type 'adjustment', note `EMI <YYYY-MM>` se banti hai. */
+ * Settlement entry: type 'adjustment', note `EMI <YYYY-MM>` se banti hai. */
 export function emiDueForMonth(entries: WorkerLedgerEntry[], staffId: string, monthKey: string): number {
   const settled = entries.some((e) => e.workerId === staffId && e.type === 'adjustment' && (e.note ?? '').includes(`EMI ${monthKey}`));
   if (settled) return 0;
@@ -23,7 +23,7 @@ export function emiDueForMonth(entries: WorkerLedgerEntry[], staffId: string, mo
 }
 
 /** EMI settle karne par ledger me kya badlega — caller DB par lagata hai:
- *  har advance ka emiRemaining ghatao (FIFO) + ek adjustment entry. */
+ * har advance ka emiRemaining ghatao (FIFO) + ek adjustment entry. */
 export function emiSettlement(entries: WorkerLedgerEntry[], staffId: string, staffName: string, monthKey: string): {
   updates: { id: string; emiRemaining: number }[]; entry: Omit<WorkerLedgerEntry, 'id' | 'ts'> | null;
 } {
@@ -47,10 +47,10 @@ export function emiSettlement(entries: WorkerLedgerEntry[], staffId: string, sta
 }
 
 /** Staff ke kul outstanding advances: bina-EMI advances (poori rashi)
- *  + EMI advances ka bacha hua hissa. Payouts yahan NAHI ghat-te —
- *  payout commission ke khilaf adjust hota hai, isliye F&F me
- *  commissionDue = kul commission − payouts lekar dono ko alag
- *  ghatana hi sahi hisaab hai (double-count nahi hota). */
+ * + EMI advances ka bacha hua hissa. Payouts yahan NAHI ghat-te —
+ * payout commission ke khilaf adjust hota hai, isliye F&F me
+ * commissionDue = kul commission − payouts lekar dono ko alag
+ * ghatana hi sahi hisaab hai (double-count nahi hota). */
 export function advancesOutstanding(entries: WorkerLedgerEntry[], staffId: string): number {
   const adv = entries.filter((e) => e.workerId === staffId && e.type === 'advance');
   const plain = adv.filter((e) => !(e.emiMonthly ?? 0)).reduce((t, e) => t + e.amount, 0);
@@ -84,7 +84,7 @@ export function fnfStatement(args: {
 export interface PayrollRow {
   staff: Staff; rule?: PayrollRule;
   present: number; half: number; leave: number; daysInMonth: number;
-  grossWages: number;   // earned salary for the month (attendance-based)
+  grossWages: number; // earned salary for the month (attendance-based)
 }
 
 const daysIn = (mk: string) => new Date(+mk.slice(0, 4), +mk.slice(5, 7), 0).getDate();
@@ -116,7 +116,7 @@ export function pfEcrText(rows: PayrollRow[]): { text: string; warnings: string[
 }
 
 /** ESI challan summary rows — employee 0.75%, employer 3.25%
- *  (wage ceiling ₹21,000; usse upar wale row me flag). */
+ * (wage ceiling ₹21,000; usse upar wale row me flag). */
 export function esiSummaryRows(rows: PayrollRow[]): { rows: Record<string, any>[]; warnings: string[] } {
   const warnings: string[] = [];
   const out = rows.map((r) => {
@@ -160,7 +160,7 @@ export function leaveDays(from: string, to: string): string[] {
 }
 
 /** Approved leave ke liye attendance rows — payroll me ye din
- *  'leave' ginayenge (salary units me 0). */
+ * 'leave' ginayenge (salary units me 0). */
 export function leaveAttendanceRows(req: LeaveRequest): Omit<Attendance, 'id'>[] {
   return leaveDays(req.from, req.to).map((date) => ({
     staffId: req.staffId, staffName: req.staffName, date,

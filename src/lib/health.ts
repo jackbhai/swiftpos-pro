@@ -74,8 +74,8 @@ export function healthData(input: {
 }
 
 /** Health score 0–100 — formula yahin ek jagah hai (Insights wala
- *  asal formula; margin wali katauti sirf tab jab bikri asal me hui
- *  ho, taaki khaali dukaan bina wajah peeche na rahe). */
+ * asal formula; margin wali katauti sirf tab jab bikri asal me hui
+ * ho, taaki khaali dukaan bina wajah peeche na rahe). */
 export function healthScore(d: HealthData): number {
   let v = 100;
   v -= Math.min(20, d.out.length * 0.5);
@@ -96,7 +96,7 @@ export interface HealthNudge {
 }
 
 /** Dashboard ke liye halke salah-nudge — har ek asal data se, har ek
- *  seedha usi screen/setting ka link jahan theek hoga. */
+ * seedha usi screen/setting ka link jahan theek hoga. */
 export function healthNudges(
   d: HealthData,
   opts: { loyaltyEnabled: boolean; fmt: (n: number) => string; fmtShort: (n: number) => string },

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 /** Dependency-free windowed list/grid — renders only what's on screen.
- *  Handles 50,000+ rows at 60fps. */
+ * Handles 50,000+ rows at 60fps. */
 export function VirtualList<T>({
   items, rowHeight, render, overscan = 6, className = '', gap = 0, columns = 1, height,
 }: {

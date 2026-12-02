@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { WhatsAppGlyph } from '@/components/icons';
 import { useNavigate } from 'react-router-dom';
 import { CalendarDays, Plus, Clock, MessageCircle, ShoppingCart, Trash2, UserCheck, CheckCircle2, Armchair, ListPlus, Star } from 'lucide-react';
 import { useAppointments, useCustomers, useStaff, useResources, useWaitlist } from '@/hooks/useData';
@@ -129,7 +130,7 @@ export default function Appointments() {
                     )}
                     <button className="btn-soft px-2 py-1 text-[11px]" onClick={() => setStatus(a, 'arrived')}><UserCheck size={12} /></button>
                     <button className="btn-soft px-2 py-1 text-[11px]" onClick={() => bill(a)}><ShoppingCart size={12} /></button>
-                    {a.phone && <button className="btn-soft px-2 py-1 text-[11px]" onClick={() => window.open(waLink(a.phone!, `Namaste ${a.customerName}, aapka ${a.service} appointment ${dOnly(a.ts)} ${tOnly(a.ts)} par confirm hai — ${s.shopName}`), '_blank')}><MessageCircle size={12} /></button>}
+                    {a.phone && <button className="btn-soft px-2 py-1 text-[11px]" onClick={() => window.open(waLink(a.phone!, `Namaste ${a.customerName}, aapka ${a.service} appointment ${dOnly(a.ts)} ${tOnly(a.ts)} par confirm hai — ${s.shopName}`), '_blank')}><WhatsAppGlyph size={13} /></button>}
                     <button className="btn-ghost px-2 py-1 text-[11px]" onClick={() => setEditor(a)}>{tt('Edit')}</button>
                   </div>
                 ))}
@@ -172,7 +173,7 @@ export default function Appointments() {
                   window.open(waLink(w.phone!, `Namaste ${w.customerName}, ${s.shopName} me ${offerFor.service} ka slot ${dOnly(offerFor.ts)} ${tOnly(offerFor.ts)} par khali hua hai. Chahiye to turant reply karein — pehle aao, pehle pao!`), '_blank');
                   await db.waitlist.update(w.id, { status: 'offered', offeredSlotTs: offerFor.ts });
                   toast(tf('{name} ko offer bheja', { name: w.customerName }));
-                }}><MessageCircle size={12} /> {tt('Offer bhejo')}</button>}
+                }}><WhatsAppGlyph size={13} /> {tt('Offer bhejo')}</button>}
               </div>
             ))}
           </div>
@@ -256,7 +257,7 @@ function WaitlistModal({ entries, staff, onClose }: { entries: WaitlistEntry[]; 
             <span className="min-w-0 flex-1 truncate font-semibold text-ink">{w.customerName} · {w.service}</span>
             <span className="text-ink3">{w.wantDate ?? ''}{w.staffName ? ' · ' + w.staffName : ''}</span>
             <Badge tone={w.status === 'waiting' ? 'warn' : w.status === 'offered' ? 'brand' : w.status === 'booked' ? 'ok' : 'muted'}>{tt(w.status)}</Badge>
-            {w.status === 'waiting' && w.phone && <button className="btn-soft px-2 py-1 text-[11px]" onClick={() => window.open(waLink(w.phone!, `Namaste ${w.customerName}, ${s.shopName} se — aap waitlist me hain, slot milte hi hum pehle aapko batayenge.`), '_blank')}><MessageCircle size={12} /></button>}
+            {w.status === 'waiting' && w.phone && <button className="btn-soft px-2 py-1 text-[11px]" onClick={() => window.open(waLink(w.phone!, `Namaste ${w.customerName}, ${s.shopName} se — aap waitlist me hain, slot milte hi hum pehle aapko batayenge.`), '_blank')}><WhatsAppGlyph size={13} /></button>}
             {w.status !== 'dropped' && <button className="btn-ghost px-2 py-1 text-[11px]" onClick={async () => { await db.waitlist.update(w.id, { status: 'dropped' }); }}>{tt('Hatao')}</button>}
           </div>
         ))}
@@ -289,7 +290,7 @@ function ApptEditor({ appt, customers, staff, resources, allAppts, onClose }: { 
       if (conflictGate(true, s.blockResourceConflict) === 'block') {
         return toast(tf('Double booking roki gayi: {what} (Settings me conflict-block ON hai)', { what }), 'err');
       }
-      toast(tf('⚠ Takrao: {what} — phir bhi booking ho gayi', { what }));
+      toast(tf(' Takrao: {what} — phir bhi booking ho gayi', { what }));
     }
     const rec = { ...f, id: f.id || uid('ap_') };
     await db.appointments.put(rec);

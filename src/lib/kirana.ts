@@ -9,12 +9,12 @@ import type { Customer, Product, PurchaseOrder, Subscription } from '@/db/types'
 /* ---------------- Khata credit limit ---------------- */
 
 export interface CreditCheck {
-  limit: number;          // 0 = no limit set
-  current: number;        // outstanding due right now
-  adding: number;         // credit this bill would add
-  projected: number;      // current + adding
+  limit: number; // 0 = no limit set
+  current: number; // outstanding due right now
+  adding: number; // credit this bill would add
+  projected: number; // current + adding
   exceeds: boolean;
-  headroom: number;       // limit - projected (negative when over)
+  headroom: number; // limit - projected (negative when over)
 }
 
 export function creditCheck(customer: Pick<Customer, 'credit' | 'creditLimit'> | undefined, adding: number): CreditCheck {
@@ -37,7 +37,7 @@ export interface PurchaseInfo {
 }
 
 /** What the purchase history says about one product: the most recent
- *  rate paid (from received POs) and the cheapest rate ever, per vendor. */
+ * rate paid (from received POs) and the cheapest rate ever, per vendor. */
 export function purchaseHistory(pos: PurchaseOrder[], productId: string): PurchaseInfo | null {
   let last: PurchaseInfo | null = null;
   for (const po of pos) {
@@ -67,7 +67,7 @@ export interface IndentLine { productId: string; name: string; unit: string; tot
 export interface RationIndent { lines: IndentLine[]; plans: number; totalValue: number }
 
 /** This month's combined shopping list across all active monthly
- *  subscriptions — what the kirana owner must stock / order in bulk. */
+ * subscriptions — what the kirana owner must stock / order in bulk. */
 export function rationIndent(subs: Subscription[]): RationIndent {
   const monthly = subs.filter((x) => x.active && x.every === 'month');
   const m = new Map<string, IndentLine>();
@@ -88,7 +88,7 @@ export function rationIndent(subs: Subscription[]): RationIndent {
 /* ---------------- Weigh-scale PLU labels ----------------
  * Loose items (atta, cheeni, mithai) get a shelf label whose barcode is
  * an EAN-13 in the classic weigh-scale layout:
- *   "21" + 5-digit PLU + 5-digit weight in grams + check digit.
+ * "21" + 5-digit PLU + 5-digit weight in grams + check digit.
  * Weight 00000 means "weigh at the counter" — the POS prompts for the
  * weight when such a code is scanned. A code printed after weighing can
  * carry the real grams instead. */

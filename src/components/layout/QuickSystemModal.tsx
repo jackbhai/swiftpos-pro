@@ -8,6 +8,7 @@ import { Check, Layers } from 'lucide-react';
 import { clickSound, successSound, buzz } from '@/lib/sound';
 import { useNavigate } from 'react-router-dom';
 import { useT, tf } from '@/lib/i18n';
+import { TradeIcon } from '@/components/icons';
 
 export default function QuickSystemModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const tt = useT();
@@ -22,7 +23,7 @@ export default function QuickSystemModal({ open, onClose }: { open: boolean; onC
     const selected = getSystem(sysId);
     successSound();
     buzz('success');
-    toast(tf('Switched to {x}! All screens & UI updated.', { x: `${selected.emoji} ${selected.label}` }));
+    toast(tf('Switched to {x}! All screens & UI updated.', { x: selected.label }));
     onClose();
   };
 
@@ -49,7 +50,7 @@ export default function QuickSystemModal({ open, onClose }: { open: boolean; onC
               >
                 <div>
                   <div className="flex items-start justify-between gap-2">
-                    <span className="text-3xl p-2 rounded-xl bg-scrim/40 border border-line/60">{sys.emoji}</span>
+                    <span className="grid place-items-center p-2 rounded-xl bg-scrim/40 border border-line/60 text-brand"><TradeIcon id={sys.icon} size={30} /></span>
                     {active ? (
                       <span className="pill bg-brand text-black font-extrabold flex items-center gap-1">
                         <Check size={11} /> ACTIVE

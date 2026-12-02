@@ -11,7 +11,7 @@ import { expiryBuckets } from './calc';
  */
 
 /** Salt / composition of a product: the dedicated field first, then the
- *  legacy import location (pharmacy catalog imports stored it in tags). */
+ * legacy import location (pharmacy catalog imports stored it in tags). */
 export function saltOf(p: Pick<Product, 'salt' | 'tags'>): string {
   if (p.salt?.trim()) return p.salt.trim();
   const tags = p.tags ?? [];
@@ -24,8 +24,8 @@ export const normalizeSalt = (s: string) => s.toLowerCase().replace(/\s+/g, ' ')
 export interface Substitute { product: Product; price: number; marginPct: number; saving: number }
 
 /** Cheaper (and pricier) same-salt alternatives for a product, cheapest
- *  first, with the margin the shop makes on each and the saving versus
- *  the product the customer asked for. */
+ * first, with the margin the shop makes on each and the saving versus
+ * the product the customer asked for. */
 export function findSubstitutes(products: Product[], product: Product): Substitute[] {
   const salt = normalizeSalt(saltOf(product));
   if (!salt) return [];
@@ -91,7 +91,7 @@ export interface ExpiryReturnGroup {
 }
 
 /** Near-expiry + expired stock with units on hand, grouped by the
- *  distributor it came from — the distributor return / credit-note memo. */
+ * distributor it came from — the distributor return / credit-note memo. */
 export function expiryReturnList(products: Product[], vendors: Vendor[], alertDays = 30): ExpiryReturnGroup[] {
   const { attention } = expiryBuckets(products, alertDays);
   const byVendor = new Map<string, ExpiryReturnGroup>();
@@ -161,7 +161,7 @@ export function refillMessage(r: RefillDue, shopName: string): string {
 /* ── Phase I — Schedule-H/H1, Rx gate (opt-in), H1 register, licence ── */
 
 /** Product ka drug schedule — tags me rehta hai ('H', 'H1', 'Schedule X',
- *  'OTC'…). Khali string = koi schedule flag nahi. */
+ * 'OTC'…). Khali string = koi schedule flag nahi. */
 export function scheduleOf(p: Pick<Product, 'tags'>): string {
   for (const t of p.tags ?? []) {
     const m = String(t).trim().match(/^(?:schedule\s*)?(h1|h|x|otc)$/i);
@@ -204,8 +204,8 @@ export interface H1Row {
 }
 
 /** Schedule-H1 register — tamam H/H1/X bikri ka ek register, sale lines
- *  se live banta hai (doctor/patient/Rx bill capture se aate hain).
- *  Print karke file me rakhne layak format. */
+ * se live banta hai (doctor/patient/Rx bill capture se aate hain).
+ * Print karke file me rakhne layak format. */
 export function h1Register(sales: Sale[], products: Product[]): H1Row[] {
   const byId = new Map(products.map((p) => [p.id, p]));
   const out: H1Row[] = [];
@@ -230,7 +230,7 @@ export function h1Register(sales: Sale[], products: Product[]): H1Row[] {
 export type LicenceState = 'ok' | 'expiring' | 'expired' | 'unknown';
 
 /** Distributor ke drug licence ki haalat — hamesha sirf jaankari /
- *  warning ke liye; receiving kabhi isse block nahi hoti. */
+ * warning ke liye; receiving kabhi isse block nahi hoti. */
 /**
  * Vendor form me drug-licence wale fields kisko dikhen — sirf pharmacy ko,
  * ya jis vendor par pehle se licence data saved hai use (data kabhi

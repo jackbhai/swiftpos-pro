@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
+import { WhatsAppGlyph } from '@/components/icons';
 import {
   Pencil, MessageCircle, PhoneCall, Wallet, Gift, Cake, Heart,
-  TrendingUp, Clock3, CalendarDays, Sparkles, Trash2,
-} from 'lucide-react';
+  TrendingUp, Clock3, CalendarDays, Sparkles, Trash2, Gem, NotebookPen, Palette } from 'lucide-react';
 import { Modal, Badge, Empty, Input } from '@/components/ui';
 import { useCustomers, useVendors, useSales, useLedger, useProducts, usePackageAccounts, useCustomerNotes } from '@/hooks/useData';
 import { db, uid, logActivity } from '@/db/db';
@@ -27,7 +27,7 @@ const DAYPARTS = [
 ] as const;
 
 /** Kuch dinon me aane wala birthday/anniversary — is saal ki tareekh
- *  nikal kar din gin lo (30 din ke andar ho to nishan dikhega). */
+ * nikal kar din gin lo (30 din ke andar ho to nishan dikhega). */
 function daysUntilAnnual(dateStr?: string): number | null {
   if (!dateStr) return null;
   const [, m, d] = dateStr.split('-').map(Number);
@@ -137,18 +137,18 @@ export default function CustomerPanel({ customer, onClose }: { customer: Custome
             </div>
             <div className="flex gap-1.5">
               {c.phone && <a className="chip" href={`tel:${c.phone}`}><PhoneCall size={12} className="mr-1 inline" />{tt('Call')}</a>}
-              {c.phone && <button className="chip" onClick={() => window.open(waLink(c.phone, `Namaste ${c.name}, ${s.shopName} se!`), '_blank')}><MessageCircle size={12} className="mr-1 inline" />WhatsApp</button>}
+              {c.phone && <button className="chip" onClick={() => window.open(waLink(c.phone, `Namaste ${c.name}, ${s.shopName} se!`), '_blank')}><WhatsAppGlyph size={13} className="mr-1 inline" />WhatsApp</button>}
               <button className="chip" onClick={() => setEdit(c)}><Pencil size={12} className="mr-1 inline" />{tt('Edit')}</button>
             </div>
           </div>
           {(c.birthday || c.anniversary) && (
             <p className="text-[11px] text-ink3">
-              {c.birthday ? `🎂 ${tt('Birthday')}: ${c.birthday.split('-').reverse().join('/')}` : ''}
+              {c.birthday ? <span className="inline-flex items-center gap-1"><Cake size={11} /> {tt('Birthday')}: {c.birthday.split('-').reverse().join('/')}</span> : ''}
               {c.birthday && c.anniversary ? ' · ' : ''}
-              {c.anniversary ? `💍 ${tt('Anniversary')}: ${c.anniversary.split('-').reverse().join('/')}` : ''}
+              {c.anniversary ? <span className="inline-flex items-center gap-1"><Gem size={11} /> {tt('Anniversary')}: {c.anniversary.split('-').reverse().join('/')}</span> : ''}
             </p>
           )}
-          {c.notes && <p className="rounded-lg border border-line bg-surface2/50 px-2.5 py-1.5 text-xs text-ink2">📝 {c.notes}</p>}
+          {c.notes && <p className="flex items-start gap-1.5 rounded-lg border border-line bg-surface2/50 px-2.5 py-1.5 text-xs text-ink2"><NotebookPen size={12} className="mt-0.5 shrink-0" /> {c.notes}</p>}
 
           {/* Hisaab ek nazar me — ginati Customers list wali hi hai */}
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
@@ -367,7 +367,7 @@ const TopList = ({ title, rows }: { title: string; rows: { name: string; right: 
 );
 
 /** Client profile par colour formula / notes — tareekh ke saath,
- *  taaki agla worker wahi formula dohra sake (Zenoti-style profile). */
+ * taaki agla worker wahi formula dohra sake (Zenoti-style profile). */
 function FormulaNotes({ customerId, notes }: { customerId: string; notes: any[] }) {
   const tt = useT();
   const [text, setText] = useState('');
@@ -382,7 +382,7 @@ function FormulaNotes({ customerId, notes }: { customerId: string; notes: any[] 
       <SectionHead icon={<Sparkles size={13} />} title={tt('Colour formula / profile notes')} />
       <div className="flex gap-2">
         <select className="input w-28 py-1.5 text-xs" value={kind} onChange={(e) => setKind(e.target.value as any)}>
-          <option value="formula">🎨 {tt('Formula')}</option><option value="note">📝 {tt('Note')}</option>
+          <option value="formula">{tt('Formula')}</option><option value="note">{tt('Note')}</option>
         </select>
         <Input value={text} onChange={(e) => setText(e.target.value)} placeholder="e.g. 6.1 + 7.0 mix, 30 vol, 35 min" className="flex-1" />
         <button className="btn-primary px-3 text-xs" onClick={add}>Jodo</button>
@@ -390,7 +390,7 @@ function FormulaNotes({ customerId, notes }: { customerId: string; notes: any[] 
       <div className="mt-2 space-y-1">
         {notes.slice(0, 10).map((n: any) => (
           <div key={n.id} className="flex items-center gap-2 rounded-lg border border-line px-2.5 py-1.5 text-xs">
-            <span>{n.kind === 'formula' ? '🎨' : '📝'}</span>
+            <span className="text-ink3">{n.kind === 'formula' ? <Palette size={12} /> : <NotebookPen size={12} />}</span>
             <span className="min-w-0 flex-1 text-ink">{n.text}</span>
             <span className="shrink-0 text-ink3">{dt(n.ts)}</span>
             <button className="text-ink3 hover:text-bad" onClick={async () => { await db.customerNotes.delete(n.id); toast(tt('Note removed')); }}><Trash2 size={12} /></button>

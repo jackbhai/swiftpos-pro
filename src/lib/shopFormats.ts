@@ -1,6 +1,6 @@
 /** Per-shop JSON catalogue formats.
- *  Every business type imports and exports a different product JSON shape so
- *  a kirana file, a pharmacy file and a mithai file never get mixed up. */
+ * Every business type imports and exports a different product JSON shape so
+ * a kirana file, a pharmacy file and a mithai file never get mixed up. */
 
 import type { Product } from '@/db/types';
 import type { ShopTypeId } from './shopProfiles';
@@ -21,7 +21,7 @@ export interface CatalogField {
 export interface ShopCatalogFormat {
   id: CatalogFormatId;
   title: string;
-  emoji: string;
+  icon: string;
   wrapKey: string;
   formatVersion: string;
   note: string;
@@ -62,7 +62,7 @@ export function normalizeUnit(raw: string, fallback = 'pc'): string {
 }
 
 const kirana: ShopCatalogFormat = {
-  id: 'kirana', title: 'Kirana / Grocery catalogue', emoji: '🛒',
+  id: 'kirana', title: 'Kirana / Grocery catalogue', icon: 'kirana',
   wrapKey: 'products', formatVersion: 'kirana-catalog-v1',
   note: 'Loose items use unit kg / l. Price is per unit (per kg or per litre). Barcode + MRP are the usual kirana fields.',
   fields: [
@@ -94,7 +94,7 @@ const kirana: ShopCatalogFormat = {
 };
 
 const pharmacy: ShopCatalogFormat = {
-  id: 'pharmacy', title: 'Pharmacy / Medical catalogue', emoji: '💊',
+  id: 'pharmacy', title: 'Pharmacy / Medical catalogue', icon: 'pharmacy',
   wrapKey: 'medicines', formatVersion: 'pharmacy-catalog-v1',
   note: 'Medicines use batch + expiry. Salt/composition is searchable. MRP is the billed ceiling.',
   fields: [
@@ -129,7 +129,7 @@ const pharmacy: ShopCatalogFormat = {
 };
 
 const restaurant: ShopCatalogFormat = {
-  id: 'restaurant', title: 'Restaurant / Dhaba menu', emoji: '🍽️',
+  id: 'restaurant', title: 'Restaurant / Dhaba menu', icon: 'restaurant',
   wrapKey: 'menu', formatVersion: 'restaurant-menu-v1',
   note: 'Menu JSON — dishes, course, veg flag, half/full prices, kitchen station. Stock is portions.',
   fields: [
@@ -158,7 +158,7 @@ const restaurant: ShopCatalogFormat = {
 };
 
 const cafe: ShopCatalogFormat = {
-  id: 'cafe', title: 'Cafe / QSR menu', emoji: '☕',
+  id: 'cafe', title: 'Cafe / QSR menu', icon: 'cafe',
   wrapKey: 'menu', formatVersion: 'cafe-menu-v1',
   note: 'Drinks and snacks with size prices (regular / large) and add-on notes.',
   fields: [
@@ -182,7 +182,7 @@ const cafe: ShopCatalogFormat = {
 };
 
 const bakery: ShopCatalogFormat = {
-  id: 'bakery', title: 'Bakery catalogue', emoji: '🧁',
+  id: 'bakery', title: 'Bakery catalogue', icon: 'bakery',
   wrapKey: 'items', formatVersion: 'bakery-catalog-v1',
   note: 'Cakes billed per kg, pastries per piece. Short shelf-life in days.',
   fields: [
@@ -207,7 +207,7 @@ const bakery: ShopCatalogFormat = {
 };
 
 const sweets: ShopCatalogFormat = {
-  id: 'sweets', title: 'Sweets / Mithai catalogue', emoji: '🍬',
+  id: 'sweets', title: 'Sweets / Mithai catalogue', icon: 'sweets',
   wrapKey: 'mithai', formatVersion: 'sweets-catalog-v1',
   note: 'Mithai is billed per kg. Optional pack prices for 250g / 500g boxes. POS pops a weight picker on add.',
   fields: [
@@ -235,7 +235,7 @@ const sweets: ShopCatalogFormat = {
 };
 
 const retail: ShopCatalogFormat = {
-  id: 'retail', title: 'General retail catalogue', emoji: '🏪',
+  id: 'retail', title: 'General retail catalogue', icon: 'retail',
   wrapKey: 'products', formatVersion: 'retail-catalog-v1',
   note: 'Everyday retail: name, barcode, MRP, selling price, stock.',
   fields: [
@@ -258,7 +258,7 @@ const retail: ShopCatalogFormat = {
 };
 
 const electronics: ShopCatalogFormat = {
-  id: 'electronics', title: 'Electronics / Mobile catalogue', emoji: '📱',
+  id: 'electronics', title: 'Electronics / Mobile catalogue', icon: 'electronics',
   wrapKey: 'products', formatVersion: 'electronics-catalog-v1',
   note: 'IMEI/serial is captured at billing. Warranty months print on the invoice.',
   fields: [
@@ -285,7 +285,7 @@ const electronics: ShopCatalogFormat = {
 };
 
 const fashion: ShopCatalogFormat = {
-  id: 'fashion', title: 'Clothing / Footwear catalogue', emoji: '👕',
+  id: 'fashion', title: 'Clothing / Footwear catalogue', icon: 'fashion',
   wrapKey: 'articles', formatVersion: 'fashion-catalog-v1',
   note: 'Style + size + colour. Each size can be a variant; stock is per article.',
   fields: [
@@ -311,7 +311,7 @@ const fashion: ShopCatalogFormat = {
 };
 
 const salon: ShopCatalogFormat = {
-  id: 'salon', title: 'Salon / Spa services', emoji: '💇',
+  id: 'salon', title: 'Salon / Spa services', icon: 'salon',
   wrapKey: 'services', formatVersion: 'salon-catalog-v1',
   note: 'Services (not goods). Duration in minutes, optional stylist default.',
   fields: [
@@ -333,7 +333,7 @@ const salon: ShopCatalogFormat = {
 };
 
 const hardware: ShopCatalogFormat = {
-  id: 'hardware', title: 'Hardware / Building material catalogue', emoji: '🔧',
+  id: 'hardware', title: 'Hardware / Building material catalogue', icon: 'hardware',
   wrapKey: 'parts', formatVersion: 'hardware-catalog-v1',
   note: 'Parts with part number, bulk units (kg, bag, running feet) and rack location.',
   fields: [
@@ -358,7 +358,7 @@ const hardware: ShopCatalogFormat = {
 };
 
 const stationery: ShopCatalogFormat = {
-  id: 'stationery', title: 'Stationery / Book catalogue', emoji: '📚',
+  id: 'stationery', title: 'Stationery / Book catalogue', icon: 'stationery',
   wrapKey: 'items', formatVersion: 'stationery-catalog-v1',
   note: 'Books (ISBN) and stationery SKUs. Publisher sits in brand.',
   fields: [
@@ -381,7 +381,7 @@ const stationery: ShopCatalogFormat = {
 };
 
 const garage: ShopCatalogFormat = {
-  id: 'garage', title: 'Auto garage parts & labour', emoji: '🛠️',
+  id: 'garage', title: 'Auto garage parts & labour', icon: 'garage',
   wrapKey: 'parts', formatVersion: 'garage-catalog-v1',
   note: 'Spare parts plus labour lines. Vehicle make is optional.',
   fields: [
@@ -406,7 +406,7 @@ const garage: ShopCatalogFormat = {
 };
 
 const general: ShopCatalogFormat = {
-  id: 'general', title: 'Generic item catalogue', emoji: '⚙️',
+  id: 'general', title: 'Generic item catalogue', icon: 'general',
   wrapKey: 'items', formatVersion: 'general-catalog-v1',
   note: 'Neutral shape. Only name + price are mandatory.',
   fields: [

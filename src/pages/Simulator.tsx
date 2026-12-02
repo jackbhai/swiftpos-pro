@@ -95,8 +95,8 @@ export default function Simulator() {
               <Row k={tt('Profit')} a={profit} b={sim.newProfit} cur={s.currency} big />
               <div className={cx('rounded-xl border p-3 text-xs', sim.delta >= 0 ? 'border-ok/30 bg-ok/10 text-ok' : 'border-bad/30 bg-bad/10 text-bad')}>
                 {sim.delta >= 0
-                  ? tf('✅ Is scenario me mahine ka profit {amount} badhega.', { amount: money(sim.delta, s.currency) })
-                  : tf('⚠️ Is scenario me mahine ka profit {amount} ghatega.', { amount: money(Math.abs(sim.delta), s.currency) })}
+                  ? tf(' Is scenario me mahine ka profit {amount} badhega.', { amount: money(sim.delta, s.currency) })
+                  : tf(' Is scenario me mahine ka profit {amount} ghatega.', { amount: money(Math.abs(sim.delta), s.currency) })}
                 <div className="mt-1 text-ink3">{tt('New margin')}: {pct(sim.newRevenue > 0 ? (sim.newProfit / sim.newRevenue) * 100 : 0)}</div>
               </div>
               <div className="flex flex-wrap gap-1.5">
@@ -153,8 +153,8 @@ export default function Simulator() {
               <KV k={tt('Current monthly revenue')} v={money(revenue, s.currency)} tone={revenue >= beRevenue ? 'ok' : 'bad'} />
               <div className={cx('rounded-xl border p-3 text-xs', revenue >= beRevenue ? 'border-ok/30 bg-ok/10 text-ok' : 'border-bad/30 bg-bad/10 text-bad')}>
                 {revenue >= beRevenue
-                  ? tf('✅ Aap breakeven se {amount} upar hain.', { amount: money(revenue - beRevenue, s.currency) })
-                  : tf('⚠️ Breakeven ke liye {amount} aur sales chahiye ({g} growth).', { amount: money(beRevenue - revenue, s.currency), g: pct(((beRevenue - revenue) / Math.max(1, revenue)) * 100) })}
+                  ? tf(' Aap breakeven se {amount} upar hain.', { amount: money(revenue - beRevenue, s.currency) })
+                  : tf(' Breakeven ke liye {amount} aur sales chahiye ({g} growth).', { amount: money(beRevenue - revenue, s.currency), g: pct(((beRevenue - revenue) / Math.max(1, revenue)) * 100) })}
               </div>
             </div>
           </div>

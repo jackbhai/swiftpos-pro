@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { WhatsAppGlyph } from '@/components/icons';
 import { UserPlus, Download, MessageCircle, Pencil, Trash2, Crown, Gift, Wallet } from 'lucide-react';
 import { useCustomers, useSales, usePackageAccounts } from '@/hooks/useData';
 import { packageDunning } from '@/lib/salon';
@@ -79,14 +80,14 @@ export default function Customers() {
 
       {dunning.length > 0 && (
         <Card className="border-warn/40 bg-warn/5">
-          <p className="text-xs font-bold text-ink">📦 Package due reminders — visits bachi hain, customer 30+ din se nahi aaya</p>
+          <p className="text-xs font-bold text-ink"> Package due reminders — visits bachi hain, customer 30+ din se nahi aaya</p>
           <div className="mt-2 space-y-1.5">
             {dunning.slice(0, 8).map(({ account: a, daysSince, remaining }: any) => {
               const c = customers.find((x: any) => x.id === a.customerId);
               return (
                 <div key={a.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-line px-3 py-2 text-xs">
                   <span className="min-w-0 flex-1 truncate text-ink"><b>{a.customerName}</b> · {a.packageName} — {remaining} visits bache · {daysSince} din se gayab</span>
-                  {c?.phone && <button className="btn-soft px-2 py-1 text-[11px]" onClick={() => window.open(waLink(c.phone, `Namaste ${a.customerName}, ${s.shopName} se — aapke package me ${remaining} visits bachi hain! Slot book karne ke liye reply karein, hum aapka intezaar kar rahe hain.`), '_blank')}><MessageCircle size={12} /> Yaad dilao</button>}
+                  {c?.phone && <button className="btn-soft px-2 py-1 text-[11px]" onClick={() => window.open(waLink(c.phone, `Namaste ${a.customerName}, ${s.shopName} se — aapke package me ${remaining} visits bachi hain! Slot book karne ke liye reply karein, hum aapka intezaar kar rahe hain.`), '_blank')}><WhatsAppGlyph size={13} /> Yaad dilao</button>}
                 </div>
               );
             })}
@@ -121,7 +122,7 @@ export default function Customers() {
                 <div className="flex flex-wrap gap-1.5">
                   <button className="chip" onClick={() => { cart.setCustomer(c.id, c.name); toast(tt('Attached to bill')); nav('/pos'); }}>{tt('Bill')}</button>
                   <button className="chip" onClick={() => setDetail(c)}>{tt('History')}</button>
-                  <button className="chip" onClick={() => window.open(waLink(c.phone, `Hi ${c.name}, thanks for shopping with ${s.shopName}! You have ${c.points} loyalty points.`), '_blank')}><MessageCircle size={11} className="mr-1 inline" />WA</button>
+                  <button className="chip" onClick={() => window.open(waLink(c.phone, `Hi ${c.name}, thanks for shopping with ${s.shopName}! You have ${c.points} loyalty points.`), '_blank')}><WhatsAppGlyph size={12} className="mr-1 inline" />WA</button>
                   <button className="chip" onClick={() => setEdit(c)}><Pencil size={11} /></button>
                   <button className="chip border-bad/40 text-bad" onClick={async () => { await db.customers.delete(c.id); toast(tt('Deleted')); }}><Trash2 size={11} /></button>
                 </div>

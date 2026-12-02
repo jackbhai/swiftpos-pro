@@ -1,4 +1,6 @@
 import { Card, SectionTitle } from '@/components/ui';
+
+import { BrandLogo, TradeIcon } from '@/components/icons';
 import { useShop, useSettings } from '@/store/settings';
 import { SHOP_PROFILES } from '@/lib/shopProfiles';
 import { PROVIDER_GUIDES, TROUBLESHOOTING, guideText } from '@/lib/cloud/guide';
@@ -31,7 +33,7 @@ export default function Help() {
     <div className="space-y-3">
       <TutorialCentre autoOpenFirst={openTutorial} />
       <Card>
-        <SectionTitle title={`${s.logoEmoji} ${s.shopName}`} sub={tf('Running as {x}', { x: `${profile.emoji} ${profile.label}` })} />
+        <SectionTitle title={s.shopName} sub={tf('Running as {x}', { x: profile.label })} />
         <p className="text-sm leading-relaxed text-ink2">
           SwiftPOS Pro is a fully offline point-of-sale suite. Everything — {terms.products.toLowerCase()}, {terms.sales.toLowerCase()},
           {' '}{terms.customers.toLowerCase()}, reports — is stored inside your browser, so it keeps working with no internet and no server bill.
@@ -66,7 +68,7 @@ export default function Help() {
         <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
           {SHOP_PROFILES.map((p) => (
             <div key={p.id} className="rounded-xl border border-line p-3">
-              <p className="text-sm font-bold text-ink">{p.emoji} {p.label}</p>
+              <p className="flex items-center gap-2 text-sm font-bold text-ink"><span className="text-brand"><TradeIcon id={p.icon} size={20} /></span> {p.label}</p>
               <p className="text-[11px] text-ink3">{p.blurb}</p>
             </div>
           ))}
@@ -74,7 +76,7 @@ export default function Help() {
       </Card>
 
       <Card>
-        <SectionTitle title={tt('🗄️ Apna Database Jodo — poora tutorial')}
+        <SectionTitle title={tt(' Apna Database Jodo — poora tutorial')}
           sub={tt('Database judte hi LIVE screens khulti hain: kitchen screen, mithai/packing counter, badi TV par order status — sab ek saath live')}
           right={<Link to="/cloud" className="btn-primary px-3 py-1.5 text-xs">{tt('Setup Wizard kholo')}</Link>} />
         <p className="text-sm leading-relaxed text-ink2">
@@ -90,12 +92,12 @@ export default function Help() {
             return (
               <details key={g.id} className="rounded-xl border border-line p-3">
                 <summary className="cursor-pointer text-sm font-bold text-ink">
-                  {gt.title} <span className="ml-1 text-[11px] font-normal text-ink3">⏱ {g.time} · 💰 {g.cost} · {gt.realtime}</span>
+                  {gt.title} <span className="ml-1 text-[11px] font-normal text-ink3"> {g.time} · {g.cost} · {gt.realtime}</span>
                 </summary>
                 <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-[13px] leading-relaxed text-ink2">
                   {gt.steps.map((st, i) => <li key={i}>{st}</li>)}
                 </ol>
-                <p className="mt-2 text-xs text-ink3">✅ {gt.after}</p>
+                <p className="mt-2 text-xs text-ink3"> {gt.after}</p>
               </details>
             );
           })}

@@ -156,7 +156,7 @@ export default function CloneTemplateModal({ open, onClose }: { open: boolean; o
 
   return (
     <Modal open={open} onClose={() => { onClose(); }} wide
-      title="📷 Bill photo se template"
+      title=" Bill photo se template"
       footer={
         <div className="flex items-center gap-2">
           {step > 0 && <button className="btn-soft" onClick={() => setStep(step - 1)}><ArrowLeft size={15} /> Peeche</button>}
@@ -186,11 +186,11 @@ export default function CloneTemplateModal({ open, onClose }: { open: boolean; o
             <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => pickFile(e.target.files?.[0])} />
           </button>
           <div className="grid gap-2 rounded-xl border border-line bg-surface2/40 p-3 text-[11px] text-ink3 sm:grid-cols-3">
-            <span>✅ <b className="text-ink2">Seedhi photo</b> — tedha bill ho to aage rotate kar sakte ho</span>
-            <span>✅ <b className="text-ink2">Saaf roshni</b> — flash ki chamak se bachein</span>
-            <span>✅ <b className="text-ink2">Poora bill</b> — upar-neeche kuch kata na ho</span>
+            <span> <b className="text-ink2">Seedhi photo</b> — tedha bill ho to aage rotate kar sakte ho</span>
+            <span> <b className="text-ink2">Saaf roshni</b> — flash ki chamak se bachein</span>
+            <span> <b className="text-ink2">Poora bill</b> — upar-neeche kuch kata na ho</span>
           </div>
-          <p className="text-[11px] text-ink3">🔒 Photo sirf aapke device par rehti hai — kahin upload nahi hoti. Header (dukaan ka naam/logo) aur footer (dhanyavaad/terms) photo se same-to-same aayenge, beech me items/total har bill par badlenge.</p>
+          <p className="text-[11px] text-ink3"> Photo sirf aapke device par rehti hai — kahin upload nahi hoti. Header (dukaan ka naam/logo) aur footer (dhanyavaad/terms) photo se same-to-same aayenge, beech me items/total har bill par badlenge.</p>
         </div>
       )}
 
@@ -207,10 +207,10 @@ export default function CloneTemplateModal({ open, onClose }: { open: boolean; o
                 const fh = (footerPct / 100) * workH;
                 return (<>
                   {trimTop > 0 && <div className="pointer-events-none absolute inset-x-0 top-0 bg-black/70" style={{ height: `${trimTop}%` }}>
-                    <span className="absolute left-1 top-1 rounded bg-zinc-500 px-1.5 py-0.5 text-[10px] font-bold text-white">✂ kata hua</span>
+                    <span className="absolute left-1 top-1 rounded bg-zinc-500 px-1.5 py-0.5 text-[10px] font-bold text-white"> kata hua</span>
                   </div>}
                   {trimBottom > 0 && <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-black/70" style={{ height: `${trimBottom}%` }}>
-                    <span className="absolute bottom-1 left-1 rounded bg-zinc-500 px-1.5 py-0.5 text-[10px] font-bold text-white">✂ kata hua</span>
+                    <span className="absolute bottom-1 left-1 rounded bg-zinc-500 px-1.5 py-0.5 text-[10px] font-bold text-white"> kata hua</span>
                   </div>}
                   {trimLeft > 0 && <div className="pointer-events-none absolute inset-y-0 left-0 bg-black/70" style={{ width: `${trimLeft}%` }} />}
                   {trimRight > 0 && <div className="pointer-events-none absolute inset-y-0 right-0 bg-black/70" style={{ width: `${trimRight}%` }} />}
@@ -243,16 +243,16 @@ export default function CloneTemplateModal({ open, onClose }: { open: boolean; o
               <input type="range" min={0} max={60} value={footerPct} onChange={(e) => setFooterPct(+e.target.value)} className="w-full accent-sky-400" />
             </Field>
             <div className="grid grid-cols-2 gap-2">
-              <Field label={`✂ Upar se kaato ${trimTop}%`} hint="Bill ke upar table/device dikhe to">
+              <Field label={` Upar se kaato ${trimTop}%`} hint="Bill ke upar table/device dikhe to">
                 <input type="range" min={0} max={40} value={trimTop} onChange={(e) => setTrimTop(+e.target.value)} className="w-full accent-zinc-400" />
               </Field>
-              <Field label={`✂ Neeche se kaato ${trimBottom}%`} hint="Ungli/table aaya ho to">
+              <Field label={` Neeche se kaato ${trimBottom}%`} hint="Ungli/table aaya ho to">
                 <input type="range" min={0} max={40} value={trimBottom} onChange={(e) => setTrimBottom(+e.target.value)} className="w-full accent-zinc-400" />
               </Field>
-              <Field label={`✂ Baen kinari ${trimLeft}%`} hint="Side me table dikhe to">
+              <Field label={` Baen kinari ${trimLeft}%`} hint="Side me table dikhe to">
                 <input type="range" min={0} max={25} value={trimLeft} onChange={(e) => setTrimLeft(+e.target.value)} className="w-full accent-zinc-400" />
               </Field>
-              <Field label={`✂ Dayen kinari ${trimRight}%`} hint="Side me table dikhe to">
+              <Field label={` Dayen kinari ${trimRight}%`} hint="Side me table dikhe to">
                 <input type="range" min={0} max={25} value={trimRight} onChange={(e) => setTrimRight(+e.target.value)} className="w-full accent-zinc-400" />
               </Field>
             </div>
@@ -290,7 +290,7 @@ export default function CloneTemplateModal({ open, onClose }: { open: boolean; o
           </div>
           <div className="rounded-xl border border-line bg-surface2/40 p-3 lg:col-span-2">
             <div className="flex flex-wrap items-center gap-2">
-              <p className="text-sm font-bold text-ink">📝 Photo se naam-pata padho <span className="font-normal text-ink3">(OCR)</span></p>
+              <p className="text-sm font-bold text-ink"> Photo se naam-pata padho <span className="font-normal text-ink3">(OCR)</span></p>
               {ocr.status === 'idle' && <>
                 <button className="btn-primary ml-auto !py-1.5 text-xs" onClick={runOcr}><ScanText size={14} /> Text padho</button>
               </>}
@@ -309,7 +309,7 @@ export default function CloneTemplateModal({ open, onClose }: { open: boolean; o
                 <p className="mt-1 text-[11px] text-ink3">{ocr.note} {Math.round(ocr.progress * 100)}%</p>
               </div>
             )}
-            {ocr.status === 'error' && <p className="mt-2 rounded-lg bg-bad/10 p-2 text-[11px] text-bad">⚠️ {ocr.error}</p>}
+            {ocr.status === 'error' && <p className="mt-2 rounded-lg bg-bad/10 p-2 text-[11px] text-bad"> {ocr.error}</p>}
             {ocr.status === 'done' && ocr.parsed && (
               <div className="mt-2 space-y-2">
                 <div className="grid gap-1.5 text-[11px] sm:grid-cols-2">

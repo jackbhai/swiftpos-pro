@@ -1,11 +1,11 @@
 /** Table QR ordering (Phase I) — imandari wala minimal design:
- *  QR me dukaan ke shared-DB ki PUBLIC config (Supabase anon key /
- *  Firebase web key — ye keys design se hi public hoti hain) + table
- *  number hota hai. Customer ka phone menu snapshot padhta hai
- *  (`qrMenu` table, jo dukaan Settings/Tables se publish karti hai)
- *  aur order `liveOrders` table me daalta hai — wahi feed jo
- *  kitchen/counter screens padhti hain. DB na juda ho to order page
- *  saaf kehta hai "ye dukaan abhi QR order nahi leti". */
+ * QR me dukaan ke shared-DB ki PUBLIC config (Supabase anon key /
+ * Firebase web key — ye keys design se hi public hoti hain) + table
+ * number hota hai. Customer ka phone menu snapshot padhta hai
+ * (`qrMenu` table, jo dukaan Settings/Tables se publish karti hai)
+ * aur order `liveOrders` table me daalta hai — wahi feed jo
+ * kitchen/counter screens padhti hain. DB na juda ho to order page
+ * saaf kehta hai "ye dukaan abhi QR order nahi leti". */
 import { getAdapter, type CloudConfig } from '@/lib/cloud/providers';
 import type { LiveOrder, Product } from '@/db/types';
 

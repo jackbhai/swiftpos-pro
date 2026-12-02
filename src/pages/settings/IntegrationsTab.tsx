@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react';
+
+import { BrandLogo } from '@/components/icons';
 import { CheckCircle2, XCircle, Plug, Unplug, ChevronRight, ExternalLink, Copy, ShieldCheck, Clock3, Wallet, Sparkles, Loader2, Lock } from 'lucide-react';
 import { Card, SectionTitle, Badge, Modal, Toggle, Input } from '@/components/ui';
 import { INTEGRATIONS, MODE_LABEL, integrationState, saveIntegration, disconnectIntegration, setIntegrationToggle, type IntegrationDef } from '@/lib/integrations';
@@ -53,7 +55,7 @@ export default function IntegrationsTab() {
                 <button key={d.id} onClick={() => setOpenId(d.id)}
                   className="group rounded-2xl border border-line bg-surface p-4 text-left shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:border-brand/50 hover:shadow-glow">
                   <div className="flex items-start gap-3">
-                    <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-surface3 to-surface2 text-2xl ring-1 ring-line">{d.emoji}</div>
+                    <BrandLogo brand={d.brand} size={48} />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
                         <span className="truncate font-bold">{d.name}</span>
@@ -108,14 +110,14 @@ function Wizard({ def, onClose }: { def: IntegrationDef; onClose: () => void }) 
     if (r.extraCfg) saveIntegration(def.id, { cfg: { ...cfg, ...r.extraCfg } });
     saveIntegration(def.id, { connected: r.ok, testedAt: Date.now(), lastMsg: r.message });
     setResult(r); setApplied(applyMsg); setBusy(false);
-    if (r.ok) toast(`${def.name} jud gaya ✅`);
+    if (r.ok) toast(`${def.name} jud gaya `);
   };
 
   const script = def.id === 'sheets' ? SHEETS_SCRIPT : def.id === 'gcal' ? GCAL_SCRIPT : null;
   const dots = [1, 2, 3];
 
   return (
-    <Modal open onClose={onClose} title={`${def.emoji} ${def.name}`} wide
+    <Modal open onClose={onClose} title={def.name} wide
       footer={<div className="flex items-center justify-between gap-2">
         <span className="inline-flex items-center gap-1.5 text-[11px] text-ink3"><ShieldCheck size={13} /> Keys sirf isi device par rehti hain</span>
         <div className="flex gap-2">
@@ -205,7 +207,7 @@ function Wizard({ def, onClose }: { def: IntegrationDef; onClose: () => void }) 
                 <div className="flex items-start gap-3">
                   {(result?.ok ?? saved?.connected) ? <CheckCircle2 className="mt-0.5 shrink-0 text-ok" size={26} /> : <XCircle className="mt-0.5 shrink-0 text-bad" size={26} />}
                   <div>
-                    <div className="font-bold">{(result?.ok ?? saved?.connected) ? 'Ho gaya! Jud gaya ✅' : 'Abhi nahi juda'}</div>
+                    <div className="font-bold">{(result?.ok ?? saved?.connected) ? 'Ho gaya! Jud gaya ' : 'Abhi nahi juda'}</div>
                     <p className="mt-0.5 text-sm text-ink2">{result?.message || saved?.lastMsg}</p>
                     {!result?.ok && result?.code && TEST_EXPLAIN[result.code] && <p className="mt-1.5 text-sm">{lt(TEST_EXPLAIN[result.code], lang)}</p>}
                     {applied && <p className="mt-1.5 text-sm text-ok">{applied}</p>}

@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { WhatsAppGlyph } from '@/components/icons';
 import { Printer, RotateCcw, MessageCircle, Trash2 } from 'lucide-react';
 import { Modal, Badge, Field, Input } from '@/components/ui';
 import { db } from '@/db/db';
@@ -41,7 +42,7 @@ export default function SaleDetailModal({ sale, onClose }: { sale: Sale | null; 
     <>
       <Modal open={!!sale} onClose={onClose} title={sale?.invoiceNo} wide
         footer={sale && <div className="flex flex-wrap gap-2">
-          <button className="btn-soft flex-1" onClick={() => setShare(sale)}><MessageCircle size={15} /> WhatsApp</button>
+          <button className="btn-soft flex-1" onClick={() => setShare(sale)}><WhatsAppGlyph size={16} /> WhatsApp</button>
           <button className="btn-soft flex-1" onClick={() => setReceiptView({ sale, tpl: s.defaultTemplate })}><Printer size={15} /> {tt('Thermal')}</button>
           <button className="btn-soft flex-1" onClick={() => setReceiptView({ sale, tpl: s.a4Template })}><Printer size={15} /> A4</button>
           {sale.status === 'completed' && (
@@ -135,7 +136,7 @@ export function PayLinkBox({ sale }: { sale: Sale }) {
   };
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-xl border border-brand/30 bg-brand/5 px-3 py-2.5 text-xs">
-      <span>Payment link ({sale.payLink!.provider}): <Badge tone={status === 'paid' ? 'ok' : status === 'expired' ? 'bad' : 'warn'}>{status === 'paid' ? 'PAID ✅' : status}</Badge></span>
+      <span>Payment link ({sale.payLink!.provider}): <Badge tone={status === 'paid' ? 'ok' : status === 'expired' ? 'bad' : 'warn'}>{status === 'paid' ? 'PAID ✓' : status}</Badge></span>
       <a className="text-brand underline" href={sale.payLink!.url} target="_blank" rel="noreferrer">Link kholo</a>
       {status !== 'paid' && <button className="btn-soft ml-auto px-3 py-1.5" disabled={busy} onClick={check}>{busy ? 'Check ho raha…' : 'Payment check karo'}</button>}
     </div>
@@ -151,8 +152,8 @@ const Line = ({ label, v }: any) => {
 };
 
 /** Sale VOID (delete) — confirm ke bina kuch ulta nahi hota. Confirm par
- *  voidSale() stock wapas, khata ulta, points ulta kar deta hai; sale
- *  record VOID badge ke saath rehta hai, mit-ta nahi. */
+ * voidSale() stock wapas, khata ulta, points ulta kar deta hai; sale
+ * record VOID badge ke saath rehta hai, mit-ta nahi. */
 export function VoidModal({ sale, onClose }: { sale: Sale; onClose: () => void }) {
   const tt = useT();
   const [reason, setReason] = useState('');

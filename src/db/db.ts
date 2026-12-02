@@ -9,8 +9,8 @@ import type {
 } from './types';
 
 /** Cloud sync me jaane wali tables — ek hi canonical list. Sync engine
- *  (lib/cloud/engine) yahi SYNC_TABLES naam se re-export karta hai, aur
- *  neeche ke delete-hooks bhi sirf inhi tables par lagte hain. */
+ * (lib/cloud/engine) yahi SYNC_TABLES naam se re-export karta hai, aur
+ * neeche ke delete-hooks bhi sirf inhi tables par lagte hain. */
 export const SYNC_TABLE_NAMES = [
   'products', 'sales', 'customers', 'vendors', 'purchaseOrders', 'expenses', 'stockLogs',
   'coupons', 'staff', 'shifts', 'restaurantTables', 'quotes', 'ledger', 'orders',
@@ -86,8 +86,8 @@ export class SwiftDB extends Dexie {
   tombstones!: DexTable<Tombstone, string>;
 
   /** true ho to deleting-hooks tombstone NAHI banate — cloud se aaya
-   *  tombstone apply karte waqt engine ise set karta hai, warna delete
-   *  ping-pong ki tarah devices ke beech ghumta rahega. */
+   * tombstone apply karte waqt engine ise set karta hai, warna delete
+   * ping-pong ki tarah devices ke beech ghumta rahega. */
   suppressTombstones = false;
 
   constructor() {

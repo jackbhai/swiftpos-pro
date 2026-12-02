@@ -7,8 +7,8 @@ export interface Product {
   name: string;
   sku: string;
   /** First-class item kind: 'product' is stock-tracked, 'service' is labour/
-   *  time (haircut, repair, job-card work) and never touches stock.
-   *  Optional for migration safety — itemKind() resolves legacy rows. */
+   * time (haircut, repair, job-card work) and never touches stock.
+   * Optional for migration safety — itemKind() resolves legacy rows. */
   kind?: ItemKind;
   /** Service length in minutes (salon/spa/repair estimates). */
   durationMin?: number;
@@ -16,28 +16,28 @@ export interface Product {
   commissionPct?: number;
   barcode?: string;
   /** Pharmacy: salt / composition (generic name). Searchable; drives
-   *  same-salt substitute suggestions. Legacy imports kept it in tags —
-   *  saltOf() in lib/pharmacy falls back to those. */
+   * same-salt substitute suggestions. Legacy imports kept it in tags —
+   * saltOf() in lib/pharmacy falls back to those. */
   salt?: string;
   /** Pharmacy: typical days one sale of this item lasts a patient —
-   *  default for the refill-reminder calculation (line meta overrides). */
+   * default for the refill-reminder calculation (line meta overrides). */
   daysSupply?: number;
   /** Electronics: default warranty period in months (register view). */
   warrantyMonths?: number;
   /** Salon services: stock items consumed when this service is billed
-   *  (e.g. one facial uses 20ml serum) — auto-deducted at finalize. */
+   * (e.g. one facial uses 20ml serum) — auto-deducted at finalize. */
   consumables?: { productId: ID; qty: number }[];
   /** Salon packages: buying this item credits the customer with N visits
-   *  of `packageServiceId` (defaults to this item itself when it is a
-   *  service). Visits are redeemed at the POS against a PackageAccount. */
+   * of `packageServiceId` (defaults to this item itself when it is a
+   * service). Visits are redeemed at the POS against a PackageAccount. */
   packageVisits?: number;
   packageServiceId?: ID;
   /** Garage services: days after delivery when the next service falls
-   *  due — drives the service-due reminder (settings default otherwise). */
+   * due — drives the service-due reminder (settings default otherwise). */
   serviceDueDays?: number;
   /** Live screens (Phase F): kis station/counter par ye item banta hai —
-   *  Kitchen, Tandoor, Mithai Counter, Packing… Khali ho to category
-   *  mapping, phir default station lagta hai (lib/live/stations). */
+   * Kitchen, Tandoor, Mithai Counter, Packing… Khali ho to category
+   * mapping, phir default station lagta hai (lib/live/stations). */
   station?: string;
   category: string;
   unit: string;
@@ -54,13 +54,13 @@ export interface Product {
   active: boolean;
   trackStock: boolean;
   batch?: string;
-  expiry?: string;      // ISO date
+  expiry?: string; // ISO date
   rack?: string;
-  image?: string;       // emoji or data-uri
+  image?: string; // emoji or data-uri
   tags?: string[];
   /** Kis raaste se ye item aaya — 'seed100' = Settings ke testing-wale
-   *  100 main items. Isi nishan se "seed wale items hatao" sirf unhi ko
-   *  chunta hai, user ke apne items ko kabhi nahi. */
+   * 100 main items. Isi nishan se "seed wale items hatao" sirf unhi ko
+   * chunta hai, user ke apne items ko kabhi nahi. */
   source?: string;
   variants?: { name: string; price: number; stock: number }[];
   createdAt: number;
@@ -68,20 +68,20 @@ export interface Product {
 }
 
 export interface CartLine {
-  id: ID;               // line id
+  id: ID; // line id
   productId: ID;
   name: string;
   qty: number;
-  price: number;        // unit price after price-override
+  price: number; // unit price after price-override
   basePrice: number;
   cost: number;
   gst: number;
   unit: string;
-  discount: number;     // absolute per-line discount
+  discount: number; // absolute per-line discount
   note?: string;
   variant?: string;
   /** Snapshot of the item kind at billing time — receipts group services
-   *  and products separately, and services never move stock. */
+   * and products separately, and services never move stock. */
   kind?: ItemKind;
   /** Worker who performed this service line (Phase D worker-service). */
   workerId?: ID;
@@ -91,8 +91,8 @@ export interface CartLine {
   /** Per-line capture values (pharmacy batch/expiry, salon stylist, garage labour…). */
   meta?: Record<string, string>;
   /** Stock snapshot at add time (stock-tracked product lines only):
-   *  the cart caps quantity at stockCap — out-of-stock items can
-   *  never be billed beyond what the shelf actually holds. */
+   * the cart caps quantity at stockCap — out-of-stock items can
+   * never be billed beyond what the shelf actually holds. */
   trackStock?: boolean;
   stockCap?: number;
 }
@@ -125,19 +125,19 @@ export interface Sale {
   tendered?: number;
   change?: number;
   /** Customer Balance (khata) ke asar — teeno ka hisaab customer.credit
-   *  se hi chalta hai (credit>0 = baki, credit<0 = jama/advance):
-   *  balanceDeposit = change graahak ke khate me jama hua (cash wapas
-   *  nahi gaya); balanceUsed = graahak ki purani jama is bill me adjust
-   *  hui; khataAfter = is bill ke baad ka customer.credit (receipt par
-   *  kul haalat chhapne ke liye). */
+   * se hi chalta hai (credit>0 = baki, credit<0 = jama/advance):
+   * balanceDeposit = change graahak ke khate me jama hua (cash wapas
+   * nahi gaya); balanceUsed = graahak ki purani jama is bill me adjust
+   * hui; khataAfter = is bill ke baad ka customer.credit (receipt par
+   * kul haalat chhapne ke liye). */
   balanceDeposit?: number;
   balanceUsed?: number;
   khataAfter?: number;
   customerId?: ID;
   customerName?: string;
   /** Graahak ka phone sale ke samay ka snapshot — WhatsApp share
-   *  seedha usi number par khulta hai. Purani sales par nahi hai;
-   *  wahan customer record se nikaala jata hai. */
+   * seedha usi number par khulta hai. Purani sales par nahi hai;
+   * wahan customer record se nikaala jata hai. */
   customerPhone?: string;
   staffId?: ID;
   staffName?: string;
@@ -145,26 +145,26 @@ export interface Sale {
   status: 'completed' | 'refunded' | 'partial-refund' | 'void';
   refundedAmount?: number;
   /** Sale void (delete) ka record — sale mit-ti nahi, VOID mark hoti
-   *  hai aur saara hisaab (stock/khata/points) ulta ho jata hai. */
+   * hai aur saara hisaab (stock/khata/points) ulta ho jata hai. */
   voidedAt?: number;
   voidReason?: string;
   pointsEarned?: number;
   pointsRedeemed?: number;
   /** Exchange / buyback: an old item taken back against this bill. Its
-   *  value was deducted from the payable total (see computeTotals). */
+   * value was deducted from the payable total (see computeTotals). */
   exchange?: { description: string; value: number };
   /** Phase G: online payment link is bill ke liye bana tha (gateway se). */
   payLink?: { provider: string; id: string; url: string; status: 'created' | 'paid' | 'expired'; ts: number };
   /** Phase G: GSP se bana e-invoice IRN (sirf B2B par). */
   irn?: string;
   /** Phase I: kis branch par bill kata (Settings me chuna hua current
-   *  branch) — franchise royalty report isi par tikti hai. Purani sales
-   *  par ye nahi hai, wo "Main / purani" bucket me jati hain. */
+   * branch) — franchise royalty report isi par tikti hai. Purani sales
+   * par ye nahi hai, wo "Main / purani" bucket me jati hain. */
   branchId?: ID;
   branchName?: string;
   shiftId?: ID;
   channel?: 'counter' | 'delivery' | 'takeaway' | 'online';
-  meta?: Record<string, any>;   // system-specific capture (table, Rx, IMEI, vehicle…)
+  meta?: Record<string, any>; // system-specific capture (table, Rx, IMEI, vehicle…)
   synced?: boolean;
 }
 
@@ -180,7 +180,7 @@ export interface Customer {
   notes?: string;
   tags?: string[];
   points: number;
-  credit: number;        // outstanding due
+  credit: number; // outstanding due
   creditLimit?: number;
   totalSpend: number;
   visits: number;
@@ -193,9 +193,9 @@ export interface Vendor {
   id: ID; name: string; phone?: string; email?: string; gstin?: string;
   address?: string; payable: number; notes?: string; createdAt: number;
   /** Pharmacy: drug licence (20B/21B) — receiving from an expired-licence
-   *  distributor only WARNS (Freedom First), kabhi block nahi karta. */
+   * distributor only WARNS (Freedom First), kabhi block nahi karta. */
   licenceNo?: string;
-  licenceValidTill?: string;   // ISO date
+  licenceValidTill?: string; // ISO date
 }
 
 export interface POItem { productId: ID; name: string; qty: number; cost: number; received: number }
@@ -229,9 +229,9 @@ export interface Staff {
   id: ID; name: string; pin: string; role: 'owner' | 'manager' | 'cashier';
   active: boolean; commissionPct?: number; createdAt: number;
   /* Phase I — statutory / bank details (PF ECR, ESI, bank disbursement
-   *  file ke liye; khali hon to export me warning list banti hai). */
-  uan?: string;              // PF Universal Account Number
-  esiNo?: string;            // ESI insurance number
+   * file ke liye; khali hon to export me warning list banti hai). */
+  uan?: string; // PF Universal Account Number
+  esiNo?: string; // ESI insurance number
   bankAccount?: string;
   bankIfsc?: string;
   /** Phase I — Full & Final settlement kab hua (staff exit). */
@@ -240,30 +240,30 @@ export interface Staff {
   /* Worker-service profile (Phase D) — the same record powers login staff
    * and service workers (stylist / mechanic / technician). */
   phone?: string;
-  skill?: string;          // trade role label, e.g. 'Senior Stylist'
-  shiftIn?: string;        // '10:00'
-  shiftOut?: string;       // '19:00'
-  joinedAt?: string;       // ISO date
+  skill?: string; // trade role label, e.g. 'Senior Stylist'
+  shiftIn?: string; // '10:00'
+  shiftOut?: string; // '19:00'
+  joinedAt?: string; // ISO date
   notes?: string;
 }
 
 /** One money movement for a service worker: commission earned on a bill
- *  line, an advance taken, or a payout that settles what was due. */
+ * line, an advance taken, or a payout that settles what was due. */
 export interface WorkerLedgerEntry {
   id: ID; ts: number;
   workerId: ID; workerName: string;
   type: 'commission' | 'advance' | 'payout' | 'adjustment';
-  amount: number;                    // always positive; type gives direction
+  amount: number; // always positive; type gives direction
   saleId?: ID; invoiceNo?: string;
   serviceId?: ID; serviceName?: string;
   customerId?: ID; customerName?: string;
-  lineAmount?: number;               // bill-line total the commission came from
-  pct?: number;                      // commission % applied
-  period?: string;                   // YYYY-MM the entry settles (payouts)
+  lineAmount?: number; // bill-line total the commission came from
+  pct?: number; // commission % applied
+  period?: string; // YYYY-MM the entry settles (payouts)
   note?: string;
   /** Phase I — advance par EMI schedule: har mahine kitna katega aur
-   *  kul kitna katna baki hai. Sirf 'advance' entries par lagta hai;
-   *  payroll settle hone par emiRemaining ghat-ta hai. */
+   * kul kitna katna baki hai. Sirf 'advance' entries par lagta hai;
+   * payroll settle hone par emiRemaining ghat-ta hai. */
   emiMonthly?: number;
   emiRemaining?: number;
 }
@@ -287,14 +287,14 @@ export interface Quote {
   lines: CartLine[]; total: number; validTill?: string; note?: string;
   status: 'open' | 'converted' | 'expired';
   /** Hardware/contractor flow: goods physically delivered against this
-   *  quote as an (unbilled) delivery challan at this timestamp. The quote
-   *  stays 'open' until it is converted to a bill. */
+   * quote as an (unbilled) delivery challan at this timestamp. The quote
+   * stays 'open' until it is converted to a bill. */
   challanAt?: number;
 }
 
 export interface LedgerEntry {
   id: ID; ts: number; party: 'customer' | 'vendor'; partyId: ID; partyName: string;
-  direction: 'in' | 'out';           // in = money received, out = money paid
+  direction: 'in' | 'out'; // in = money received, out = money paid
   amount: number; mode: PayMode; ref?: string; note?: string; by?: string;
   balanceAfter?: number;
 }
@@ -306,21 +306,21 @@ export interface Order {
   address?: string; tableId?: ID; rider?: string; note?: string; saleId?: ID;
   promisedAt?: number; readyAt?: number; deliveredAt?: number; prepMinutes?: number;
   /** Copy of the originating sale's capture meta (bakery order-for date,
-   *  advance paid, delivery slot…) so the board can sort and display it. */
+   * advance paid, delivery slot…) so the board can sort and display it. */
   meta?: Record<string, any>;
 }
 
 export interface Attendance {
-  id: ID; staffId: ID; staffName: string; date: string;   // YYYY-MM-DD
+  id: ID; staffId: ID; staffName: string; date: string; // YYYY-MM-DD
   inTs?: number; outTs?: number; minutes: number; status: 'present' | 'half' | 'absent' | 'leave';
   note?: string;
   /** Phase I — selfie attendance (opt-in): punch par camera photo
-   *  (chhoti data-URL), malik Month sheet me dekh sakta hai. */
+   * (chhoti data-URL), malik Month sheet me dekh sakta hai. */
   photoIn?: string;
   photoOut?: string;
   /** Phase I — geo-fence (opt-in): punch ki dukaan se doori (metre) aur
-   *  flag. Bahar hona sirf FLAG hota hai; block sirf malik ke alag
-   *  toggle par. */
+   * flag. Bahar hona sirf FLAG hota hai; block sirf malik ke alag
+   * toggle par. */
   geoInM?: number;
   geoOutM?: number;
   geoFlag?: 'inside' | 'outside';
@@ -338,9 +338,9 @@ export interface Recipe {
 }
 
 /** A prepaid service package bought by a customer (salon memberships):
- *  N visits of one service, drawn down one at a time at the POS. Created
- *  by finalizeSale when a packageVisits product is sold; redemptions are
- *  service lines whose meta.packageAccountId points here. */
+ * N visits of one service, drawn down one at a time at the POS. Created
+ * by finalizeSale when a packageVisits product is sold; redemptions are
+ * service lines whose meta.packageAccountId points here. */
 export interface PackageAccount {
   id: ID; customerId: ID; customerName: string;
   packageProductId: ID; packageName: string;
@@ -349,7 +349,7 @@ export interface PackageAccount {
   saleId?: ID; invoiceNo?: string; ts: number;
   expiresAt?: number;
   /** Phase I — membership freeze: is date tak package ruka hua hai
-   *  (validity utne din aage badh jati hai). */
+   * (validity utne din aage badh jati hai). */
   frozenUntil?: number;
   frozenDays?: number;
   /** Phase I — package kisi aur customer se transfer hokar aaya hai. */
@@ -380,7 +380,7 @@ export interface ServiceJob {
   estimate: number; finalAmount?: number; advance: number; technician?: string;
   promisedAt?: number; deliveredAt?: number; warrantyDays?: number; parts?: { name: string; qty: number; cost: number }[];
   /** Days after delivery when the next service is due (garage reminder).
-   *  Falls back to the shop-wide settings default when unset. */
+   * Falls back to the shop-wide settings default when unset. */
   dueDays?: number;
   note?: string;
 }
@@ -390,35 +390,35 @@ export interface Appointment {
   service: string; staffId?: ID; staffName?: string; price: number;
   status: 'booked' | 'confirmed' | 'arrived' | 'done' | 'no-show' | 'cancelled'; note?: string; createdAt: number;
   /** Phase I — resource-aware booking: chair / room / bay jo is slot
-   *  ke liye pakda gaya. Staff ke saath-saath iska bhi takrao dekha
-   *  jata hai (warning; block sirf malik ke toggle par). */
+   * ke liye pakda gaya. Staff ke saath-saath iska bhi takrao dekha
+   * jata hai (warning; block sirf malik ke toggle par). */
   resourceId?: ID;
   resourceName?: string;
   /** Phase I — no-show protection (opt-in): booking par liya gaya
-   *  advance/deposit aur uski haalat. Default: koi deposit nahi. */
+   * advance/deposit aur uski haalat. Default: koi deposit nahi. */
   deposit?: number;
   depositState?: 'none' | 'taken' | 'adjusted' | 'forfeited';
 }
 
 /** Phase I — bookable resources: salon chair, spa room, garage bay,
- *  clinic cabin… Appointment staff ke saath inhe bhi pakadta hai. */
+ * clinic cabin… Appointment staff ke saath inhe bhi pakadta hai. */
 export interface Resource {
   id: ID; name: string; kind: 'chair' | 'room' | 'bay' | 'table' | 'other';
   active: boolean; createdAt: number;
 }
 
 /** Phase I — salon waitlist: slot khali ho to intezaar wale customer
- *  ko 1-tap WhatsApp par offer jata hai. */
+ * ko 1-tap WhatsApp par offer jata hai. */
 export interface WaitlistEntry {
   id: ID; createdAt: number; customerName: string; phone?: string;
   service: string; staffId?: ID; staffName?: string; note?: string;
-  wantDate?: string;             // YYYY-MM-DD (preferred day)
+  wantDate?: string; // YYYY-MM-DD (preferred day)
   status: 'waiting' | 'offered' | 'booked' | 'dropped';
   offeredSlotTs?: number;
 }
 
 /** Phase I — client profile par structured notes: colour formula,
- *  allergy, pasand — tareekh + kis worker ne likha, ke saath. */
+ * allergy, pasand — tareekh + kis worker ne likha, ke saath. */
 export interface CustomerNote {
   id: ID; customerId: ID; ts: number;
   kind: 'formula' | 'note';
@@ -426,11 +426,11 @@ export interface CustomerNote {
 }
 
 /** Phase I — staff leave ki arzi: malik approve/reject karta hai;
- *  approved leave attendance me 'leave' bankar payroll LOP me
- *  apne aap gin jati hai. */
+ * approved leave attendance me 'leave' bankar payroll LOP me
+ * apne aap gin jati hai. */
 export interface LeaveRequest {
   id: ID; staffId: ID; staffName: string;
-  from: string; to: string;                 // ISO dates (inclusive)
+  from: string; to: string; // ISO dates (inclusive)
   type: 'casual' | 'sick' | 'paid' | 'unpaid';
   note?: string;
   status: 'pending' | 'approved' | 'rejected';
@@ -455,7 +455,7 @@ export interface WriteOff {
 }
 
 export interface Target {
-  id: ID; period: string;              // YYYY-MM
+  id: ID; period: string; // YYYY-MM
   scope: 'shop' | 'staff' | 'category';
   refId?: ID; refName?: string;
   metric: 'revenue' | 'profit' | 'bills' | 'items' | 'customers';
@@ -470,8 +470,8 @@ export interface Task {
 
 export interface Feedback {
   id: ID; ts: number; customerId?: ID; customerName?: string; phone?: string;
-  score: number;            // 0-10 NPS
-  rating: number;           // 1-5 stars
+  score: number; // 0-10 NPS
+  rating: number; // 1-5 stars
   comment?: string; tags?: string[]; saleId?: ID; billNo?: string;
   resolved?: boolean; reply?: string; source: 'counter' | 'whatsapp' | 'qr' | 'phone';
 }
@@ -492,9 +492,9 @@ export interface LiveOrderLine {
 export type LiveOrderStatus = 'new' | 'preparing' | 'ready' | 'packed' | 'delivered' | 'cancelled';
 
 /** Shared-DB par rehne wala live order. Billing device likhta hai,
- *  kitchen/counter/TV devices padhte aur status badalte hain. Ye local
- *  Dexie `orders` table se alag hai — wo hamesha ki tarah local chalta
- *  hai; ye sirf tab banta hai jab database juda ho. */
+ * kitchen/counter/TV devices padhte aur status badalte hain. Ye local
+ * Dexie `orders` table se alag hai — wo hamesha ki tarah local chalta
+ * hai; ye sirf tab banta hai jab database juda ho. */
 export interface LiveOrder {
   id: ID;
   orderNo: string;
@@ -518,14 +518,14 @@ export interface SyncState {
   table: string; lastPush: number; lastPull: number;
   pushed: number; pulled: number; failed: number; lastError?: string;
   /** cursorV=2 ka matlab: lastPull SERVER cursor hai. Iske bina wale purane
-   *  installs ka lastPull client-ghadi (Date.now) se bana tha — engine use
-   *  ek baar 0 par reset karke dobara pull karta hai (merge idempotent). */
+   * installs ka lastPull client-ghadi (Date.now) se bana tha — engine use
+   * ek baar 0 par reset karke dobara pull karta hai (merge idempotent). */
   cursorV?: number;
 }
 
 /** Delete ka tombstone: syncable table se record delete ho to ye chhota sa
- *  nishan reh jata hai, taaki delete dusri devices tak bhi pahunche. Push
- *  hote hi saaf ho jata hai. id = "<table>:<rowId>". */
+ * nishan reh jata hai, taaki delete dusri devices tak bhi pahunche. Push
+ * hote hi saaf ho jata hai. id = "<table>:<rowId>". */
 export interface Tombstone {
   id: string; table: string; rowId: string; updatedAt: number;
 }

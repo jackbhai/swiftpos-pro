@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+
+import { TutorialIcon } from '@/components/icons';
 import { Card, SectionTitle, Modal } from '@/components/ui';
 import GuideLangToggle from '@/components/GuideLangToggle';
 import { useGuideLang, lt } from '@/lib/guideLang';
@@ -12,7 +14,7 @@ import { cx } from '@/lib/format';
  * steps ek-ek karke Aage/Peeche se badhte hain, bilkul naya user haath
  * pakad kar seekh sakta hai. Neeche saare steps ek saath dekhne ka raasta bhi hai.
  * (Screen par ungli rakhkar ghumane wala spotlight-tour NAHI hai — ye
- *  pager + centre hai.)
+ * pager + centre hai.)
  */
 export default function TutorialCentre({ autoOpenFirst = false }: { autoOpenFirst?: boolean }) {
   const [lang] = useGuideLang();
@@ -30,7 +32,7 @@ export default function TutorialCentre({ autoOpenFirst = false }: { autoOpenFirs
   return (
     <Card>
       <SectionTitle
-        title="🎓 Tutorial Centre — har cheez step-by-step"
+        title=" Tutorial Centre — har cheez step-by-step"
         sub={`${TUTORIAL_TOPICS.length} topics — har feature ka kya, kaise aur ek kaam ki tip`}
         right={<GraduationCap className="text-brand" size={20} />}
       />
@@ -39,14 +41,14 @@ export default function TutorialCentre({ autoOpenFirst = false }: { autoOpenFirs
         {TUTORIAL_TOPICS.map((t) => (
           <button key={t.id} onClick={() => open(t)}
             className="rounded-xl border border-line p-3 text-left transition hover:border-brand/50 hover:bg-brand/5">
-            <p className="text-sm font-bold text-ink">{t.icon} {lt(t.title, lang)}</p>
+            <p className="flex items-center gap-1.5 text-sm font-bold text-ink"><TutorialIcon icon={t.icon} /> {lt(t.title, lang)}</p>
             <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-ink3">{lt(t.what, lang)}</p>
             <p className="mt-1.5 text-[10px] font-semibold uppercase tracking-wide text-brand">{t.steps.length} steps →</p>
           </button>
         ))}
       </div>
 
-      <Modal open={!!topic} onClose={() => setTopic(null)} title={topic ? `${topic.icon} ${lt(topic.title, lang)}` : ''} wide
+      <Modal open={!!topic} onClose={() => setTopic(null)} title={topic ? lt(topic.title, lang) : ''} wide
         footer={topic ? (
           <div className="flex items-center gap-2">
             <button className="btn-ghost" disabled={stepIdx === 0} onClick={() => setStepIdx((i) => Math.max(0, i - 1))}>

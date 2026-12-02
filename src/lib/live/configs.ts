@@ -1,12 +1,12 @@
 /** Per-niche live screen configs — F2 engine ek hai, har trade ki
- *  screen usi par apne naam/labels ke saath chalti hai. Koi niche ke
- *  liye alag codebase nahi. */
+ * screen usi par apne naam/labels ke saath chalti hai. Koi niche ke
+ * liye alag codebase nahi. */
 import type { SystemId } from '@/lib/systems';
 import type { LiveOrderStatus } from '@/db/types';
 
 export type LiveKind = 'food' | 'packing' | 'salon' | 'garage' | 'repair' | 'board';
 
-export interface LiveBoardColumn { status: LiveOrderStatus; label: string; emoji: string }
+export interface LiveBoardColumn { status: LiveOrderStatus; label: string; icon: string }
 
 export interface LiveConfig {
   kind: LiveKind;
@@ -18,7 +18,7 @@ export interface LiveConfig {
   kitchenTitle: string;
   counterTitle: string;
   /** Order number ki jagah board par kya bade aksharon me dikhe
-   *  (garage: gaadi/item, salon: customer). */
+   * (garage: gaadi/item, salon: customer). */
   boardIdLabel: string;
   workerTitle?: string;
   queueTitle?: string;
@@ -26,15 +26,15 @@ export interface LiveConfig {
 }
 
 const FOOD_COLUMNS: LiveBoardColumn[] = [
-  { status: 'preparing', label: 'Ban raha hai', emoji: '👨‍🍳' },
-  { status: 'ready', label: 'Taiyaar hai', emoji: '🔔' },
-  { status: 'packed', label: 'Pack ho gaya', emoji: '📦' },
+  { status: 'preparing', label: 'Ban raha hai', icon: 'chef' },
+  { status: 'ready', label: 'Taiyaar hai', icon: 'bell' },
+  { status: 'packed', label: 'Pack ho gaya', icon: 'package' },
 ];
 
 const PACK_COLUMNS: LiveBoardColumn[] = [
-  { status: 'preparing', label: 'Pack ho raha hai', emoji: '🧺' },
-  { status: 'ready', label: 'Taiyaar hai', emoji: '🔔' },
-  { status: 'packed', label: 'Pack ho gaya', emoji: '📦' },
+  { status: 'preparing', label: 'Pack ho raha hai', icon: 'basket' },
+  { status: 'ready', label: 'Taiyaar hai', icon: 'bell' },
+  { status: 'packed', label: 'Pack ho gaya', icon: 'package' },
 ];
 
 const FOOD: LiveConfig = {
@@ -79,9 +79,9 @@ export const LIVE_CONFIGS: Record<SystemId, LiveConfig> = {
     defaultStation: 'Counter',
     boardTitle: 'Waiting Area',
     boardColumns: [
-      { status: 'preparing', label: 'Service chal rahi hai', emoji: '💇' },
-      { status: 'ready', label: 'Number aa gaya', emoji: '🔔' },
-      { status: 'packed', label: 'Ho gaya', emoji: '✅' },
+      { status: 'preparing', label: 'Service chal rahi hai', icon: '' },
+      { status: 'ready', label: 'Number aa gaya', icon: 'bell' },
+      { status: 'packed', label: 'Ho gaya', icon: '' },
     ],
     kitchenTitle: 'Counter Screen',
     counterTitle: 'Counter Screen',
@@ -95,9 +95,9 @@ export const LIVE_CONFIGS: Record<SystemId, LiveConfig> = {
     defaultStation: 'Workshop',
     boardTitle: 'Gaadi Status',
     boardColumns: [
-      { status: 'preparing', label: 'Kaam chal raha hai', emoji: '🔧' },
-      { status: 'ready', label: 'Taiyaar hai', emoji: '🔔' },
-      { status: 'packed', label: 'De di gayi', emoji: '🚗' },
+      { status: 'preparing', label: 'Kaam chal raha hai', icon: '' },
+      { status: 'ready', label: 'Taiyaar hai', icon: 'bell' },
+      { status: 'packed', label: 'De di gayi', icon: '' },
     ],
     kitchenTitle: 'Workshop Screen',
     counterTitle: 'Counter Screen',
@@ -110,9 +110,9 @@ export const LIVE_CONFIGS: Record<SystemId, LiveConfig> = {
     defaultStation: 'Repair Counter',
     boardTitle: 'Repair Status',
     boardColumns: [
-      { status: 'preparing', label: 'Repair chal raha hai', emoji: '🔧' },
-      { status: 'ready', label: 'Taiyaar hai', emoji: '🔔' },
-      { status: 'packed', label: 'De diya gaya', emoji: '✅' },
+      { status: 'preparing', label: 'Repair chal raha hai', icon: '' },
+      { status: 'ready', label: 'Taiyaar hai', icon: 'bell' },
+      { status: 'packed', label: 'De diya gaya', icon: '' },
     ],
     kitchenTitle: 'Repair Screen',
     counterTitle: 'Repair Counter',

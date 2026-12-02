@@ -3,20 +3,20 @@
  *
  * Pehle PIN plain rakha jata tha (seed: Owner 1234 / Manager 2222 /
  * Cashier 1111) aur LockScreen plain `===` se milata tha. Ab:
- *  - PIN hamesha salted SHA-256 hash me store hota hai: `s256$<salt>$<hex>`
- *  - Hash ke liye ek chhota sa khud ka SHA-256 hai (neeche) — WebCrypto
- *    `subtle` async hai aur har jagah (purane WebView, tests) ek sa
- *    bartav chahiye tha; ye sync implementation har jagah ek hi format
- *    deti hai. IMAANDAARI: ye sirf at-rest suraksha hai — 4-digit PIN
- *    koi bhi hash tod sakta hai brute-force se; asal fayda ye hai ki
- *    database/settings khul jane par PIN seedha padha nahi jata, aur
- *    LockScreen ki attempt-limit guessing ko rok-ti hai.
- *  - Purani plain wali installs: sahi jagah par verify/migrate hota hai
- *    (LockScreen login par, aur app start par migrateStoredPins() —
- *    plain value pata hai, isliye bina user ko pareshan kiye hash ho
- *    jata hai).
- *  - Default PIN abhi bhi laga ho to pehle successful unlock ke baad
- *    naya PIN rakhna lazmi hai (LockScreen, bina skip ke).
+ * - PIN hamesha salted SHA-256 hash me store hota hai: `s256$<salt>$<hex>`
+ * - Hash ke liye ek chhota sa khud ka SHA-256 hai (neeche) — WebCrypto
+ * `subtle` async hai aur har jagah (purane WebView, tests) ek sa
+ * bartav chahiye tha; ye sync implementation har jagah ek hi format
+ * deti hai. IMAANDAARI: ye sirf at-rest suraksha hai — 4-digit PIN
+ * koi bhi hash tod sakta hai brute-force se; asal fayda ye hai ki
+ * database/settings khul jane par PIN seedha padha nahi jata, aur
+ * LockScreen ki attempt-limit guessing ko rok-ti hai.
+ * - Purani plain wali installs: sahi jagah par verify/migrate hota hai
+ * (LockScreen login par, aur app start par migrateStoredPins() —
+ * plain value pata hai, isliye bina user ko pareshan kiye hash ho
+ * jata hai).
+ * - Default PIN abhi bhi laga ho to pehle successful unlock ke baad
+ * naya PIN rakhna lazmi hai (LockScreen, bina skip ke).
  */
 import { db } from '@/db/db';
 import { useSettings } from '@/store/settings';
@@ -82,7 +82,7 @@ export function isHashedPin(stored?: string | null): boolean {
   return !!stored && stored.startsWith(PREFIX);
 }
 /** input ko stored se milao. stored purana plain ho to bhi chalta hai —
- *  `legacy: true` mile to caller use hash me migrate kar de. */
+ * `legacy: true` mile to caller use hash me migrate kar de. */
 export function verifyPin(input: string, stored?: string | null): { ok: boolean; legacy: boolean } {
   if (!stored || !input) return { ok: false, legacy: false };
   if (isHashedPin(stored)) {
@@ -99,8 +99,8 @@ export function isDefaultPin(stored?: string | null): boolean {
 }
 
 /** App start par ek baar: jahan bhi PIN abhi plain pada hai, use hash me
- *  badal do (plain value pata hai, user ko kuch karna nahi padta).
- *  Staff PINs + settings ka app-lock PIN dono cover hote hain. */
+ * badal do (plain value pata hai, user ko kuch karna nahi padta).
+ * Staff PINs + settings ka app-lock PIN dono cover hote hain. */
 export async function migrateStoredPins(): Promise<void> {
   try {
     const all = await db.staff.toArray();

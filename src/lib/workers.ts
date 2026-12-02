@@ -14,7 +14,7 @@ import { SERVICE_SYSTEMS } from './itemKind';
 type ToggleSettings = { workerServiceEnabled?: boolean | null };
 
 /** Is the worker-service module active? Explicit owner setting wins;
- *  otherwise it defaults ON for the service systems, OFF everywhere else. */
+ * otherwise it defaults ON for the service systems, OFF everywhere else. */
 export function workerServiceOn(s: ToggleSettings, systemId: string): boolean {
   if (typeof s.workerServiceEnabled === 'boolean') return s.workerServiceEnabled;
   return SERVICE_SYSTEMS.includes(systemId as any);
@@ -35,7 +35,7 @@ export function workerTerm(systemId: string): string {
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
 /** Commission % for one bill line. A per-service override on the product
- *  wins; then the worker's payroll rule; then the staff record default. */
+ * wins; then the worker's payroll rule; then the staff record default. */
 export function commissionPctFor(src: {
   productPct?: number | null;
   rulePct?: number | null;
@@ -94,9 +94,9 @@ export function buildCommissionEntries(
 }
 
 export interface WorkerPeriodStats {
-  servicesTotal: number;     // ₹ value of work performed (commission-entry lines)
-  servicesCount: number;     // number of commission entries (≈ services done)
-  customersServed: number;   // distinct customers on those entries
+  servicesTotal: number; // ₹ value of work performed (commission-entry lines)
+  servicesCount: number; // number of commission entries (≈ services done)
+  customersServed: number; // distinct customers on those entries
   commission: number;
   advances: number;
   payouts: number;
@@ -125,7 +125,7 @@ export function workerPeriodStats(
 }
 
 /** Salary actually earned in a month — pro-rated by attendance, exactly the
- *  way the Attendance payroll tab computes it (present = 1, half = 0.5). */
+ * way the Attendance payroll tab computes it (present = 1, half = 0.5). */
 export function salaryEarnedForMonth(
   rule: Pick<PayrollRule, 'monthlySalary'> | undefined,
   attendance: Pick<Attendance, 'staffId' | 'date' | 'status'>[],

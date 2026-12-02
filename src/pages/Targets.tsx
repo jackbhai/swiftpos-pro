@@ -81,7 +81,7 @@ export default function Targets() {
         {shopTarget && (
           <div className={cx('rounded-xl border p-3', onTrack ? 'border-ok/30 bg-ok/5' : 'border-bad/30 bg-bad/5')}>
             <p className="text-xs font-semibold text-ink">
-              {onTrack ? tt('✅ On track') : tt('⚠️ Behind target')} — {fmt(shopTarget, shopAchieved)} {tt('of')} {fmt(shopTarget, shopTarget.value)}
+              {onTrack ? tt(' On track') : tt(' Behind target')} — {fmt(shopTarget, shopAchieved)} {tt('of')} {fmt(shopTarget, shopTarget.value)}
             </p>
             <p className="mt-0.5 text-[11px] text-ink3">
               {tf('Aaj tak {p} pura hua · target hit karne ke liye baaki {days} din me roz {amount} chahiye.', { p: pct((shopAchieved / Math.max(1, shopTarget.value)) * 100), days: daysInMonth - dayNow, amount: money(needPerDay, s.currency) })}
@@ -115,7 +115,7 @@ export default function Targets() {
                   <div className={cx('h-full rounded-full', p >= 100 ? 'bg-ok' : ahead ? 'bg-brand' : 'bg-warn')} style={{ width: `${p}%` }} />
                   <div className="absolute top-0 h-full w-[2px] bg-ink3/60" style={{ left: `${expected}%` }} title={tt('Where you should be today')} />
                 </div>
-                <p className="mt-1 text-[10px] text-ink3">{ahead ? tt('Pace se aage 🎉') : tf('Pace se {p}% peeche', { p: (expected - p).toFixed(0) })}</p>
+                <p className="mt-1 text-[10px] text-ink3">{ahead ? tt('Pace se aage ') : tf('Pace se {p}% peeche', { p: (expected - p).toFixed(0) })}</p>
                 <div className="mt-2 flex gap-1.5">
                   <button className="btn-soft flex-1 px-2 py-1.5 text-xs" onClick={() => setEditor(t)}>{tt('Edit')}</button>
                   <button className="btn-ghost px-2 py-1.5 text-xs" onClick={async () => {

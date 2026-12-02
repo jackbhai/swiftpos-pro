@@ -3,8 +3,8 @@ import { hashPin } from '@/lib/pin';
 import type { Product, Customer, Vendor, Coupon, Staff, Sale, Expense, Table, LedgerEntry, Order } from './types';
 
 const CAT: Record<string, string> = {
-  Grocery: '🛒', Beverages: '🥤', Snacks: '🍿', Dairy: '🥛', Bakery: '🍞',
-  Personal: '🧴', Household: '🧹', Stationery: '✏️', Electronics: '🔌', Frozen: '🧊',
+  Grocery: 'icon:ShoppingCart', Beverages: 'icon:CupSoda', Snacks: 'icon:Popcorn', Dairy: 'icon:Milk', Bakery: 'icon:Croissant',
+  Personal: 'icon:SprayCan', Household: 'icon:Brush', Stationery: 'icon:Pencil', Electronics: 'icon:Plug', Frozen: 'icon:Snowflake',
 };
 
 export const CATEGORY_EMOJI = CAT;
@@ -62,7 +62,7 @@ const LAST = ['Sharma','Verma','Gupta','Singh','Khan','Patel','Reddy','Nair','Iy
 function rnd(n: number) { return Math.floor(Math.random() * n); }
 
 /** Unique customer names — first-name cycles fast, surname advances every
- *  full cycle, so no two seeded customers ever share a name. */
+ * full cycle, so no two seeded customers ever share a name. */
 export function seedCustomerNames(count: number): string[] {
   return Array.from({ length: count }, (_, i) =>
     `${FIRST[i % FIRST.length]} ${LAST[Math.floor(i / FIRST.length) % LAST.length]}`);

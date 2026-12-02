@@ -6,9 +6,9 @@ import { money } from '@/lib/format';
 import { useT, tf } from '@/lib/i18n';
 
 /** Customer-facing table QR order page — AppShell ke BAHAR, bina
- *  login ke. QR ke andar ki public DB config se menu snapshot padhta
- *  hai aur order seedha live feed (liveOrders) me daalta hai. Config
- *  na mile / menu na published ho to imandari se band sandesh. */
+ * login ke. QR ke andar ki public DB config se menu snapshot padhta
+ * hai aur order seedha live feed (liveOrders) me daalta hai. Config
+ * na mile / menu na published ho to imandari se band sandesh. */
 export default function QrOrder() {
   const tt = useT();
   const [params] = useSearchParams();
@@ -65,7 +65,7 @@ export default function QrOrder() {
         {state === 'sent' && (
           <div className="rounded-2xl border border-ok/40 bg-ok/10 p-6 text-center">
             <CheckCircle2 className="mx-auto mb-2 text-ok" size={32} />
-            <p className="font-bold">{tt('Order mil gaya! 🎉')}</p>
+            <p className="font-bold">{tt('Order mil gaya! ')}</p>
             <p className="mt-1 text-xs text-ink2">{tf('Aapka khana taiyaar ho raha hai — table {table} par hi serve hoga.', { table })}</p>
           </div>
         )}

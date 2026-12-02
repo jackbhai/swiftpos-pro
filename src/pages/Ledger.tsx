@@ -94,7 +94,7 @@ export default function Ledger() {
         <div className="mt-2"><SearchBar value={q} onChange={setQ} placeholder={tt('Name or phone…')} /></div>
       </Card>
 
-      {tab === 'customer' && (custRows.length === 0 ? <Empty title={tt('No outstanding balances')} sub="Sab hisaab clear hai 🎉" icon={<BookUser size={22} />} /> : (
+      {tab === 'customer' && (custRows.length === 0 ? <Empty title={tt('No outstanding balances')} sub="Sab hisaab clear hai " icon={<BookUser size={22} />} /> : (
         <Card pad={false}>
           {custRows.map((c: any) => (
             <div key={c.id} className="flex items-center gap-2 border-b border-line px-3 py-2.5 last:border-0">

@@ -1,6 +1,6 @@
 /** Complete business systems.
- *  Choosing a system re-wires the whole app: screens, wording, POS capture fields,
- *  billing defaults, dashboard focus and workflow — not just the shop name. */
+ * Choosing a system re-wires the whole app: screens, wording, POS capture fields,
+ * billing defaults, dashboard focus and workflow — not just the shop name. */
 import type { ShopTypeId } from './shopProfiles';
 
 export type SystemId =
@@ -24,16 +24,16 @@ export interface CaptureField {
 
 export interface BusinessSystem {
   id: SystemId;
-  base: ShopTypeId;              // wording profile reused from shopProfiles
-  label: string; short: string; emoji: string; blurb: string;
+  base: ShopTypeId; // wording profile reused from shopProfiles
+  label: string; short: string; icon: string; blurb: string;
   accent: 'cyan' | 'mint' | 'violet' | 'amber' | 'rose' | 'lime';
-  caps: CapKey[];                // capabilities switched ON
-  screens: string[];             // navigation whitelist (paths)
-  home: string[];                // quick-action tiles on dashboard
-  capture: CaptureField[];       // extra fields captured at billing
+  caps: CapKey[]; // capabilities switched ON
+  screens: string[]; // navigation whitelist (paths)
+  home: string[]; // quick-action tiles on dashboard
+  capture: CaptureField[]; // extra fields captured at billing
   defaults: Record<string, any>; // settings applied on activation
-  workflow: string[];            // how a day runs in this system
-  highlights: string[];          // what makes it a *complete* system
+  workflow: string[]; // how a day runs in this system
+  highlights: string[]; // what makes it a *complete* system
 }
 
 /**
@@ -59,7 +59,7 @@ const SUPPLY = ['/vendors', '/purchases', '/autopo'];
 
 export const SYSTEMS: BusinessSystem[] = [
   {
-    id: 'rms', base: 'restaurant', label: 'Restaurant Management System (RMS)', short: 'Restaurant', emoji: '🍽️',
+    id: 'rms', base: 'restaurant', label: 'Restaurant Management System (RMS)', short: 'Restaurant', icon: 'restaurant',
     blurb: 'Table floor, KOT to kitchen, courses, modifiers, delivery channels, recipe costing.',
     accent: 'amber',
     caps: ['tables', 'kot', 'token', 'courses', 'modifiers', 'delivery', 'variants', 'recipes', 'production', 'loyalty'],
@@ -88,7 +88,7 @@ export const SYSTEMS: BusinessSystem[] = [
     ],
   },
   {
-    id: 'pharmacy', base: 'pharmacy', label: 'Medical Store / Pharmacy System', short: 'Pharmacy', emoji: '💊',
+    id: 'pharmacy', base: 'pharmacy', label: 'Medical Store / Pharmacy System', short: 'Pharmacy', icon: 'pharmacy',
     blurb: 'Batch + expiry, Rx capture, schedule-H register, salt search, substitutes, distributor returns.',
     accent: 'mint',
     caps: ['batchExpiry', 'prescription', 'scheduleH', 'saltSearch', 'substitutes', 'mrpMode', 'subscriptions', 'loyalty'],
@@ -117,7 +117,7 @@ export const SYSTEMS: BusinessSystem[] = [
     ],
   },
   {
-    id: 'kirana', base: 'grocery', label: 'Kirana / Supermarket System', short: 'Kirana', emoji: '🛒',
+    id: 'kirana', base: 'grocery', label: 'Kirana / Supermarket System', short: 'Kirana', icon: 'kirana',
     blurb: 'Barcode speed billing, loose weight, monthly khata, home delivery, repeat baskets.',
     accent: 'cyan',
     caps: ['weighScale', 'looseItems', 'batchExpiry', 'mrpMode', 'delivery', 'subscriptions', 'loyalty'],
@@ -140,7 +140,7 @@ export const SYSTEMS: BusinessSystem[] = [
     ],
   },
   {
-    id: 'retail', base: 'fashion', label: 'Retail / Fashion Store System', short: 'Retail', emoji: '👗',
+    id: 'retail', base: 'fashion', label: 'Retail / Fashion Store System', short: 'Retail', icon: 'retail',
     blurb: 'Size-colour matrix, barcode tags, exchange window, seasonal pricing, wholesale rates.',
     accent: 'rose',
     caps: ['variants', 'sizeColor', 'mrpMode', 'memberships', 'loyalty'],
@@ -163,7 +163,7 @@ export const SYSTEMS: BusinessSystem[] = [
     ],
   },
   {
-    id: 'electronics', base: 'electronics', label: 'Electronics / Mobile Shop System', short: 'Electronics', emoji: '📱',
+    id: 'electronics', base: 'electronics', label: 'Electronics / Mobile Shop System', short: 'Electronics', icon: 'electronics',
     blurb: 'IMEI & serial tracking, warranty register, EMI bills, repair job cards, AMC.',
     accent: 'violet',
     caps: ['serialNumbers', 'warranty', 'amc', 'jobCards', 'variants', 'loyalty'],
@@ -187,7 +187,7 @@ export const SYSTEMS: BusinessSystem[] = [
     ],
   },
   {
-    id: 'salon', base: 'salon', label: 'Salon / Spa / Clinic System', short: 'Salon', emoji: '💇',
+    id: 'salon', base: 'salon', label: 'Salon / Spa / Clinic System', short: 'Salon', icon: 'salon',
     blurb: 'Appointments, stylist commission, service packages, memberships, client history.',
     accent: 'violet',
     caps: ['appointments', 'stylists', 'memberships', 'packages', 'variants', 'loyalty'],
@@ -211,7 +211,7 @@ export const SYSTEMS: BusinessSystem[] = [
     ],
   },
   {
-    id: 'hardware', base: 'hardware', label: 'Hardware / Building Material System', short: 'Hardware', emoji: '🔩',
+    id: 'hardware', base: 'hardware', label: 'Hardware / Building Material System', short: 'Hardware', icon: 'hardware',
     blurb: 'Bulk units, cut-length billing, contractor rates, site delivery, credit khata.',
     accent: 'amber',
     caps: ['weighScale', 'looseItems', 'variants', 'warranty', 'delivery', 'labour'],
@@ -234,7 +234,7 @@ export const SYSTEMS: BusinessSystem[] = [
     ],
   },
   {
-    id: 'bakery', base: 'bakery', label: 'Bakery / Cake Shop System', short: 'Bakery', emoji: '🧁',
+    id: 'bakery', base: 'bakery', label: 'Bakery / Cake Shop System', short: 'Bakery', icon: 'bakery',
     blurb: 'Cakes, pastries and breads — per-kg cakes, custom messages, production batches.',
     accent: 'rose',
     caps: ['weighScale', 'looseItems', 'batchExpiry', 'recipes', 'production', 'delivery', 'variants', 'loyalty'],
@@ -260,7 +260,7 @@ export const SYSTEMS: BusinessSystem[] = [
     ],
   },
   {
-    id: 'sweets', base: 'sweets', label: 'Sweets / Mithai Shop System', short: 'Sweets / Mithai', emoji: '🍬',
+    id: 'sweets', base: 'sweets', label: 'Sweets / Mithai Shop System', short: 'Sweets / Mithai', icon: 'sweets',
     blurb: 'Per-kg mithai billing, 250g / 500g / 750g / 1kg packs, festival boxes, short shelf-life.',
     accent: 'rose',
     caps: ['weighScale', 'looseItems', 'batchExpiry', 'recipes', 'production', 'delivery', 'variants', 'loyalty'],
@@ -285,7 +285,7 @@ export const SYSTEMS: BusinessSystem[] = [
     ],
   },
   {
-    id: 'cafe', base: 'cafe', label: 'Cafe / QSR / Food Court System', short: 'Cafe', emoji: '☕',
+    id: 'cafe', base: 'cafe', label: 'Cafe / QSR / Food Court System', short: 'Cafe', icon: 'cafe',
     blurb: 'Token counter service, size variants, add-on modifiers, combo deals, quick settle.',
     accent: 'lime',
     caps: ['token', 'kot', 'modifiers', 'variants', 'delivery', 'recipes', 'loyalty', 'tables'],
@@ -308,7 +308,7 @@ export const SYSTEMS: BusinessSystem[] = [
     ],
   },
   {
-    id: 'garage', base: 'general', label: 'Auto Garage / Service Centre System', short: 'Garage', emoji: '🛠️',
+    id: 'garage', base: 'general', label: 'Auto Garage / Service Centre System', short: 'Garage', icon: 'garage',
     blurb: 'Vehicle history, job cards, labour + parts billing, estimates, service reminders.',
     accent: 'cyan',
     caps: ['vehicle', 'jobCards', 'labour', 'warranty', 'amc', 'appointments', 'serialNumbers'],

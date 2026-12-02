@@ -33,7 +33,7 @@ export async function driveConnect(): Promise<{ ok: boolean; message: string }> 
         callback: (resp: any) => {
           if (resp?.access_token) {
             saveIntegration('gdrive', { cfg: { ...cfgOf('gdrive'), accessToken: resp.access_token, tokenExpiry: String(Date.now() + (resp.expires_in || 3600) * 1000) } });
-            resolve({ ok: true, message: 'Google account jud gaya ✅ — ab Test dabakar pakka kijiye' });
+            resolve({ ok: true, message: 'Google account jud gaya — ab Test dabakar pakka kijiye' });
           } else resolve({ ok: false, message: 'Google ne token nahi diya — phir try kijiye' });
         },
         error_callback: (e: any) => resolve({ ok: false, message: `Google login fail: ${String(e?.type || e).slice(0, 120)} — Client ID ke "Authorized origins" me is app ka address joda hai na?` }),
@@ -70,7 +70,7 @@ export async function driveUploadBackup(): Promise<{ ok: boolean; message: strin
     const boundary = 'swiftpos_boundary';
     const body = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ name, parents: [folder] })}\r\n--${boundary}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(data)}\r\n--${boundary}--`;
     const r = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', { method: 'POST', headers: { ...driveHeaders(), 'Content-Type': `multipart/related; boundary=${boundary}` }, body });
-    return r.ok ? { ok: true, message: `Backup Drive par gaya ✅ (${name})` } : { ok: false, message: `Drive upload fail: HTTP ${r.status}` };
+    return r.ok ? { ok: true, message: `Backup Drive par gaya (${name})` } : { ok: false, message: `Drive upload fail: HTTP ${r.status}` };
   } catch (e: any) { return { ok: false, message: e?.message?.slice(0, 160) || 'Upload fail' }; }
 }
 
@@ -94,6 +94,6 @@ export async function driveRestore(fileId: string): Promise<{ ok: boolean; messa
     if (!r.ok) return { ok: false, message: `Download fail: HTTP ${r.status}` };
     const text = await r.text();
     await importBackup(text);
-    return { ok: true, message: 'Drive se restore ho gaya ✅ — app refresh kar lo' };
+    return { ok: true, message: 'Drive se restore ho gaya — app refresh kar lo' };
   } catch (e: any) { return { ok: false, message: e?.message?.slice(0, 160) || 'Restore fail' }; }
 }

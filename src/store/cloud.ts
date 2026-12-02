@@ -10,7 +10,7 @@ interface CloudStore {
   autoSync: boolean;
   intervalSec: number;
   batchSize: number;
-  tables: string[] | null;      // null = all
+  tables: string[] | null; // null = all
   direction: 'both' | 'push' | 'pull';
   conflict: 'newest' | 'cloud' | 'local';
   autoFix: boolean;

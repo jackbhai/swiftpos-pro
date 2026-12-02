@@ -1,5 +1,5 @@
 /** Shop-type profiles: one app, many businesses.
- *  Each profile re-labels the UI, toggles modules and seeds sensible defaults. */
+ * Each profile re-labels the UI, toggles modules and seeds sensible defaults. */
 
 export type ShopTypeId =
   | 'grocery' | 'pharmacy' | 'restaurant' | 'cafe' | 'bakery' | 'sweets' | 'retail'
@@ -8,7 +8,7 @@ export type ShopTypeId =
 export interface ShopProfile {
   id: ShopTypeId;
   label: string;
-  emoji: string;
+  icon: string;
   blurb: string;
   /** UI wording */
   terms: {
@@ -18,15 +18,15 @@ export interface ShopProfile {
   };
   /** feature switches */
   modules: {
-    tables: boolean;        // restaurant floor / KOT
-    batchExpiry: boolean;   // pharma / food
-    prescription: boolean;  // pharmacy Rx capture
+    tables: boolean; // restaurant floor / KOT
+    batchExpiry: boolean; // pharma / food
+    prescription: boolean; // pharmacy Rx capture
     serialNumbers: boolean; // electronics IMEI / serial
-    variants: boolean;      // size / colour
-    kitchenNote: boolean;   // per-line cooking note
-    appointments: boolean;  // salon bookings
-    weighScale: boolean;    // kg / loose items
-    warranty: boolean;      // warranty months
+    variants: boolean; // size / colour
+    kitchenNote: boolean; // per-line cooking note
+    appointments: boolean; // salon bookings
+    weighScale: boolean; // kg / loose items
+    warranty: boolean; // warranty months
     loyalty: boolean;
   };
   defaultGst: number;
@@ -45,7 +45,7 @@ const base = (p: Partial<ShopProfile['modules']> = {}): ShopProfile['modules'] =
 
 export const SHOP_PROFILES: ShopProfile[] = [
   {
-    id: 'grocery', label: 'Grocery / Kirana / Supermarket', emoji: '🛒',
+    id: 'grocery', label: 'Grocery / Kirana / Supermarket', icon: 'grocery',
     blurb: 'Barcode billing, loose weight items, fast repeat baskets.',
     terms: { product: 'Product', products: 'Products', category: 'Category', sale: 'Bill', sales: 'Bills', customer: 'Customer', customers: 'Customers', stock: 'Stock', vendor: 'Supplier' },
     modules: base({ batchExpiry: true, weighScale: true }),
@@ -54,7 +54,7 @@ export const SHOP_PROFILES: ShopProfile[] = [
     quickCash: [50, 100, 200, 500, 2000], posLayout: 'grid', accent: 'cyan',
   },
   {
-    id: 'pharmacy', label: 'Medical Store / Pharmacy', emoji: '💊',
+    id: 'pharmacy', label: 'Medical Store / Pharmacy', icon: 'pharmacy',
     blurb: 'Batch + expiry tracking, salt/composition search, Rx notes, schedule-H flags.',
     terms: { product: 'Medicine', products: 'Medicines', category: 'Segment', sale: 'Bill', sales: 'Bills', customer: 'Patient', customers: 'Patients', stock: 'Stock', vendor: 'Distributor' },
     modules: base({ batchExpiry: true, prescription: true }),
@@ -63,7 +63,7 @@ export const SHOP_PROFILES: ShopProfile[] = [
     quickCash: [50, 100, 200, 500, 1000], posLayout: 'list', accent: 'mint',
   },
   {
-    id: 'restaurant', label: 'Restaurant / Dhaba', emoji: '🍽️',
+    id: 'restaurant', label: 'Restaurant / Dhaba', icon: 'restaurant',
     blurb: 'Table floor plan, KOT notes, dine-in / takeaway / delivery channels.',
     terms: { product: 'Dish', products: 'Menu', category: 'Course', sale: 'Order', sales: 'Orders', customer: 'Guest', customers: 'Guests', stock: 'Portions', vendor: 'Supplier' },
     modules: base({ tables: true, kitchenNote: true, variants: true }),
@@ -72,7 +72,7 @@ export const SHOP_PROFILES: ShopProfile[] = [
     quickCash: [100, 200, 500, 1000, 2000], posLayout: 'grid', accent: 'amber',
   },
   {
-    id: 'cafe', label: 'Cafe / Juice Bar / QSR', emoji: '☕',
+    id: 'cafe', label: 'Cafe / Juice Bar / QSR', icon: 'cafe',
     blurb: 'Fast counter service, size variants, add-on notes, takeaway first.',
     terms: { product: 'Item', products: 'Menu', category: 'Section', sale: 'Order', sales: 'Orders', customer: 'Guest', customers: 'Guests', stock: 'Stock', vendor: 'Supplier' },
     modules: base({ variants: true, kitchenNote: true, tables: true }),
@@ -81,7 +81,7 @@ export const SHOP_PROFILES: ShopProfile[] = [
     quickCash: [50, 100, 200, 500], posLayout: 'grid', accent: 'violet',
   },
   {
-    id: 'bakery', label: 'Bakery / Cake Shop', emoji: '🧁',
+    id: 'bakery', label: 'Bakery / Cake Shop', icon: 'bakery',
     blurb: 'Weight based billing, same-day expiry, custom cake orders.',
     terms: { product: 'Item', products: 'Items', category: 'Category', sale: 'Bill', sales: 'Bills', customer: 'Customer', customers: 'Customers', stock: 'Stock', vendor: 'Supplier' },
     modules: base({ weighScale: true, batchExpiry: true, variants: true }),
@@ -90,7 +90,7 @@ export const SHOP_PROFILES: ShopProfile[] = [
     quickCash: [50, 100, 200, 500, 1000], posLayout: 'grid', accent: 'rose',
   },
   {
-    id: 'sweets', label: 'Sweets / Mithai Shop', emoji: '🍬',
+    id: 'sweets', label: 'Sweets / Mithai Shop', icon: 'sweets',
     blurb: 'Per-kg mithai billing, 250g–1kg packs, festival boxes and short shelf-life.',
     terms: { product: 'Mithai', products: 'Mithai', category: 'Variety', sale: 'Bill', sales: 'Bills', customer: 'Customer', customers: 'Customers', stock: 'Stock', vendor: 'Supplier' },
     modules: base({ weighScale: true, batchExpiry: true, variants: true }),
@@ -99,7 +99,7 @@ export const SHOP_PROFILES: ShopProfile[] = [
     quickCash: [50, 100, 200, 500, 1000], posLayout: 'grid', accent: 'rose',
   },
   {
-    id: 'retail', label: 'General Retail Store', emoji: '🏪',
+    id: 'retail', label: 'General Retail Store', icon: 'retail',
     blurb: 'Everyday retail with barcode, MRP and margin control.',
     terms: { product: 'Product', products: 'Products', category: 'Category', sale: 'Bill', sales: 'Bills', customer: 'Customer', customers: 'Customers', stock: 'Stock', vendor: 'Supplier' },
     modules: base({}),
@@ -108,7 +108,7 @@ export const SHOP_PROFILES: ShopProfile[] = [
     quickCash: [100, 200, 500, 2000], posLayout: 'grid', accent: 'cyan',
   },
   {
-    id: 'electronics', label: 'Electronics / Mobile Shop', emoji: '📱',
+    id: 'electronics', label: 'Electronics / Mobile Shop', icon: 'electronics',
     blurb: 'Serial / IMEI capture, warranty months, high-value invoices.',
     terms: { product: 'Product', products: 'Products', category: 'Category', sale: 'Invoice', sales: 'Invoices', customer: 'Customer', customers: 'Customers', stock: 'Stock', vendor: 'Distributor' },
     modules: base({ serialNumbers: true, warranty: true, variants: true }),
@@ -117,7 +117,7 @@ export const SHOP_PROFILES: ShopProfile[] = [
     quickCash: [500, 1000, 2000, 5000, 10000], posLayout: 'list', accent: 'violet',
   },
   {
-    id: 'fashion', label: 'Clothing / Footwear', emoji: '👕',
+    id: 'fashion', label: 'Clothing / Footwear', icon: 'fashion',
     blurb: 'Size & colour variants, exchange friendly, seasonal categories.',
     terms: { product: 'Article', products: 'Catalogue', category: 'Category', sale: 'Bill', sales: 'Bills', customer: 'Customer', customers: 'Customers', stock: 'Stock', vendor: 'Brand' },
     modules: base({ variants: true }),
@@ -126,7 +126,7 @@ export const SHOP_PROFILES: ShopProfile[] = [
     quickCash: [500, 1000, 2000, 5000], posLayout: 'grid', accent: 'rose',
   },
   {
-    id: 'salon', label: 'Salon / Spa / Clinic', emoji: '💇',
+    id: 'salon', label: 'Salon / Spa / Clinic', icon: 'salon',
     blurb: 'Service billing, staff commission, appointments and packages.',
     terms: { product: 'Service', products: 'Services', category: 'Type', sale: 'Bill', sales: 'Bills', customer: 'Client', customers: 'Clients', stock: 'Inventory', vendor: 'Supplier' },
     modules: base({ appointments: true, variants: true }),
@@ -135,7 +135,7 @@ export const SHOP_PROFILES: ShopProfile[] = [
     quickCash: [200, 500, 1000, 2000], posLayout: 'list', accent: 'violet',
   },
   {
-    id: 'hardware', label: 'Hardware / Auto Parts', emoji: '🔧',
+    id: 'hardware', label: 'Hardware / Auto Parts', icon: 'hardware',
     blurb: 'Part numbers, rack locations, bulk quantity and vendor payables.',
     terms: { product: 'Part', products: 'Parts', category: 'Category', sale: 'Bill', sales: 'Bills', customer: 'Customer', customers: 'Customers', stock: 'Stock', vendor: 'Supplier' },
     modules: base({ warranty: true, weighScale: true }),
@@ -144,7 +144,7 @@ export const SHOP_PROFILES: ShopProfile[] = [
     quickCash: [100, 500, 1000, 2000], posLayout: 'list', accent: 'amber',
   },
   {
-    id: 'stationery', label: 'Stationery / Book Store', emoji: '📚',
+    id: 'stationery', label: 'Stationery / Book Store', icon: 'stationery',
     blurb: 'ISBN / SKU search, school kits, bulk discounts.',
     terms: { product: 'Item', products: 'Items', category: 'Category', sale: 'Bill', sales: 'Bills', customer: 'Customer', customers: 'Customers', stock: 'Stock', vendor: 'Publisher' },
     modules: base({}),
@@ -153,7 +153,7 @@ export const SHOP_PROFILES: ShopProfile[] = [
     quickCash: [50, 100, 200, 500], posLayout: 'grid', accent: 'lime',
   },
   {
-    id: 'general', label: 'Other / Custom Business', emoji: '⚙️',
+    id: 'general', label: 'Other / Custom Business', icon: 'general',
     blurb: 'Neutral wording with every module available to switch on manually.',
     terms: { product: 'Item', products: 'Items', category: 'Category', sale: 'Bill', sales: 'Bills', customer: 'Customer', customers: 'Customers', stock: 'Stock', vendor: 'Vendor' },
     modules: base({ variants: true, batchExpiry: true }),

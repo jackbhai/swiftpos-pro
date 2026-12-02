@@ -109,7 +109,7 @@ export default function Display() {
               <div className="grid h-full min-h-[280px] place-items-center text-center">
                 <div>
                   <ShoppingBag size={40} className="mx-auto text-ink3" />
-                  <p className="mt-3 text-2xl font-extrabold text-ink">{tt('Welcome 🙏')}</p>
+                  <p className="mt-3 text-2xl font-extrabold text-ink">{tt('Welcome ')}</p>
                   <p className="mt-1 text-sm text-ink3">{tt('Aapka bill yahin dikhega. Dhanyavaad!')}</p>
                 </div>
               </div>
@@ -152,7 +152,7 @@ export default function Display() {
                 <p className="mt-1 text-[11px] font-semibold text-black">{tf('Scan & pay · {vpa}', { vpa: acc?.vpa ?? '' })}</p>
               </div>
             )}
-            {savings > 0 && <p className="mt-2 text-center text-xs font-semibold text-ok">{tf('🎉 Aapne {amount} bachaye!', { amount: money(savings, s.currency) })}</p>}
+            {savings > 0 && <p className="mt-2 text-center text-xs font-semibold text-ok">{tf(' Aapne {amount} bachaye!', { amount: money(savings, s.currency) })}</p>}
           </div>
         </div>
       </div>

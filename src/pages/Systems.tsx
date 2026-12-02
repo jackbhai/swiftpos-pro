@@ -1,4 +1,6 @@
 import { useState } from 'react';
+
+import { TradeIcon } from '@/components/icons';
 import { Boxes, Check, Sparkles, ListChecks, Workflow, Layers, ArrowRight } from 'lucide-react';
 import { SYSTEMS, getSystem, systemsForPicker, type CapKey } from '@/lib/systems';
 import { useSettings, useShop } from '@/store/settings';
@@ -31,7 +33,7 @@ export default function Systems() {
   const apply = (id: string) => {
     s.applySystem(id as any, true);
     const sys = getSystem(id);
-    toast(tf('{emoji} {name} system chalu — screens, wording aur billing sab badal gaye', { emoji: sys.emoji, name: sys.short }));
+    toast(tf('{name} system chalu — screens, wording aur billing sab badal gaye', { name: sys.short }));
     setPreview(null);
   };
 
@@ -61,7 +63,7 @@ export default function Systems() {
             return (
               <Card key={sys.id} className={cx(active && 'border-brand ring-1 ring-brand')}>
                 <div className="flex items-start gap-2">
-                  <span className="text-2xl">{sys.emoji}</span>
+                  <span className="text-brand"><TradeIcon id={sys.icon} size={26} /></span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-bold text-ink">{sys.short}</p>
                     <p className="text-[11px] text-ink3">{sys.label}</p>
@@ -115,7 +117,7 @@ export default function Systems() {
       )}
 
       {pv && (
-        <Modal open onClose={() => setPreview(null)} title={`${pv.emoji} ${pv.label}`}
+        <Modal open onClose={() => setPreview(null)} title={pv.label}
           footer={<button className="btn-primary w-full" onClick={() => apply(pv.id)}>{tt('Activate this system')}</button>}>
           <p className="text-xs text-ink2">{pv.blurb}</p>
 

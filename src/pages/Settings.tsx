@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { LOGO_CHOICES, LOGO_ICONS } from '@/components/icons';
 import { useSearchParams } from 'react-router-dom';
 import {
   Image as ImageIcon, Trash2, Info, ShieldCheck, MessageSquare, Printer, Bell, Percent,
@@ -84,7 +85,7 @@ function StoreTab() {
       <Card className="grid gap-3 sm:grid-cols-2">
         <Field label={tt('Shop name')} className="sm:col-span-2"><Input value={s.shopName} onChange={(e) => s.set({ shopName: e.target.value })} /></Field>
         <Field label={tt('Tagline')}><Input value={s.tagline} onChange={(e) => s.set({ tagline: e.target.value })} /></Field>
-        <Field label={tt('Logo emoji')}><Input value={s.logoEmoji} onChange={(e) => s.set({ logoEmoji: e.target.value })} /></Field>
+        <Field label={tt('Logo icon')}><div className="flex flex-wrap gap-1.5">{LOGO_CHOICES.map((k) => { const Ic = LOGO_ICONS[k]; const active = (s.logoEmoji || '') === `icon:${k}` || (!(s.logoEmoji || '').startsWith('icon:') && k === 'zap' && (!s.logoEmoji || s.logoEmoji === '')); return (<button type="button" key={k} onClick={() => s.set({ logoEmoji: `icon:${k}` })} className={`grid h-9 w-9 place-items-center rounded-xl border ${active ? 'border-brand bg-brand/15 text-brand' : 'border-line bg-surface2 text-ink2'}`} aria-label={k}><Ic size={17} /></button>); })}</div></Field>
         <Field label={tt('Phone')}><Input value={s.phone} onChange={(e) => s.set({ phone: e.target.value })} /></Field>
         <Field label={tt('Alternate phone')}><Input value={s.phone2} onChange={(e) => s.set({ phone2: e.target.value })} /></Field>
         <Field label={tt('Email')}><Input value={s.email} onChange={(e) => s.set({ email: e.target.value })} /></Field>
@@ -435,8 +436,8 @@ function MessagingTab() {
 
 /* ── SECURITY ──────────────────────────────────────────── */
 /** App-lock PIN ab hash me store hota hai — isliye field purana PIN
- *  dikha hi nahi sakti. Naya PIN likh kar bahar click karte hi hash
- *  bankar save hota hai; PIN hatana ho to alag button hai. */
+ * dikha hi nahi sakti. Naya PIN likh kar bahar click karte hi hash
+ * bankar save hota hai; PIN hatana ho to alag button hai. */
 function AppLockPinField() {
   const s = useSettings();
   const tt = useT();
@@ -485,8 +486,8 @@ function SecurityTab() {
 /* ── APPEARANCE ────────────────────────────────────────── */
 
 /** 4-theme picker — har card apni theme ka chhota asal preview dikhata
- *  hai; chuni hui theme par ek highlight frame smooth slide karke
- *  aata hai (transform/width/height transition, layout nahi hilta). */
+ * hai; chuni hui theme par ek highlight frame smooth slide karke
+ * aata hai (transform/width/height transition, layout nahi hilta). */
 function ThemePicker({ value, onPick }: { value: ThemeId; onPick: (t: ThemeId, e: React.MouseEvent) => void }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const btnRefs = useRef<Partial<Record<ThemeId, HTMLButtonElement | null>>>({});
@@ -578,7 +579,7 @@ function AboutTab() {
     <Card className="space-y-3">
       <SectionTitle title="SwiftPOS Pro v7.1" sub={tt('Offline-first point of sale for any business')} right={<Info size={16} className="text-ink3" />} />
       <div className="grid gap-2 sm:grid-cols-3">
-        {[['Shop profile', `${profile.emoji} ${profile.label}`], ['Theme', s.theme], ['Templates', tt('21 built-in + custom')],
+        {[['Shop profile', profile.label], ['Theme', s.theme], ['Templates', tt('21 built-in + custom')],
           ['Storage', 'IndexedDB (offline)'], ['Stack', 'React · TS · Vite · Dexie'], ['Licence', 'MIT']].map(([k, v]) => (
           <div key={k} className="rounded-xl border border-line bg-surface2/50 px-3 py-2">
             <p className="text-[10px] uppercase tracking-wider text-ink3">{tt(k)}</p>
