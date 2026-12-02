@@ -11,7 +11,7 @@ import { toast } from '@/store/ui';
 import { useT, tf } from '@/lib/i18n';
 import { FoodMark, SpiceStars } from '@/components/pos/FoodMarks';
 import { categoryOpenAt } from '@/lib/rms';
-import { categoryHero, categoryDoodle, itemPhoto, itemComposition, menuArtUrl, doodlePatternDataUri, doodleSvg, doodleDefsString, doodleUseSvg } from '@/lib/menuArt';
+import { categoryHero, categoryDoodle, itemPhoto, dishDoodleFor, menuArtUrl, doodlePatternDataUri, doodleSvg, doodleDefsString, doodleUseSvg } from '@/lib/menuArt';
 import { Doodle, ItemDoodleScene, DoodleSprite } from '@/components/pos/MenuDoodles';
 
 /** Digital menu / catalogue — build a shareable QR menu or printable price card from your stock. */
@@ -66,7 +66,7 @@ export default function Menu() {
         : `<div class="cat-plain"><span class="rule"></span>${doodle}<h2>${esc(c)}</h2>${closedTag}<span class="rule"></span></div>`;
       const rows = list.map((p) => {
         const photo = itemPhoto(p);
-        const comp = itemComposition(p);
+        const dishDoodle = dishDoodleFor(p);
         const base = p.variants?.length ? Math.min(...p.variants.map((v: any) => v.price)) : p.price;
         const meta = [
           p.brand ? esc(p.brand) : '',
@@ -75,7 +75,7 @@ export default function Menu() {
           p.spiceLevel ? `<span class="spice">${'★'.repeat(Math.min(3, p.spiceLevel))}</span>` : '',
         ].filter(Boolean).join(' · ');
         return `<div class="it"${p.soldOut ? ' style="opacity:.55"' : ''}>
-          ${photo ? `<img class="thumb" src="${photo}" alt=""/>` : `<span class="iscene">${doodleUseSvg(comp.main, 21)}${comp.props[0] ? doodleUseSvg(comp.props[0], 14) : ''}</span>`}
+          ${photo ? `<img class="thumb" src="${photo}" alt=""/>` : `<span class="iscene">${doodleUseSvg(dishDoodle, 24)}</span>`}
           <div class="main">
             <div class="row"><span class="n">${mark(p.foodType)}${esc(p.name)}${p.chefSpecial ? '<span class="tag">Chef special</span>' : ''}${p.soldOut ? '<span class="tag sold">Sold out</span>' : ''}</span><span class="dots"></span><span class="p">${money(base, s.currency)}${p.variants?.length ? '+' : ''}</span></div>
             ${meta ? `<div class="meta">${meta}</div>` : ''}

@@ -747,7 +747,8 @@ const DISH_DOODLE_RULES: [RegExp, DoodleName][] = [
   [/coffee|espresso|latte|cappuccino|mocha/, 'cup'],
   [/lassi/, 'lassi'],
   [/juice/, 'juiceGlass'],
-  [/mojito|mocktail|cooler|punch|lagoon|virgin mary|shikanji|jaljeera|aam panna|soda|lemonade/, 'cocktail'],
+  [/nimbu|shikanji|jaljeera|aam panna|lemonade/, 'juiceGlass'],
+  [/mojito|mocktail|cooler|punch|lagoon|virgin mary|soda/, 'cocktail'],
   [/lemon|lime/, 'lemon'],
   [/butter chicken|curry|masala|kadhai|handi|rogan|nihari|vindaloo|chettinad|kolhapuri|saagwala|do pyaza|bhuna|rara|lababdar|korma|makhani|dal |daal|paneer.*masala|kofta|baingan|bhindi|rajma|chole|sarson|gatte|laal maas|moilee/, 'curryBowl'],
   [/chicken|murgh|tangri|mutton|gosht|keema|egg curry|anda|wings|chops|bataer|quail/, 'tangri'],
@@ -873,111 +874,6 @@ export function doodlePatternDataUri(color: string, opacity = 0.07): string {
   const uri = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
   patternCache.set(key, uri);
   return uri;
-}
-
-/* ---------------- Composition engine — har item ki apni rachna ---------------- */
-
-/** Naam ke shabdon se saaman (ingredient) props. */
-const INGREDIENT_RULES: [RegExp, DoodleName][] = [
-  [/butter|makkhan/, 'butter'],
-  [/paneer/, 'paneer'],
-  [/cheese/, 'cheese'],
-  [/chocolate|brownie|cocoa/, 'chocolateBar'],
-  [/coffee|espresso|latte|cappuccino|mocha/, 'coffeeBeans'],
-  [/adrak|ginger/, 'ginger'],
-  [/lehsun|garlic/, 'garlic'],
-  [/tamatar|tomato/, 'tomato'],
-  [/pyaaz|onion/, 'onion'],
-  [/pudina|mint/, 'mintSprig'],
-  [/dhaniya|coriander/, 'coriander'],
-  [/gajar|carrot/, 'carrot'],
-  [/aloo|potato/, 'potato'],
-  [/matar|peas/, 'peas'],
-  [/shimla|capsicum|bell pepper/, 'capsicum'],
-  [/kheera|cucumber/, 'cucumber'],
-  [/broccoli/, 'broccoli'],
-  [/aam|mango/, 'mango'],
-  [/kela|banana/, 'banana'],
-  [/strawberry/, 'strawberry'],
-  [/angoor|grape/, 'grapes'],
-  [/santra|orange/, 'orangeFruit'],
-  [/nariyal|coconut/, 'coconut'],
-  [/badam|almond|kaju|cashew/, 'almond'],
-  [/elaichi|cardamom/, 'cardamom'],
-  [/dalchini|cinnamon/, 'cinnamon'],
-  [/haldi|turmeric/, 'turmericBowl'],
-  [/jeera|cumin/, 'seedsBowl'],
-  [/shahad|honey/, 'honeyJar'],
-  [/doodh|milk|cream|malai/, 'milkBottle'],
-  [/achaar|pickle/, 'pickleJar'],
-  [/palak|spinach|saag/, 'palak'],
-  [/bhindi|okra/, 'bhindi'],
-  [/baingan|brinjal/, 'baingan'],
-  [/anar|pomegranate/, 'anar'],
-  [/imli|tamarind/, 'imli'],
-  [/kishmish|raisin/, 'raisins'],
-  [/nimbu|lemon|lime/, 'lemon'],
-  [/mirchi|chilli/, 'chili'],
-  [/anda|egg/, 'boiledEgg'],
-  [/mushroom|khumb/, 'mushroom'],
-  [/makai|corn/, 'corn'],
-  [/gulab|rose/, 'rose'],
-  [/baraf|ice|frozen/, 'iceCube'],
-  [/vark|silver/, 'vark'],
-];
-
-const HOT_CATEGORY = /main|tandoor|chinese|south|soup|biryani|starter|continental|italian|rice/i;
-const DECOS: DoodleName[] = ['sparkle', 'star', 'heart', 'drop'];
-
-function nameHash(s: string): number {
-  let h = 0;
-  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
-  return h;
-}
-
-export interface ItemComposition {
-  main: DoodleName;
-  props: DoodleName[];
-  deco: DoodleName;
-  /** 0-3 — props ki vyavastha (scene ka andaaz), naam se pakki. */
-  variant: number;
-  theme: number;
-  /** Scene ka aina-paltaa (mirror) roop — naam se pakka. */
-  flip: boolean;
-}
-
-/** Ek item ke liye alag doodle rachna: mukhya dish doodle + uske
- * saaman wale side props + bhaap/mirch (haalat ke hisaab se) + sajawat.
- * Naam se deterministic — har item ki rachna har baar waisi hi, aur
- * props+vyavastha ke sangrah se dusri rachnaon se alag. */
-export function itemComposition(item: DoodleItemLike): ItemComposition {
-  const n = (item.name || '').toLowerCase();
-  const main = dishDoodleFor(item);
-  const props: DoodleName[] = [];
-  const push = (d: DoodleName) => { if (d !== main && !props.includes(d)) props.push(d); };
-  for (const [re, d] of INGREDIENT_RULES) if (re.test(n)) push(d);
-  if ((item.spiceLevel ?? 0) >= 1) push('chili');
-  if (HOT_CATEGORY.test(item.category || '') || /soup|curry|masala|biryani|dosa|noodle/i.test(n)) push('steam');
-  if (/tandoor|grill|sizzler/i.test(item.category || '') || /tandoor|tikka|kebab/i.test(n)) push('coal');
-  const h = nameHash(item.name || item.category || 'item');
-  const kept = props.slice(0, 3);
-  // Props ka kram bhi naam se badle — scene ka andaaz aur alag hota hai.
-  const rot = kept.length > 1 ? h % kept.length : 0;
-  const ordered = [...kept.slice(rot), ...kept.slice(0, rot)];
-  return {
-    main,
-    props: ordered,
-    deco: DECOS[(h >>> 3) % DECOS.length],
-    variant: h % 4,
-    theme: (h >>> 5) % TILE_THEMES.length,
-    flip: ((h >>> 7) % 2) === 1,
-  };
-}
-
-/** Rachna ki pehchan — do items ki rachna kab barabar hai, ginne ke liye. */
-export function compositionSignature(item: DoodleItemLike): string {
-  const c = itemComposition(item);
-  return `${c.main}|${c.props.join(',')}|${c.deco}|${c.variant}|${c.theme}|${c.flip ? 1 : 0}`;
 }
 
 /* ---------------- Sprite (defs + <use>) — halka rendering ---------------- */

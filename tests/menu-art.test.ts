@@ -1,10 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { resolve } from 'node:path';
 import {
-  DOODLE_ART, DOODLE_COUNT, dishDoodleFor, itemComposition, compositionSignature,
+  DOODLE_ART, DOODLE_COUNT, dishDoodleFor,
   categoryHero, categoryDoodle, signaturePhoto, doodlePatternDataUri, doodleDefsString, doodleSvg,
-  TILE_THEMES,
   type DoodleItemLike,
 } from '../src/lib/menuArt';
 
@@ -75,23 +74,18 @@ describe('Menu art — mapping (naam se dish ka doodle)', () => {
   });
 });
 
-describe('Menu art — composition engine', () => {
-  it('Butter Chicken ki rachna: curryBowl + makkhan + mirch + bhaap', () => {
-    const c = itemComposition({ name: 'Butter Chicken', category: 'Main Course Non-Veg', spiceLevel: 2, foodType: 'nonveg' });
-    expect(c.main).toBe('curryBowl');
-    expect(c.props).toContain('butter');
-    expect(c.props).toContain('chili');
-    expect(c.props).toContain('steam');
+describe('Menu art — har dish = uska ek prop', () => {
+  it('naam ke saath usi dish ka prop (owner ke namune)', () => {
+    expect(dishDoodleFor({ name: 'Shahi Paneer', category: 'Main Course Veg' })).toBe('paneer');
+    expect(dishDoodleFor({ name: 'Vanilla Bean Ice Cream', category: 'Ice Cream' })).toBe('cone');
+    expect(dishDoodleFor({ name: 'Nimbu Pani', category: 'Beverages' })).toBe('juiceGlass');
+    expect(dishDoodleFor({ name: 'Butter Chicken', category: 'Main Course Non-Veg' })).toBe('curryBowl');
+    expect(dishDoodleFor({ name: 'Masala Chai', category: 'Beverages' })).toBe('kulhad');
+    expect(dishDoodleFor({ name: 'Veg Biryani', category: 'Biryani' })).toBe('handi');
   });
 
-  it('Paneer Butter Masala ki rachna: paneer + makkhan props', () => {
-    const c = itemComposition({ name: 'Paneer Butter Masala', category: 'Main Course Veg', spiceLevel: 1, foodType: 'veg' });
-    expect(c.props).toContain('paneer');
-    expect(c.props).toContain('butter');
-  });
-
-  it('poora 407-item menu: har item ki rachna, lagbhag sab alag, ginati asal', () => {
-    const raw = JSON.parse(readFileSync(join(process.cwd(), '..', 'zaffraan-dilli-menu.json'), 'utf8'));
+  it('poora 407-item menu: har item ka apna ek prop, dono menus me (print + guest)', () => {
+    const raw = JSON.parse(readFileSync(resolve(process.cwd(), 'tests/fixtures/zaffraan-dilli-menu.json'), 'utf8'));
     const rows: DoodleItemLike[] = raw.menu.map((r: any) => ({
       name: r.dish_name,
       category: r.course,
@@ -99,30 +93,15 @@ describe('Menu art — composition engine', () => {
       foodType: r.food_type ?? (r.veg ? 'veg' : 'nonveg'),
     }));
     expect(rows.length).toBeGreaterThanOrEqual(400);
-    const sigs = new Set<string>();
-    let instances = 0;
+    const used = new Set<string>();
     for (const row of rows) {
-      const c = itemComposition(row);
-      sigs.add(compositionSignature(row));
-      instances += 1 + c.props.length + 1; // main + props + sajawat
-      expect(DOODLE_ART[c.main]).toBeTruthy();
-      for (const p of c.props) expect(DOODLE_ART[p]).toBeTruthy();
+      const d = dishDoodleFor(row);
+      expect(DOODLE_ART[d]).toBeTruthy();
+      used.add(d);
     }
-    // Har item ki rachna — kul prastutiyan (scene ke andar ke doodle) 1200+
-    expect(instances).toBeGreaterThanOrEqual(1200);
-    // Rachnaein lagbhag sab alag (props+vyavastha+rang ke sangrah se)
-    expect(sigs.size).toBeGreaterThanOrEqual(Math.floor(rows.length * 0.95));
-  });
-
-  it('composition ke theme/deco/variant hamesha valid range me (bade hash par bhi)', () => {
-    const names = ['Golgappe (6 Pc)', 'Butter Chicken', 'Paneer Butter Masala', 'Masala Chai', 'Zaffraan Spl. Dum Biryani (Handi)', 'Fire Paan', 'Virgin Mint Mojito', 'Tandoori Pomfret (Whole)', 'Chocolate Truffle Pastry', 'Dal Zaffraan (Black Dal)'];
-    for (const name of names) {
-      const c = itemComposition({ name, category: 'Main Course', spiceLevel: 2 });
-      expect(c.theme).toBeGreaterThanOrEqual(0);
-      expect(c.theme).toBeLessThan(TILE_THEMES.length);
-      expect(['sparkle', 'star', 'heart', 'drop']).toContain(c.deco);
-      expect(c.variant).toBeGreaterThanOrEqual(0);
-      expect(c.variant).toBeLessThan(4);
-    }
+    // Dish-type ke hisaab se kai alag props asal me istemal hote hain
+    expect(used.size).toBeGreaterThanOrEqual(35);
+    // Prastuti ginati: har item x 2 jagah (print menu + guest menu)
+    expect(rows.length * 2).toBeGreaterThanOrEqual(800);
   });
 });

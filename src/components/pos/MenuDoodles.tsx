@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import {
-  DOODLE_ART, dishDoodleFor, itemComposition, tileTheme, TILE_THEMES,
+  DOODLE_ART, dishDoodleFor, tileTheme,
   type DoodleEl, type DoodleName, type DoodleItemLike,
 } from '@/lib/menuArt';
 
@@ -81,43 +81,24 @@ export function DoodleTile({ item, size = 56, className }: {
   );
 }
 
-/** Har item ki apni doodle rachna — mukhya dish doodle beech me, uske
- * saaman wale props kone me, ek sajawat. Vyavastha item ke naam se
- * pakki (4 andaaz). Sprite (<use>) se banta hai — halka. */
+/** Har dish ke naam ke bilkul saath usi dish ka ek saaf, pehchanne wala
+ * prop — pastel tile par beech me sirf wahi ek doodle. Mapping
+ * dishDoodleFor se: naam ke shabd → category → plate default.
+ * Sprite (<use>) se banta hai — halka. */
 export function ItemDoodleScene({ item, size = 56, className }: {
   item: DoodleItemLike & { category?: string }; size?: number; className?: string;
 }) {
-  const comp = itemComposition(item);
-  const theme = TILE_THEMES[comp.theme];
-  const propSpots = [
-    [{ left: 1, bottom: 1 }, { right: 1, bottom: 1 }, { right: 1, top: 1 }],
-    [{ right: 1, bottom: 1 }, { left: 1, bottom: 1 }, { left: 1, top: 1 }],
-    [{ left: 1, top: 1 }, { right: 1, bottom: 1 }, { left: 1, bottom: 1 }],
-    [{ right: 1, top: 1 }, { left: 1, bottom: 1 }, { right: 1, bottom: 1 }],
-  ][comp.variant];
-  const propSize = Math.max(11, size * 0.30);
+  const theme = tileTheme(item.category || item.name || 'plate');
   return (
     <div
       className={className}
       style={{
         width: size, height: size, background: theme.bg, borderRadius: Math.max(10, size * 0.22),
-        flexShrink: 0, position: 'relative', overflow: 'hidden',
+        flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
       }}
       aria-hidden="true"
     >
-      <DoodleUse
-        name={comp.deco} size={Math.max(9, size * 0.22)}
-        style={{ position: 'absolute', left: 2, top: 2, opacity: 0.8 }}
-      />
-      <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', transform: comp.flip ? 'scaleX(-1)' : undefined }}>
-        <DoodleUse name={comp.main} size={size * 0.72} />
-      </div>
-      {comp.props.map((p, i) => (
-        <DoodleUse
-          key={p} name={p} size={propSize}
-          style={{ position: 'absolute', ...propSpots[i % propSpots.length], transform: `rotate(${i % 2 ? 7 : -7}deg)` }}
-        />
-      ))}
+      <DoodleUse name={dishDoodleFor(item)} size={size * 0.8} />
     </div>
   );
 }
