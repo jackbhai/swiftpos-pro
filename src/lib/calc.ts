@@ -45,12 +45,24 @@ export function computeTotals(
   const net = Math.max(0, afterItem - billDiscount - couponValue - pointsCut - exchange);
   const ratio = afterItem > 0 ? net / afterItem : 0;
 
+  // Per-line tax 2-decimal par round karke jodte hain — bilkul waisi
+  // hi ginati jaisi gstSummary() aur Tax Centre karte hain. Isse bill
+  // ka hisaab aankh se milta hai: Taxable + CGST + SGST = Total
+  // (45+58+45 @5% inclusive → tax 2.14+2.76+2.14 = 7.04, taxable
+  // 140.96; bina per-line rounding ke 7.05/140.95 aata tha aur bill
+  // par 1 paisa idhar-udhar dikhta tha).
+  const r2 = (n: number) => Math.round(n * 100) / 100;
   let gstAmount = 0;
   for (const l of lines) {
     const lineNet = (l.price * l.qty - (l.discount || 0)) * ratio;
-    gstAmount += taxInclusive ? (lineNet * l.gst) / (100 + l.gst) : (lineNet * l.gst) / 100;
+    gstAmount += r2(taxInclusive ? (lineNet * l.gst) / (100 + l.gst) : (lineNet * l.gst) / 100);
   }
+  gstAmount = r2(gstAmount);
   const taxable = taxInclusive ? net - gstAmount : net;
+  // CGST/SGST ka jod hamesha kul GST ke barabar — aadha-odd paisa
+  // SGST me sama jata hai (3.52 + 3.52 = 7.04; 3.52 + 3.53 = 7.05).
+  const cgstAmt = +(gstAmount / 2).toFixed(2);
+  const sgstAmt = +(gstAmount - cgstAmt).toFixed(2);
   const serviceCharge = +(((opts.serviceChargePct || 0) * net) / 100).toFixed(2);
   const deliveryCharge = opts.deliveryCharge || 0;
   const packagingCharge = opts.packagingCharge || 0;
@@ -73,8 +85,8 @@ export function computeTotals(
     exchange: +exchange.toFixed(2),
     taxable: +taxable.toFixed(2),
     gstAmount: +gstAmount.toFixed(2),
-    cgst: +(gstAmount / 2).toFixed(2),
-    sgst: +(gstAmount / 2).toFixed(2),
+    cgst: cgstAmt,
+    sgst: sgstAmt,
     roundOff: +(total - preRound).toFixed(2),
     total,
     serviceCharge, deliveryCharge, packagingCharge, tip, charges,

@@ -207,6 +207,14 @@ export async function finalizeSale(opts: {
       }
     }
 
+    // Graahak ka phone sale par snapshot — WhatsApp share seedha
+    // usi ke number par khulega (baad me number badal bhi jaye to
+    // is bill ka share purane sahi number par hi jayega).
+    if (cart.customerId && !sale.customerPhone) {
+      const custForPhone = await db.customers.get(cart.customerId).catch(() => undefined);
+      if (custForPhone?.phone) sale.customerPhone = custForPhone.phone;
+    }
+
     await db.sales.add(sale);
     if (order) await db.orders.add(order);
     if (commissionEntries.length) {

@@ -59,6 +59,12 @@ export function gstSummary(sale: Sale, taxInclusive = true): { rows: GstSummaryR
 }
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
+/** Bill par CGST/SGST ka bantwara — calc.ts wala hi niyam: pehla
+ *  aadha CGST, bacha hua (odd paisa samet) SGST, taaki bill par
+ *  CGST + SGST = kul GST hamesha aankh se mile. */
+export const cgstOf = (sale: Pick<Sale, 'gstAmount'>): number => +((sale.gstAmount ?? 0) / 2).toFixed(2);
+export const sgstOf = (sale: Pick<Sale, 'gstAmount'>): number => +((sale.gstAmount ?? 0) - cgstOf(sale)).toFixed(2);
+
 export function buildContext(sale: Sale, s: Settings, x: RenderExtras = {}) {
   const cur = s.currency;
   const fx = (n: number) => (s.currencyPosition === 'after'
@@ -132,8 +138,20 @@ export function buildContext(sale: Sale, s: Settings, x: RenderExtras = {}) {
     coupon: sale.couponCode ?? '', coupon_value: fx(sale.couponValue),
     service_charge: fx(anySale.serviceCharge ?? 0), delivery_charge: fx(anySale.deliveryCharge ?? 0),
     packaging_charge: fx(anySale.packagingCharge ?? 0), tip: fx(anySale.tip ?? 0),
-    taxable: fx(sale.taxable), cgst: fx(sale.gstAmount / 2), sgst: fx(sale.gstAmount / 2), gst_total: fx(sale.gstAmount),
-    round_off: fx(sale.roundOff), total: fx(sale.total), total_plain: sale.total.toFixed(2),
+    taxable: fx(sale.taxable), cgst: fx(cgstOf(sale)), sgst: fx(sgstOf(sale)), gst_total: fx(sale.gstAmount),
+    // GST saaf-dikhawat ke tokens: Taxable line + "(GST sahit)" note
+    // sirf GST wale bill par; Round off ki line sirf tab jab rakam
+    // asal me 0 na ho (₹0.00 wali faltu line gayab); Change ki line
+    // sirf tab jab change asal me wapas hua ho.
+    tax_inclusive: s.taxInclusive !== false,
+    has_gst: (sale.gstAmount ?? 0) > 0,
+    has_round_off: (sale.roundOff ?? 0) !== 0,
+    has_change: (sale.change ?? 0) !== 0,
+    has_service_charge: (sale.serviceCharge ?? 0) > 0,
+    has_delivery_charge: (sale.deliveryCharge ?? 0) > 0,
+    has_packaging_charge: (sale.packagingCharge ?? 0) > 0,
+    has_tip: (sale.tip ?? 0) > 0,
+    round_off: (sale.roundOff ?? 0) > 0 ? `+${fx(sale.roundOff)}` : fx(sale.roundOff ?? 0), total: fx(sale.total), total_plain: sale.total.toFixed(2),
     total_words: totalInWords(sale.total, sectionLang(s, 'totals')),
     savings: fx(savings), has_savings: savings > 0,
     pay_mode: payModeLabel(sale.payMode, sectionLang(s, 'totals')), tendered: sale.tendered ? fx(sale.tendered) : '', change: sale.change ? fx(sale.change) : '',
@@ -215,14 +233,20 @@ const TOTALS_THERMAL = `
 <table class="sm">
 <tr><td>{{t_subtotal}}</td><td class="r">{{subtotal}}</td></tr>
 {{#has_savings}}<tr><td>{{t_you_saved}}</td><td class="r">-{{savings}}</td></tr>{{/has_savings}}
+{{#has_gst}}<tr><td>{{t_taxable_value}}</td><td class="r">{{taxable}}</td></tr>{{/has_gst}}
 <tr><td>{{t_cgst}}</td><td class="r">{{cgst}}</td></tr>
 <tr><td>{{t_sgst}}</td><td class="r">{{sgst}}</td></tr>
-<tr><td>{{t_round_off}}</td><td class="r">{{round_off}}</td></tr>
+{{#has_service_charge}}<tr><td>{{t_service_charge}}</td><td class="r">{{service_charge}}</td></tr>{{/has_service_charge}}
+{{#has_delivery_charge}}<tr><td>{{t_delivery_charge}}</td><td class="r">{{delivery_charge}}</td></tr>{{/has_delivery_charge}}
+{{#has_packaging_charge}}<tr><td>{{t_packaging}}</td><td class="r">{{packaging_charge}}</td></tr>{{/has_packaging_charge}}
+{{#has_tip}}<tr><td>{{t_tip}}</td><td class="r">{{tip}}</td></tr>{{/has_tip}}
+{{#has_round_off}}<tr><td>{{t_round_off}}</td><td class="r">{{round_off}}</td></tr>{{/has_round_off}}
 </table>
+{{#tax_inclusive}}{{#has_gst}}<div class="c xs">{{t_gst_incl_note}}</div>{{/has_gst}}{{/tax_inclusive}}
 <div class="hr"></div>
 <table><tr class="tot"><td>{{t_total_caps}}</td><td class="r">{{total}}</td></tr></table>
 <table class="sm"><tr><td>{{t_paid_via}}</td><td class="r">{{pay_mode}}</td></tr>
-{{#tendered}}<tr><td>{{t_tendered}}</td><td class="r">{{tendered}}</td></tr><tr><td>{{t_change}}</td><td class="r">{{change}}</td></tr>{{/tendered}}
+{{#tendered}}<tr><td>{{t_tendered}}</td><td class="r">{{tendered}}</td></tr>{{/tendered}}{{#has_change}}<tr><td>{{t_change}}</td><td class="r">{{change}}</td></tr>{{/has_change}}
 {{#points_earned}}<tr><td>{{t_points_earned}}</td><td class="r">{{points_earned}}</td></tr>{{/points_earned}}</table>`;
 
 const UPI_BLOCK = `{{#upi_qr}}<div class="hr"></div><div class="c"><div class="b sm">{{t_scan_to_pay}}</div><img class="qr" src="{{upi_qr}}"/><div class="xs">{{upi_id}}</div></div>{{/upi_qr}}`;
@@ -269,7 +293,8 @@ export const TEMPLATES: TemplateDef[] = [
 </table><div class="hr"></div>
 <table class="sm"><tr><td>{{t_taxable_value}}</td><td class="r">{{taxable}}</td></tr>
 <tr><td>{{t_cgst}}</td><td class="r">{{cgst}}</td></tr><tr><td>{{t_sgst}}</td><td class="r">{{sgst}}</td></tr>
-<tr><td>{{t_round_off}}</td><td class="r">{{round_off}}</td></tr></table>
+{{#has_round_off}}<tr><td>{{t_round_off}}</td><td class="r">{{round_off}}</td></tr>{{/has_round_off}}</table>
+{{#tax_inclusive}}{{#has_gst}}<div class="c xs">{{t_gst_incl_note}}</div>{{/has_gst}}{{/tax_inclusive}}
 <div class="hr2"></div><table><tr class="tot"><td>{{t_total_caps}}</td><td class="r">{{total}}</td></tr></table>
 <div class="xs">{{total_words}}</div>` + UPI_BLOCK + `<div class="hr"></div><div class="c xs">{{terms}}</div>` + FOOT,
   },
@@ -306,10 +331,12 @@ export const TEMPLATES: TemplateDef[] = [
 <tr><td>{{i_time}}</td><td class="r">{{datetime}}</td></tr><tr><td>{{i_steward}}</td><td class="r">{{staff}}</td></tr></table>
 <div class="hr"></div>` + ITEMS_THERMAL + `<div class="hr"></div>
 <table class="sm"><tr><td>{{t_subtotal}}</td><td class="r">{{subtotal}}</td></tr>
-<tr><td>{{t_service_charge}}</td><td class="r">{{service_charge}}</td></tr>
-<tr><td>{{t_packaging}}</td><td class="r">{{packaging_charge}}</td></tr>
-<tr><td>{{t_delivery_charge}}</td><td class="r">{{delivery_charge}}</td></tr>
+{{#has_service_charge}}<tr><td>{{t_service_charge}}</td><td class="r">{{service_charge}}</td></tr>{{/has_service_charge}}
+{{#has_packaging_charge}}<tr><td>{{t_packaging}}</td><td class="r">{{packaging_charge}}</td></tr>{{/has_packaging_charge}}
+{{#has_delivery_charge}}<tr><td>{{t_delivery_charge}}</td><td class="r">{{delivery_charge}}</td></tr>{{/has_delivery_charge}}
+{{#has_gst}}<tr><td>{{t_taxable_value}}</td><td class="r">{{taxable}}</td></tr>{{/has_gst}}
 <tr><td>{{t_gst}}</td><td class="r">{{gst_total}}</td></tr></table>
+{{#tax_inclusive}}{{#has_gst}}<div class="c xs">{{t_gst_incl_note}}</div>{{/has_gst}}{{/tax_inclusive}}
 <div class="hr2"></div><table><tr class="tot"><td>{{t_total_caps}}</td><td class="r">{{total}}</td></tr></table>
 <div class="sm">{{t_tip}}: ______________</div>` + UPI_BLOCK + `
 <div class="hr"></div><div class="c xs">{{footer}} · {{f_do_visit_again}}</div>` + FOOT,
@@ -366,15 +393,17 @@ h1{font-size:15px;letter-spacing:.04em;text-transform:uppercase}
 <div class="hr"></div>
 <table class="sm kv"><tr><td>{{t_net_qty}} : {{qty_total3}}</td><td>{{t_bill_total}} : {{subtotal}}</td></tr>
 {{#has_savings}}<tr><td>{{t_discount}}</td><td>-{{savings}}</td></tr>{{/has_savings}}
-<tr><td>{{t_packing_box}}</td><td>{{packaging_charge}}</td></tr>
-<tr><td>{{t_round_off}}</td><td>{{round_off}}</td></tr></table>
+{{#has_packaging_charge}}<tr><td>{{t_packing_box}}</td><td>{{packaging_charge}}</td></tr>{{/has_packaging_charge}}
+{{#has_round_off}}<tr><td>{{t_round_off}}</td><td>{{round_off}}</td></tr>{{/has_round_off}}</table>
 <div class="hr2"></div>
 <table><tr class="pay"><td>{{t_payable_amt}}</td><td class="r">{{total}}</td></tr></table>
+{{#tax_inclusive}}{{#has_gst}}<div class="c xs">{{t_gst_incl_note}}</div>{{/has_gst}}{{/tax_inclusive}}
 <div class="xs">{{total_words}}</div>
 <div class="hr"></div>
 <table class="sm kv"><tr><td>{{t_payment_mode}}- {{pay_mode}}</td><td>{{total}}</td></tr>
+{{#has_gst}}<tr><td>{{t_taxable_value}}</td><td>{{taxable}}</td></tr>{{/has_gst}}
 <tr><td>{{t_tax_detail}}</td><td>{{gst_total}}</td></tr>
-{{#tendered}}<tr><td>{{t_tender_amount}}</td><td>{{tendered}}</td></tr><tr><td>{{t_balance_amount}}</td><td>{{change}}</td></tr>{{/tendered}}
+{{#tendered}}<tr><td>{{t_tender_amount}}</td><td>{{tendered}}</td></tr>{{/tendered}}{{#has_change}}<tr><td>{{t_balance_amount}}</td><td>{{change}}</td></tr>{{/has_change}}
 {{#points_earned}}<tr><td>{{t_points_earned}}</td><td>{{points_earned}}</td></tr>{{/points_earned}}</table>
 {{#has_gst_summary}}<div class="hr"></div><div class="lbl">{{t_gst_summary}}</div>
 <table class="gs"><tr><th>{{t_gst}}%</th><th>{{t_taxable_word}}</th><th>{{t_cgst}}</th><th>{{t_sgst}}</th><th>{{t_tax}}</th></tr>
@@ -469,11 +498,12 @@ h1{font-size:15px;letter-spacing:.04em;text-transform:uppercase}
   <div style="width:270px">
     <table>
       <tr><td>{{t_subtotal}}</td><td class="r">{{subtotal}}</td></tr>
-      <tr><td>{{t_discount}}</td><td class="r">-{{savings}}</td></tr>
+      {{#has_savings}}<tr><td>{{t_discount}}</td><td class="r">-{{savings}}</td></tr>{{/has_savings}}
       <tr><td>{{t_taxable_value}}</td><td class="r">{{taxable}}</td></tr>
       <tr><td>{{t_cgst}}</td><td class="r">{{cgst}}</td></tr>
       <tr><td>{{t_sgst}}</td><td class="r">{{sgst}}</td></tr>
-      <tr><td>{{t_round_off}}</td><td class="r">{{round_off}}</td></tr>
+      {{#tax_inclusive}}{{#has_gst}}<tr><td colspan="2" class="muted">{{t_gst_incl_note}}</td></tr>{{/has_gst}}{{/tax_inclusive}}
+      {{#has_round_off}}<tr><td>{{t_round_off}}</td><td class="r">{{round_off}}</td></tr>{{/has_round_off}}
       <tr><td class="tot">{{t_total_caps}}</td><td class="r tot">{{total}}</td></tr>
       <tr><td>{{t_paid_via}}</td><td class="r">{{pay_mode}}</td></tr>
     </table>
@@ -499,8 +529,11 @@ h1{font-size:15px;letter-spacing:.04em;text-transform:uppercase}
 <table><thead><tr><th>{{i_item}}</th><th class="r">{{i_qty}}</th><th class="r">{{i_rate}}</th><th class="r">{{i_amount}}</th></tr></thead>
 <tbody>{{#items}}<tr><td>{{name}}</td><td class="r">{{qty}}</td><td class="r">{{rate}}</td><td class="r">{{amount}}</td></tr>{{/items}}</tbody></table>
 <div style="display:flex;justify-content:flex-end;margin-top:12px"><table style="width:280px">
-<tr><td>{{t_subtotal}}</td><td class="r">{{subtotal}}</td></tr><tr><td>{{t_gst}}</td><td class="r">{{gst_total}}</td></tr>
-<tr><td>{{t_round_off}}</td><td class="r">{{round_off}}</td></tr><tr><td class="tot">{{t_total}}</td><td class="r tot">{{total}}</td></tr></table></div>
+<tr><td>{{t_subtotal}}</td><td class="r">{{subtotal}}</td></tr>
+{{#has_gst}}<tr><td>{{t_taxable_value}}</td><td class="r">{{taxable}}</td></tr>{{/has_gst}}
+<tr><td>{{t_gst}}</td><td class="r">{{gst_total}}</td></tr>
+{{#tax_inclusive}}{{#has_gst}}<tr><td colspan="2" class="muted">{{t_gst_incl_note}}</td></tr>{{/has_gst}}{{/tax_inclusive}}
+{{#has_round_off}}<tr><td>{{t_round_off}}</td><td class="r">{{round_off}}</td></tr>{{/has_round_off}}<tr><td class="tot">{{t_total}}</td><td class="r tot">{{total}}</td></tr></table></div>
 {{#upi_qr}}<div style="margin-top:14px;display:flex;gap:10px;align-items:center"><img class="qr" src="{{upi_qr}}"/><div><div class="b">{{t_scan_to_pay_instantly}}</div><div class="muted">{{upi_id}}</div></div></div>{{/upi_qr}}
 <div class="muted" style="margin-top:16px">{{footer}}</div>` + FOOT,
   },
@@ -516,7 +549,9 @@ h1{font-size:15px;letter-spacing:.04em;text-transform:uppercase}
 <tbody>{{#items}}<tr><td>{{name}}</td><td class="r">{{qty}}</td><td class="r">{{rate}}</td><td class="r">{{amount}}</td></tr>{{/items}}</tbody></table>
 <div style="display:flex;justify-content:flex-end;margin-top:16px"><div style="width:240px">
 <div style="display:flex;justify-content:space-between"><span class="muted">{{t_subtotal}}</span><span>{{subtotal}}</span></div>
+{{#has_gst}}<div style="display:flex;justify-content:space-between"><span class="muted">{{t_taxable_value}}</span><span>{{taxable}}</span></div>{{/has_gst}}
 <div style="display:flex;justify-content:space-between"><span class="muted">{{t_tax}}</span><span>{{gst_total}}</span></div>
+{{#tax_inclusive}}{{#has_gst}}<div class="muted">{{t_gst_incl_note}}</div>{{/has_gst}}{{/tax_inclusive}}
 <div style="display:flex;justify-content:space-between;border-top:2px solid #111;margin-top:6px;padding-top:6px" class="tot"><span>{{t_total}}</span><span>{{total}}</span></div>
 </div></div>
 <div class="muted" style="margin-top:26px">{{total_words}}</div>
@@ -584,7 +619,7 @@ h1{font-size:15px;letter-spacing:.04em;text-transform:uppercase}
 {{#items}}<table class="sm"><tr><td>{{name}}</td><td class="r">{{qty}}</td><td class="r">{{amount}}</td></tr></table>{{/items}}
 <div class="hr"></div>
 <table class="sm"><tr><td>{{t_gross_sales}}</td><td class="r">{{subtotal}}</td></tr>
-<tr><td>{{t_discounts}}</td><td class="r">-{{savings}}</td></tr><tr><td>{{t_tax_collected}}</td><td class="r">{{gst_total}}</td></tr></table>
+{{#has_savings}}<tr><td>{{t_discounts}}</td><td class="r">-{{savings}}</td></tr>{{/has_savings}}<tr><td>{{t_tax_collected}}</td><td class="r">{{gst_total}}</td></tr></table>
 <div class="hr2"></div><table><tr class="tot"><td>{{t_net}}</td><td class="r">{{total}}</td></tr></table>
 <div class="hr"></div><div class="c xs">{{f_signature}}: ________________</div>` + FOOT,
   },

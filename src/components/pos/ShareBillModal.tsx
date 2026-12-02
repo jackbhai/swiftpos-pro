@@ -34,8 +34,17 @@ export default function ShareBillModal({ sale, onClose }: { sale: Sale | null; o
   useEffect(() => {
     if (!sale) return;
     setTpl(s.defaultTemplate);
-    setPhone((sale as any).customerPhone || '');
+    setPhone(sale.customerPhone || '');
     setPreview('');
+    // Purani sales par phone ka snapshot nahi hai — customer record
+    // se nikaal lo, taaki WhatsApp seedha usi graahak par khule.
+    if (!sale.customerPhone && sale.customerId) {
+      let alive = true;
+      db.customers.get(sale.customerId)
+        .then((c) => { if (alive && c?.phone) setPhone((p) => p || c.phone); })
+        .catch(() => {});
+      return () => { alive = false; };
+    }
   }, [sale?.id]);
 
   if (!sale) return null;

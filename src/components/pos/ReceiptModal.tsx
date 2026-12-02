@@ -89,8 +89,8 @@ export default function ReceiptModal({ sale, onClose, initialTemplate, autoPrevi
         <button className="btn-soft" onClick={() => setShowPreview((v) => !v)}><Eye size={15} /> {showPreview ? tt('Hide') : tt('Preview')}</button>
         <button className="btn-soft" onClick={async () => download(`${sale.invoiceNo}.html`, await renderReceipt(sale, s, tplId), 'text/html')}><Download size={15} /> {tt('Save HTML')}</button>
         <button className="btn-primary" onClick={() => setShareOpen(true)}><MessageCircle size={15} /> {tt('WhatsApp')}</button>
-        {s.reviewAskEnabled && s.googleReviewLink && (sale as any).customerPhone && (
-          <button className="btn-soft" onClick={() => window.open(waLink((sale as any).customerPhone, reviewMessage(sale.customerName || 'Customer', s.shopName, s.googleReviewLink)), '_blank')}><Star size={15} /> {tt('Ask for review')}</button>
+        {s.reviewAskEnabled && s.googleReviewLink && sale.customerPhone && (
+          <button className="btn-soft" onClick={() => window.open(waLink(sale.customerPhone!, reviewMessage(sale.customerName || 'Customer', s.shopName, s.googleReviewLink)), '_blank')}><Star size={15} /> {tt('Ask for review')}</button>
         )}
         {hw.printerReady && <button className="btn-soft" onClick={async () => { const r = await btPrintText(text); toast(r.message, r.ok ? 'ok' : 'err'); }}><Bluetooth size={15} /> {tf('Bluetooth Print ({name})', { name: hw.printerName })}</button>}
         {pnOn && <button className="btn-soft" onClick={async () => { const r = await printNodePrint(`Bill ${sale.invoiceNo}`, text); toast(r.message, r.ok ? 'ok' : 'err'); }}><CloudUpload size={15} /> {tt('Cloud Print')}</button>}

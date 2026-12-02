@@ -115,6 +115,21 @@ export function saleText(sale: Sale, s: Settings) {
   const custom = s.waBillTemplate && s.waBillTemplate !== WA_DEFAULT_TEMPLATE;
   const greeting = custom ? s.waBillTemplate : waGreeting(itemsLang);
   const khata = khataLinesForSale(sale, (n) => money(n, s.currency), sectionLang(s, 'khata'));
+  // GST ka hisaab WhatsApp bill par bhi aankh se mile: Taxable +
+  // CGST + SGST (totals section ki bhasha me); inclusive par chhoti
+  // "(GST sahit)" line; Round off sirf tab jab rakam 0 na ho.
+  const tl = billLabels(sectionLang(s, 'totals'));
+  const gstLines: string[] = [];
+  if ((sale.gstAmount ?? 0) > 0) {
+    const cg = +((sale.gstAmount / 2)).toFixed(2);
+    const sg = +(sale.gstAmount - cg).toFixed(2);
+    gstLines.push(`${tl.t_taxable_value}: ${money(sale.taxable, s.currency)}`);
+    gstLines.push(`${tl.t_cgst}: ${money(cg, s.currency)} · ${tl.t_sgst}: ${money(sg, s.currency)}`);
+    if (s.taxInclusive !== false) gstLines.push(tl.t_gst_incl_note);
+  }
+  if ((sale.roundOff ?? 0) !== 0) {
+    gstLines.push(`${tl.t_round_off}: ${sale.roundOff > 0 ? '+' : ''}${money(sale.roundOff, s.currency)}`);
+  }
   return (sale.status === 'void' ? voidLine(itemsLang) + '\n' : '')
     + greeting
     .replace('{customer}', sale.customerName ?? 'there')
@@ -122,8 +137,28 @@ export function saleText(sale: Sale, s: Settings) {
     .replace('{invoice}', sale.invoiceNo)
     .replace('{total}', money(sale.total, s.currency))
     .replace('{footer}', s.footerNote)
-    + `\n\n${items}${khata.length ? `\n\n${khata.join('\n')}` : ''}\n\n${dt(sale.ts)}${upi ? `\nUPI: ${upi.vpa}` : ''}`;
+    + `\n\n${items}${gstLines.length ? `\n\n${gstLines.join('\n')}` : ''}${khata.length ? `\n\n${khata.join('\n')}` : ''}\n\n${dt(sale.ts)}${upi ? `\nUPI: ${upi.vpa}` : ''}`;
 }
 
-export const waLink = (phone: string, text: string) =>
-  `https://wa.me/${phone.replace(/\D/g, '').replace(/^0+/, '')}?text=${encodeURIComponent(text)}`;
+/**
+ * WhatsApp number ki safai — wa.me ko hamesha country-code wala
+ * number chahiye, bina code ke link khulta hi nahi:
+ *   '98765 43210' / '+91 98765 43210' / '09876543210' → '919876543210'
+ * Number pehchana na jaye (bahut chhota, galat) to null — caller
+ * purane raste (bina number wala chat picker) par jata hai.
+ */
+export function normalizeWaPhone(raw?: string | null): string | null {
+  if (!raw) return null;
+  const d = String(raw).replace(/\D/g, '').replace(/^0+/, '');
+  if (d.length === 10) return /^[6-9]/.test(d) ? `91${d}` : null;
+  if (d.length === 12 && d.startsWith('91')) return /^[6-9]/.test(d.slice(2)) ? d : null;
+  if (d.length >= 11 && d.length <= 15) return d; // pehle se koi country code wala number
+  return null;
+}
+
+/** Valid number ho to seedha usi graahak ki chat, warna chat picker. */
+export const waLink = (phone: string, text: string) => {
+  const n = normalizeWaPhone(phone);
+  const q = `?text=${encodeURIComponent(text)}`;
+  return n ? `https://wa.me/${n}${q}` : `https://wa.me/${q}`;
+};

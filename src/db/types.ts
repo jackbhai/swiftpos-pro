@@ -135,6 +135,10 @@ export interface Sale {
   khataAfter?: number;
   customerId?: ID;
   customerName?: string;
+  /** Graahak ka phone sale ke samay ka snapshot — WhatsApp share
+   *  seedha usi number par khulta hai. Purani sales par nahi hai;
+   *  wahan customer record se nikaala jata hai. */
+  customerPhone?: string;
   staffId?: ID;
   staffName?: string;
   note?: string;
