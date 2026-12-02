@@ -1,7 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { BookOpen, QrCode, Printer, Download, MessageCircle, Star } from 'lucide-react';
 import { useCatalog, useDebounced, searchProducts } from '@/hooks/useCatalog';
+import { useTables } from '@/hooks/useData';
 import { useSettings } from '@/store/settings';
+import { useCloud } from '@/store/cloud';
+import { liveGate } from '@/lib/live/engine';
+import { encodeQrCfg, guestMenuUrl, tableGuestUrl } from '@/lib/qrorder';
+import QRCode from 'qrcode';
 import { money, num, cx } from '@/lib/format';
 import { download } from '@/lib/csv';
 import { qrDataUrl } from '@/lib/upi';
@@ -28,8 +33,27 @@ export default function Menu() {
   const [hideOut, setHideOut] = useState(true);
   const [onlyFav, setOnlyFav] = useState(false);
   const [title, setTitle] = useState('');
-  const [url, setUrl] = useState(location.origin + location.pathname);
+  /* QR ka default HAMESHA band guest menu (#/order) hai — app ka root
+   * (POS) kabhi default nahi banta (owner ke phone par pakda gaya bug:
+   * purana default root URL tha, scan karte hi pura POS khul jata tha). */
+  const cloud = useCloud();
+  const tables = (useTables() || []) as any[];
+  const [qrMode, setQrMode] = useState<'guest' | 'table' | 'custom'>('guest');
+  const [qrTableId, setQrTableId] = useState('');
+  const [customUrl, setCustomUrl] = useState('');
   const [qr, setQr] = useState('');
+  const dbOn = liveGate();
+  const cfgParam = useMemo(
+    () => (dbOn ? encodeQrCfg(cloud.cfg, s.shopName) : ''),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [dbOn, cloud.cfg, s.shopName],
+  );
+  const selTable = tables.find((t) => t.id === qrTableId) ?? tables[0];
+  const qrUrl = qrMode === 'custom'
+    ? customUrl.trim()
+    : qrMode === 'table' && selTable
+      ? tableGuestUrl(location.href, selTable.name, cfgParam || undefined)
+      : guestMenuUrl(location.href, cfgParam || undefined);
 
   const cats = useMemo(() => [...new Set<string>((products as any[]).map((p) => p.category).filter(Boolean))].sort(), [products]);
 
@@ -48,7 +72,29 @@ export default function Menu() {
     return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0]));
   }, [items]);
 
-  useEffect(() => { qrDataUrl(url, 320).then(setQr).catch(() => setQr('')); }, [url]);
+  useEffect(() => {
+    if (!qrUrl) { setQr(''); return; }
+    qrDataUrl(qrUrl, 320).then(setQr).catch(() => setQr(''));
+  }, [qrUrl]);
+
+  /* Har table ke liye usi table ke QR ke saath table tent — ek print me
+   * saari tables ke tent (har QR me wahi table bandha hua). Table na ho
+   * to abhi wala QR hi ek tent par print hota hai. */
+  const printTableTents = async () => {
+    const tent = (qrImg: string, heading: string, sub: string) => `<div style="display:inline-block;text-align:center;border:1.5px solid #c9a45c;border-radius:14px;padding:18px 14px;margin:6px;width:230px;vertical-align:top">
+      <h1 style="margin:0 0 2px;font-size:19px">${esc(heading)}</h1><p style="color:#666;margin:0 0 8px;font-size:12px">${esc(sub)}</p>
+      <img src="${qrImg}" style="width:200px;height:200px"/><p style="color:#666;font-size:11px;margin:6px 0 0">${esc(s.phone || '')}</p></div>`;
+    if (tables.length) {
+      const cards: string[] = [];
+      for (const t of tables) {
+        const img = await QRCode.toDataURL(tableGuestUrl(location.href, t.name, cfgParam || undefined), { width: 260, margin: 1 });
+        cards.push(tent(img, title || s.shopName, `${t.name} · ${tt('Scan karke order karein')}`));
+      }
+      printHTML(`<div style="text-align:center;font-family:system-ui;padding:16px">${cards.join('')}</div>`);
+    } else if (qr) {
+      printHTML(`<div style="text-align:center;font-family:system-ui;padding:40px">${tent(qr, title || s.shopName, 'Scan for menu')}</div>`);
+    }
+  };
 
   const menuHTML = () => {
     const head = title || s.shopName;
@@ -247,21 +293,45 @@ ${body}
 
       {tab === 'qr' && (
         <Card>
-          <SectionTitle title={tt('Menu QR code')} sub={tt('Table par chipka dijiye — customer scan karke menu dekh lega')} />
-          <label className="text-xs text-ink3">{tt('Link the QR should open')}
-            <Input className="mt-1" value={url} onChange={(e) => setUrl(e.target.value)} /></label>
+          <SectionTitle title={tt('Menu QR code')} sub={tt('Table par chipka dijiye — customer scan karke SIRF guest menu dekhega, POS nahi khulega')} />
+          <div className="flex flex-wrap gap-1.5">
+            <button className={cx('chip', qrMode === 'guest' && 'chip-on')} onClick={() => setQrMode('guest')}>{tt('App ka guest menu (suggested)')}</button>
+            <button className={cx('chip', qrMode === 'table' && 'chip-on')} onClick={() => setQrMode('table')}>{tt('Har table ka alag QR')}</button>
+            <button className={cx('chip', qrMode === 'custom' && 'chip-on')} onClick={() => setQrMode('custom')}>{tt('Apna custom link')}</button>
+          </div>
+
+          {qrMode === 'table' && (
+            <label className="mt-3 block text-xs text-ink3">{tt('Table chunein — QR me yahi table bandha rahega, guest ko table number nahi dalna padega')}
+              <Select className="mt-1" value={selTable?.id ?? ''} onChange={(e) => setQrTableId(e.target.value)}>
+                {tables.length === 0 && <option value="">{tt('Koi table nahi hai — pehle Tables me table jodein')}</option>}
+                {tables.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+              </Select></label>
+          )}
+          {qrMode === 'custom' && (
+            <label className="mt-3 block text-xs text-ink3">{tt('Apna link — QR scan karne par yahi link khulega')}
+              <Input className="mt-1" value={customUrl} onChange={(e) => setCustomUrl(e.target.value)} placeholder="https://…" /></label>
+          )}
+          {qrMode !== 'custom' && (
+            <p className="mt-3 break-all rounded-lg border border-line bg-surface2 px-2.5 py-2 font-mono text-[10px] text-ink3">{qrUrl}</p>
+          )}
+          {!dbOn && qrMode !== 'custom' && (
+            <p className="mt-2 rounded-lg border border-warn/40 bg-warn/10 px-2.5 py-2 text-[11px] font-semibold text-warn">
+              {tt('Guest menu asal me khulne ke liye pehle database (Supabase/Firebase) connect karein aur Tables page se menu publish karein. Bina database ke bhi QR sirf guest page ka band sandesh dikhayega — POS kabhi nahi khulega.')}
+            </p>
+          )}
+
           <div className="mt-3 flex flex-wrap items-center gap-4">
-            {qr && <div className="rounded-xl bg-white p-3 text-center"><img src={qr} alt="Menu QR" className="h-52 w-52" /><p className="mt-1 text-[11px] font-bold text-black">{title || s.shopName}</p></div>}
+            {qr
+              ? <div className="rounded-xl bg-white p-3 text-center"><img src={qr} alt="Menu QR" className="h-52 w-52" /><p className="mt-1 text-[11px] font-bold text-black">{title || s.shopName}{qrMode === 'table' && selTable ? ` · ${selTable.name}` : ''}</p></div>
+              : <p className="text-xs text-ink3">{tt('QR banane ke liye link bharein')}</p>}
             <div className="space-y-2 text-xs text-ink3">
               <Badge tone="brand"><QrCode size={10} /> 320px PNG</Badge>
-              <p>{tt('1. Menu HTML download karke apni website / Google Drive par daaliye.')}</p>
-              <p>{tt('2. Us link ko upar paste kijiye — QR turant update ho jaega.')}</p>
-              <p>{tt('3. Print karke table tent ya counter par lagaiye.')}</p>
+              <p>{tt('1. Scan karte hi customer ko sirf guest menu dikhega — menu, order aur apne order ki haalat. POS/sidebar/billing bilkul nahi khulega.')}</p>
+              <p>{tt('2. Menu badle to Tables page se dobara publish karein — QR wahi rahega, menu naya khulega.')}</p>
+              <p>{tt('3. Har table ka alag QR print karke usi table par lagaiye — guest ko table number nahi dalna padega.')}</p>
               <div className="flex gap-2 pt-1">
                 <button className="btn-soft" onClick={() => qr && download('menu-qr.png', dataUrlToBlob(qr), 'image/png')}><Download size={15} /> {tt('Save QR')}</button>
-                <button className="btn-soft" onClick={() => printHTML(`<div style="text-align:center;font-family:system-ui;padding:40px">
-                  <h1 style="margin:0">${esc(title || s.shopName)}</h1><p style="color:#666">Scan for menu</p>
-                  <img src="${qr}" style="width:320px;height:320px"/><p style="color:#666;font-size:12px">${esc(s.phone || '')}</p></div>`)}><Printer size={15} /> {tt('Print table tent')}</button>
+                <button className="btn-soft" onClick={printTableTents}><Printer size={15} /> {tt('Print table tent')}</button>
               </div>
             </div>
           </div>

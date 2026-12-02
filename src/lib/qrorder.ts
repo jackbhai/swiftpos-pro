@@ -79,6 +79,24 @@ export function qrOrderUrl(baseUrl: string, tableLabel: string, cfgParam: string
   return `${baseUrl.split('#')[0]}#/order?t=${encodeURIComponent(tableLabel)}&cfg=${cfgParam}`;
 }
 
+/** Samanya guest-menu URL (bina table bandhe) — Menu page ke QR ka
+ * DEFAULT yahi hai. Hamesha band guest page (#/order) par jata hai;
+ * app ka root/POS shell kabhi iska default nahi banta. cfgParam ho to
+ * published menu snapshot wala config saath jata hai, na ho to bhi
+ * route guest page hi rehta hai (wahan imandaar band sandesh dikhta
+ * hai, POS nahi khulta). */
+export function guestMenuUrl(baseUrl: string, cfgParam?: string): string {
+  const base = baseUrl.split('#')[0];
+  return cfgParam ? `${base}#/order?cfg=${cfgParam}` : `${base}#/order`;
+}
+
+/** Table-bandha guest URL — cfg ho to pura qrOrderUrl, na ho to bhi
+ * table bandha hua guest route hi (POS kabhi nahi). */
+export function tableGuestUrl(baseUrl: string, tableLabel: string, cfgParam?: string): string {
+  if (cfgParam) return qrOrderUrl(baseUrl, tableLabel, cfgParam);
+  return `${baseUrl.split('#')[0]}#/order?t=${encodeURIComponent(tableLabel)}`;
+}
+
 export async function publishMenuSnapshot(cfg: CloudConfig, snap: QrMenuSnapshot): Promise<boolean> {
   const ad = getAdapter(cfg.provider);
   if (!ad) return false;
