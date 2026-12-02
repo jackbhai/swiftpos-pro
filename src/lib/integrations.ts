@@ -23,6 +23,8 @@ export type Cfg = Record<string, string>;
 
 export interface FieldDef {
   key: string; label: string; secret?: boolean; help?: LText; placeholder?: string;
+  /** Khana khaali ho to ye asal value mani jayegi (placeholder sirf dikhawa hai, ye sach me bharti hai). */
+  defaultValue?: string;
   options?: { value: string; label: string }[];
   validate?: (v: string) => string | null;
 }
@@ -42,6 +44,8 @@ export interface IntegrationDef {
   toggles?: ToggleDef[];
   test: (cfg: Cfg) => Promise<TestResult>;
   apply?: (cfg: Cfg) => string;
+  /** Test se pehle config ki safai/normalize (jaise ntfy ka server/topic). */
+  normalize?: (cfg: Cfg) => Cfg;
 }
 
 const err = (e: any) => (e?.message || String(e)).slice(0, 200);
@@ -50,7 +54,7 @@ const urlV = (v: string) => (/^https?:\/\//.test(v.trim()) ? null : 'Ye web addr
 const lenV = (n: number, msg: string) => (v: string) => (v.trim().length >= n ? null : msg);
 
 /* ------------------------------------------------------------ state helpers */
-export const emptyIntegrationState = (): IntegrationState => ({ cfg: {}, connected: false, testedAt: 0, lastMsg: '', toggles: {} });
+export const emptyIntegrationState = (): IntegrationState => ({ cfg: {}, connected: false, testedAt: 0, lastOk: false, lastCode: undefined, lastMsg: '', toggles: {} });
 export function integrationState(integrations: Record<string, IntegrationState> | undefined, id: string): IntegrationState {
   return integrations?.[id] ?? emptyIntegrationState();
 }
@@ -72,8 +76,54 @@ export function saveIntegration(id: string, patch: Partial<IntegrationState>) {
   s.set({ integrations: { ...s.integrations, [id]: { ...cur, ...patch, cfg: patch.cfg ?? cur.cfg, toggles: patch.toggles ?? cur.toggles } } });
 }
 export function disconnectIntegration(id: string) {
-  saveIntegration(id, { connected: false, lastMsg: 'Disconnect kar diya gaya', cfg: {}, testedAt: 0 });
+  saveIntegration(id, { connected: false, lastMsg: 'Disconnect kar diya gaya', cfg: {}, testedAt: 0, lastOk: false, lastCode: undefined });
 }
+/** Ek test ka nateeja state me ek hi tareeke se likho — Connected sirf asal pass par. */
+export function recordIntegrationTest(id: string, cfg: Cfg, r: TestResult) {
+  saveIntegration(id, { cfg, connected: r.ok, testedAt: Date.now(), lastOk: r.ok, lastCode: r.ok ? undefined : (r.code || 'SERVER'), lastMsg: r.message });
+}
+
+/** Jin fields ka khaali rehna chal sakta hai — baaki sab REQUIRED hain. */
+const OPTIONAL_FIELDS = new Set([
+  'razorpay:vpa', 'payu:bridgeToken', 'phonepe:bridgeToken', 'paytm:bridgeToken',
+  'db-neon:bridgeToken', 'db-planetscale:bridgeToken', 'custompay:token', 'custompay:statusUrl',
+  'whatsapp:templateBill', 'email:from', 'webhook:secret', 'printnode:printerId', 'laaffic:senderId',
+  'db-rest:token', 'db-pocketbase:token',
+]);
+export function isFieldRequired(def: IntegrationDef, f: FieldDef): boolean {
+  return !OPTIONAL_FIELDS.has(`${def.id}:${f.key}`);
+}
+export function integrationDefaults(def: IntegrationDef): Cfg {
+  const out: Cfg = {};
+  for (const f of def.fields) {
+    if (f.defaultValue !== undefined) out[f.key] = f.defaultValue;
+    else if (f.options?.length) out[f.key] = f.options[0].value;
+  }
+  return out;
+}
+/** Har config ko test/save se pehle ek saaf roop do: kinare ke space hate,
+ * defaults bhare, select ki pehli value pakki, phir def ka apna normalize. */
+export function prepareIntegrationConfig(def: IntegrationDef, raw: Cfg): Cfg {
+  const out: Cfg = { ...integrationDefaults(def) };
+  for (const [k, v] of Object.entries(raw || {})) out[k] = typeof v === 'string' ? v.trim() : v;
+  for (const f of def.fields) if (out[f.key] === undefined || out[f.key] === '') {
+    if (f.defaultValue !== undefined) out[f.key] = f.defaultValue;
+    else if (f.options?.length && out[f.key] === undefined) out[f.key] = f.options[0].value;
+  }
+  return def.normalize ? def.normalize(out) : out;
+}
+export interface IntegrationValidation { missing: string[]; errors: Record<string, string>; }
+export function validateIntegrationConfig(def: IntegrationDef, cfg: Cfg): IntegrationValidation {
+  const missing: string[] = [];
+  const errors: Record<string, string> = {};
+  for (const f of def.fields) {
+    const v = String(cfg[f.key] || '').trim();
+    if (!v && isFieldRequired(def, f)) missing.push(f.label);
+    else if (v && f.validate) { const e = f.validate(v); if (e) errors[f.key] = e; }
+  }
+  return { missing, errors };
+}
+
 export function setIntegrationToggle(id: string, key: string, v: boolean) {
   const cur = integrationState(useSettings.getState().integrations, id);
   saveIntegration(id, { toggles: { ...cur.toggles, [key]: v } });
@@ -92,7 +142,7 @@ export function stripSecrets(defs: IntegrationDef[], integrations: Record<string
     if (def) for (const f of def.fields) if (f.secret) cfg[f.key] = '';
     if (cfg._token) cfg._token = '';
     if (cfg.accessToken) cfg.accessToken = '';
-    out[id] = { ...st, cfg, connected: false };
+    out[id] = { ...st, cfg, connected: false, testedAt: 0, lastOk: false, lastCode: undefined, lastMsg: '' };
   }
   return out;
 }
@@ -121,6 +171,84 @@ const bridgeFields: FieldDef[] = [
   { key: 'bridgeUrl', label: 'Bridge URL', placeholder: 'https://mera-server.com/swiftpos-bridge', help: L('वह छोटा server जो sign/hash बनाता है — docs में तैयार code है', 'Wo chhota server jo sign/hash banata hai — docs me ready code hai', 'The small server that creates the sign/hash — ready code is in the docs'), validate: urlV },
   { key: 'bridgeToken', label: 'Bridge Token', secret: true, help: L('Bridge बनाते समय जो token रखा था', 'Bridge banate samay jo token rakha tha', 'The token you set when creating the bridge') },
 ];
+
+
+/* --------------------------------------------------------------- ntfy core */
+/** Topic ke roop ki pakki jaanch — ntfy ke niyam: sirf A-Z, a-z, 0-9, _ aur -; zyada se zyada 64. */
+const NTFY_RESERVED = new Set(['json', 'sse', 'ws', 'v1', 'static', 'file', 'auth', 'account', 'publish', 'docs']);
+export function validateNtfyTopic(v: string): string | null {
+  const t = String(v || '').trim();
+  if (!t) return 'Topic khaali hai — pehle topic daliye';
+  if (t.length > 64) return 'Topic 64 aksharon se lamba hai — chhota rakho';
+  if (!/^[A-Za-z0-9_-]+$/.test(t)) return 'Topic me sirf angrezi akshar, number, _ aur - chalega — space, dot ya pura link nahi';
+  if (NTFY_RESERVED.has(t.toLowerCase())) return 'Ye shabd ntfy ka apna rakha hua hai — topic ka naam badal do';
+  return null;
+}
+function ntfyTopicFromInput(raw: string): string {
+  let v = String(raw || '').trim();
+  if (/^https?:\/\//i.test(v)) {
+    try { const parts = new URL(v).pathname.split('/').filter(Boolean); if (parts.length) v = parts[parts.length - 1]; } catch { /* neeche safai hogi */ }
+  } else if (v.includes('/')) {
+    const parts = v.split('/').filter(Boolean); if (parts.length) v = parts[parts.length - 1];
+  }
+  v = v.split(/[?#]/)[0].trim();
+  try { v = decodeURIComponent(v); } catch { /* jaisa hai waisa */ }
+  return v.trim();
+}
+function ntfyServerRoot(raw: string): string {
+  let v = String(raw || '').trim();
+  if (!v) return 'https://ntfy.sh';
+  if (!/^https?:\/\//i.test(v)) v = `https://${v}`;
+  try { const u = new URL(v); return `${u.protocol}//${u.host}`; } catch { return v.replace(/\/+$/, ''); }
+}
+/** Owner aksar server khane me placeholder ko asal value samajh leta tha, ya
+ * topic me pura https://ntfy.sh/topic paste kar deta tha — dono yahan theek hote hain. */
+export function normalizeNtfyConfig(cfg: Cfg): Cfg {
+  const out: Cfg = { ...cfg };
+  let topic = ntfyTopicFromInput(String(cfg.topic || ''));
+  const rawServer = String(cfg.server || '').trim();
+  if (!topic && /^https?:\/\//i.test(rawServer)) {
+    try { const parts = new URL(rawServer).pathname.split('/').filter(Boolean); if (parts.length === 1) topic = ntfyTopicFromInput(parts[0]); } catch { /* ignore */ }
+  }
+  out.server = ntfyServerRoot(rawServer);
+  out.topic = topic;
+  return out;
+}
+export function buildNtfyPublishUrl(cfg: Cfg, title: string): string {
+  const n = normalizeNtfyConfig(cfg);
+  const q = new URLSearchParams({ title, tags: 'white_check_mark' });
+  return `${n.server}/${encodeURIComponent(n.topic)}?${q.toString()}`;
+}
+export function ntfyErrorResult(status: number, serverText = ''): TestResult {
+  let detail = '';
+  try { const j = JSON.parse(serverText); detail = String(j?.error || ''); } catch { /* shabdon me neeche samjhaya hai */ }
+  if (status === 401 || status === 403) return { ok: false, code: 'AUTH', message: 'Server ya topic ke liye ijazat/login chahiye. Public ntfy.sh par topic aam taur par khula hota hai — server ka address aur topic dobara milao; apna server hai to uski access setting check karo.' };
+  if (status === 404) return { ok: false, code: 'NOTFOUND', message: 'Is address par ntfy server/topic nahi mila. Server wale khane me sirf root address rakho, jaise https://ntfy.sh — uske aage topic alag khane me dalo.' };
+  if (status === 400) return { ok: false, code: 'CONFIG', message: 'ntfy ne topic ya message ka format mana kar diya. Topic me sirf angrezi akshar, number, _ aur - rakho.' };
+  if (status === 429) return { ok: false, code: 'SERVER', message: 'ntfy ne bahut zyada koshishon ki wajah se kuch der ke liye rok diya hai. Thodi der baad phir Test dabao.' };
+  if (status >= 500) return { ok: false, code: 'SERVER', message: 'ntfy server ke andar gadbad hai. Thodi der baad phir try karo; apna server hai to use chalu hai ya nahi dekho.' };
+  return { ok: false, code: 'SERVER', message: `ntfy server ne mana kar diya (HTTP ${status})${detail ? '' : ''}. Server aur topic dobara check karo.` };
+}
+/** Asal publish — test aur roz ke alert dono yahi ek rasta istemal karte hain.
+ * Safalta tabhi jab ntfy khud JSON me message ki ID aur wahi topic wapas kare. */
+export async function publishNtfy(cfg: Cfg, message: string, title = 'SwiftPOS'): Promise<TestResult & { id?: string }> {
+  const n = normalizeNtfyConfig(cfg);
+  if (!n.topic) return { ok: false, message: 'Pehle topic daliye', code: 'CONFIG' };
+  const topicError = validateNtfyTopic(n.topic);
+  if (topicError) return { ok: false, message: topicError, code: 'CONFIG' };
+  try {
+    const r = await fetch(buildNtfyPublishUrl(n, title), { method: 'POST', body: message });
+    const text = await r.text().catch(() => '');
+    if (!r.ok) return ntfyErrorResult(r.status, text);
+    let j: any = null; try { j = JSON.parse(text); } catch { /* pushti nahi mili */ }
+    if (j?.event === 'message' && j?.id && j?.topic === n.topic) {
+      return { ok: true, id: String(j.id), message: `ntfy ko test alert mil gaya (message ID ${String(j.id).slice(0, 12)}…). Phone ke ntfy app me bilkul yahi topic kholkar dekho.` };
+    }
+    return { ok: false, code: 'SERVER', message: 'Server ne jawab to diya, par ye ntfy message ki pushti nahi mili — server wale khane me sahi ntfy server ka root address hai na, dobara check karo.' };
+  } catch {
+    return { ok: false, code: 'NETWORK', message: 'Internet ya ntfy server tak pahuncha hi nahi. Net chalu hai na, aur server ka address sahi hai na — phir Test dabao.' };
+  }
+}
 
 /* ================================================================ PAYMENTS */
 const razorpay: IntegrationDef = {
@@ -234,7 +362,7 @@ const phonepe = bridgeGateway('phonepe', 'PhonePe PG', 'phonepe',
   [
     { key: 'merchantId', label: 'Merchant ID' , help: L('ऊपर के steps में बताया है कि Merchant ID कहाँ मिलेगा', 'Upar ke steps me bataya hai ki Merchant ID kahan milega', 'The steps above show where to find the Merchant ID')},
     { key: 'saltKey', label: 'Salt Key', secret: true , help: L('Salt key सिर्फ़ bridge server पर रहती है', 'Salt key sirf bridge server par rehti hai', 'The salt key stays only on the bridge server')},
-    { key: 'saltIndex', label: 'Salt Index', placeholder: '1' , help: L('आमतौर पर 1 होता है', 'Aam taur par 1 hota hai', 'Usually 1')},
+    { key: 'saltIndex', label: 'Salt Index', defaultValue: '1', placeholder: '1' , help: L('आमतौर पर 1 होता है', 'Aam taur par 1 hota hai', 'Usually 1')},
   ],
   [
     L('PhonePe हर request को salt key से sign करवाता है — वह key browser में रखना सुरक्षित नहीं, इसलिए bridge लगेगा।', 'PhonePe har request ko salt key se sign karwata hai — wo key browser me rakhna surakshit nahi, isliye bridge lagega.', 'PhonePe signs every request with a salt key — keeping that key in a browser is unsafe, so a bridge is required.'),
@@ -271,10 +399,15 @@ const custompay: IntegrationDef = {
   test: async (cfg) => {
     if (need(cfg, 'endpoint').length) return { ok: false, message: 'Pehle URL daliye', code: 'CONFIG' };
     try {
-      const r = await fetch(cfg.endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(cfg.token ? { Authorization: `Bearer ${cfg.token}` } : {}) }, body: JSON.stringify({ test: true, amount: 0, currency: 'INR', reference: 'swiftpos-test' }) });
-      if (r.status < 500) return { ok: true, message: `Server ne jawab diya (HTTP ${r.status}) — asal link bill par banega` };
-      return { ok: false, message: `Server error HTTP ${r.status} — provider ka URL check kijiye`, code: 'SERVER' };
-    } catch (e) { return { ok: false, message: err(e), code: 'NETWORK' }; }
+      const r = await fetch(cfg.endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(cfg.token ? { Authorization: `Bearer ${cfg.token}` } : {}) }, body: JSON.stringify({ amount: 1, currency: 'INR', description: 'SwiftPOS connection test', reference: 'swiftpos-test', customer: { name: 'SwiftPOS Test', phone: '' } }) });
+      const j = await r.json().catch(() => ({}));
+      const link = j?.link || j?.url || j?.short_url || j?.payment_url;
+      if (r.ok && link) return { ok: true, message: 'Provider ne asal test payment link banakar diya — connection pakka hai' };
+      if (r.status === 401 || r.status === 403) return { ok: false, message: 'Provider ne token/key mana kar diya. Token dobara copy karke daliye.', code: 'AUTH' };
+      if (r.status === 404) return { ok: false, message: 'Is URL par payment-link banane wala rasta nahi mila. Provider ke docs wala sahi POST address daliye.', code: 'NOTFOUND' };
+      if (r.ok) return { ok: false, message: 'Server ne jawab to diya, par jawab me payment link (link/url) nahi mila — isliye Connected nahi mana gaya. Provider ka API format docs se milao.', code: 'SERVER' };
+      return { ok: false, message: `Provider server ne mana kar diya (HTTP ${r.status}) — URL aur token check kijiye`, code: 'SERVER' };
+    } catch { return { ok: false, message: 'Provider ke server tak pahuncha hi nahi. Internet aur URL check karke phir try kijiye.', code: 'NETWORK' }; }
   },
 };
 
@@ -308,6 +441,68 @@ const whatsapp: IntegrationDef = {
   },
 };
 
+
+/* ------------------------------------------------------------- Laaffic core */
+/** Laaffic (laaffic.com) ke OFFICIAL API docs ke hisaab se:
+ * POST https://api.laaffic.com/v3/sendSms — HTTP Basic Auth (username = API Key,
+ * password = API Secret), body me appId/numbers/content[/senderId].
+ * Jawab: { status: "0" = safal, reason, success, fail, array: [{ msgId, number }] }.
+ * Status codes docs se: -1 auth, -2 IP band, -3 content me sensitive shabd,
+ * -6 template se match nahi, -9 number galat, -10 balance khatm, -13 account lock,
+ * -16 timestamp, -19 pehle pricing pakka karo. */
+export const LAAFFIC_STATUS: Record<string, { code: 'AUTH' | 'CONFIG' | 'SERVER'; message: string }> = {
+  '-1': { code: 'AUTH', message: 'Laaffic ne API Key/Secret ya App ID mana kar di. Panel se teeno dobara copy karke daliye.' },
+  '-2': { code: 'AUTH', message: 'Laaffic ne is internet (IP) ko roka hai. Panel me IP whitelist band karo ya is net ko allow karo.' },
+  '-3': { code: 'CONFIG', message: 'SMS ke shabdon me Laaffic ko kuch aapattijanak laga — sandesh badal kar dekho.' },
+  '-4': { code: 'CONFIG', message: 'SMS khaali tha.' },
+  '-5': { code: 'CONFIG', message: 'SMS bahut lamba hai (1024 akshar se zyada).' },
+  '-6': { code: 'CONFIG', message: 'Ye SMS Laaffic par bane template se match nahi hua. Pehle panel me template banao/approve karao.' },
+  '-7': { code: 'CONFIG', message: 'Ek baar me number ki seema paar ho gayi.' },
+  '-8': { code: 'CONFIG', message: 'Number khaali tha.' },
+  '-9': { code: 'CONFIG', message: 'Number sahi nahi hai. Country code ke saath poora number dalo, jaise 919876543210.' },
+  '-10': { code: 'SERVER', message: 'Laaffic account me balance khatm hai. Pehle recharge karo, phir SMS jayega.' },
+  '-13': { code: 'AUTH', message: 'Laaffic account band/lock hai. Laaffic support se khulwao.' },
+  '-16': { code: 'SERVER', message: 'Samay wali jaanch fail hui (timestamp). Phone/computer ki ghadi sahi karo aur phir try karo.' },
+  '-18': { code: 'SERVER', message: 'Laaffic ki line me gadbad hai. Thodi der baad phir try karo.' },
+  '-19': { code: 'SERVER', message: 'Is number/desh ke liye pehle Laaffic ki team se SMS ka daam pakka karna hoga.' },
+};
+export function buildLaafficRequest(cfg: Cfg, numbers: string, content: string) {
+  const body: Record<string, string> = { appId: cfg.appId, numbers, content };
+  if (cfg.senderId) body.senderId = cfg.senderId;
+  let auth = '';
+  try { auth = btoa(`${cfg.apiKey}:${cfg.apiSecret}`); } catch { auth = ''; }
+  return {
+    url: 'https://api.laaffic.com/v3/sendSms',
+    init: {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Basic ${auth}` },
+      body: JSON.stringify(body),
+    } as RequestInit,
+  };
+}
+/** Asal SMS bhejna — test aur roz ka kaam dono yahi rasta lete hain. */
+export async function sendLaafficSms(cfg: Cfg, numbers: string, content: string): Promise<TestResult & { msgId?: string }> {
+  if (!cfg.appId || !cfg.apiKey || !cfg.apiSecret) return { ok: false, message: 'App ID, API Key aur API Secret teeno daliye', code: 'CONFIG' };
+  try {
+    const { url, init } = buildLaafficRequest(cfg, numbers, content);
+    const r = await fetch(url, init);
+    const j = await r.json().catch(() => null);
+    if (r.status === 401 || r.status === 403) return { ok: false, message: 'Laaffic ne API Key/Secret mana kar di. Panel se dobara copy karke daliye.', code: 'AUTH' };
+    if (!j || typeof j !== 'object') return { ok: false, message: `Laaffic se saaf jawab nahi mila (HTTP ${r.status}) — isliye bheja hua nahi mana gaya.`, code: 'SERVER' };
+    const status = String(j.status);
+    if (status === '0') {
+      const msgId = j?.array?.[0]?.msgId;
+      if (msgId) return { ok: true, msgId: String(msgId), message: `Laaffic ne SMS bhejna qubool kiya (msgId ${String(msgId).slice(0, 16)}…). Number par SMS aaya ho to connection pakka hai.` };
+      return { ok: true, message: 'Laaffic ne SMS bhejna qubool kiya. Number par SMS aaya ho to connection pakka hai.' };
+    }
+    const mapped = LAAFFIC_STATUS[status];
+    if (mapped) return { ok: false, message: mapped.message, code: mapped.code };
+    return { ok: false, message: `Laaffic ne mana kiya (status ${status})${j?.reason ? ` — ${String(j.reason).slice(0, 100)}` : ''}`, code: 'SERVER' };
+  } catch {
+    return { ok: false, message: 'Laaffic server tak pahuncha hi nahi. Internet check karke phir try kijiye.', code: 'NETWORK' };
+  }
+}
+
 const sms: IntegrationDef = {
   id: 'sms', name: 'SMS (MSG91)', brand: 'sms', category: 'Messaging', mode: 'full',
   tagline: L('Bill और reminder SMS से — जिनके पास WhatsApp नहीं', 'Bill aur reminder SMS se — jinke paas WhatsApp nahi', 'Bills and reminders by SMS — for customers without WhatsApp'),
@@ -326,10 +521,43 @@ const sms: IntegrationDef = {
   test: async (cfg) => {
     if (need(cfg, 'authkey', 'senderId').length) return { ok: false, message: 'Auth Key aur Sender ID dono daliye', code: 'CONFIG' };
     try {
-      const r = await fetch('https://api.msg91.com/api/v5/flow/', { headers: { authkey: cfg.authkey } });
-      if (r.status === 401) return { ok: false, message: 'Auth key mana kar di gayi', code: 'AUTH' };
-      return { ok: true, message: `MSG91 server mila (HTTP ${r.status}) — key save ho gayi, asal SMS reminder par jayega` };
-    } catch (e) { return { ok: false, message: err(e), code: 'NETWORK' }; }
+      const route = cfg.route || '4';
+      const r = await fetch(`https://control.msg91.com/api/balance.php?authkey=${encodeURIComponent(cfg.authkey)}&type=${encodeURIComponent(route)}`);
+      const text = (await r.text().catch(() => '')).trim();
+      if (r.status === 401 || r.status === 403 || /invalid|auth.*fail|authentication/i.test(text)) return { ok: false, message: 'MSG91 ne Auth Key mana kar di. Panel se poori key dobara copy karke daliye.', code: 'AUTH' };
+      if (!r.ok) return { ok: false, message: `MSG91 server ne jawab diya HTTP ${r.status} — thodi der baad phir try kijiye`, code: 'SERVER' };
+      let balance: any = text;
+      try { const j = JSON.parse(text); balance = j?.balance ?? j?.data?.balance ?? j; } catch { /* kuch jawab seedha number hota hai */ }
+      if (/^-?\d+(\.\d+)?$/.test(String(balance).trim()) || (balance && typeof balance === 'object')) {
+        return { ok: true, message: 'MSG91 Auth Key sahi hai — account ka balance padh liya gaya. Sender ID asal SMS bhejne par hi antim roop se pakka hoga.' };
+      }
+      return { ok: false, message: 'MSG91 se balance wala saaf jawab nahi mila — isliye Connected nahi mana gaya. Auth Key dobara check kijiye.', code: 'SERVER' };
+    } catch { return { ok: false, message: 'MSG91 server tak pahuncha hi nahi. Internet check karke phir try kijiye.', code: 'NETWORK' }; }
+  },
+};
+
+
+const laaffic: IntegrationDef = {
+  id: 'laaffic', name: 'SMS (Laaffic)', brand: 'laaffic', category: 'Messaging', mode: 'full',
+  tagline: L('Bill, OTP और reminder SMS — Laaffic से, दुनिया भर के number पर', 'Bill, OTP aur reminder SMS — Laaffic se, duniya bhar ke number par', 'Bills, OTPs and reminder SMS via Laaffic, to numbers worldwide'),
+  costLabel: 'Paid hai', timeLabel: '~5 minute', dashboardUrl: 'https://my.laaffic.com', dashboardLabel: 'Laaffic Panel',
+  fields: [
+    { key: 'appId', label: 'App ID', help: L('Laaffic panel → Account Management → App Management → अपने SMS app की appId', 'Laaffic panel → Account Management → App Management → apne SMS app ki appId', 'Laaffic panel → Account Management → App Management → your SMS app’s appId'), validate: lenV(2, 'App ID poori copy kijiye') },
+    { key: 'apiKey', label: 'API Key', secret: true, help: L('Laaffic console में दिखती है — login ke baad API Key; ye Basic Auth ka username hai', 'Laaffic console me dikhti hai — login ke baad API Key; ye Basic Auth ka username hai', 'Shown in the Laaffic console after login — the API Key; it is the Basic Auth username'), validate: lenV(6, 'API Key poori copy kijiye') },
+    { key: 'apiSecret', label: 'API Secret', secret: true, help: L('API Key के साथ मिलने वाला secret — ye Basic Auth ka password hai, किसी को मत दो', 'API Key ke saath milne wala secret — ye Basic Auth ka password hai, kisi ko mat do', 'The secret issued with the API Key — the Basic Auth password; never share it'), validate: lenV(6, 'API Secret poora copy kijiye') },
+    { key: 'senderId', label: 'Sender ID (optional)', help: L('SMS पर दिखने वाला naam/number — zyada se zyada 32 ASCII akshar; khaali chhodo to Laaffic ka default jayega', 'SMS par dikhne wala naam/number — zyada se zyada 32 ASCII akshar; khaali chhodo to Laaffic ka default jayega', 'Name/number shown on the SMS — max 32 ASCII chars; leave empty for Laaffic’s default'), validate: (v) => (/^[\x20-\x7E]{1,32}$/.test(v.trim()) ? null : 'Sender ID sirf angrezi akshar/number me, zyada se zyada 32') },
+    { key: 'testNumber', label: 'Test Number (आपका अपना)', help: L('Test dabane par is number par ASAL test SMS jayega — country code ke saath dalo, jaise 919876543210. Apna hi number rakho.', 'Test dabane par is number par ASAL test SMS jayega — country code ke saath dalo, jaise 919876543210. Apna hi number rakho.', 'Pressing Test sends a REAL test SMS to this number — include the country code, e.g. 919876543210. Use your own number.'), validate: (v) => (/^\d{7,15}$/.test(v.replace(/[\s+]/g, '')) ? null : 'Number country code ke saath 7–15 ankon me dalo, jaise 919876543210') },
+  ],
+  setupSteps: [
+    L('laaffic.com पर account बनाओ। पहली बार SMS app (App ID) बनवाने के लिए Laaffic के account manager/customer service से कहना पड़ता है (unke docs yahi kehte hain)।', 'laaffic.com par account banao. Pehli baar SMS app (App ID) banwane ke liye Laaffic ke account manager/customer service se kehna padta hai (unke docs yahi kehte hain).', 'Create an account at laaffic.com. For the first SMS app (App ID), their docs say to ask the account manager/customer service to create it.'),
+    L('Console से App ID, API Key और API Secret copy करो।', 'Console se App ID, API Key aur API Secret copy karo.', 'Copy the App ID, API Key and API Secret from the console.'),
+    L('Teeno yahan paste karo aur apna number Test Number me dalo — Test par wahi asal SMS jayega।', 'Teeno yahan paste karo aur apna number Test Number me dalo — Test par wahi asal SMS jayega.', 'Paste all three here and put your own number as the Test Number — Test sends a real SMS to it.'),
+  ],
+  unlocks: [L('Reminder SMS Laaffic से भेजो', 'Reminder SMS Laaffic se bhejo', 'Send reminder SMS via Laaffic'), L('Bill की जानकारी SMS पर', 'Bill ki jankari SMS par', 'Bill details by SMS')],
+  test: async (cfg) => {
+    if (need(cfg, 'appId', 'apiKey', 'apiSecret', 'testNumber').length) return { ok: false, message: 'App ID, API Key, API Secret aur Test Number — chaaro daliye', code: 'CONFIG' };
+    const number = String(cfg.testNumber).replace(/[\s+]/g, '');
+    return sendLaafficSms(cfg, number, 'SwiftPOS test SMS: Laaffic jud gaya hai. Ye sandesh aaya, matlab connection sahi hai.');
   },
 };
 
@@ -392,8 +620,8 @@ const ntfy: IntegrationDef = {
   tagline: L('Free push alert — phone पर घंटी की तरह (ntfy app)', 'Free push alert — phone par ghanti ki tarah (ntfy app)', 'Free push alerts — like a bell on your phone (ntfy app)'),
   costLabel: 'Free hai', timeLabel: '~2 minute',
   fields: [
-    { key: 'server', label: 'Server', placeholder: 'https://ntfy.sh', help: L('आमतौर पर https://ntfy.sh ही रहता है', 'Aam taur par https://ntfy.sh hi rehta hai', 'Usually just https://ntfy.sh'), validate: urlV },
-    { key: 'topic', label: 'Topic (गुप्त नाम)', help: L('कोई अंदाज़ा-न-लगे ऐसा नाम रखो — जिसे topic पता, उसे alert दिखेगा', 'Koi andaza-na-lage aisa naam rakho — jise topic pata, use alert dikhega', 'Pick a hard-to-guess name — anyone who knows the topic can see the alerts'), validate: lenV(6, 'Topic thoda lamba aur ajeeb rakho, jaise meri-dukaan-x7k2') },
+    { key: 'server', label: 'Server', defaultValue: 'https://ntfy.sh', placeholder: 'https://ntfy.sh', help: L('आमतौर पर https://ntfy.sh ही रहता है', 'Aam taur par https://ntfy.sh hi rehta hai', 'Usually just https://ntfy.sh'), validate: urlV },
+    { key: 'topic', label: 'Topic (गुप्त नाम)', placeholder: 'jaise meri-dukaan-x7k2-2026', help: L('सिर्फ़ topic का नाम डालो, पूरा link नहीं। कोई अंदाज़ा-न-लगे ऐसा लंबा नाम रखो — जिसे topic पता, उसे alert दिखेगा', 'Sirf topic ka naam dalo, pura link nahi. Koi andaza-na-lage aisa lamba naam rakho — jise topic pata, use alert dikhega', 'Enter only the topic name, not the full link. Pick a long hard-to-guess name — anyone who knows the topic can see the alerts'), validate: validateNtfyTopic },
   ],
   setupSteps: [
     L('Phone में ntfy app लगाओ (free है)।', 'Phone me ntfy app lagao (free hai).', 'Install the ntfy app on your phone (free).'),
@@ -402,13 +630,10 @@ const ntfy: IntegrationDef = {
   ],
   unlocks: [L('बड़ी sale + day-close push alert', 'Badi sale + day-close push alert', 'Big-sale + day-close push alerts')],
   toggles: alertToggles,
+  normalize: normalizeNtfyConfig,
   test: async (cfg) => {
-    if (need(cfg, 'server', 'topic').length) return { ok: false, message: 'Server aur Topic dono daliye', code: 'CONFIG' };
-    try {
-      const r = await fetch(`${cfg.server.replace(/\/$/, '')}/${encodeURIComponent(cfg.topic)}`, { method: 'POST', headers: { Title: 'SwiftPOS jud gaya', Tags: 'white_check_mark' }, body: ' SwiftPOS ke alert ab yahan aayenge.' });
-      if (r.ok) return { ok: true, message: 'Phone par test alert gaya ' };
-      return { ok: false, message: `ntfy server ne jawab diya HTTP ${r.status}`, code: 'SERVER' };
-    } catch (e) { return { ok: false, message: err(e), code: 'NETWORK' }; }
+    const code = String(Date.now()).slice(-6);
+    return publishNtfy(cfg, `SwiftPOS test alert — code ${code}. Agar ye sandesh phone ke ntfy app me dikha, to connection bilkul sahi hai.`, 'SwiftPOS jud gaya');
   },
 };
 
@@ -669,9 +894,13 @@ const gsp: IntegrationDef = {
     if (need(cfg, 'baseUrl', 'username', 'password').length) return { ok: false, message: 'Base URL, username, password — teeno daliye', code: 'CONFIG' };
     try {
       const r = await fetch(cfg.baseUrl.replace(/\/$/, '') + '/', { method: 'GET' });
-      if (r.status < 500) return { ok: true, message: `GSP server mila (HTTP ${r.status}) — asal IRN pehle B2B bill par bane par hi pakka hoga` };
-      return { ok: false, message: `GSP server error HTTP ${r.status}`, code: 'SERVER' };
-    } catch (e) { return { ok: false, message: err(e), code: 'NETWORK' }; }
+      if (r.status === 401 || r.status === 403) return { ok: false, message: 'GSP server ne ijazat mana kar di — provider se mile username/password aur API access check kijiye.', code: 'AUTH' };
+      if (r.status === 404) return { ok: false, message: 'Is Base URL par GSP API nahi mila — provider ke document wala sahi base address daliye.', code: 'NOTFOUND' };
+      if (!r.ok) return { ok: false, message: `GSP server ne jawab diya HTTP ${r.status}`, code: 'SERVER' };
+      const j = await r.json().catch(() => null);
+      if (j && typeof j === 'object') return { ok: true, message: 'GSP server se API wala jawab mila. Note: antim pushti pehle asal B2B bill ka IRN bane par hi hogi.' };
+      return { ok: false, message: 'Is URL par server to mila, par GSP API wala JSON jawab nahi mila — isliye Connected nahi mana gaya. Provider ka API base address check kijiye.', code: 'SERVER' };
+    } catch { return { ok: false, message: 'GSP server tak pahuncha hi nahi. Internet aur Base URL check kijiye.', code: 'NETWORK' }; }
   },
 };
 
@@ -709,7 +938,7 @@ const dbFirebase = dbPreset('firebase', 'Firebase', 'firebase',
   [
     { key: 'projectId', label: 'Project ID' , help: L('ऊपर के steps में बताया है कि Project ID कहाँ दिखता है', 'Upar ke steps me bataya hai ki Project ID kahan dikhta hai', 'The steps above show where the Project ID appears')},
     { key: 'apiKey', label: 'Web API Key', secret: true , help: L('ऊपर के steps में बताया है कि ये key कहाँ मिलेगी', 'Upar ke steps me bataya hai ki ye key kahan milegi', 'The steps above show where to find this key')},
-    { key: 'collectionPrefix', label: 'Collection Prefix', placeholder: 'swiftpos' , help: L('Collections के नाम की शुरुआत — आमतौर पर swiftpos_ ही रखो', 'Collections ke naam ki shuruaat — aam taur par swiftpos_ hi rakho', 'Prefix for collection names — usually keep swiftpos_')},
+    { key: 'collectionPrefix', label: 'Collection Prefix', defaultValue: 'swiftpos', placeholder: 'swiftpos' , help: L('Collections के नाम की शुरुआत — आमतौर पर swiftpos_ ही रखो', 'Collections ke naam ki shuruaat — aam taur par swiftpos_ hi rakho', 'Prefix for collection names — usually keep swiftpos_')},
   ],
   dbSteps(
     L('console.firebase.google.com पर project बनाओ → Firestore Database शुरू करो।', 'console.firebase.google.com par project banao → Firestore Database shuru karo.', 'Create a project at console.firebase.google.com → start Firestore Database.'),
@@ -829,7 +1058,7 @@ const dbPlanetscale = dbBridge('db-planetscale', 'PlanetScale (MySQL)', 'planets
 /* ================================================================ REGISTRY */
 export const INTEGRATIONS: IntegrationDef[] = [
   razorpay, stripe, cashfree, paypal, payu, phonepe, paytm, custompay,
-  whatsapp, sms, email,
+  whatsapp, sms, laaffic, email,
   telegram, ntfy, discord, slack, webhook,
   gdrive, sheets, gcal, gemini, openai,
   printnode, shiprocket, gsp,

@@ -3,7 +3,7 @@
  * Har function pehle gate check karta hai (connected hai ya nahi) — bina
  * connection ke ye kuch nahi karte. Payload builders pure hain (tested).
  */
-import { cfgOf, unlockedNow, saveIntegration, type Cfg } from '@/lib/integrations';
+import { cfgOf, unlockedNow, saveIntegration, publishNtfy, sendLaafficSms, type Cfg } from '@/lib/integrations';
 
 const err = (e: any) => (e?.message || String(e)).slice(0, 200);
 const basic = (u: string, p: string) => 'Basic ' + btoa(`${u}:${p}`);
@@ -215,8 +215,16 @@ export function buildMsg91Url(cfg: Cfg, mobile: string, message: string) {
   const p = new URLSearchParams({ authkey: cfg.authkey, mobiles: intlPhone(mobile), message, sender: cfg.senderId, route: cfg.route || '4', country: '91' });
   return `https://api.msg91.com/api/sendhttp.php?${p.toString()}`;
 }
+export async function laafficSmsSend(to: string, message: string): Promise<ActionResult> {
+  if (!unlockedNow('laaffic')) return noConn('SMS (Laaffic)');
+  const r = await sendLaafficSms(cfgOf('laaffic'), intlPhone(to), message);
+  return { ok: r.ok, message: r.ok ? 'SMS bhej diya (Laaffic)' : r.message, id: r.msgId };
+}
 export async function smsSend(to: string, message: string): Promise<ActionResult> {
-  if (!unlockedNow('sms')) return noConn('SMS (MSG91)');
+  if (!unlockedNow('sms')) {
+    if (unlockedNow('laaffic')) return laafficSmsSend(to, message);
+    return noConn('SMS (MSG91)');
+  }
   const cfg = cfgOf('sms');
   try {
     const r = await fetch(buildMsg91Url(cfg, to, message));
@@ -251,11 +259,8 @@ export async function telegramSend(text: string): Promise<ActionResult> {
 }
 export async function ntfySend(text: string, title = 'SwiftPOS'): Promise<ActionResult> {
   if (!unlockedNow('ntfy')) return noConn('ntfy');
-  const cfg = cfgOf('ntfy');
-  try {
-    const r = await fetch(`${cfg.server.replace(/\/$/, '')}/${encodeURIComponent(cfg.topic)}`, { method: 'POST', headers: { Title: title, Tags: 'bell' }, body: text });
-    return r.ok ? { ok: true, message: 'ntfy alert gaya ' } : { ok: false, message: `ntfy HTTP ${r.status}` };
-  } catch (e) { return { ok: false, message: err(e) }; }
+  const r = await publishNtfy(cfgOf('ntfy'), text, title);
+  return { ok: r.ok, message: r.ok ? 'ntfy alert gaya' : r.message };
 }
 export async function discordSend(text: string): Promise<ActionResult> {
   if (!unlockedNow('discord')) return noConn('Discord');

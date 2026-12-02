@@ -128,9 +128,15 @@ export const BrandLogo: React.FC<{ brand?: string | null; size?: number; classNa
       >
         <svg width={inner} height={inner} viewBox={mark.vb} preserveAspectRatio="xMidYMid meet">
           <defs>
-            <linearGradient id={gradId} x1="0" y1="24" x2="24" y2="0" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#4796E3" /><stop offset="55%" stopColor="#9177C7" /><stop offset="100%" stopColor="#D96570" />
-            </linearGradient>
+            {mark.grad ? (
+              <linearGradient id={gradId} x1="0" y1="0" x2="1" y2="0">
+                {mark.grad.map((c, gi) => <stop key={gi} offset={`${Math.round((gi / (mark.grad!.length - 1)) * 100)}%`} stopColor={c} />)}
+              </linearGradient>
+            ) : (
+              <linearGradient id={gradId} x1="0" y1="24" x2="24" y2="0" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stopColor="#4796E3" /><stop offset="55%" stopColor="#9177C7" /><stop offset="100%" stopColor="#D96570" />
+              </linearGradient>
+            )}
           </defs>
           {mark.paths.map((p, i) => (
             <path key={i} d={p.d} fill={p.fill === 'GRADIENT' ? `url(#${gradId})` : p.fill} fillRule={p.evenodd ? 'evenodd' : 'nonzero'} clipRule={p.evenodd ? 'evenodd' : 'nonzero'} />

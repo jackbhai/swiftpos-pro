@@ -287,9 +287,9 @@ TUTORIAL_TOPICS.push(
   {
     id: 'integrations', icon: 'plug',
     title: L('Integrations — bahari services', 'Integrations — bahari services', 'Integrations — external services'),
-    what: L('WhatsApp, Razorpay, Tally jaise 37 services OPTIONAL hain: jab tak aap apni keys jodkar test pass nahi karte, wo app me kahin dikhte hi nahi. Koi bandish nahi — bina inke app poora chalta hai.',
-      'WhatsApp, Razorpay, Tally jaise 37 services OPTIONAL hain: jab tak aap apni keys jodkar test pass nahi karte, wo app me kahin dikhte hi nahi. Koi bandish nahi — bina inke app poora chalta hai.',
-      'All 37 services like WhatsApp, Razorpay and Tally are OPTIONAL: until you add your own keys and pass the test, they do not appear anywhere in the app. The app is complete without them.'),
+    what: L('WhatsApp, Razorpay, Tally jaise 38 services OPTIONAL hain: jab tak aap apni keys jodkar test pass nahi karte, wo app me kahin dikhte hi nahi. Koi bandish nahi — bina inke app poora chalta hai.',
+      'WhatsApp, Razorpay, Tally jaise 38 services OPTIONAL hain: jab tak aap apni keys jodkar test pass nahi karte, wo app me kahin dikhte hi nahi. Koi bandish nahi — bina inke app poora chalta hai.',
+      'All 38 services like WhatsApp, Razorpay and Tally are OPTIONAL: until you add your own keys and pass the test, they do not appear anywhere in the app. The app is complete without them.'),
     steps: [
       L('Settings → Integrations kholo — saari services ki list dikhegi.', 'Settings → Integrations kholo — saari services ki list dikhegi.', 'Open Settings → Integrations — the full service list appears.'),
       L('Jo service chahiye use kholo, uski apni keys bharo (har card me samjhaya hai keys kahan se milengi).', 'Jo service chahiye use kholo, uski apni keys bharo (har card me samjhaya hai keys kahan se milengi).', 'Open the service you want and fill in your own keys (each card explains where to get them).'),

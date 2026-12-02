@@ -196,7 +196,12 @@ export interface Settings {
 export interface IntegrationState {
   cfg: Record<string, string>;
   connected: boolean;
+  /** Aakhri asal test ka samay (pass ho ya fail — dono par). */
   testedAt: number;
+  /** Aakhri test asal me pass hua tha ya nahi. Card ka Error badge isi se banta hai. */
+  lastOk?: boolean;
+  /** Aakhri test fail hone ki shreni (AUTH/NETWORK/NOTFOUND/CONFIG/SERVER). */
+  lastCode?: string;
   lastMsg: string;
   toggles: Record<string, boolean>;
 }

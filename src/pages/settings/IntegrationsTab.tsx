@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { BrandLogo } from '@/components/icons';
 import { CheckCircle2, XCircle, Plug, Unplug, ChevronRight, ExternalLink, Copy, ShieldCheck, Clock3, Wallet, Sparkles, Loader2, Lock } from 'lucide-react';
 import { Card, SectionTitle, Badge, Modal, Toggle, Input } from '@/components/ui';
-import { INTEGRATIONS, MODE_LABEL, integrationState, saveIntegration, disconnectIntegration, setIntegrationToggle, type IntegrationDef } from '@/lib/integrations';
+import { INTEGRATIONS, MODE_LABEL, integrationState, disconnectIntegration, setIntegrationToggle, prepareIntegrationConfig, validateIntegrationConfig, recordIntegrationTest, isFieldRequired, type IntegrationDef } from '@/lib/integrations';
 import { SHEETS_SCRIPT, GCAL_SCRIPT } from '@/lib/integrations';
 import { lt, TEST_EXPLAIN, useGuideLang } from '@/lib/guideLang';
 import GuideLangToggle from '@/components/GuideLangToggle';
@@ -61,9 +61,12 @@ export default function IntegrationsTab() {
                         <span className="truncate font-bold">{d.name}</span>
                         {st.connected
                           ? <Badge tone="ok">{tt('Connected ✓')}</Badge>
-                          : <Badge tone="muted">{tt('Not connected')}</Badge>}
+                          : (st.testedAt && st.lastOk === false)
+                            ? <Badge tone="bad">Error — test fail</Badge>
+                            : <Badge tone="muted">{tt('Not connected')}</Badge>}
                       </div>
                       <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-ink2">{lt(d.tagline, lang)}</p>
+                      {st.testedAt > 0 && <p className="mt-1 text-[11px] font-medium text-ink3">Aakhri test: {new Date(st.testedAt).toLocaleString('en-IN')} · {st.lastOk ? 'Pass' : 'Fail'}</p>}
                     </div>
                     <ChevronRight size={16} className="mt-1 shrink-0 text-ink3 transition-transform group-hover:translate-x-0.5" />
                   </div>
@@ -84,33 +87,71 @@ export default function IntegrationsTab() {
   );
 }
 
+
+function testHint(def: IntegrationDef): string {
+  if (def.id === 'ntfy') return 'Test dabate hi isi topic par ASAL notification jayega. Safalta tabhi milegi jab ntfy khud message ki ID ke saath pushti karega.';
+  if (['telegram', 'discord', 'slack'].includes(def.id)) return 'Test dabate hi wahan ASAL test message jayega — phone/channel me aaya, tabhi Connected banega.';
+  if (def.id === 'webhook') return 'Test dabate hi aapke URL par ASAL test event (POST) jayega.';
+  if (def.id === 'sheets' || def.id === 'gcal') return 'Test aapke Google script ko asal ping bhejega — koi data nahi badlega.';
+  if (def.category === 'Database') return 'Test asal database par chhoti si read-jaanch karega — data nahi badlega.';
+  if (def.mode === 'bridge') return 'Test aapke bridge ke /ping ko asal call karega.';
+  if (def.id === 'custompay') return 'Test provider se ₹1 ka ASAL test payment link banakar dekhega — jawab me link mila, tabhi Connected banega. Koi paisa nahi katega.';
+  if (def.id === 'sms') return 'Test MSG91 account ka balance padhega — koi SMS nahi jayega.';
+  if (def.id === 'laaffic') return 'Test dabate hi Test Number par ASAL SMS jayega (Laaffic docs wala sendSms API). SMS aaya aur Laaffic ne msgId diya, tabhi Connected banega — galat key par Laaffic ki asal wajah shabdon me dikhegi.';
+  if (def.id === 'shiprocket') return 'Test aapke Shiprocket account me asal login karke dekhega.';
+  if (def.id === 'gsp') return 'Test GSP ke API address ko jaanchega. Antim pushti pehle asal B2B bill ka IRN bane par hi hoti hai.';
+  if (def.category === 'Payments') return 'Test sirf keys se account ki read-only jaanch karega — koi paisa nahi katega aur customer ko koi link nahi jayega.';
+  if (def.id === 'gdrive') return 'Test Google account ki jaankari padhega — pehle neeche Google se jodna zaroori hai.';
+  return 'Test is service ko ASAL chhoti si call karke dekhega — nakli pass nahi milega.';
+}
+
 /* ------------------------------------------------------------ 3-step wizard */
 function Wizard({ def, onClose }: { def: IntegrationDef; onClose: () => void }) {
   const [lang] = useGuideLang();
   const tt = useT();
   const saved = useSettings((s) => s.integrations?.[def.id]);
   const [step, setStep] = useState(saved?.connected ? 3 : 1);
-  const [cfg, setCfg] = useState<Record<string, string>>({ ...(saved?.cfg || {}) });
+  const [cfg, setCfg] = useState<Record<string, string>>(() => prepareIntegrationConfig(def, saved?.cfg || {}));
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; message: string; code?: string } | null>(null);
   const [applied, setApplied] = useState('');
+  const [attempted, setAttempted] = useState(false);
+  const [dirty, setDirty] = useState(false);
+  const preparedCfg = useMemo(() => prepareIntegrationConfig(def, cfg), [cfg, def]);
+  const validation = useMemo(() => validateIntegrationConfig(def, preparedCfg), [def, preparedCfg]);
   const errors = useMemo(() => {
-    const e: Record<string, string | null> = {};
-    for (const f of def.fields) if (cfg[f.key]) e[f.key] = f.validate ? f.validate(cfg[f.key]) : null;
+    const e: Record<string, string | null> = { ...validation.errors };
+    if (attempted) for (const f of def.fields) {
+      if (isFieldRequired(def, f) && !String(preparedCfg[f.key] || '').trim()) e[f.key] = 'Ye bharna zaroori hai';
+    }
     return e;
-  }, [cfg, def]);
-  const hasError = Object.values(errors).some(Boolean);
+  }, [attempted, def, preparedCfg, validation]);
+  const hasError = validation.missing.length > 0 || Object.values(errors).some(Boolean);
+  const updateCfg = (next: Record<string, string>) => { setCfg(next); setDirty(true); setResult(null); setApplied(''); };
 
   const runTest = async () => {
-    setBusy(true); setResult(null);
-    saveIntegration(def.id, { cfg });
-    const r = await def.test(cfg);
-    let applyMsg = '';
-    if (r.ok && def.apply) { try { applyMsg = def.apply({ ...cfg, ...(r.extraCfg || {}) }); } catch { /* apply optional */ } }
-    if (r.extraCfg) saveIntegration(def.id, { cfg: { ...cfg, ...r.extraCfg } });
-    saveIntegration(def.id, { connected: r.ok, testedAt: Date.now(), lastMsg: r.message });
-    setResult(r); setApplied(applyMsg); setBusy(false);
-    if (r.ok) toast(`${def.name} jud gaya `);
+    const prepared = prepareIntegrationConfig(def, cfg);
+    setCfg(prepared); setAttempted(true); setResult(null); setApplied('');
+    const v = validateIntegrationConfig(def, prepared);
+    if (v.missing.length || Object.keys(v.errors).length) {
+      const firstError = Object.values(v.errors)[0];
+      const r = { ok: false, code: 'CONFIG' as const, message: v.missing.length ? `Ye bharna baki hai: ${v.missing.join(', ')}` : (firstError || 'Details sahi nahi hain') };
+      recordIntegrationTest(def.id, prepared, r); setResult(r); setDirty(false);
+      return;
+    }
+    setBusy(true);
+    try {
+      const r = await def.test(prepared);
+      const finalCfg = r.extraCfg ? { ...prepared, ...r.extraCfg } : prepared;
+      let applyMsg = '';
+      if (r.ok && def.apply) { try { applyMsg = def.apply(finalCfg); } catch { applyMsg = ''; } }
+      recordIntegrationTest(def.id, finalCfg, r);
+      setResult(r); setApplied(applyMsg); setDirty(false);
+      if (r.ok) toast(`${def.name} jud gaya`);
+    } catch {
+      const r = { ok: false, code: 'NETWORK' as const, message: 'Test ke dauran server se saaf jawab nahi mila. Internet aur bhari hui details dobara check karke phir Test dabao.' };
+      recordIntegrationTest(def.id, prepared, r); setResult(r); setDirty(false);
+    } finally { setBusy(false); }
   };
 
   const script = def.id === 'sheets' ? SHEETS_SCRIPT : def.id === 'gcal' ? GCAL_SCRIPT : null;
@@ -122,7 +163,7 @@ function Wizard({ def, onClose }: { def: IntegrationDef; onClose: () => void }) 
         <span className="inline-flex items-center gap-1.5 text-[11px] text-ink3"><ShieldCheck size={13} /> Keys sirf isi device par rehti hain</span>
         <div className="flex gap-2">
           {step > 1 && <button className="btn-soft min-h-[48px] px-5" onClick={() => setStep(step - 1)}>Peeche</button>}
-          {step < 3 && <button className="btn-primary min-h-[48px] px-6 text-sm" disabled={step === 2 && hasError} onClick={() => setStep(step + 1)}>{step === 1 ? 'Samajh gaya — aage' : 'Ab Test karo →'}</button>}
+          {step < 3 && <button className="btn-primary min-h-[48px] px-6 text-sm" onClick={() => { if (step === 2 && hasError) { setAttempted(true); return; } setStep(step + 1); }}>{step === 1 ? 'Samajh gaya — aage' : 'Ab Test karo →'}</button>}
         </div>
       </div>}>
       <div className="space-y-4">
@@ -172,9 +213,9 @@ function Wizard({ def, onClose }: { def: IntegrationDef; onClose: () => void }) 
           <div className="animate-[fadein_.25s_ease] space-y-3.5">
             {def.fields.map((f) => (
               <div key={f.key}>
-                <label className="mb-1.5 block text-sm font-semibold">{f.label}</label>
+                <label className="mb-1.5 block text-sm font-semibold">{f.label}{isFieldRequired(def, f) && <span className="text-bad"> *</span>}</label>
                 {f.options ? (
-                  <select className="input min-h-[52px] w-full text-base" value={cfg[f.key] || f.options[0].value} onChange={(e) => setCfg({ ...cfg, [f.key]: e.target.value })}>
+                  <select className="input min-h-[52px] w-full text-base" value={cfg[f.key] || f.options[0].value} onChange={(e) => updateCfg({ ...cfg, [f.key]: e.target.value })}>
                     {f.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                   </select>
                 ) : (
@@ -182,13 +223,22 @@ function Wizard({ def, onClose }: { def: IntegrationDef; onClose: () => void }) 
                     className="min-h-[52px] text-base"
                     placeholder={f.placeholder || f.label}
                     value={cfg[f.key] || ''}
-                    onChange={(e) => setCfg({ ...cfg, [f.key]: e.target.value })} />
+                    onChange={(e) => updateCfg({ ...cfg, [f.key]: e.target.value })} />
                 )}
                 {f.help && !errors[f.key] && <p className="mt-1 text-xs text-ink3">{lt(f.help, lang)}</p>}
                 {errors[f.key] && <p className="mt-1 flex items-center gap-1 text-xs font-semibold text-bad"><XCircle size={13} /> {errors[f.key]}</p>}
                 {!errors[f.key] && cfg[f.key] && f.validate && <p className="mt-1 flex items-center gap-1 text-xs font-semibold text-ok"><CheckCircle2 size={13} /> Format theek lag raha hai</p>}
               </div>
             ))}
+            {validation.missing.length > 0 && (
+              <p className="rounded-xl border border-warn/40 bg-warn/10 p-3 text-xs font-semibold text-warn">Ye bharna baki hai: {validation.missing.join(', ')}</p>
+            )}
+            {def.id === 'ntfy' && preparedCfg.topic && (
+              <p className="rounded-xl border border-line bg-surface2 p-3 text-xs leading-relaxed text-ink2">
+                Test alert is address par jayega: <b className="break-all text-ink">{preparedCfg.server}/{preparedCfg.topic}</b><br />
+                Phone ke ntfy app me bilkul yahi topic subscribe hona chahiye — ek akshar ka farak bhi dusra topic bana deta hai.
+              </p>
+            )}
             <p className="rounded-xl bg-surface2 p-3 text-xs leading-relaxed text-ink3">
               Jo cheez yahan bharoge wo sirf isi phone/computer me save hogi — koi server par nahi jati, hum bhi nahi dekh sakte.
             </p>
@@ -197,17 +247,20 @@ function Wizard({ def, onClose }: { def: IntegrationDef; onClose: () => void }) 
 
         {step === 3 && (
           <div className="animate-[fadein_.25s_ease] space-y-3">
-            {!result && !saved?.connected && (
+            <p className="rounded-xl border border-line bg-surface2 p-3 text-xs leading-relaxed text-ink2">{testHint(def)}</p>
+            {dirty && <p className="rounded-xl border border-warn/40 bg-warn/10 p-3 text-xs font-semibold text-warn">Details badle hain — nayi details par abhi test nahi hua hai. Test dabane par hi nayi haalat save hogi.</p>}
+            {!result && saved?.testedAt ? <p className="text-xs text-ink3">Aakhri test: {new Date(saved.testedAt).toLocaleString('en-IN')} · {saved.lastOk ? 'Pass' : 'Fail'}{saved.lastMsg ? ` — ${saved.lastMsg}` : ''}</p> : null}
+            {!result && !(saved?.connected && !dirty) && (
               <button className="btn-primary min-h-[56px] w-full text-base" disabled={busy} onClick={runTest}>
                 {busy ? <Loader2 className="animate-spin" size={19} /> : <Plug size={19} />} {busy ? 'Test ho raha hai…' : 'Test Connection — bada button'}
               </button>
             )}
-            {(result || saved?.connected) && (
-              <div className={`rounded-2xl border p-4 ${(result?.ok ?? saved?.connected) ? 'border-ok/40 bg-ok/10' : 'border-bad/40 bg-bad/10'}`}>
+            {(result || (saved?.connected && !dirty)) && (
+              <div className={`rounded-2xl border p-4 ${(result ? result.ok : (saved?.connected && !dirty)) ? 'border-ok/40 bg-ok/10' : 'border-bad/40 bg-bad/10'}`}>
                 <div className="flex items-start gap-3">
-                  {(result?.ok ?? saved?.connected) ? <CheckCircle2 className="mt-0.5 shrink-0 text-ok" size={26} /> : <XCircle className="mt-0.5 shrink-0 text-bad" size={26} />}
+                  {(result ? result.ok : (saved?.connected && !dirty)) ? <CheckCircle2 className="mt-0.5 shrink-0 text-ok" size={26} /> : <XCircle className="mt-0.5 shrink-0 text-bad" size={26} />}
                   <div>
-                    <div className="font-bold">{(result?.ok ?? saved?.connected) ? 'Ho gaya! Jud gaya ' : 'Abhi nahi juda'}</div>
+                    <div className="font-bold">{(result ? result.ok : (saved?.connected && !dirty)) ? 'Ho gaya! Jud gaya' : 'Abhi nahi juda'}</div>
                     <p className="mt-0.5 text-sm text-ink2">{result?.message || saved?.lastMsg}</p>
                     {!result?.ok && result?.code && TEST_EXPLAIN[result.code] && <p className="mt-1.5 text-sm">{lt(TEST_EXPLAIN[result.code], lang)}</p>}
                     {applied && <p className="mt-1.5 text-sm text-ok">{applied}</p>}
@@ -215,7 +268,7 @@ function Wizard({ def, onClose }: { def: IntegrationDef; onClose: () => void }) 
                 </div>
               </div>
             )}
-            {(result?.ok || saved?.connected) && (
+            {(result ? result.ok : (saved?.connected && !dirty)) && (
               <>
                 <div className="rounded-xl border border-line bg-surface2 p-3.5">
                   <div className="mb-1.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-ink3"><Sparkles size={13} /> Ab ye features khul gaye</div>
@@ -236,7 +289,6 @@ function Wizard({ def, onClose }: { def: IntegrationDef; onClose: () => void }) 
                 </div>
               </>
             )}
-            {!result && saved?.connected && <p className="text-xs text-ink3">Pehle se juda hua hai {saved.testedAt ? `· aakhri test ${new Date(saved.testedAt).toLocaleString('en-IN')}` : ''}</p>}
           </div>
         )}
       </div>
