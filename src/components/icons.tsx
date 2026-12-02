@@ -5,6 +5,7 @@
  * Bill/receipt ke texts is niyam se bahar hain (wo lib/templates me rehte hain).
  */
 import React from 'react';
+import { BRAND_LOGOS } from '@/lib/brandLogos';
 import {
   UtensilsCrossed, Pill, ShoppingCart, Store, Smartphone, Scissors, Wrench, CakeSlice,
   Candy, Coffee, Car, Shirt, BookOpen, Stethoscope, ChefHat, Bell, Package, ShoppingBasket,
@@ -85,95 +86,68 @@ export const ShopLogo: React.FC<{ value?: string | null; size?: number; classNam
 };
 
 /* -------------------------------------------------------------- WhatsApp */
-/** WhatsApp ka pehchan glyph — chat bubble ke andar phone, asal hare rang par.
- * (Asal brand path offline bundle me nahi mil paya, isliye usi pehchan ke
- * aakaar se banaya hua saaf SVG hai.) */
+/** WhatsApp ka EXACT asal glyph (simple-icons ka official brand path) —
+ * hare disc par safed, taaki har button/background par saaf padhe. */
 export const WhatsAppGlyph: React.FC<{ size?: number; className?: string }> = ({ size = 18, className }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className={className} aria-hidden>
-    <path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5.1-1.3A10 10 0 1 0 12 2Z" fill="#25D366" />
-    <path d="M8.2 6.8c.2-.5.4-.5.7-.5h.6c.2 0 .4 0 .5.4l.6 1.5c.1.2 0 .4-.1.6l-.4.5c.5 1 1.4 1.9 2.5 2.4l.5-.4c.2-.1.4-.2.6-.1l1.5.6c.4.1.4.3.4.5v.6c0 .3 0 .5-.5.7-.7.2-1.5.1-2.4-.2-2.9-.9-5.3-3.3-6.2-6.2-.3-.9-.4-1.7-.2-2.4Z" fill="#fff" />
+  <svg width={size} height={size} viewBox="0 0 24 24" className={className} aria-hidden>
+    <circle cx="12" cy="12" r="12" fill="#25D366" />
+    <g transform="translate(3.1 3.1) scale(0.7417)">
+      <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z" fill="#fff" />
+    </g>
   </svg>
 );
 
 /* ------------------------------------------------------------ brand logos */
 /**
- * BrandLogo — har integration/provider ke liye usi brand ka nishan.
- * 'glyph' = brand ke pehchan-aakaar se banaya SVG/lucide chinh,
- * 'mono' = brand ke asal rang ki tile par safed akshar (jahan brand ka
- * asal chinh hi akshar hai ya saaf path offline uplabdh nahi tha).
+ * BrandLogo — har integration ke liye us brand ka EXACT asal logo.
+ * Path data `lib/brandLogos.ts` me hai (simple-icons ke official paths +
+ * kuch brands ke apne official files se liye gaye asal chinh), offline
+ * bundled. Tile neutral (safed/gahri) rakhi hai taaki brand ke asal rang
+ * dono themes me saaf dikhein. Sirf generic (custompay/webhook/rest/gsp)
+ * aur PrintNode (jiska official logo file publicly uplabdh nahi) par
+ * bane hue icon-tiles bache hain.
  */
-type BrandDef = { bg: string; fg?: string; glyph?: 'wa' | 'telegram' | 'gemini' | 'drive'; icon?: LucideIcon; mono?: string; ring?: boolean };
-export const BRANDS: Record<string, BrandDef> = {
-  razorpay: { bg: '#0F52BA', mono: 'R' },
-  stripe: { bg: '#635BFF', mono: 'S' },
-  cashfree: { bg: '#00B386', mono: 'C' },
-  paypal: { bg: '#003087', mono: 'P' },
-  payu: { bg: '#44B749', mono: 'U' },
-  phonepe: { bg: '#5F259F', mono: 'Pe' },
-  paytm: { bg: '#00B9F1', mono: 'P' },
+type BrandFallback = { bg: string; icon: LucideIcon };
+const BRAND_FALLBACKS: Record<string, BrandFallback> = {
   custompay: { bg: '#475569', icon: Puzzle },
-  whatsapp: { bg: '#25D366', glyph: 'wa' },
-  sms: { bg: '#303F9F', mono: 'M' },
-  email: { bg: '#111827', icon: Mail },
-  telegram: { bg: '#229ED9', glyph: 'telegram', ring: true },
-  ntfy: { bg: '#338574', icon: Bell },
-  discord: { bg: '#5865F2', icon: Gamepad2 },
-  slack: { bg: '#4A154B', mono: 'S' },
   webhook: { bg: '#6B7280', icon: Webhook },
-  gdrive: { bg: '#FFFFFF', glyph: 'drive' },
-  sheets: { bg: '#34A853', icon: Table },
-  gcal: { bg: '#4285F4', icon: Calendar },
-  gemini: { bg: '#1B1B2F', glyph: 'gemini' },
-  openai: { bg: '#000000', icon: Aperture },
-  printnode: { bg: '#0284C7', icon: Printer },
-  shiprocket: { bg: '#7C3AED', icon: RocketIcon },
-  gsp: { bg: '#0F766E', icon: FileText },
-  supabase: { bg: '#1F2937', icon: Zap, fg: '#3ECF8E' },
-  firebase: { bg: '#263238', icon: Flame, fg: '#FFA000' },
   rest: { bg: '#64748B', icon: Braces },
-  mongodb: { bg: '#47A248', icon: Leaf },
-  airtable: { bg: '#F82B60', mono: 'A' },
-  pocketbase: { bg: '#B8DBE4', icon: Database, fg: '#1F2937' },
-  turso: { bg: '#111827', icon: Waves, fg: '#4FF8D2' },
-  upstash: { bg: '#00E9A3', icon: DatabaseZap, fg: '#052E16' },
-  appwrite: { bg: '#FD366E', icon: LayoutGrid },
-  nocodb: { bg: '#4351E8', icon: Table },
-  baserow: { bg: '#111827', icon: Rows3 },
-  neon: { bg: '#000000', mono: 'N', fg: '#00E599' },
-  planetscale: { bg: '#000000', icon: Globe },
+  gsp: { bg: '#0F766E', icon: FileText },
+  printnode: { bg: '#0284C7', icon: Printer },
 };
-const GeminiGlyph: React.FC<{ size: number }> = ({ size }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
-    <defs>
-      <linearGradient id="spGeminiGrad" x1="0" y1="24" x2="24" y2="0">
-        <stop offset="0%" stopColor="#4796E3" /><stop offset="55%" stopColor="#9177C7" /><stop offset="100%" stopColor="#D96570" />
-      </linearGradient>
-    </defs>
-    <path d="M12 2 L14.2 9.8 L22 12 L14.2 14.2 L12 22 L9.8 14.2 L2 12 L9.8 9.8 Z" fill="url(#spGeminiGrad)" />
-  </svg>
-);
-const DriveGlyph: React.FC<{ size: number }> = ({ size }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
-    <path d="M8.2 3h7.6L22 15h-7.6Z" fill="#34A853" />
-    <path d="M8.2 3 2 15l3.4 6L12.6 9Z" fill="#FABB05" transform="translate(-1.2 0)" />
-    <path d="M5.4 21h13.2L22 15H8.8Z" fill="#4285F4" />
-  </svg>
-);
 export const BrandLogo: React.FC<{ brand?: string | null; size?: number; className?: string }> = ({ brand, size = 40, className }) => {
-  const d = (brand && BRANDS[brand]) || { bg: '#64748B', icon: Database };
+  const gradId = React.useId().replace(/[^a-zA-Z0-9]/g, '');
+  const mark = brand ? BRAND_LOGOS[brand] : undefined;
+  if (mark) {
+    const inner = Math.round(size * 0.8);
+    return (
+      <span
+        className={`grid shrink-0 place-items-center overflow-hidden rounded-[24%] ring-1 ring-line ${className || ''}`}
+        style={{ width: size, height: size, background: mark.tile || '#FFFFFF' }}
+        aria-hidden
+      >
+        <svg width={inner} height={inner} viewBox={mark.vb} preserveAspectRatio="xMidYMid meet">
+          <defs>
+            <linearGradient id={gradId} x1="0" y1="24" x2="24" y2="0" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#4796E3" /><stop offset="55%" stopColor="#9177C7" /><stop offset="100%" stopColor="#D96570" />
+            </linearGradient>
+          </defs>
+          {mark.paths.map((p, i) => (
+            <path key={i} d={p.d} fill={p.fill === 'GRADIENT' ? `url(#${gradId})` : p.fill} fillRule={p.evenodd ? 'evenodd' : 'nonzero'} clipRule={p.evenodd ? 'evenodd' : 'nonzero'} />
+          ))}
+        </svg>
+      </span>
+    );
+  }
+  const d = (brand && BRAND_FALLBACKS[brand]) || { bg: '#64748B', icon: Database };
   const inner = Math.round(size * 0.58);
   return (
     <span
-      className={`grid shrink-0 place-items-center overflow-hidden ${d.ring ? 'rounded-full' : 'rounded-[24%]'} ring-1 ring-line ${className || ''}`}
+      className={`grid shrink-0 place-items-center overflow-hidden rounded-[24%] ring-1 ring-line ${className || ''}`}
       style={{ width: size, height: size, background: d.bg }}
       aria-hidden
     >
-      {d.glyph === 'wa' ? <WhatsAppGlyph size={inner + 6} />
-        : d.glyph === 'telegram' ? <Send size={inner} color="#fff" fill="#fff" style={{ marginLeft: -2, marginTop: 2 }} />
-        : d.glyph === 'gemini' ? <GeminiGlyph size={inner + 4} />
-        : d.glyph === 'drive' ? <DriveGlyph size={inner + 4} />
-        : d.icon ? React.createElement(d.icon, { size: inner, color: d.fg || '#fff' })
-        : <span style={{ color: d.fg || '#fff', fontSize: Math.round(size * (d.mono && d.mono.length > 1 ? 0.34 : 0.46)), fontWeight: 800, lineHeight: 1, fontStyle: brand === 'paypal' || brand === 'razorpay' ? 'italic' : 'normal' }}>{d.mono}</span>}
+      {React.createElement(d.icon, { size: inner, color: '#fff' })}
     </span>
   );
 };
