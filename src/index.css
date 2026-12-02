@@ -239,8 +239,14 @@ html[data-density="cozy"] { font-size: 15px; }
 }
 .new-order-pop { animation: swiftpos-neworder 450ms ease-out; }
 
+@keyframes swiftpos-floaty {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  50% { transform: translateY(-5px) rotate(2.5deg); }
+}
+.menu-float { animation: swiftpos-floaty 5s ease-in-out infinite; display: inline-flex; }
+
 @media (prefers-reduced-motion: reduce) {
-  .skeleton, .page-in, .live-dot, .new-order-pop { animation: none !important; }
+  .skeleton, .page-in, .live-dot, .new-order-pop, .menu-float { animation: none !important; }
   *, *::before, *::after { transition-duration: 0.01ms !important; }
 }
 

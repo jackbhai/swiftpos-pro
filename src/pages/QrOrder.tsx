@@ -6,6 +6,8 @@ import {
   qrLineUnitPrice, type QrMenuSnapshot, type QrGuestPick, type QrMenuItem,
 } from '@/lib/qrorder';
 import { categoryOpenAt, guestPayChoices, upiPayLink, stageFromLiveStatus, type GuestPayChoice } from '@/lib/rms';
+import { categoryHero, itemPhoto, dishDoodleFor, itemDoodles, menuArtUrl, doodlePatternDataUri } from '@/lib/menuArt';
+import { Doodle, ItemDoodleScene, FloatingDoodles, DoodleSprite } from '@/components/pos/MenuDoodles';
 import OrderProgress from '@/components/pos/OrderProgress';
 import { FoodMark, SpiceStars } from '@/components/pos/FoodMarks';
 import { money, cx } from '@/lib/format';
@@ -125,15 +127,21 @@ export default function QrOrder() {
   const upiLink = order ? upiPayLink(menu?.pay, order.total, `Order ${order.orderNo}`) : null;
 
   return (
-    <div className="min-h-[100dvh] bg-amoled px-4 py-6" style={{ color: '#eef4ff' }}>
+    <div className="min-h-[100dvh] bg-amoled px-4 py-6" style={{ color: '#eef4ff', backgroundImage: doodlePatternDataUri('#e8c98a', 0.055) }}>
+      <DoodleSprite />
       <div className="mx-auto max-w-md space-y-4">
-        <header className="text-center">
-          <p className="text-2xl font-black">{menu?.shop || decoded?.shop || 'SwiftPOS'}</p>
-          <p className="text-xs text-ink3">
-            {tableFromQr
-              ? tf('Table {table} · QR se order karein', { table: tableFromQr })
-              : tt('QR menu · order karein')}
-          </p>
+        <header className="relative overflow-hidden rounded-3xl border border-line">
+          <img src={menuArtUrl('sig-tandoori-platter.webp')} alt="" className="h-40 w-full object-cover" />
+          <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg, rgba(5,5,8,0.10), rgba(5,5,8,0.80))' }} />
+          <FloatingDoodles names={['flame', 'tangri', 'sparkle']} color="#ffe9bd" opacity={0.95} />
+          <div className="absolute inset-x-0 bottom-0 p-4 text-center">
+            <p className="text-[28px] font-black leading-tight" style={{ fontFamily: 'Georgia, "Times New Roman", serif', color: '#fff7e8' }}>{menu?.shop || decoded?.shop || 'SwiftPOS'}</p>
+            <p className="text-xs" style={{ color: '#f3d9a4' }}>
+              {tableFromQr
+                ? tf('Table {table} · QR se order karein', { table: tableFromQr })
+                : tt('QR menu · order karein')}
+            </p>
+          </div>
         </header>
 
         {state === 'loading' && <p className="py-16 text-center text-sm text-ink3">{tt('Menu load ho raha hai…')}</p>}
@@ -221,31 +229,49 @@ export default function QrOrder() {
             )}
             {cats.map((cat) => {
               const closed = !categoryOpenAt(menu.hours ?? [], cat);
+              const hero = categoryHero(cat);
               return (
                 <section key={cat}>
-                  <p className="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-ink3">
-                    {cat}
-                    {closed && <span className="rounded bg-bad/15 px-1.5 py-0.5 text-[9px] font-extrabold normal-case tracking-normal text-bad">{tt('Abhi band hai')}</span>}
-                  </p>
+                  {hero ? (
+                    <div className="relative mb-2 h-24 overflow-hidden rounded-2xl border border-line">
+                      <img src={menuArtUrl(hero)} alt="" className="h-full w-full object-cover" />
+                      <div className="absolute inset-0" style={{ background: 'linear-gradient(90deg, rgba(5,5,8,0.74), rgba(5,5,8,0.12))' }} />
+                      <FloatingDoodles names={itemDoodles({ category: cat })} color="#ffe9bd" opacity={0.9} />
+                      <p className="absolute bottom-2 left-3 flex items-center gap-2 text-lg font-black" style={{ fontFamily: 'Georgia, "Times New Roman", serif', color: '#fff7e8' }}>
+                        {cat}
+                        {closed && <span className="rounded bg-bad px-1.5 py-0.5 text-[9px] font-extrabold text-white">{tt('Abhi band hai')}</span>}
+                      </p>
+                    </div>
+                  ) : (
+                    <p className="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-ink3">
+                      <Doodle name={dishDoodleFor({ category: cat })} size={20} />
+                      {cat}
+                      {closed && <span className="rounded bg-bad/15 px-1.5 py-0.5 text-[9px] font-extrabold normal-case tracking-normal text-bad">{tt('Abhi band hai')}</span>}
+                    </p>
+                  )}
                   <div className="space-y-2">
                     {menu.items.filter((i) => i.category === cat).map((i) => {
                       const pick = picks[i.id];
                       const qty = pick?.qty ?? 0;
                       const disabled = closed || !!i.soldOut;
                       const expanded = openItem === i.id;
+                      const photo = itemPhoto(i);
                       return (
                         <div key={i.id} className={cx('rounded-2xl border border-line bg-surface px-3 py-2.5 text-ink', disabled && 'opacity-60')}>
                           <div className="flex items-center gap-3">
-                            {i.image && (i.image.startsWith('data:') || i.image.startsWith('http')) && <img src={i.image} alt="" className="h-11 w-11 shrink-0 rounded-lg object-cover" />}
+                            {photo
+                              ? <img src={photo} alt="" className="h-14 w-14 shrink-0 rounded-xl object-cover" />
+                              : <ItemDoodleScene item={i} size={56} />}
                             <button className="min-w-0 flex-1 text-left" onClick={() => setOpenItem(expanded ? null : i.id)}>
                               <p className="flex items-center gap-1.5 text-sm font-semibold">
                                 <FoodMark type={i.foodType} size={13} />
                                 <span className="truncate">{i.name}</span>
                                 {i.chefSpecial && <span className="shrink-0 rounded bg-warn/20 px-1 py-px text-[8px] font-extrabold text-warn">{tt('Chef special')}</span>}
+                                {i.chefSpecial && <span className="menu-float shrink-0"><Doodle name={dishDoodleFor(i)} size={17} /></span>}
                                 {i.soldOut && <span className="shrink-0 rounded bg-bad/15 px-1 py-px text-[8px] font-extrabold text-bad">{tt('Sold out today')}</span>}
                               </p>
                               <p className="flex items-center gap-1.5 text-xs text-ink3">
-                                <span>{money(i.variants?.length ? Math.min(...i.variants.map((v) => v.price)) : i.price)}{i.variants?.length ? '+' : ''} / {i.unit}</span>
+                                <span>{money(i.variants?.length ? Math.min(...i.variants.map((v) => v.price)) : i.price)}{i.variants?.length ? '+' : ''}{i.unit && i.unit !== 'pc' ? <span> · per {i.unit}</span> : ''}</span>
                                 <SpiceStars level={i.spiceLevel} />
                                 {i.prepMins ? <span>· {tf('{mins} min', { mins: i.prepMins })}</span> : null}
                                 {i.comboNote ? <span className="truncate font-semibold text-brand">· {i.comboNote}</span> : null}

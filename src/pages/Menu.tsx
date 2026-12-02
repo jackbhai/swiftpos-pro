@@ -11,6 +11,8 @@ import { toast } from '@/store/ui';
 import { useT, tf } from '@/lib/i18n';
 import { FoodMark, SpiceStars } from '@/components/pos/FoodMarks';
 import { categoryOpenAt } from '@/lib/rms';
+import { categoryHero, categoryDoodle, itemPhoto, itemComposition, menuArtUrl, doodlePatternDataUri, doodleSvg, doodleDefsString, doodleUseSvg } from '@/lib/menuArt';
+import { Doodle, ItemDoodleScene, DoodleSprite } from '@/components/pos/MenuDoodles';
 
 /** Digital menu / catalogue — build a shareable QR menu or printable price card from your stock. */
 export default function Menu() {
@@ -53,40 +55,89 @@ export default function Menu() {
     const mark = (t?: string) => {
       if (!t) return '';
       const col = t === 'veg' ? '#16a34a' : t === 'nonveg' ? '#b91c1c' : '#d97706';
-      return `<svg width="12" height="12" viewBox="0 0 20 20" style="vertical-align:-1px;margin-right:4px"><rect x="1.5" y="1.5" width="17" height="17" rx="3" fill="none" stroke="${col}" stroke-width="2"/><circle cx="10" cy="10" r="4.2" fill="${col}"/></svg>`;
+      return `<svg width="13" height="13" viewBox="0 0 20 20" style="vertical-align:-2px;margin-right:5px"><rect x="1.5" y="1.5" width="17" height="17" rx="3" fill="none" stroke="${col}" stroke-width="2"/><circle cx="10" cy="10" r="4.2" fill="${col}"/></svg>`;
     };
-    const body = grouped.map(([c, list]) => `
-      <section><h2>${esc(c)}${!categoryOpenAt(s.menuCategoryHours, c) ? ' <span class="closed">· Closed now</span>' : ''}</h2><div class="grid" style="--c:${cols}">
-        ${list.map((p) => `<div class="it"${p.soldOut ? ' style="opacity:.55"' : ''}>
-          <div class="n">${mark(p.foodType)}${esc(p.name)}${p.brand ? `<span class="b"> · ${esc(p.brand)}</span>` : ''}
-            ${p.chefSpecial ? '<span class="tag">Chef special</span>' : ''}${p.soldOut ? '<span class="tag sold">Sold out today</span>' : ''}
-            ${p.spiceLevel ? `<span class="spice">${'★'.repeat(Math.min(3, p.spiceLevel))}</span>` : ''}${p.prepMins ? `<span class="b"> · ${p.prepMins} min</span>` : ''}
-            ${p.variants?.length ? `<div class="b">${p.variants.map((v: any) => `${esc(v.name)} ${money(v.price, s.currency)}`).join(' · ')}</div>` : ''}
-            ${p.addons?.length ? `<div class="b">Add-ons: ${p.addons.map((a: any) => `${esc(a.name)} +${money(a.price, s.currency)}`).join(', ')}</div>` : ''}
+    const body = grouped.map(([c, list]) => {
+      const hero = categoryHero(c);
+      const closedTag = !categoryOpenAt(s.menuCategoryHours, c) ? ' <span class="closed">· Closed now</span>' : '';
+      const doodle = doodleSvg(categoryDoodle(c), { size: 25, mono: hero ? '#ffe9bd' : '#a4712f' });
+      const headHtml = hero
+        ? `<div class="cat-hero"><img src="${menuArtUrl(hero)}" alt=""/><div class="cat-shade"></div><div class="cat-title">${doodle}<h2>${esc(c)}</h2>${closedTag}</div></div>`
+        : `<div class="cat-plain"><span class="rule"></span>${doodle}<h2>${esc(c)}</h2>${closedTag}<span class="rule"></span></div>`;
+      const rows = list.map((p) => {
+        const photo = itemPhoto(p);
+        const comp = itemComposition(p);
+        const base = p.variants?.length ? Math.min(...p.variants.map((v: any) => v.price)) : p.price;
+        const meta = [
+          p.brand ? esc(p.brand) : '',
+          p.unit && p.unit !== 'pc' ? `per ${esc(p.unit)}` : '',
+          p.prepMins ? `${p.prepMins} min` : '',
+          p.spiceLevel ? `<span class="spice">${'★'.repeat(Math.min(3, p.spiceLevel))}</span>` : '',
+        ].filter(Boolean).join(' · ');
+        return `<div class="it"${p.soldOut ? ' style="opacity:.55"' : ''}>
+          ${photo ? `<img class="thumb" src="${photo}" alt=""/>` : `<span class="iscene">${doodleUseSvg(comp.main, 21)}${comp.props[0] ? doodleUseSvg(comp.props[0], 14) : ''}</span>`}
+          <div class="main">
+            <div class="row"><span class="n">${mark(p.foodType)}${esc(p.name)}${p.chefSpecial ? '<span class="tag">Chef special</span>' : ''}${p.soldOut ? '<span class="tag sold">Sold out</span>' : ''}</span><span class="dots"></span><span class="p">${money(base, s.currency)}${p.variants?.length ? '+' : ''}</span></div>
+            ${meta ? `<div class="meta">${meta}</div>` : ''}
+            ${p.variants?.length ? `<div class="meta">${p.variants.map((v: any) => `${esc(v.name)} ${money(v.price, s.currency)}`).join(' · ')}</div>` : ''}
+            ${p.addons?.length ? `<div class="meta">Add-ons: ${p.addons.map((a: any) => `${esc(a.name)} +${money(a.price, s.currency)}`).join(', ')}</div>` : ''}
             ${p.comboNote ? `<div class="combo">${esc(p.comboNote)}</div>` : ''}
           </div>
-          <div class="p">${money(p.variants?.length ? Math.min(...p.variants.map((v: any) => v.price)) : p.price, s.currency)}<span class="u"> /${esc(p.unit)}</span></div>
-        </div>`).join('')}
-      </div></section>`).join('');
+        </div>`;
+      }).join('');
+      return `<section>${headHtml}<div class="items">${rows}</div></section>`;
+    }).join('');
     return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(head)} — Menu</title><style>
-*{box-sizing:border-box}body{margin:0;background:#000;color:#fff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:18px}
-header{text-align:center;border-bottom:1px solid #222;padding-bottom:12px;margin-bottom:14px}
-h1{margin:0;font-size:24px;letter-spacing:-.5px}.sub{color:#888;font-size:12px;margin-top:4px}
-h2{font-size:13px;text-transform:uppercase;letter-spacing:1.4px;color:#22d3a5;margin:18px 0 8px}
-.grid{display:grid;grid-template-columns:repeat(var(--c),minmax(0,1fr));gap:8px}
-.it{display:flex;justify-content:space-between;gap:10px;border:1px solid #1c1c1c;border-radius:12px;padding:9px 11px;background:#0a0a0a}
-.n{font-size:13px;min-width:0}.b{color:#666;font-size:11px}.p{font-weight:800;white-space:nowrap;font-size:13px}
-.tag{display:inline-block;background:#f59e0b;color:#000;font-size:9px;font-weight:800;border-radius:6px;padding:1px 5px;margin-left:5px;vertical-align:1px}
-.tag.sold{background:#ef4444;color:#fff}.spice{color:#ef4444;font-size:10px;margin-left:4px}.combo{color:#22d3a5;font-size:11px;font-weight:600}.closed{color:#ef4444;font-size:10px}
-.u{color:#666;font-weight:400;font-size:10px}
-footer{margin-top:22px;text-align:center;color:#666;font-size:11px;border-top:1px solid #222;padding-top:12px}
-@media print{body{background:#fff;color:#000}.it{background:#fff;border-color:#ddd}h2{color:#000}footer,header{border-color:#ccc}}
-@media(max-width:600px){.grid{grid-template-columns:1fr}}
+*{box-sizing:border-box}
+body{margin:0;background:#efe3cb;background-image:${doodlePatternDataUri('#b98a4a', 0.10)};font-family:Georgia,'Times New Roman',serif;color:#2b2118;padding:22px 14px}
+.paper{max-width:880px;margin:0 auto;background:#fffaf0;border:1.5px solid #c9a45c;outline:1px solid #c9a45c;outline-offset:5px;padding:30px 34px 22px;box-shadow:0 6px 30px rgba(90,60,10,.18)}
+header{text-align:center}
+.orn{display:flex;align-items:center;justify-content:center;gap:10px}
+h1{margin:8px 0 2px;font-size:37px;font-weight:700;letter-spacing:.5px}
+.addr{color:#8a7554;font-size:11.5px;margin-top:3px;font-family:system-ui,sans-serif}
+.menuword{font-size:12px;letter-spacing:6px;color:#a4712f;font-family:system-ui,sans-serif;font-weight:700}
+.cover{width:100%;height:180px;object-fit:cover;border-radius:10px;margin-top:14px}
+section{margin-top:22px}
+.cat-hero{position:relative;height:104px;border-radius:10px;overflow:hidden;break-inside:avoid;margin-bottom:4px}
+.cat-hero img{width:100%;height:100%;object-fit:cover}
+.cat-shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(43,28,8,.74),rgba(43,28,8,.10))}
+.cat-title{position:absolute;left:16px;bottom:10px;display:flex;align-items:center;gap:9px;color:#fff7e8}
+.cat-title h2{margin:0;font-size:21px;letter-spacing:2.5px;text-transform:uppercase}
+.cat-plain{display:flex;align-items:center;justify-content:center;gap:10px;break-inside:avoid}
+.cat-plain h2{margin:0;font-size:19px;letter-spacing:2.5px;text-transform:uppercase;color:#6b4423}
+.rule{flex:0 0 64px;border-top:1.5px solid #c9a45c}
+.closed{color:#e2574c;font-size:11px;font-family:system-ui,sans-serif;letter-spacing:0;text-transform:none}
+.items{columns:var(--c);column-gap:36px;margin-top:8px}
+.it{display:flex;gap:9px;padding:7px 1px;border-bottom:1px solid #eee0c6;break-inside:avoid}
+.thumb{width:42px;height:42px;border-radius:8px;object-fit:cover;flex:0 0 auto}
+.iscene{display:inline-flex;align-items:flex-end;gap:1px;flex:0 0 auto;padding-top:1px}
+.main{flex:1;min-width:0}
+.row{display:flex;align-items:baseline}
+.n{font-size:14.5px;font-weight:600}
+.dots{flex:1;border-bottom:2px dotted #cbb27f;margin:0 7px 3px;min-width:18px}
+.p{font-weight:700;font-size:14.5px;white-space:nowrap}
+.meta{color:#8a7554;font-size:11px;font-family:system-ui,sans-serif;margin-top:1px}
+.spice{color:#c93a2e}
+.tag{display:inline-block;background:#b45309;color:#fff;font-size:8.5px;font-weight:700;border-radius:20px;padding:1.5px 7px;margin-left:6px;vertical-align:2px;font-family:system-ui,sans-serif;letter-spacing:.4px}
+.tag.sold{background:#c0392b}
+.combo{color:#1d7a4f;font-size:11.5px;font-style:italic;margin-top:1px}
+footer{margin-top:26px;text-align:center;color:#8a7554;font-size:11px;border-top:1px solid #e3d3ac;padding-top:12px;font-family:system-ui,sans-serif}
+@media print{body{background:#fff;padding:0}.paper{box-shadow:none}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+@media(max-width:640px){.items{columns:1}.paper{padding:20px 16px}h1{font-size:29px}}
 </style></head><body>
-<header><h1>${esc(head)}</h1><div class="sub">${esc(s.address || '')} ${s.phone ? '· ' + esc(s.phone) : ''}</div></header>
+${doodleDefsString()}
+<div class="paper" style="--c:${cols}">
+<header>
+  <div class="orn">${doodleSvg('wheat', { size: 22, mono: '#a4712f' })}${doodleSvg('flame', { size: 24, mono: '#a4712f' })}${doodleSvg('wheat', { size: 22, mono: '#a4712f' })}</div>
+  <h1>${esc(head)}</h1>
+  <div class="addr">${esc(s.address || '')} ${s.phone ? '· ' + esc(s.phone) : ''}</div>
+  <div class="orn" style="margin-top:14px"><span class="rule"></span><span class="menuword">MENU</span><span class="rule"></span></div>
+  <img class="cover" src="${menuArtUrl('hero-tandoor.webp')}" alt=""/>
+</header>
 ${body}
-<footer>${num(items.length)} items · prices inclusive of taxes where applicable · powered by SwiftPOS Pro</footer>
+<footer>${num(items.length)} items · Prices inclusive of taxes where applicable · Powered by SwiftPOS Pro</footer>
+</div>
 </body></html>`;
   };
 
@@ -96,6 +147,7 @@ ${body}
 
   return (
     <div className="space-y-3">
+      <DoodleSprite />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label={tt('Items on menu')} value={num(items.length)} tone="brand" icon={<BookOpen size={16} />} />
         <Stat label={tt('Sections')} value={num(grouped.length)} tone="ok" />
@@ -138,23 +190,30 @@ ${body}
           {grouped.length === 0 ? <Empty title={tt('No items match')} icon={<BookOpen size={22} />} /> : (
             <Card>
               <p className="mb-2 text-[11px] uppercase tracking-widest text-ink3">{tt('Live preview')}</p>
-              <div className="rounded-xl border border-line bg-surface p-4">
+              <div className="rounded-xl border border-line bg-surface p-4" style={{ backgroundImage: doodlePatternDataUri('#b98a4a', 0.05) }}>
                 <div className="border-b border-line pb-2 text-center">
-                  <p className="text-lg font-extrabold text-ink">{title || s.shopName}</p>
+                  <p className="flex items-center justify-center gap-2 text-lg font-extrabold text-ink">
+                    <Doodle name="flame" size={20} />{title || s.shopName}<Doodle name="wheat" size={20} />
+                  </p>
                   <p className="text-[11px] text-ink3">{s.address} {s.phone ? '· ' + s.phone : ''}</p>
                 </div>
                 {grouped.map(([c, list]) => {
                   const closed = !categoryOpenAt(s.menuCategoryHours, c);
                   return (
                   <div key={c} className="mt-3">
-                    <p className="mb-1.5 flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-brand">{c}
+                    <p className="mb-1.5 flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-brand">
+                      {categoryHero(c) && <img src={menuArtUrl(categoryHero(c)!)} alt="" className="h-8 w-12 rounded-md object-cover" />}
+                      <Doodle name={categoryDoodle(c)} size={18} />
+                      {c}
                       {closed && <span className="rounded bg-bad/15 px-1.5 py-0.5 text-[9px] font-extrabold normal-case tracking-normal text-bad">{tt('Closed now (menu hours)')}</span>}
                     </p>
                     <div className={cx('grid gap-1.5', cols === 1 ? 'grid-cols-1' : cols === 2 ? 'sm:grid-cols-2' : 'sm:grid-cols-3')}>
                       {list.slice(0, 60).map((p) => (
                         <div key={p.id} className={cx('flex items-center justify-between gap-2 rounded-lg border border-line px-2.5 py-1.5', p.soldOut && 'opacity-60')}>
                           <span className="flex min-w-0 items-center gap-1.5">
-                            {p.image && (p.image.startsWith('data:') || p.image.startsWith('http')) && <img src={p.image} alt="" className="h-8 w-8 shrink-0 rounded-md object-cover" />}
+                            {itemPhoto(p)
+                              ? <img src={itemPhoto(p)} alt="" className="h-8 w-8 shrink-0 rounded-md object-cover" />
+                              : <ItemDoodleScene item={p} size={32} />}
                             <span className="min-w-0">
                               <span className="flex items-center gap-1 truncate text-xs font-bold text-ink">
                                 <FoodMark type={p.foodType} size={12} />
