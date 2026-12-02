@@ -32,7 +32,7 @@ export function validateConfig(provider: ProviderId, cfg: CloudConfig): { ok: bo
       need(cfg.projectId, 'Project ID'); need(cfg.apiKey, 'Web API key'); break;
     case 'supabase':
       need(cfg.url, 'Project URL'); need(cfg.anonKey, 'Anon key');
-      if (cfg.url && !/^https:\/\/.+\.supabase\.co/.test(cfg.url.trim())) missing.push('Project URL format (https://xxxx.supabase.co)');
+      if (cfg.url && !/^https:\/\/.+\.supabase\.co/.test(normalizeSbUrl(cfg.url))) missing.push('Project URL format (https://xxxx.supabase.co)');
       break;
     case 'rest':
       need(cfg.endpoint, 'Base endpoint');
@@ -165,19 +165,57 @@ const firebase: Adapter = {
 const col = (cfg: CloudConfig, table: string) => `${cfg.collectionPrefix || 'swiftpos'}_${table}`;
 
 /* ---------------------------------------------------------------- Supabase */
-const sbHeaders = (cfg: CloudConfig) => ({
-  'Content-Type': 'application/json',
-  apikey: cfg.anonKey || '',
-  Authorization: `Bearer ${cfg.token || cfg.anonKey || ''}`,
-  Prefer: 'resolution=merge-duplicates,return=minimal',
-});
+/* Key ke do roop, aur unka bartav bilkul alag hai (Supabase docs +
+ * supabase-js MIGRATION.md se pakka):
+ * - Legacy keys (eyJ…): asal JWT hain — apikey + Authorization Bearer
+ *   dono me jati hain, pehle ki tarah chalte rahenge.
+ * - Nayi keys (sb_publishable_… / sb_secret_…): JWT NAHI hain. Inhe
+ *   Authorization Bearer me bhejne par PostgREST inhe JWT samajh kar
+ *   verify karta hai aur 401 de deta hai — apikey header sahi hone ke
+ *   bawjood. supabase-js khud ab sb_ keys ko Bearer me NAHI bhejta;
+ *   gateway apikey-only request svikar karta hai.
+ * Isliye niyam: sb_ key sirf `apikey` header me; `Authorization` me sirf
+ * asal JWT (legacy key ya user ka access token) jayega. */
+const isSbKey = (k?: string) => /^sb_(publishable|secret)_/.test((k || '').trim());
+const isJwtKey = (k?: string) => (k || '').trim().startsWith('eyJ');
+
+/** Owner kabhi-kabhi dashboard wala URL (supabase.com/dashboard/project/<ref>)
+ * ya /rest/v1/ tak ka path chipka deta hai — dono ko asal project URL
+ * (https://<ref>.supabase.co) me badal do, warna har request 404/401 maregi. */
+export function normalizeSbUrl(raw?: string): string {
+  let u = (raw || '').trim().replace(/\/+$/, '');
+  const dash = u.match(/supabase\.com\/dashboard\/project\/([a-z0-9]+)/i);
+  if (dash) return `https://${dash[1]}.supabase.co`;
+  u = u.replace(/\/(rest|auth|storage|realtime)\/v\d+$/, '');
+  return u.replace(/\/+$/, '');
+}
+const sbBase = (cfg: CloudConfig) => normalizeSbUrl(cfg.url);
+const sbKey = (cfg: CloudConfig) => (cfg.anonKey || '').trim();
+
+const sbHeaders = (cfg: CloudConfig) => {
+  const key = sbKey(cfg);
+  const bearer = (cfg.token || '').trim() || key;
+  const h: Record<string, string> = {
+    'Content-Type': 'application/json',
+    apikey: key,
+    Prefer: 'resolution=merge-duplicates,return=minimal',
+  };
+  // Bearer me sirf JWT — sb_ key kabhi nahi (upar wala note dekho).
+  if (isJwtKey(bearer)) h.Authorization = `Bearer ${bearer}`;
+  return h;
+};
 
 const supabase: Adapter = {
   id: 'supabase', label: 'Supabase (Postgres)',
   async test(cfg) {
-    if (!cfg.url || !cfg.anonKey) return { ok: false, message: 'Project URL aur anon key chahiye', code: 'CONFIG' };
-    const base = cfg.url.replace(/\/$/, '');
-    const authMsg = 'Key sahi nahi hai — Supabase ne mana kar diya. Publishable / anon key dobara copy karke daliye (service_role wali nahi).';
+    if (!cfg.url || !sbKey(cfg)) return { ok: false, message: 'Project URL aur anon key chahiye', code: 'CONFIG' };
+    const base = sbBase(cfg);
+    // AUTH par owner ko dosh mat do — publishable key sahi hote hue bhi
+    // server mana kar sakta hai (project paused ho, ya URL dusre project
+    // ka ho). Sandesh wahi do jaanch sujhaye jo asal me kaam ki hain.
+    const authMsg = isSbKey(sbKey(cfg))
+      ? 'Key Publishable hai, par Supabase server ne mana kar diya (401). Key galat hona zaroori nahi — ye do jaanch kijiye: (1) Supabase dashboard me ye project "Active" hai na? Paused project ki key kaam nahi karti — project kholte hi restore ho jata hai. (2) URL aur key EK HI project ke hain na? Dono Settings → API wale page se dobara copy kijiye. Pakka kijiye key "Publishable" wali hi hai, "Secret" wali nahi.'
+      : 'Key sahi nahi hai — Supabase ne mana kar diya. Publishable / anon key dobara copy karke daliye (service_role / Secret wali nahi).';
     try {
       // Kadam 1 — URL + key ki asal jaanch (REST root). Key galat ho to
       // Supabase yahin 401/403 deta hai; project hi na ho to root bhi
@@ -214,7 +252,7 @@ const supabase: Adapter = {
         data: clean(row), updated_at: row.updatedAt || row.ts || Date.now(),
         device_id: cfg.deviceId || '', deleted: !!row._deleted,
       }));
-      const r = await fetch(`${cfg.url!.replace(/\/$/, '')}/rest/v1/swiftpos_sync?on_conflict=id`, {
+      const r = await fetch(`${sbBase(cfg)}/rest/v1/swiftpos_sync?on_conflict=id`, {
         method: 'POST', headers: sbHeaders(cfg), body: JSON.stringify(payload),
       });
       if (!r.ok) {
@@ -226,7 +264,7 @@ const supabase: Adapter = {
   },
   async pull(cfg, table, since) {
     try {
-      const u = `${cfg.url!.replace(/\/$/, '')}/rest/v1/swiftpos_sync?select=data,updated_at&table_name=eq.${table}&updated_at=gt.${since}&order=updated_at.asc&limit=500`;
+      const u = `${sbBase(cfg)}/rest/v1/swiftpos_sync?select=data,updated_at&table_name=eq.${table}&updated_at=gt.${since}&order=updated_at.asc&limit=500`;
       const r = await fetch(u, { headers: { ...sbHeaders(cfg), Prefer: '' } });
       if (!r.ok) return { ok: false, rows: [], error: `HTTP ${r.status}`, code: r.status === 404 ? 'NO_TABLE' : String(r.status) };
       const j = await r.json();

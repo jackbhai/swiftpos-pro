@@ -2,11 +2,16 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { getAdapter, SUPABASE_SQL, type CloudConfig } from '../src/lib/cloud/providers';
 import { integrationById } from '../src/lib/integrations';
 
-/* In-memory Supabase (PostgREST) stub — bilkul asal bartav:
- * - galat key par root se hi 401
+/* In-memory Supabase (PostgREST) stub — asal server jitna SAKHT:
+ * - `apikey` header me project ki asal key na ho to 401 (gateway wali jaanch)
+ * - `Authorization: Bearer` me JWT ke alawa kuch bhi (khaas taur par
+ *   sb_publishable_ key) aye to PostgREST use JWT samajh kar verify karta
+ *   hai → 401, apikey sahi hone ke bawjood. YAHI asal jad thi jo owner ko
+ *   mili — purana naram stub ise pakad hi nahi sakta tha.
  * - table na bana ho to table wali har call par 404 + PGRST205
  * - "SQL chalana" = state.tableExists = true karna (stub par table banana) */
 const GOOD_KEY = 'sb_publishable_goodkey';
+const LEGACY_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiJ9.legacy-signature';
 function makeSupabaseStub() {
   const state = { tableExists: false, rows: new Map<string, any>() };
   const res = (status: number, body: any) => ({
@@ -17,7 +22,13 @@ function makeSupabaseStub() {
   const fetchStub = vi.fn(async (url: any, init?: any) => {
     const u = String(url);
     const key = init?.headers?.apikey || '';
-    if (key !== GOOD_KEY) return res(401, { message: 'Invalid API key' });
+    if (key !== GOOD_KEY && key !== LEGACY_KEY) return res(401, { message: 'Invalid API key' });
+    const auth = init?.headers?.Authorization || init?.headers?.authorization || '';
+    if (auth) {
+      // PostgREST: Bearer token = JWT mankar verify. Legacy JWT pass,
+      // sb_ key (ya koi bhi non-JWT) → 401, bilkul asal server ki tarah.
+      if (auth !== `Bearer ${LEGACY_KEY}`) return res(401, { code: 'PGRST301', message: 'JWSError: invalid token' });
+    }
     if (u.endsWith('/rest/v1/')) return res(200, { paths: [] });
     if (u.includes('/rest/v1/swiftpos_sync')) {
       if (!state.tableExists) return res(404, { code: 'PGRST205', message: "Could not find the table 'public.swiftpos_sync' in the schema cache" });
@@ -104,6 +115,79 @@ describe('adapter ke asal operations usi schema par', () => {
     expect(pulled.rows.map((x: any) => x.id)).toEqual(['s1', 's2']);
     const since = await ad.pull(sbCfg(), 'sales', 1500);
     expect(since.rows.map((x: any) => x.id)).toEqual(['s2']);
+  });
+});
+
+describe('publishable key ki jad — Bearer wala 401 (regression band)', () => {
+  it('stub asal me sakht hai: sb_ key ko Bearer me bhejna = 401, apikey sahi hone par bhi', async () => {
+    const { fetchStub } = makeSupabaseStub();
+    // Purana sbHeaders bilkul aise bhejta tha — yahi owner wala fail hai.
+    const r: any = await fetchStub('https://fresh.supabase.co/rest/v1/', {
+      headers: { apikey: GOOD_KEY, Authorization: `Bearer ${GOOD_KEY}` },
+    });
+    expect(r.status).toBe(401);
+    // Aur apikey ke bina sirf Bearer sb_ bhi 401.
+    const r2: any = await fetchStub('https://fresh.supabase.co/rest/v1/', {
+      headers: { Authorization: `Bearer ${GOOD_KEY}` },
+    });
+    expect(r2.status).toBe(401);
+  });
+
+  it('publishable key ab sirf apikey me jati hai → test pass (table ho to connected)', async () => {
+    const { state, fetchStub } = makeSupabaseStub();
+    state.tableExists = true;
+    vi.stubGlobal('fetch', fetchStub);
+    const ad = getAdapter('supabase')!;
+    const r = await ad.test(sbCfg());
+    expect(r.ok).toBe(true);
+    // bheje gaye headers me Authorization bilkul nahi hona chahiye
+    for (const call of fetchStub.mock.calls) {
+      const h = (call[1] as any)?.headers || {};
+      expect(h.apikey).toBe(GOOD_KEY);
+      expect(h.Authorization).toBeUndefined();
+    }
+  });
+
+  it('legacy eyJ key: apikey + Bearer dono me jati hai aur sab chalta hai (purane users na tootein)', async () => {
+    const { state, fetchStub } = makeSupabaseStub();
+    state.tableExists = true;
+    vi.stubGlobal('fetch', fetchStub);
+    const ad = getAdapter('supabase')!;
+    const legacy = sbCfg({ anonKey: LEGACY_KEY });
+    expect((await ad.test(legacy)).ok).toBe(true);
+    const pushed = await ad.push(legacy, 'sales', [{ id: 'l1', total: 10, updatedAt: 100 }]);
+    expect(pushed.ok).toBe(true);
+    const pulled = await ad.pull(legacy, 'sales', 0);
+    expect(pulled.ok).toBe(true);
+    expect(pulled.rows.map((x: any) => x.id)).toEqual(['l1']);
+    for (const call of fetchStub.mock.calls) {
+      const h = (call[1] as any)?.headers || {};
+      expect(h.Authorization).toBe(`Bearer ${LEGACY_KEY}`);
+    }
+  });
+
+  it('dashboard wala URL chipka diya to bhi test asal project URL par chalta hai', async () => {
+    const { state, fetchStub } = makeSupabaseStub();
+    state.tableExists = true;
+    vi.stubGlobal('fetch', fetchStub);
+    const ad = getAdapter('supabase')!;
+    const r = await ad.test(sbCfg({ url: 'https://supabase.com/dashboard/project/fresh' }));
+    expect(r.ok).toBe(true);
+    expect(String(fetchStub.mock.calls[0][0])).toContain('https://fresh.supabase.co/rest/v1/');
+    // /rest/v1/ wala lamba path chipkaya ho to bhi
+    const r2 = await ad.test(sbCfg({ url: 'https://fresh.supabase.co/rest/v1/' }));
+    expect(r2.ok).toBe(true);
+  });
+
+  it('publishable key par AUTH sandesh: dosh nahi, do asal jaanch (project Active + ek hi project)', async () => {
+    const { fetchStub } = makeSupabaseStub();
+    vi.stubGlobal('fetch', fetchStub);
+    const ad = getAdapter('supabase')!;
+    const r = await ad.test(sbCfg({ anonKey: 'sb_publishable_wrongkey' }));
+    expect(r.ok).toBe(false); expect(r.code).toBe('AUTH');
+    expect(r.message).toContain('Publishable');
+    expect(r.message).toContain('Active');
+    expect(r.message).toContain('EK HI project');
   });
 });
 
