@@ -21,7 +21,7 @@ describe('shop catalogue formats', () => {
 
   it('every format has a wrap key, version, required name+price-ish fields and a sample', () => {
     for (const f of SHOP_CATALOG_FORMATS) {
-      expect(f.formatVersion).toMatch(/v1$/);
+      expect(f.formatVersion).toMatch(/v\d+$/);
       expect(f.wrapKey.length).toBeGreaterThan(2);
       expect(f.sample.length).toBeGreaterThan(0);
       expect(f.fields.some((x) => x.required)).toBe(true);

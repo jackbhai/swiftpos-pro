@@ -42,6 +42,64 @@ const numOf = (v: any, d = 0) => {
   return Number.isFinite(n) ? n : d;
 };
 
+const truthyVal = (v: any) => v === true || /^(true|yes|1)$/i.test(String(v ?? '').trim());
+
+/** Menu / RMS extras: jo fields row me asal me maujood hon, wahi Product ke
+ * asal fields me bhare jate hain — foodType (food_type, warna purana veg
+ * flag), station, prepMins, spiceLevel, chefSpecial, naam-wale variants
+ * (250 ml / 1 Ltr / 1 Scoop…) aur addons. Jinki file me ye keys hi nahi
+ * (baaki saare shop formats, aam CSV) un par koi asar nahi padta. */
+export function applyMenuFields(p: Product, row: any): Product {
+  const ftNorm = String(pick(row, ['food_type', 'foodtype', 'diet_type', 'diet']) ?? '').toLowerCase().replace(/[\s_-]/g, '');
+  if (ftNorm === 'veg' || ftNorm === 'vegetarian') p.foodType = 'veg';
+  else if (ftNorm === 'egg' || ftNorm === 'eggetarian' || ftNorm === 'ovo') p.foodType = 'egg';
+  else if (ftNorm === 'nonveg' || ftNorm === 'nonvegetarian') p.foodType = 'nonveg';
+  else {
+    const veg = pick(row, ['veg', 'is_veg', 'vegetarian']);
+    if (veg !== undefined) p.foodType = truthyVal(veg) || String(veg).toLowerCase() === 'veg' ? 'veg' : 'nonveg';
+  }
+  const station = pick(row, ['kitchen_station', 'station']);
+  if (station) p.station = String(station).trim();
+  const prep = numOf(pick(row, ['prep_minutes', 'prep_time', 'prep_mins', 'prepmins']), 0);
+  if (prep > 0) p.prepMins = Math.round(prep);
+  const spice = pick(row, ['spice_level', 'spicelevel', 'spice']);
+  if (spice !== undefined && spice !== '') {
+    const s = Math.round(numOf(spice, 0));
+    if (s >= 0 && s <= 3) p.spiceLevel = s as 0 | 1 | 2 | 3;
+  }
+  const chef = pick(row, ['chef_special', 'chefspecial']);
+  if (chef !== undefined) p.chefSpecial = truthyVal(chef);
+  const rawVariants = pick(row, ['variants', 'sizes', 'size_options']);
+  if (Array.isArray(rawVariants)) {
+    const list = rawVariants
+      .map((v: any) => {
+        if (!v || typeof v !== 'object') return null;
+        const nm = String(v.name ?? v.label ?? v.size ?? '').trim();
+        const pr = numOf(v.price ?? v.rate ?? v.amount, 0);
+        return nm && pr > 0 ? { name: nm, price: pr, stock: numOf(v.stock, p.stock) } : null;
+      })
+      .filter(Boolean) as { name: string; price: number; stock: number }[];
+    if (list.length) p.variants = list;
+  }
+  const rawAddons = pick(row, ['addons', 'add_ons', 'modifiers']);
+  if (Array.isArray(rawAddons)) {
+    const list = rawAddons
+      .map((a: any) => {
+        if (typeof a === 'string') { const nm = a.trim(); return nm ? { id: uid('ad_'), name: nm, price: 0 } : null; }
+        if (!a || typeof a !== 'object') return null;
+        const nm = String(a.name ?? a.label ?? '').trim();
+        return nm ? { id: uid('ad_'), name: nm, price: numOf(a.price ?? a.rate, 0) } : null;
+      })
+      .filter(Boolean) as { id: string; name: string; price: number }[];
+    if (list.length) p.addons = list;
+  } else if (typeof rawAddons === 'string' && rawAddons.trim()) {
+    const list = rawAddons.split(',').map((s) => s.trim()).filter(Boolean)
+      .map((nm) => ({ id: uid('ad_'), name: nm, price: 0 }));
+    if (list.length) p.addons = list;
+  }
+  return p;
+}
+
 export function detectKind(data: any): ImportKind {
   if (data && typeof data === 'object' && !Array.isArray(data)) {
     const catalog = detectCatalogFormat(data);
@@ -128,6 +186,7 @@ export function mapProduct(row: any, o: ImportOptions, i: number, format?: ShopC
     createdAt: now,
     updatedAt: now,
   };
+  applyMenuFields(p, row);
   return enrichProductFromFormat(p, row, format);
 }
 

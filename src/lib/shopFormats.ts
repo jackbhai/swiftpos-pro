@@ -130,29 +130,40 @@ const pharmacy: ShopCatalogFormat = {
 
 const restaurant: ShopCatalogFormat = {
   id: 'restaurant', title: 'Restaurant / Dhaba menu', icon: 'restaurant',
-  wrapKey: 'menu', formatVersion: 'restaurant-menu-v1',
-  note: 'Menu JSON — dishes, course, veg flag, half/full prices, kitchen station. Stock is portions.',
+  wrapKey: 'menu', formatVersion: 'restaurant-menu-v2',
+  note: 'Menu JSON v2 — dishes, course, food_type (veg/nonveg/egg), half/full ya naam-wale size variants, addons, kitchen station, prep time, spice, chef special. Stock is portions.',
   fields: [
     { key: 'dish_name', aliases: ['dish_name', 'item_name', 'name'], required: true, hint: 'Dish name' },
     { key: 'course', aliases: ['course', 'category'], hint: 'Starter / Main / Dessert' },
     { key: 'unit', aliases: ['unit'], hint: 'plate / bowl / glass / pc' },
     { key: 'price', aliases: ['price', 'full_price'], required: true, hint: 'Full plate price' },
     { key: 'half_price', aliases: ['half_price', 'price_half'], hint: 'Half plate (optional)' },
-    { key: 'veg', aliases: ['veg', 'is_veg'], hint: 'true / false' },
+    { key: 'variants', aliases: ['variants', 'sizes'], hint: 'Naam-wale sizes: [{ name: "250 ml", price: 120 }]' },
+    { key: 'addons', aliases: ['addons', 'add_ons'], hint: '[{ name: "Extra Cheese", price: 60 }]' },
+    { key: 'food_type', aliases: ['food_type', 'foodtype'], hint: 'veg / nonveg / egg' },
+    { key: 'veg', aliases: ['veg', 'is_veg'], hint: 'Purana flag: true / false (food_type na ho to)' },
     { key: 'kitchen_station', aliases: ['kitchen_station', 'station'], hint: 'Tandoor / Chinese / Tawa' },
     { key: 'prep_minutes', aliases: ['prep_minutes', 'prep_time'], hint: 'Kitchen prep time' },
+    { key: 'spice_level', aliases: ['spice_level', 'spice'], hint: 'Mirch 0–3' },
+    { key: 'chef_special', aliases: ['chef_special'], hint: 'true / false' },
     { key: 'gst', aliases: ['gst'], hint: 'GST %' },
     { key: 'description', aliases: ['description', 'note'], hint: 'Menu blurb' },
   ],
   sample: [
-    { dish_name: 'Butter Chicken', course: 'Main Course', unit: 'plate', price: 280, half_price: 160, veg: false, kitchen_station: 'Tandoor', prep_minutes: 18, gst: 5, description: 'Creamy tomato gravy' },
-    { dish_name: 'Dal Tadka', course: 'Main Course', unit: 'bowl', price: 140, half_price: 80, veg: true, kitchen_station: 'Tawa', prep_minutes: 12, gst: 5, description: 'Yellow dal with ghee tadka' },
-    { dish_name: 'Gulab Jamun', course: 'Desserts', unit: 'pc', price: 40, veg: true, kitchen_station: 'Dessert', prep_minutes: 2, gst: 5, description: '2 pcs' },
+    { dish_name: 'Butter Chicken', course: 'Main Course', unit: 'plate', price: 280, half_price: 160, food_type: 'nonveg', kitchen_station: 'Tandoor', prep_minutes: 18, spice_level: 2, chef_special: true, gst: 5, description: 'Creamy tomato gravy', addons: [{ name: 'Extra Butter', price: 40 }] },
+    { dish_name: 'Dal Tadka', course: 'Main Course', unit: 'bowl', price: 140, half_price: 80, food_type: 'veg', kitchen_station: 'Tawa', prep_minutes: 12, spice_level: 1, gst: 5, description: 'Yellow dal with ghee tadka' },
+    { dish_name: 'Gulab Jamun', course: 'Desserts', unit: 'pc', price: 40, food_type: 'veg', kitchen_station: 'Dessert', prep_minutes: 2, gst: 5, description: '2 pcs' },
+    { dish_name: 'Cold Coffee', course: 'Beverages', unit: 'glass', price: 220, food_type: 'veg', kitchen_station: 'Kitchen', prep_minutes: 5, gst: 5, variants: [{ name: '250 ml', price: 160 }, { name: '500 ml', price: 220 }, { name: '1 Ltr', price: 395 }] },
   ],
   exportRow: (p) => ({
     dish_name: p.name, course: p.category, unit: p.unit, price: p.price,
     half_price: p.variants?.find((v) => /half/i.test(v.name))?.price ?? '',
-    veg: p.tags?.includes('veg') ?? '', kitchen_station: p.tags?.find((t) => t && t !== 'veg' && t !== 'non-veg') ?? '',
+    variants: (p.variants || []).map((v) => ({ name: v.name, price: v.price })),
+    addons: (p.addons || []).map((a) => ({ name: a.name, price: a.price })),
+    food_type: p.foodType ?? '',
+    veg: p.foodType ? p.foodType === 'veg' : (p.tags?.includes('veg') ?? ''),
+    kitchen_station: p.station ?? p.tags?.find((t) => t && t !== 'veg' && t !== 'non-veg') ?? '',
+    prep_minutes: p.prepMins ?? '', spice_level: p.spiceLevel ?? '', chef_special: p.chefSpecial ?? '',
     gst: p.gst, sku: p.sku, stock: p.stock, image: p.image ?? '',
   }),
 };
@@ -456,7 +467,10 @@ export function detectCatalogFormat(data: any): ShopCatalogFormat | undefined {
   if (!data || typeof data !== 'object') return undefined;
   const ver = String(data.format || data.catalog_format || data.formatVersion || '');
   if (ver) {
-    const hit = SHOP_CATALOG_FORMATS.find((f) => f.formatVersion === ver || f.id === ver);
+    // Version suffix (-v1 / -v2) hata kar bhi milan: purani v1 files naye
+    // v2 format par bhi pehchani jayein, aur ulti disha me bhi.
+    const base = (s: string) => s.replace(/-v\d+$/i, '');
+    const hit = SHOP_CATALOG_FORMATS.find((f) => f.formatVersion === ver || f.id === ver || base(f.formatVersion) === base(ver));
     if (hit) return hit;
   }
   const shop = String(data.shop_type || data.shopType || data.system || data.systemId || '');
@@ -521,13 +535,14 @@ export function enrichProductFromFormat(p: Product, row: any, format?: ShopCatal
     add(pick(['kitchen_station', 'station']));
     const half = n(pick(['half_price', 'price_half']));
     const large = n(pick(['price_large', 'large_price']));
+    // Naam-wale variants (importer ne row.variants se banaye hon) pehle se
+    // hain to Half/Full, Regular/Large unhi naamon par dobara nahi bante.
     const variants = [...(p.variants || [])];
-    if (half > 0) variants.push({ name: 'Half', price: half, stock: p.stock });
-    if (half > 0) variants.push({ name: 'Full', price: p.price, stock: p.stock });
-    if (large > 0) {
-      variants.push({ name: 'Regular', price: p.price, stock: p.stock });
-      variants.push({ name: 'Large', price: large, stock: p.stock });
-    }
+    const hasVar = (nm: string) => variants.some((v) => v.name.toLowerCase() === nm.toLowerCase());
+    if (half > 0 && !hasVar('Half')) variants.push({ name: 'Half', price: half, stock: p.stock });
+    if (half > 0 && !hasVar('Full')) variants.push({ name: 'Full', price: p.price, stock: p.stock });
+    if (large > 0 && !hasVar('Regular')) variants.push({ name: 'Regular', price: p.price, stock: p.stock });
+    if (large > 0 && !hasVar('Large')) variants.push({ name: 'Large', price: large, stock: p.stock });
     if (variants.length) p.variants = variants;
   }
   if (format.id === 'sweets' || format.id === 'bakery' || format.id === 'kirana') {
