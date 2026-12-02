@@ -38,6 +38,7 @@ export const useSyncLog = () => useLiveQuery(() => db.syncLog.orderBy('ts').reve
 export const useDevices = () => useLiveQuery(() => db.devices.orderBy('lastSeen').reverse().toArray(), [], [] as any[]);
 export const useResources = () => useLiveQuery(() => db.resources.toArray(), [], [] as any[]);
 export const useWaitlist = () => useLiveQuery(() => db.waitlist.orderBy('createdAt').reverse().toArray(), [], [] as any[]);
+export const useReservations = () => useLiveQuery(() => db.reservations.orderBy('ts').toArray(), [], [] as any[]);
 export const useCustomerNotes = () => useLiveQuery(() => db.customerNotes.orderBy('ts').reverse().toArray(), [], [] as any[]);
 export const useLeaveRequests = () => useLiveQuery(() => db.leaveRequests.orderBy('createdAt').reverse().toArray(), [], [] as any[]);
 export const useWriteOffList = () => useLiveQuery(() => db.writeOffs.orderBy('ts').reverse().toArray(), [], [] as any[]);

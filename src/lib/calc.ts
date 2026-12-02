@@ -1,4 +1,5 @@
 import type { CartLine, Coupon, Product } from '@/db/types';
+import { lineUnitPrice } from './rms';
 
 export interface Totals {
   count: number; qty: number; subTotal: number; itemDiscount: number;
@@ -18,7 +19,7 @@ export function computeTotals(
   } = {},
 ): Totals {
   const { billDiscountType = 'flat', taxInclusive = true, roundOff: doRound = true } = opts;
-  const gross = lines.reduce((s, l) => s + l.price * l.qty, 0);
+  const gross = lines.reduce((s, l) => s + lineUnitPrice(l) * l.qty, 0);
   const itemDiscount = lines.reduce((s, l) => s + (l.discount || 0), 0);
   const afterItem = Math.max(0, gross - itemDiscount);
 
@@ -54,7 +55,7 @@ export function computeTotals(
   const r2 = (n: number) => Math.round(n * 100) / 100;
   let gstAmount = 0;
   for (const l of lines) {
-    const lineNet = (l.price * l.qty - (l.discount || 0)) * ratio;
+    const lineNet = (lineUnitPrice(l) * l.qty - (l.discount || 0)) * ratio;
     gstAmount += r2(taxInclusive ? (lineNet * l.gst) / (100 + l.gst) : (lineNet * l.gst) / 100);
   }
   gstAmount = r2(gstAmount);
@@ -73,7 +74,7 @@ export function computeTotals(
   const total = doRound
     ? (rm === 'up' ? Math.ceil(preRound) : rm === 'down' ? Math.floor(preRound) : Math.round(preRound))
     : +preRound.toFixed(2);
-  const profit = lines.reduce((s, l) => s + (l.price - l.cost) * l.qty - (l.discount || 0), 0) - billDiscount - couponValue - pointsCut - exchange + serviceCharge + packagingCharge;
+  const profit = lines.reduce((s, l) => s + (lineUnitPrice(l) - l.cost) * l.qty - (l.discount || 0), 0) - billDiscount - couponValue - pointsCut - exchange + serviceCharge + packagingCharge;
 
   return {
     count: lines.length,

@@ -39,7 +39,12 @@ import { convertToProductUnit } from '@/lib/weight';
 import { creditPortionOf } from '@/lib/sale';
 import { advanceOf } from '@/lib/khata';
 import { expectedBalanceUse, amountDue } from '@/lib/payDue';
-import type { Product, Sale } from '@/db/types';
+import { nextKotNo, splitByItems, stageFromKot, kotAge, kotIsLate, kotHTML, toggleAddon, lineUnitPrice, COURSES, ORDER_TYPE_LABEL, KOT_FLOW } from '@/lib/rms';
+import { printHTML } from '@/lib/receipt';
+import OrderProgress from '@/components/pos/OrderProgress';
+import type { Product, Sale, HeldBill, KotLineState } from '@/db/types';
+
+const VOID_REASONS = ['Customer cancelled', 'Wrong item', 'Out of stock', 'Changed mind', 'Quality issue', 'Other'];
 
 const CHANNELS = [
   { id: 'counter', label: 'Counter', icon: Store },
@@ -80,6 +85,11 @@ export default function POS() {
   // ke peeche; roz ke Discount + Hold upar hi rehte hain (owner ki shart).
   const [moreChips, setMoreChips] = useState(false);
   const [holdOpen, setHoldOpen] = useState(false);
+  const [kotOpenId, setKotOpenId] = useState<string | null>(null);
+  const [splitSel, setSplitSel] = useState<Set<string>>(new Set());
+  const [voidLineId, setVoidLineId] = useState<string | null>(null);
+  const [delAddr, setDelAddr] = useState('');
+  const [riderName, setRiderName] = useState('');
   const [discOpen, setDiscOpen] = useState(false);
   const [noteOpen, setNoteOpen] = useState(false);
   const [exchOpen, setExchOpen] = useState(false);
@@ -349,6 +359,9 @@ export default function POS() {
       errorSound();
       return toast(tt('Cart is empty'), 'err');
     }
+    // Table wala order = asal KOT: number, table, waiter, order type aur
+    // har line ki kitchen haalat (pending) ke saath hold banta hai.
+    const isKot = !!cart.tableId || !!modules.tables;
     await db.holds.add({
       id: uid('h_'),
       label: cart.customerName || tf('Hold {n}', { n: holds.length + 1 }),
@@ -356,12 +369,64 @@ export default function POS() {
       customerId: cart.customerId,
       ts: Date.now(),
       note: cart.note,
+      tableId: cart.tableId,
+      tableName: cart.tableName,
+      kotNo: isKot ? nextKotNo(holds as HeldBill[]) : undefined,
+      waiterName: cart.waiterName,
+      orderType: cart.tableId ? 'dine-in' : cart.channel === 'delivery' ? 'delivery' : cart.channel === 'takeaway' ? 'takeaway' : 'dine-in',
+      lineStates: Object.fromEntries(cart.lines.map((l) => [l.id, 'pending' as KotLineState])),
+      deliveryAddress: cart.channel === 'delivery' ? delAddr.trim() || undefined : undefined,
+      riderName: cart.channel === 'delivery' ? riderName.trim() || undefined : undefined,
     });
     cart.clear();
+    setDelAddr(''); setRiderName('');
     clickSound();
     buzz('medium');
-    toast(tt('Bill held successfully'));
+    toast(isKot ? tt('KOT sent to kitchen') : tt('Bill held successfully'));
     setCartOpen(false);
+  };
+
+  /* ---- KOT board actions (holds modal) ---- */
+  const prodById = useMemo(() => new Map((products as Product[]).map((p) => [p.id, p])), [products]);
+  const patchHold = async (h: HeldBill, patch: Partial<HeldBill>) => { await db.holds.update(h.id, patch as any); };
+  const advanceKotLine = async (h: HeldBill, lineId: string) => {
+    const cur = h.lineStates?.[lineId] ?? 'pending';
+    const idx = KOT_FLOW.indexOf(cur);
+    if (idx < 0 || idx >= KOT_FLOW.length - 1) return;
+    await patchHold(h, { lineStates: { ...(h.lineStates ?? {}), [lineId]: KOT_FLOW[idx + 1] } });
+    clickSound();
+  };
+  const voidKotLine = async (h: HeldBill, lineId: string, reason: string) => {
+    await patchHold(h, {
+      lineStates: { ...(h.lineStates ?? {}), [lineId]: 'void' },
+      voidReasons: { ...(h.voidReasons ?? {}), [lineId]: reason },
+    });
+    setVoidLineId(null);
+    toast(tt('Item voided'));
+  };
+  const splitKot = async (h: HeldBill) => {
+    const picked = h.lines.filter((l) => splitSel.has(l.id));
+    if (!picked.length || picked.length === h.lines.length) return;
+    const amounts = splitByItems(h.lines, splitSel);
+    const rest = h.lines.filter((l) => !splitSel.has(l.id));
+    await db.holds.add({
+      id: uid('h_'), label: tf('{label} (split)', { label: h.label }), lines: picked, customerId: h.customerId,
+      ts: Date.now(), note: h.note, tableId: h.tableId, tableName: h.tableName,
+      kotNo: nextKotNo([...(holds as HeldBill[]), h]), waiterName: h.waiterName, orderType: h.orderType,
+      lineStates: Object.fromEntries(picked.map((l) => [l.id, h.lineStates?.[l.id] ?? 'pending'])),
+    });
+    await patchHold(h, { lines: rest });
+    setSplitSel(new Set());
+    toast(tf('Bill split — new KOT {amount}', { amount: money(amounts.picked, s.currency) }));
+  };
+  const mergeKot = async (h: HeldBill) => {
+    const others = (holds as HeldBill[]).filter((x) => x.id !== h.id && x.tableId && x.tableId === h.tableId);
+    if (!others.length) return;
+    const lines = [...h.lines, ...others.flatMap((o) => o.lines)];
+    const lineStates = { ...(h.lineStates ?? {}), ...Object.assign({}, ...others.map((o) => o.lineStates ?? {})) };
+    await patchHold(h, { lines, lineStates });
+    for (const o of others) await db.holds.delete(o.id);
+    toast(tt('KOTs merged'));
   };
 
   const missingBillFields = () =>
@@ -433,11 +498,14 @@ export default function POS() {
         toast(` Khata limit cross hoga — udhaar ${money(chk.projected, s.currency)} / limit ${money(chk.limit, s.currency)}`);
       }
     }
+    const billedTableId = cart.tableId;
     try {
       const sale = await finalizeSale({ payMode: mode, tendered, splits, balance });
       setPayOpen(false);
       setCartOpen(false);
       setReceipt(sale);
+      // Bill ban gaya → table ki haalat 'billed' (floor par rang badalta hai).
+      if (billedTableId) { try { await db.restaurantTables.update(billedTableId, { status: 'billed' } as any); } catch { /* table row na ho to bill phir bhi sahi hai */ } }
       successSound();
       buzz('success');
       if (s.autoPrint) {
@@ -569,6 +637,35 @@ export default function POS() {
             );
           })}
         </div>
+
+        {/* RMS: table + waiter + delivery details */}
+        {(modules.tables || cart.channel === 'delivery') && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {cart.tableName && (
+              <span className="chip chip-on py-1 text-xs">{tf('Table {name}', { name: cart.tableName })}</span>
+            )}
+            {modules.tables && (
+              <Select
+                value={cart.waiterName ?? ''}
+                onChange={(e) => cart.setWaiter(e.target.value || undefined)}
+                className="w-auto py-1.5 text-xs"
+                aria-label={tt('Waiter')}
+              >
+                <option value="">{tt('Waiter select karein')}</option>
+                {workers.map((w: any) => <option key={w.id} value={w.name}>{w.name}</option>)}
+                {session.staff?.name && !workers.some((w: any) => w.name === session.staff.name) && (
+                  <option value={session.staff.name}>{session.staff.name}</option>
+                )}
+              </Select>
+            )}
+            {cart.channel === 'delivery' && (
+              <>
+                <Input value={delAddr} onChange={(e) => setDelAddr(e.target.value)} placeholder={tt('Delivery address')} className="min-w-[150px] flex-1 py-1.5 text-xs" />
+                <Input value={riderName} onChange={(e) => setRiderName(e.target.value)} placeholder={tt('Rider name')} className="w-28 py-1.5 text-xs" />
+              </>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Cart Items List */}
@@ -1116,6 +1213,8 @@ export default function POS() {
         kitchenNote={modules.kitchenNote}
         capture={system.capture}
         noteLabel={system.id === 'garage' ? 'Job / vehicle note' : system.id === 'salon' ? 'Service note' : 'Line note'}
+        addonsList={(() => { const el = cart.lines.find((l) => l.id === lineEdit); return el ? prodById.get(el.productId)?.addons : undefined; })()}
+        isFood={(() => { const el = cart.lines.find((l) => l.id === lineEdit); const p = el ? prodById.get(el.productId) : undefined; return !!p && (!!p.station || !!p.foodType || !!modules.tables); })()}
       />
       <DiscountModal
         open={discOpen}
@@ -1209,43 +1308,125 @@ export default function POS() {
         </div>
       </Modal>
 
-      <Modal open={holdOpen} onClose={() => setHoldOpen(false)} title={tf('Held Bills ({count})', { count: holds.length })}>
+      <Modal open={holdOpen} onClose={() => setHoldOpen(false)} title={tf('Held Bills / KOT ({count})', { count: holds.length })}>
         {holds.length === 0 ? (
           <Empty title={tt('Nothing on hold')} sub={tt('Press F9 or tap Hold to park the active cart.')} />
         ) : (
           <div className="space-y-2">
-            {holds.map((h: any) => (
-              <div key={h.id} className="flex items-center gap-2 rounded-2xl border border-line p-3 bg-surface2/50">
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-bold text-ink">{h.label}</p>
-                  <p className="text-[11px] text-ink3 font-mono">
-                    {tf('{count} items · {time}', { count: h.lines.length, time: new Date(h.ts).toLocaleTimeString('en-IN') })}
-                  </p>
+            {(holds as HeldBill[]).map((h) => {
+              const expanded = kotOpenId === h.id;
+              const late = h.kotNo ? kotIsLate(h, prodById) : false;
+              const sameTable = h.tableId ? (holds as HeldBill[]).some((x) => x.id !== h.id && x.tableId === h.tableId) : false;
+              return (
+                <div key={h.id} className="rounded-2xl border border-line p-3 bg-surface2/50">
+                  <div className="flex items-center gap-2">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-bold text-ink">
+                        {h.kotNo && <span className="mr-1.5 rounded bg-brand/20 px-1.5 py-0.5 font-mono text-[11px] font-extrabold text-brand">{h.kotNo}</span>}
+                        {h.label}
+                        {h.tableName && <span className="ml-1.5 text-ink3">· {tf('Table {name}', { name: h.tableName })}</span>}
+                      </p>
+                      <p className="text-[11px] text-ink3 font-mono">
+                        {tf('{count} items · {time}', { count: h.lines.length, time: new Date(h.ts).toLocaleTimeString('en-IN') })}
+                        {h.orderType ? ` · ${ORDER_TYPE_LABEL[h.orderType] ?? h.orderType}` : ''}
+                        {h.waiterName ? ` · ${h.waiterName}` : ''}
+                        {h.kotNo ? ` · ${kotAge(h)} min` : ''}
+                      </p>
+                    </div>
+                    {late && <span className="shrink-0 rounded-md bg-bad/20 px-1.5 py-0.5 text-[10px] font-extrabold text-bad">{tt('Late')}</span>}
+                    <button className="btn-ghost px-2 py-1.5 text-xs" onClick={() => { setKotOpenId(expanded ? null : h.id); setSplitSel(new Set()); }}>
+                      {expanded ? tt('Close') : tt('KOT items')}
+                    </button>
+                    <button
+                      className="btn-primary px-3 py-1.5 text-xs flex items-center gap-1.5"
+                      onClick={async () => {
+                        cart.load(h.lines, h.customerId, h.label);
+                        if (h.tableId) cart.setTable(h.tableId, h.tableName);
+                        if (h.waiterName) cart.setWaiter(h.waiterName);
+                        await db.holds.delete(h.id);
+                        setHoldOpen(false);
+                        successSound();
+                        toast(tt('Bill recalled to terminal'));
+                      }}
+                    >
+                      <Play size={13} /> {tt('Recall')}
+                    </button>
+                    <button
+                      className="btn-ghost px-2 py-1.5"
+                      onClick={async () => {
+                        await db.holds.delete(h.id);
+                        clickSound();
+                        toast(tt('Held bill deleted'));
+                      }}
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+
+                  <div className="mt-2"><OrderProgress stage={stageFromKot(h)} compact /></div>
+
+                  {expanded && (
+                    <div className="mt-3 space-y-1.5 border-t border-line/60 pt-3">
+                      {[...h.lines].sort((a, b) => (a.course ?? 'main') < (b.course ?? 'main') ? -1 : 1).map((l) => {
+                        const st = h.lineStates?.[l.id] ?? 'pending';
+                        return (
+                          <div key={l.id} className="rounded-xl bg-surface px-2.5 py-2">
+                            <div className="flex items-center gap-2">
+                              <input type="checkbox" className="h-4 w-4 accent-current" checked={splitSel.has(l.id)}
+                                onChange={(e) => setSplitSel((prev) => { const n = new Set(prev); if (e.target.checked) n.add(l.id); else n.delete(l.id); return n; })} />
+                              <div className="min-w-0 flex-1">
+                                <p className={`truncate text-xs font-bold ${st === 'void' ? 'text-bad line-through' : 'text-ink'}`}>
+                                  {l.name}{l.variant ? ` (${l.variant})` : ''} ×{l.qty}
+                                  {l.course ? <span className="ml-1 font-medium text-ink3">· {l.course}</span> : ''}
+                                </p>
+                                {(l.addons?.length || l.note) && (
+                                  <p className="truncate text-[10px] text-ink3">
+                                    {(l.addons ?? []).map((a) => `+ ${a.name}`).join(', ')}{l.note ? ` · ${l.note}` : ''}
+                                  </p>
+                                )}
+                                {st === 'void' && h.voidReasons?.[l.id] && <p className="text-[10px] font-bold text-bad">{h.voidReasons[l.id]}</p>}
+                              </div>
+                              {st !== 'void' && st !== 'served' && (
+                                <button className="chip py-0.5 text-[10px]" onClick={() => advanceKotLine(h, l.id)}>
+                                  {tt(st === 'pending' ? 'Start cooking' : st === 'cooking' ? 'Mark ready' : 'Mark served')}
+                                </button>
+                              )}
+                              {st === 'served' && <span className="rounded bg-ok/20 px-1.5 py-0.5 text-[10px] font-extrabold text-ok">{tt('Served')}</span>}
+                              {st !== 'void' && (
+                                <button className="chip py-0.5 text-[10px] text-bad" onClick={() => setVoidLineId(voidLineId === l.id ? null : l.id)}>{tt('Void')}</button>
+                              )}
+                            </div>
+                            {voidLineId === l.id && (
+                              <div className="mt-2 flex flex-wrap gap-1.5">
+                                {VOID_REASONS.map((r) => (
+                                  <button key={r} className="chip py-0.5 text-[10px]" onClick={() => voidKotLine(h, l.id, r)}>{tt(r)}</button>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                      <div className="flex flex-wrap gap-1.5 pt-1">
+                        <button className="chip text-[11px]" disabled={splitSel.size === 0 || splitSel.size === h.lines.length} onClick={() => splitKot(h)}>
+                          {tt('Split selected items to new KOT')}
+                        </button>
+                        {sameTable && (
+                          <button className="chip text-[11px]" onClick={() => mergeKot(h)}>{tt('Merge same-table KOTs')}</button>
+                        )}
+                        {h.kotNo && (
+                          <button className="chip text-[11px]" onClick={() => printHTML(kotHTML(h, s.shopName))}>{tt('Print KOT')}</button>
+                        )}
+                      </div>
+                      {h.orderType === 'delivery' && (
+                        <p className="text-[11px] text-ink3">
+                          {tt('Delivery')}: {h.deliveryAddress || '—'}{h.riderName ? ` · ${tt('Rider')}: ${h.riderName}` : ''}
+                        </p>
+                      )}
+                    </div>
+                  )}
                 </div>
-                <button
-                  className="btn-primary px-3 py-1.5 text-xs flex items-center gap-1.5"
-                  onClick={async () => {
-                    cart.load(h.lines, h.customerId, h.label);
-                    await db.holds.delete(h.id);
-                    setHoldOpen(false);
-                    successSound();
-                    toast(tt('Bill recalled to terminal'));
-                  }}
-                >
-                  <Play size={13} /> {tt('Recall')}
-                </button>
-                <button
-                  className="btn-ghost px-2 py-1.5"
-                  onClick={async () => {
-                    await db.holds.delete(h.id);
-                    clickSound();
-                    toast(tt('Held bill deleted'));
-                  }}
-                >
-                  <Trash2 size={14} />
-                </button>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </Modal>
@@ -1343,12 +1524,16 @@ function LineEditor({
   kitchenNote,
   capture,
   noteLabel,
+  addonsList,
+  isFood,
 }: {
   lineId: string | null;
   onClose: () => void;
   kitchenNote: boolean;
   capture: import('@/lib/systems').CaptureField[];
   noteLabel: string;
+  addonsList?: { id: string; name: string; price: number }[];
+  isFood?: boolean;
 }) {
   const tt = useT();
   const cart = useCart();
@@ -1457,10 +1642,37 @@ function LineEditor({
         />
       </Field>
 
+      {isFood && (
+        <div className="mt-3 grid gap-3 border-t border-line/60 pt-3">
+          <Field label={tt('Course')}>
+            <Select value={line.course ?? ''} onChange={(e) => cart.setLineCourse(line.id, (e.target.value || undefined) as any)}>
+              <option value="">{tt('Main course')}</option>
+              {COURSES.filter((c) => c.id !== 'main').map((c) => <option key={c.id} value={c.id}>{tt(c.label)}</option>)}
+            </Select>
+          </Field>
+          {!!addonsList?.length && (
+            <div>
+              <p className="label">{tt('Add-ons')}</p>
+              <div className="flex flex-wrap gap-1.5">
+                {addonsList.map((ad) => {
+                  const on = (line.addons ?? []).some((a) => a.name === ad.name);
+                  return (
+                    <button key={ad.id} className={cx('chip', on && 'chip-on')}
+                      onClick={() => cart.setLineAddons(line.id, toggleAddon(line, ad))}>
+                      {ad.name} · +{money(ad.price, s.currency)}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
       <div className="mt-4 rounded-2xl border border-brand/30 bg-brand/10 p-3 text-center">
         <p className="text-[10px] font-extrabold uppercase tracking-wider text-ink3">{tt('Line Total')}</p>
         <p className="font-mono text-2xl font-extrabold text-brand">
-          {money(line.price * line.qty - (line.discount || 0), s.currency)}
+          {money(lineUnitPrice(line) * line.qty - (line.discount || 0), s.currency)}
         </p>
       </div>
     </Modal>
@@ -1472,6 +1684,7 @@ function DiscountModal({ open, onClose, coupons, subtotal, customer }: any) {
   const cart = useCart();
   const s = useSettings();
   const [code, setCode] = useState('');
+  const [compReason, setCompReason] = useState('');
   const maxPoints = customer ? Math.min(customer.points, Math.floor(subtotal / s.pointValue)) : 0;
 
   return (
@@ -1564,6 +1777,25 @@ function DiscountModal({ open, onClose, coupons, subtotal, customer }: any) {
             {tt('Remove coupon')}
           </button>
         )}
+      </div>
+
+      <div className="mt-4 pt-3 border-t border-line">
+        <p className="label">{tt('Complimentary (free bill)')}</p>
+        <div className="flex gap-2">
+          <Input value={compReason} onChange={(e) => setCompReason(e.target.value)} placeholder={tt('Reason — owner guest, staff meal…')} />
+          <button
+            className="btn-soft"
+            onClick={() => {
+              if (!compReason.trim()) return toast(tt('Complimentary reason is required'), 'err');
+              cart.setBillDiscount(100, 'percent');
+              cart.setNote(`Complimentary: ${compReason.trim()}`);
+              toast(tt('Complimentary applied — full bill free'));
+            }}
+          >
+            {tt('Apply')}
+          </button>
+        </div>
+        <p className="mt-1 text-[11px] text-ink3">{tt('Full bill becomes free; the reason is saved on the bill note for reports.')}</p>
       </div>
 
       {s.loyaltyEnabled && customer && (

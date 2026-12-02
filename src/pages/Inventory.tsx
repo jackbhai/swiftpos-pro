@@ -444,6 +444,66 @@ function ProductEditor({ product, onClose, onSave, onDelete, vendors, terms }: a
           </div>
         );
       }
+      case 'foodMenu': {
+        // RMS menu engineering: veg/non-veg chinh, mirch, prep time,
+        // chef special, sold-out aur keemat wale add-ons — sab ek dibbe me.
+        const setAddons = (list: { id: string; name: string; price: number }[]) => up('addons', list);
+        return (
+          <div key={field} className="sm:col-span-2 rounded-xl border border-line p-3 space-y-3">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-ink3">{L(field)}</p>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <Field label={tt('Veg / Non-veg')}>
+                <Select value={f.foodType ?? ''} onChange={(e) => up('foodType', (e.target.value || undefined) as any)}>
+                  <option value="">{tt('Not set')}</option>
+                  <option value="veg">{tt('Veg')}</option>
+                  <option value="nonveg">{tt('Non-veg')}</option>
+                  <option value="egg">{tt('Egg')}</option>
+                </Select>
+              </Field>
+              <Field label={tt('Spice level')}>
+                <Select value={String(f.spiceLevel ?? 0)} onChange={(e) => up('spiceLevel', +e.target.value || undefined)}>
+                  <option value="0">{tt('No spice')}</option>
+                  <option value="1">{tt('Mild')}</option>
+                  <option value="2">{tt('Medium spicy')}</option>
+                  <option value="3">{tt('Very spicy')}</option>
+                </Select>
+              </Field>
+              <Field label={tt('Prep time (minutes)')}>
+                <Input inputMode="numeric" value={f.prepMins ?? ''} onChange={(e) => up('prepMins', +e.target.value || undefined)} placeholder="15" />
+              </Field>
+            </div>
+            <div className="flex flex-wrap gap-4 text-xs font-bold text-ink2">
+              <label className="flex items-center gap-1.5">
+                <input type="checkbox" className="h-4 w-4" checked={!!f.chefSpecial} onChange={(e) => up('chefSpecial', e.target.checked || undefined)} />
+                {tt('Chef special')}
+              </label>
+              <label className="flex items-center gap-1.5">
+                <input type="checkbox" className="h-4 w-4" checked={!!f.soldOut} onChange={(e) => up('soldOut', e.target.checked || undefined)} />
+                {tt('Sold out today')}
+              </label>
+            </div>
+            <Field label={tt('Combo / meal deal note')}>
+              <Input value={f.comboNote ?? ''} onChange={(e) => up('comboNote', e.target.value || undefined)} placeholder={tt('e.g. Burger + Fries + Coke combo')} />
+            </Field>
+            <div>
+              <div className="mb-2 flex items-center justify-between">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-ink3">{tt('Add-ons (extra charges)')}</p>
+                <button type="button" className="btn-soft px-2 py-1 text-[11px]" onClick={() => setAddons([...(f.addons ?? []), { id: `ad_${Math.random().toString(36).slice(2, 8)}`, name: '', price: 0 }])}>{tt('+ Add')}</button>
+              </div>
+              {(f.addons ?? []).length === 0 && <p className="text-[11px] text-ink3">{tt('Like Extra Cheese, Extra Butter, Extra Paneer — each with its own price.')}</p>}
+              {(f.addons ?? []).map((a, i) => (
+                <div key={a.id} className="mb-1.5 flex items-center gap-2">
+                  <Input className="h-8 min-w-0 flex-1 text-xs" placeholder={tt('Add-on name — Extra Cheese…')} value={a.name}
+                    onChange={(e) => setAddons((f.addons ?? []).map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />
+                  <Input className="h-8 w-24 text-center font-mono text-xs" inputMode="decimal" value={a.price}
+                    onChange={(e) => setAddons((f.addons ?? []).map((x, j) => (j === i ? { ...x, price: +e.target.value || 0 } : x)))} />
+                  <button type="button" className="rounded-lg p-1 text-ink3 hover:text-bad" onClick={() => setAddons((f.addons ?? []).filter((_, j) => j !== i))}><Trash2 size={13} /></button>
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+      }
       default:
         return null;
     }

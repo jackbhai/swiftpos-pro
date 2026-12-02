@@ -3,7 +3,9 @@ import {
   BarChart, Bar, LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend,
 } from 'recharts';
 import { Download, FileText, TrendingUp, Percent, Package } from 'lucide-react';
-import { useSales, useCustomers, useExpenses, useStaff, useVendors, useRecipes, useStockLogList, useWriteOffList } from '@/hooks/useData';
+import { useSales, useCustomers, useExpenses, useStaff, useVendors, useRecipes, useStockLogList, useWriteOffList, useOrders, useHolds } from '@/hooks/useData';
+import { tableTurnover, dishMix, categoryMix, waiterPerformance, avgKotPrepMinutes, voidReasonReport } from '@/lib/rms';
+import { useShop } from '@/store/settings';
 import { varianceReport } from '@/lib/variance';
 import { h1Register, isScheduledDrug } from '@/lib/pharmacy';
 import { money, moneyShort, num, rangeFor, dt, pct } from '@/lib/format';
@@ -29,6 +31,7 @@ const TABS = [
   { id: 'variance', label: 'Variance' }, { id: 'h1', label: 'H1 register' },
   { id: 'abc', label: 'ABC analysis' }, { id: 'mix', label: 'Demand mix' },
   { id: 'basket', label: 'Basket affinity' }, { id: 'forecast', label: 'Forecast' },
+  { id: 'restaurant', label: 'Restaurant' },
 ];
 
 export default function Reports() {
@@ -41,6 +44,9 @@ export default function Reports() {
   const recipes = useRecipes() || [];
   const stockLogs = useStockLogList() || [];
   const writeOffs = useWriteOffList() || [];
+  const ordersAll = useOrders() || [];
+  const holdsAll = useHolds() || [];
+  const { modules } = useShop();
   const s = useSettings();
   const tt = useT();
   const [tab, setTab] = useState('sales');
@@ -111,7 +117,25 @@ export default function Reports() {
   const visibleTabs = TABS.filter((t) =>
     (t.id !== 'doctors' || doctorStats.length > 0) &&
     (t.id !== 'variance' || recipes.length > 0) &&
-    (t.id !== 'h1' || showH1));
+    (t.id !== 'h1' || showH1) &&
+    (t.id !== 'restaurant' || !!modules.tables));
+
+  // RMS reports — sab hisaab lib/rms.ts ke pure functions se (ek hi jagah).
+  const rmsTables = useMemo(() => tableTurnover(list as any), [list]);
+  const rmsDishes = useMemo(() => dishMix(list as any).slice(0, 15), [list]);
+  const rmsCats = useMemo(() => categoryMix(list as any, products as any), [list, products]);
+  const rmsWaiters = useMemo(() => waiterPerformance(list as any), [list]);
+  const rmsAvgKot = useMemo(() => avgKotPrepMinutes((ordersAll as any[]).filter((o) => o.ts >= from && o.ts <= to)), [ordersAll, from, to]);
+  const rmsVoids = useMemo(() => {
+    const rows = voidReasonReport(list as any, (ordersAll as any[]).filter((o) => o.ts >= from && o.ts <= to));
+    const extra = new Map<string, number>();
+    (holdsAll as any[]).forEach((h) => Object.values(h.voidReasons ?? {}).forEach((r: any) => extra.set(String(r), (extra.get(String(r)) ?? 0) + 1)));
+    extra.forEach((count, reason) => {
+      const row = rows.find((r) => r.reason === reason);
+      if (row) row.count += count; else rows.push({ reason, count, amount: 0 });
+    });
+    return rows.sort((a, b) => b.count - a.count);
+  }, [list, ordersAll, holdsAll, from, to]);
 
   const printReturnMemo = (g: (typeof expiryGroups)[number]) => printHTML(`<html><head><meta charset="utf-8"><title>Expiry return memo</title><style>
     body{font-family:system-ui,Arial;padding:24px;color:#111}table{width:100%;border-collapse:collapse;font-size:12px;margin-top:10px}
@@ -365,6 +389,44 @@ export default function Reports() {
       {tab === 'mix' && <MixReport sales={list} />}
       {tab === 'basket' && <BasketReport sales={list} />}
       {tab === 'forecast' && <ForecastReport sales={list} products={products} />}
+
+      {tab === 'restaurant' && (
+        <div className="space-y-3">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <Stat label={tt('Avg KOT time')} value={rmsAvgKot ? tf('{m} min', { m: rmsAvgKot }) : '—'} tone="brand" sub={tt('Order se taiyaar tak')} />
+            <Stat label={tt('Tables served')} value={num(rmsTables.length)} sub={tt('Is period me bill wali tables')} />
+            <Stat label={tt('Waiters')} value={num(rmsWaiters.length)} sub={tt('Waiter-wise bikri neeche')} />
+            <Stat label={tt('Void / cancel')} value={num(rmsVoids.reduce((t, r) => t + r.count, 0))} tone="warn" sub={tt('Reasons neeche')} />
+          </div>
+          <div className="grid gap-3 lg:grid-cols-2">
+            <Card pad={false}>
+              <div className="p-3"><SectionTitle title={tt('Table turnover')} sub={tt('Kaunsi table kitna kama rahi hai')} /></div>
+              {rmsTables.length === 0 ? <Empty title={tt('No table bills in this period')} /> :
+                <Table head={[tt('Table'), tt('Bills'), tt('Revenue'), tt('Avg bill')]} rows={rmsTables.map((r) => [r.table, num(r.bills), money(r.revenue, s.currency), money(r.avgBill, s.currency)])} />}
+            </Card>
+            <Card pad={false}>
+              <div className="p-3"><SectionTitle title={tt('Waiter performance')} sub={tt('Waiter ke naam wale bills se')} /></div>
+              {rmsWaiters.length === 0 ? <Empty title={tt('No waiter-tagged bills yet')} sub={tt('Billing par waiter chunein — report yahan banti hai')} /> :
+                <Table head={[tt('Waiter'), tt('Bills'), tt('Revenue')]} rows={rmsWaiters.map((r) => [r.waiter, num(r.bills), money(r.revenue, s.currency)])} />}
+            </Card>
+            <Card pad={false}>
+              <div className="p-3"><SectionTitle title={tt('Dish mix (top 15)')} sub={tt('Sabse zyada bikne wale items')} /></div>
+              {rmsDishes.length === 0 ? <Empty title={tt('No sales in this period')} /> :
+                <Table head={[tt('Dish'), tt('Qty'), tt('Revenue'), tt('Share')]} rows={rmsDishes.map((r) => [r.name, num(r.qty), money(r.revenue, s.currency), `${r.sharePct}%`])} />}
+            </Card>
+            <Card pad={false}>
+              <div className="p-3"><SectionTitle title={tt('Category mix')} /></div>
+              {rmsCats.length === 0 ? <Empty title={tt('No sales in this period')} /> :
+                <Table head={[tt('Category'), tt('Qty'), tt('Revenue'), tt('Share')]} rows={rmsCats.map((r) => [r.name, num(r.qty), money(r.revenue, s.currency), `${r.sharePct}%`])} />}
+            </Card>
+          </div>
+          <Card pad={false}>
+            <div className="p-3"><SectionTitle title={tt('Void / cancel reasons')} sub={tt('Bill voids, cancelled orders aur KOT item voids — sab ek jagah')} /></div>
+            {rmsVoids.length === 0 ? <Empty title={tt('No voids in this period')} /> :
+              <Table head={[tt('Reason'), tt('Count'), tt('Amount')]} rows={rmsVoids.map((r) => [tt(r.reason), num(r.count), r.amount ? money(r.amount, s.currency) : '—'])} />}
+          </Card>
+        </div>
+      )}
 
       {tab === 'staff' && (
         <Card pad={false}>

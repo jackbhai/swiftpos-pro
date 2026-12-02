@@ -24,13 +24,13 @@ export type ProductFormField =
   | 'category' | 'price' | 'cost' | 'stock' | 'unit' | 'gst'
   | 'mrp' | 'lowStock'
   | 'brand' | 'barcode' | 'sku' | 'hsn' | 'vendor' | 'rack' | 'station'
-  | 'salt' | 'batch' | 'expiry' | 'daysSupply' | 'schedule' | 'warranty' | 'variants';
+  | 'salt' | 'batch' | 'expiry' | 'daysSupply' | 'schedule' | 'warranty' | 'variants' | 'foodMenu';
 
 /** Saare placeable fields — name/photo/kind form me structural hain. */
 export const PRODUCT_FORM_FIELDS: ProductFormField[] = [
   'category', 'price', 'cost', 'stock', 'unit', 'gst',
   'mrp', 'lowStock', 'brand', 'barcode', 'sku', 'hsn', 'vendor', 'rack', 'station',
-  'salt', 'batch', 'expiry', 'daysSupply', 'schedule', 'warranty', 'variants',
+  'salt', 'batch', 'expiry', 'daysSupply', 'schedule', 'warranty', 'variants', 'foodMenu',
 ];
 
 /** Core — har system, hamesha upar khula. */
@@ -57,8 +57,8 @@ export const PRODUCT_FORM_TRADE: Record<SystemId, ProductFormField[]> = {
   hardware: ['brand', 'barcode', 'sku', 'vendor', 'rack', 'lowStock'],
   garage: ['sku', 'brand', 'vendor', 'warranty', 'hsn'],
   salon: [],
-  rms: ['station', 'variants'],
-  cafe: ['station', 'variants'],
+  rms: ['station', 'variants', 'foodMenu'],
+  cafe: ['station', 'variants', 'foodMenu'],
   sweets: ['station', 'batch', 'expiry'],
   bakery: ['station', 'batch', 'expiry', 'variants'],
 };
@@ -95,6 +95,7 @@ const BASE_LABELS: Record<ProductFormField, string> = {
   salt: 'Salt / composition', batch: 'Batch no.', expiry: 'Expiry date',
   daysSupply: 'Days supply (refill)', schedule: 'Schedule — dawai ka niyam',
   warranty: 'Warranty (months)', variants: 'Variants — size / colour / pack',
+  foodMenu: 'Menu details — veg / spice / time / add-ons',
 };
 
 export function productFieldLabel(systemId: SystemId, field: ProductFormField, vendorTerm?: string): string {
@@ -129,6 +130,7 @@ export function fieldHasValue(p: Partial<Product> | null | undefined, field: Pro
     case 'schedule': return scheduleTagOf(p.tags) !== '';
     case 'warranty': return (p.warrantyMonths ?? 0) > 0;
     case 'variants': return (p.variants?.length ?? 0) > 0;
+    case 'foodMenu': return !!(p.foodType || p.spiceLevel || p.prepMins || p.chefSpecial || p.soldOut || p.addons?.length || p.comboNote);
     case 'mrp': return (p.mrp ?? 0) > 0;
     // lowStock har product par default 10 ke saath rehta hai — sirf
     // default se alag value hi "user ne bhara" mani jayegi.

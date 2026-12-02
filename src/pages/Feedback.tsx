@@ -11,6 +11,9 @@ import { Card, Stat, Modal, Field, Input, Select, Textarea, Empty, Badge, Tabs, 
 import { toast, toastUndo } from '@/store/ui';
 import type { Feedback as FB, Sale } from '@/db/types';
 import { useT, tf } from '@/lib/i18n';
+import { useCloud } from '@/store/cloud';
+import { fetchQrFeedback, type QrFeedback } from '@/lib/qrorder';
+import { liveGate } from '@/lib/live/engine';
 
 const TAGS = ['Service', 'Price', 'Quality', 'Staff', 'Waiting time', 'Cleanliness', 'Stock availability', 'Delivery'];
 
@@ -46,6 +49,17 @@ export default function FeedbackPage() {
   const list = tab === 'open' ? unresolved : rows;
 
   const makeQr = async () => { try { setQr(await qrDataUrl(reviewUrl, 320)); } catch { toast(tt('QR banane me dikkat'), 'err'); } };
+
+  /* Table QR se aaya guest feedback — shared DB se khinchta hai. */
+  const cloud = useCloud();
+  const [qrFb, setQrFb] = useState<QrFeedback[] | null>(null);
+  const [qrFbBusy, setQrFbBusy] = useState(false);
+  const loadQrFb = async () => {
+    setQrFbBusy(true);
+    const rows = await fetchQrFeedback(cloud.cfg).catch(() => []);
+    setQrFb(rows);
+    setQrFbBusy(false);
+  };
 
   return (
     <div className="space-y-3">
@@ -122,6 +136,30 @@ export default function FeedbackPage() {
           ))}
         </Card>
       )}
+
+      <Card>
+        <SectionTitle title={tt('Table QR guest feedback')} sub={tt('QR menu se order karne wale guests ki rating — bill ke baad wahi page par aati hai')}
+          right={<button className="btn-soft" disabled={qrFbBusy || !liveGate()} onClick={loadQrFb}>{qrFbBusy ? tt('Load ho raha…') : tt('Guest feedback dekho')}</button>} />
+        {!liveGate() ? (
+          <p className="text-xs text-ink3">{tt('Database jude hone par hi guest feedback yahan aayega (Cloud page se jodein).')}</p>
+        ) : qrFb === null ? (
+          <p className="text-xs text-ink3">{tt('Button dabakar taaza guest feedback khinchein.')}</p>
+        ) : qrFb.length === 0 ? (
+          <p className="text-xs text-ink3">{tt('Abhi koi guest feedback nahi aaya.')}</p>
+        ) : (
+          <div className="space-y-2">
+            <p className="text-xs font-bold text-ink2">{tf('Average {avg} ★ · {n} guests', { avg: (qrFb.reduce((t, r) => t + r.rating, 0) / qrFb.length).toFixed(1), n: qrFb.length })}</p>
+            {qrFb.slice(0, 30).map((r) => (
+              <div key={r.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-line px-3 py-2 text-xs">
+                <span className="text-warn">{'★'.repeat(r.rating)}<span className="text-ink3">{'★'.repeat(5 - r.rating)}</span></span>
+                <span className="font-bold text-ink">{r.name || tt('Guest')}</span>
+                <span className="text-ink3">{r.tableLabel ? tf('Table {t}', { t: r.tableLabel }) : ''} {r.orderNo ? `· ${r.orderNo}` : ''} · {dt(r.ts)}</span>
+                {r.comment && <span className="w-full text-ink2">{r.comment}</span>}
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
 
       {open && <FeedbackModal customers={customers} sales={sales} onClose={() => setOpen(false)} />}
     </div>

@@ -24,20 +24,27 @@ export function resolveStation(
 
 export function canLineTransition(from: LiveOrderLine['status'], to: LiveOrderLine['status']): boolean {
   if (from === to) return true;
+  // 'served' flow ke bahar ki aakhri haalat hai — sirf packed ke baad.
+  if (to === 'served') return from === 'packed';
+  if (from === 'served' || from === 'packed') return false;
   return LINE_FLOW.indexOf(to) === LINE_FLOW.indexOf(from) + 1;
 }
 
 export function nextLineStatus(s: LiveOrderLine['status']): LiveOrderLine['status'] | null {
+  if (s === 'packed') return 'served';
+  if (s === 'served') return null;
   const i = LINE_FLOW.indexOf(s);
   return i >= 0 && i < LINE_FLOW.length - 1 ? LINE_FLOW[i + 1] : null;
 }
 
 /** Poore order ki haalat uski lines se banti hai — koi line baaki ho
- * to order "taiyaar" nahi ho sakta. Cancelled/delivered haath se lagta hai. */
+ * to order "taiyaar" nahi ho sakta. Cancelled/delivered haath se lagta hai.
+ * 'served' ko har jagah 'packed' ke barabar gina jata hai. */
 export function deriveOrderStatus(lines: Pick<LiveOrderLine, 'status'>[]): LiveOrder['status'] {
   if (!lines.length) return 'new';
-  if (lines.every((l) => l.status === 'packed')) return 'packed';
-  if (lines.every((l) => l.status === 'ready' || l.status === 'packed')) return 'ready';
+  const done = (s: LiveOrderLine['status']) => s === 'packed' || s === 'served';
+  if (lines.every((l) => done(l.status))) return 'packed';
+  if (lines.every((l) => l.status === 'ready' || done(l.status))) return 'ready';
   if (lines.some((l) => l.status !== 'new')) return 'preparing';
   return 'new';
 }
@@ -97,6 +104,8 @@ export function buildLiveOrder(
     station: resolveStation(productById.get(l.productId), categoryMap, fallbackStation),
     status: 'new',
     workerName: l.workerName,
+    course: l.course,
+    addons: l.addons?.map((a) => a.name),
   }));
   const tableLabel = order.meta?.tableNo || order.meta?.tableId || undefined;
   return {

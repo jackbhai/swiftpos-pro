@@ -63,6 +63,23 @@ export interface Product {
    * chunta hai, user ke apne items ko kabhi nahi. */
   source?: string;
   variants?: { name: string; price: number; stock: number }[];
+  /* RMS (restaurant) menu engineering — sab optional, sirf food
+   * systems (rms/cafe) ke form me dikhte hain. */
+  /** Veg / non-veg / egg chinh — guest menu aur POS grid par SVG chinh. */
+  foodType?: 'veg' | 'nonveg' | 'egg';
+  /** Mirch ka star 0–3 (0 = bilkul nahi). */
+  spiceLevel?: 0 | 1 | 2 | 3;
+  /** Banne ka andaaz samay (minute) — menu par aur KOT deri-chetaavni me. */
+  prepMins?: number;
+  /** Chef special chinh. */
+  chefSpecial?: boolean;
+  /** Aaj ke liye band (sold out) — POS par add nahi hoga, guest menu
+   * par "Aaj khatam" dikhega. Stock se alag hai: haath se band. */
+  soldOut?: boolean;
+  /** Addons / modifiers — har addon ki apni keemat, line par judta hai. */
+  addons?: { id: string; name: string; price: number }[];
+  /** Combo / meal deal — kin items ke saath milkar banta hai (varnan). */
+  comboNote?: string;
   createdAt: number;
   updatedAt: number;
 }
@@ -80,6 +97,12 @@ export interface CartLine {
   discount: number; // absolute per-line discount
   note?: string;
   variant?: string;
+  /** RMS: line par chune hue addons — keemat line ki unit price me
+   * judti hai (lib/rms lineUnitPrice hi ek hisaab hai). */
+  addons?: { name: string; price: number }[];
+  /** RMS: course — starters/main/dessert/drinks; KOT course ke
+   * hisaab se chhapta aur kitchen usi kram me banata hai. */
+  course?: 'starter' | 'main' | 'dessert' | 'drink';
   /** Snapshot of the item kind at billing time — receipts group services
    * and products separately, and services never move stock. */
   kind?: ItemKind;
@@ -218,7 +241,26 @@ export interface StockLog {
 
 export interface Activity { id: ID; ts: number; type: string; message: string; by?: string }
 
-export interface HeldBill { id: ID; label: string; lines: CartLine[]; customerId?: ID; ts: number; note?: string }
+/** RMS — ek KOT line ki haalat (local KOT board, bina database ke bhi). */
+export type KotLineState = 'pending' | 'cooking' | 'ready' | 'served' | 'void';
+
+export interface HeldBill {
+  id: ID; label: string; lines: CartLine[]; customerId?: ID; ts: number; note?: string;
+  /** RMS: ye hold asal me ek KOT hai — table par chala hua order. */
+  tableId?: ID; tableName?: string;
+  /** KOT number (din ke andar chalta kram, jaise KOT-7). */
+  kotNo?: string;
+  /** Table ki seva kar raha waiter (naam snapshot). */
+  waiterName?: string;
+  /** Order ka prakar — KOT aur bill par chhapta hai. */
+  orderType?: 'dine-in' | 'takeaway' | 'delivery';
+  /** Har line ki kitchen haalat; khaali = sab pending. */
+  lineStates?: Record<string, KotLineState>;
+  /** Void ki gayi lines ka kaaran (lineId → reason). */
+  voidReasons?: Record<string, string>;
+  /** Delivery order ka pata + rider (orderType = delivery par). */
+  deliveryAddress?: string; riderName?: string;
+}
 
 export interface Coupon {
   id: ID; code: string; type: 'flat' | 'percent'; value: number; minBill: number;
@@ -273,9 +315,25 @@ export interface Shift {
   openingCash: number; closingCash?: number; expected?: number; variance?: number; note?: string;
 }
 
-export interface Table { id: ID; name: string; area: string; seats: number; status: 'free' | 'occupied' | 'billed'; holdId?: ID }
+export interface Table {
+  id: ID; name: string; area: string; seats: number;
+  status: 'free' | 'occupied' | 'billed' | 'reserved'; holdId?: ID;
+  /** RMS: is table par baith kar kitna samay hua — session ki shuruaat. */
+  since?: number;
+  /** RMS: is table ki seva kar raha waiter (naam snapshot). */
+  waiterName?: string;
+  /** RMS: is table me mili hui (merged) tables ke naam — split par saaf. */
+  mergedNames?: string[];
+  /** RMS: jis reservation se ye table reserved hui. */
+  reservationId?: ID;
+}
 
-export interface Reservation { id: ID; name: string; phone: string; ts: number; people: number; note?: string; status: 'booked' | 'seated' | 'cancelled' }
+export interface Reservation {
+  id: ID; name: string; phone: string; ts: number; people: number; note?: string;
+  status: 'booked' | 'seated' | 'cancelled';
+  /** RMS: kaunsi table pakdi gayi hai is booking ke liye. */
+  tableId?: ID; tableName?: string;
+}
 
 export interface CustomTemplate {
   id: ID; name: string; paper: '58mm' | '80mm' | 'A4'; html: string;
@@ -415,6 +473,12 @@ export interface WaitlistEntry {
   wantDate?: string; // YYYY-MM-DD (preferred day)
   status: 'waiting' | 'offered' | 'booked' | 'dropped';
   offeredSlotTs?: number;
+  /** RMS: kitne log hain aur andaaz intezaar (minute) — restaurant
+   * waitlist ke liye; salon par khaali rehta hai. */
+  people?: number;
+  estWaitMin?: number;
+  /** RMS: allot ki gayi table. */
+  tableId?: ID; tableName?: string;
 }
 
 /** Phase I — client profile par structured notes: colour formula,
@@ -485,8 +549,14 @@ export interface LiveOrderLine {
   unit?: string;
   note?: string;
   station: string;
-  status: 'new' | 'preparing' | 'ready' | 'packed';
+  /** 'served' = pack ke baad table par pahunch gaya (RMS). Kitchen
+   * flow ke liye terminal haalat hai — packed jaisa hi ginna jata hai. */
+  status: 'new' | 'preparing' | 'ready' | 'packed' | 'served';
   workerName?: string;
+  /** RMS: course (starter/main/dessert/drink) — kitchen kram ke liye. */
+  course?: string;
+  /** RMS: line par lage addons ke naam (kitchen ko dikhane ke liye). */
+  addons?: string[];
 }
 
 export type LiveOrderStatus = 'new' | 'preparing' | 'ready' | 'packed' | 'delivered' | 'cancelled';

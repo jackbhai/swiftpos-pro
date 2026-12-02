@@ -4,6 +4,7 @@ import { computeTotals } from './calc';
 import { isServiceItem } from './itemKind';
 import { buildCommissionEntries, workerServiceOn, type CommissionCtx } from './workers';
 import { accountsForSale, redemptionsForSale, consumablesForLine } from './packages';
+import { recipeMovesForLines } from './rms';
 import type { PackageAccount } from '@/db/types';
 
 /** A sale line moves stock only for stock-tracked PRODUCTS. Services
@@ -97,7 +98,12 @@ export async function finalizeSale(opts: {
     shiftId: session.shiftId, channel: cart.channel,
     branchId: s.currentBranchId || undefined,
     meta: (() => {
-      const m = { ...useBillMeta.getState().values, ...(cart.tableId ? { tableId: cart.tableId } : {}) };
+      const m = {
+        ...useBillMeta.getState().values,
+        ...(cart.tableId ? { tableId: cart.tableId } : {}),
+        ...(cart.tableName ? { tableName: cart.tableName } : {}),
+        ...(cart.waiterName ? { waiterName: cart.waiterName } : {}),
+      };
       return Object.keys(m).length ? m : undefined;
     })(),
   };
@@ -150,6 +156,12 @@ export async function finalizeSale(opts: {
   let pkgCreates: PackageAccount[] = [];
   const pkgRedeems = redemptionsForSale(sale);
   const consumableMoves: { productId: string; qty: number }[] = [];
+  // RMS — recipe lagi dish biki to uski samagri ka stock khud ghatega.
+  let recipeMoves: { productId: string; qty: number }[] = [];
+  {
+    const recs = await db.recipes.toArray().catch(() => []);
+    if (recs.length) recipeMoves = recipeMovesForLines(lines, recs);
+  }
   if (cart.customerId || lines.some((l) => isServiceItem(l))) {
     const prodRows = await db.products.bulkGet(lines.map((l) => l.productId));
     const prodById = new Map(prodRows.filter(Boolean).map((p) => [p!.id, p!]));
@@ -241,6 +253,15 @@ export async function finalizeSale(opts: {
       await db.products.update(p.id, { stock: after, updatedAt: Date.now() });
       await addStockLog(p.id, p.name, 'adjust', -mv.qty, p.stock, after, invoiceNo);
     }
+    // RMS — recipe ki samagri: dish trackStock ho ya na ho, uski
+    // samagri asal stock hai — bikri par utni hi ghat ti hai.
+    for (const mv of recipeMoves) {
+      const p = await db.products.get(mv.productId);
+      if (!p || !p.trackStock) continue;
+      const after = +(p.stock - mv.qty).toFixed(3);
+      await db.products.update(p.id, { stock: after, updatedAt: Date.now() });
+      await addStockLog(p.id, p.name, 'adjust', -mv.qty, p.stock, after, invoiceNo);
+    }
     if (cart.customerId) {
       const c = await db.customers.get(cart.customerId);
       if (c) {
@@ -313,6 +334,8 @@ export async function refundSale(saleId: string, amount?: number, restock = true
   const sale = await db.sales.get(saleId);
   if (!sale) throw new Error('Sale not found');
   const amt = amount ?? sale.total;
+  // RMS — recipe wapas-ginati transaction se pehle (recipes tx me nahi).
+  const recipeBack = recipeMovesForLines(sale.lines, await db.recipes.toArray().catch(() => []));
   await db.transaction('rw', [db.sales, db.products, db.customers, db.stockLogs, db.activity], async () => {
     await db.sales.update(saleId, {
       status: amt >= sale.total ? 'refunded' : 'partial-refund',
@@ -325,6 +348,14 @@ export async function refundSale(saleId: string, amount?: number, restock = true
         const after = +(p.stock + l.qty).toFixed(3);
         await db.products.update(p.id, { stock: after });
         await addStockLog(p.id, p.name, 'return', l.qty, p.stock, after, sale.invoiceNo);
+      }
+      // RMS — recipe ki samagri bhi wapas (bill bana hi nahi tha).
+      for (const mv of recipeBack) {
+        const p = await db.products.get(mv.productId);
+        if (!p || !p.trackStock) continue;
+        const after = +(p.stock + mv.qty).toFixed(3);
+        await db.products.update(p.id, { stock: after, updatedAt: Date.now() });
+        await addStockLog(p.id, p.name, 'adjust', mv.qty, p.stock, after, sale.invoiceNo);
       }
     }
     if (sale.customerId) {
@@ -363,6 +394,8 @@ export async function voidSale(saleId: string, reason?: string): Promise<Sale> {
 
   const creditPortion = creditPortionOf(sale.payMode, sale.total, sale.splits);
   const pkgRedeems = redemptionsForSale(sale);
+  // RMS — recipe wapas-ginati transaction se pehle (recipes tx me nahi).
+  const recipeBack = recipeMovesForLines(sale.lines, await db.recipes.toArray().catch(() => []));
 
   await db.transaction('rw', [db.sales, db.products, db.customers, db.stockLogs, db.ledger, db.workerLedger, db.packageAccounts, db.coupons], async () => {
     await db.sales.update(saleId, {
@@ -388,6 +421,14 @@ export async function voidSale(saleId: string, reason?: string): Promise<Sale> {
         await db.products.update(cp.id, { stock: after, updatedAt: Date.now() });
         await addStockLog(cp.id, cp.name, 'adjust', mv.qty, cp.stock, after, sale.invoiceNo);
       }
+    }
+    // RMS — recipe ki samagri bhi wapas.
+    for (const mv of recipeBack) {
+      const p = await db.products.get(mv.productId);
+      if (!p || !p.trackStock) continue;
+      const after = +(p.stock + mv.qty).toFixed(3);
+      await db.products.update(p.id, { stock: after, updatedAt: Date.now() });
+      await addStockLog(p.id, p.name, 'adjust', mv.qty, p.stock, after, sale.invoiceNo);
     }
 
     // 2) Worker commission — is sale ki entries hi hatengi.

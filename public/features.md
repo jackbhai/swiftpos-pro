@@ -578,5 +578,39 @@ below maps to something the software actually does for the shop today.
 491. Every other enforcement in the app is an owner opt-in setting, OFF by default: Rx rule for Schedule-H, credit-limit block, resource-conflict block, geo-fence block, role restrictions
 492. Licence expiries, missing statutory IDs and missing optional fields warn — they never stop a sale, a receive or an export
 493. Data-integrity guards stay (they protect your own records): a record needs its identity (a product needs a name), and backup restore is validated before it can overwrite your data
+494. Table session timer — every table shows how long the party has been seated, live on the floor plan
+495. Table merge & split — join two tables into one (names and seats combine), split them back any time
+496. Table-to-table order transfer — a running KOT moves to another table with its session time and waiter
+497. Waiter assignment per table and per order — the waiter follows the KOT, the bill and the reports
+498. KOT numbers — a running daily KOT number on every kitchen order, printed on the KOT slip
+499. KOT board — every held bill is a live KOT: per-item kitchen status pending → cooking → ready → served, advanced from billing itself
+500. KOT late warning — a KOT older than its dishes' prep time (+ grace) is flagged Late on the board
+501. KOT item void with reason — void a single kitchen item with a recorded reason (customer cancelled, wrong item, out of stock…)
+502. Course-wise KOT — lines carry a course (starters / main / dessert / drinks); the printed KOT slip is grouped in course order
+503. Item-wise bill split — selected KOT items split into their own KOT/bill; same-table KOTs merge into one
+504. Menu add-ons & modifiers with prices — extra cheese, extra butter, extra paneer… charged on the POS bill and on guest QR orders alike
+505. Veg / Non-veg / Egg food marks — the standard Indian mark drawn as SVG on the menu, the live preview, the export and the guest QR menu
+506. Spice level per dish — 1–3 spice stars on the menu, preview and guest menu
+507. Dish prep time — shown on menus and used by the kitchen late-warning logic
+508. Chef special mark — flagged dishes stand out on every menu surface
+509. Sold-out toggle — mark a dish sold out for today: POS blocks it, menus badge it, guest QR cannot order it
+510. Category menu hours — breakfast/lunch/dinner sections open and close by time; a closed category is badged and unorderable on the guest QR menu
+511. Combo / meal-deal note per dish — shown on the menu, preview, export and guest menu
+512. Order-type stamp — dine-in / takeaway / delivery printed on KOT and bill; delivery captures address and rider name
+513. Complimentary bill with reason — a full free bill that demands a reason and records it on the bill for reports
+514. Table reservations — booking with guest, time and party size reserves the table on the floor; seat the guest straight into billing
+515. Restaurant waitlist — queue with party size and estimated wait; allot a freed table in one tap into billing
+516. Recipe → stock on every sale — selling a dish auto-consumes its recipe ingredients from stock (void and refund put them back)
+517. Table turnover report — bills, revenue and average bill per table
+518. Dish mix & category mix report — top dishes and category share of revenue
+519. Waiter performance report — bills and revenue per waiter
+520. Average KOT time & void/cancel reasons report — kitchen speed and every void reason counted in one place
+521. Order progress tracker — one status source (received → KOT → cooking → ready → served → billed) shown identically on kitchen, counter, floor and the guest's own phone
+522. Guest QR ordering with variants, add-ons and photos — the full menu engineering reaches the guest's phone
+523. Guest order tracking — after ordering, the guest watches only their own order move through the kitchen, live on the same page
+524. Guest payment choices — the guest sees only what the owner actually connected (UPI with a real pay link, connected gateways) plus Pay-at-counter, always
+525. Guest rating & feedback — after the bill, the guest rates the meal on the same page; the owner reads it in Feedback
+526. Per-station full-screen kiosk screens — Tandoor, Juice Counter, Packing… every station gets its own locked full-screen display with big type, showing only its items
+527. Served status on live screens — kitchen flow completes packed → served, so the floor and the guest see the true final state
 
-**Total: 493 documented features.**
+**Total: 527 documented features.**

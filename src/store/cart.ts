@@ -24,6 +24,9 @@ interface CartStore {
   note: string;
   channel: 'counter' | 'delivery' | 'takeaway' | 'online';
   tableId?: string;
+  /** RMS: table ka naam snapshot (reports/bill ke liye) aur waiter. */
+  tableName?: string;
+  waiterName?: string;
   serviceChargePct: number;
   deliveryCharge: number;
   packagingCharge: number;
@@ -36,6 +39,8 @@ interface CartStore {
   setLineNote: (lineId: string, note: string) => void;
   setLineMeta: (lineId: string, key: string, value: string) => void;
   setLineWorker: (lineId: string, workerId?: string, workerName?: string) => void;
+  setLineAddons: (lineId: string, addons: { name: string; price: number }[]) => void;
+  setLineCourse: (lineId: string, course?: CartLine['course']) => void;
   /** Swap the product behind a cart line (pharmacy same-salt substitute):
    * qty, discount and worker survive; price/cost/gst/name and the
    * batch/expiry meta come from the new product. */
@@ -49,7 +54,8 @@ interface CartStore {
   setPoints: (n: number) => void;
   setNote: (s: string) => void;
   setChannel: (c: CartStore['channel']) => void;
-  setTable: (id?: string) => void;
+  setTable: (id?: string, name?: string) => void;
+  setWaiter: (name?: string) => void;
   setCharges: (p: Partial<{ serviceChargePct: number; deliveryCharge: number; packagingCharge: number; tip: number }>) => void;
   /** Zero every mode-specific charge and clear bill metadata anchors (table/channel).
    * Called whenever the business system / shop type changes so a charge that
@@ -68,6 +74,8 @@ export const useCart = create<CartStore>()(
       add: (p, qty = 1, variant, meta) => {
         let result: CartAddResult = 'added';
         set((s) => {
+          // RMS — aaj ke liye band (sold out) item bill me nahi judta.
+          if ((p as Product).soldOut) { result = 'out'; return s; }
           const tracked = stockTracked(p);
           const v = variant ? p.variants?.find((x) => x.name === variant) : undefined;
           // Variant ka apna stock hota hai (VariantPicker bhi wahi dikhata hai).
@@ -120,6 +128,8 @@ export const useCart = create<CartStore>()(
       setLineNote: (id, note) => set((s) => ({ lines: s.lines.map((l) => (l.id === id ? { ...l, note } : l)) })),
       setLineMeta: (id, key, value) => set((s) => ({ lines: s.lines.map((l) => (l.id === id ? { ...l, meta: { ...(l.meta ?? {}), [key]: value } } : l)) })),
       setLineWorker: (id, workerId, workerName) => set((s) => ({ lines: s.lines.map((l) => (l.id === id ? { ...l, workerId, workerName } : l)) })),
+      setLineAddons: (id, addons) => set((s) => ({ lines: s.lines.map((l) => (l.id === id ? { ...l, addons: addons.length ? addons : undefined } : l)) })),
+      setLineCourse: (id, course) => set((s) => ({ lines: s.lines.map((l) => (l.id === id ? { ...l, course } : l)) })),
       swapLineProduct: (id, p, meta) => set((s) => ({
         lines: s.lines.map((l) => {
           if (l.id !== id) return l;
@@ -138,16 +148,17 @@ export const useCart = create<CartStore>()(
       })),
       setExchange: (exchange) => set({ exchange }),
       remove: (id) => set((s) => ({ lines: s.lines.filter((l) => l.id !== id) })),
-      clear: () => set({ lines: [], billDiscount: 0, coupon: null, pointsRedeemed: 0, exchange: null, note: '', customerId: undefined, customerName: undefined, tableId: undefined, serviceChargePct: 0, deliveryCharge: 0, packagingCharge: 0, tip: 0 }),
+      clear: () => set({ lines: [], billDiscount: 0, coupon: null, pointsRedeemed: 0, exchange: null, note: '', customerId: undefined, customerName: undefined, tableId: undefined, tableName: undefined, waiterName: undefined, serviceChargePct: 0, deliveryCharge: 0, packagingCharge: 0, tip: 0 }),
       setCustomer: (customerId, customerName) => set({ customerId, customerName }),
       setBillDiscount: (billDiscount, billDiscountType) => set({ billDiscount, ...(billDiscountType ? { billDiscountType } : {}) }),
       setCoupon: (coupon) => set({ coupon }),
       setPoints: (pointsRedeemed) => set({ pointsRedeemed }),
       setNote: (note) => set({ note }),
       setChannel: (channel) => set({ channel }),
-      setTable: (tableId) => set({ tableId }),
+      setTable: (tableId, tableName) => set({ tableId, tableName }),
+      setWaiter: (waiterName) => set({ waiterName }),
       setCharges: (p) => set(p as any),
-      resetModeCharges: () => set({ serviceChargePct: 0, deliveryCharge: 0, packagingCharge: 0, tip: 0, tableId: undefined, channel: 'counter' }),
+      resetModeCharges: () => set({ serviceChargePct: 0, deliveryCharge: 0, packagingCharge: 0, tip: 0, tableId: undefined, tableName: undefined, waiterName: undefined, channel: 'counter' }),
       load: (lines, customerId, customerName) => set({ lines, customerId, customerName }),
     }),
     { name: 'swiftpos-cart' },

@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 
 import { LiveIcon } from '@/components/icons';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import OrderProgress from '@/components/pos/OrderProgress';
+import { stageFromLiveStatus, COURSES } from '@/lib/rms';
 import { Lock, Maximize2, RefreshCw, CheckCheck, ChevronRight, Clock3 } from 'lucide-react';
 import { useCloud } from '@/store/cloud';
 import { useLive, openOrders } from '@/store/live';
@@ -73,11 +75,11 @@ function FullBtn() {
 const ageMin = (ts: number) => Math.max(0, Math.floor((Date.now() - ts) / 60000));
 const ageTone = (m: number) => (m >= 20 ? 'text-bad' : m >= 10 ? 'text-warn' : 'text-ink3');
 const STATUS_LABEL: Record<string, string> = {
-  new: 'Naya order', preparing: 'Ban raha hai', ready: 'Taiyaar hai', packed: 'Pack ho gaya',
+  new: 'Naya order', preparing: 'Ban raha hai', ready: 'Taiyaar hai', packed: 'Pack ho gaya', served: 'Serve ho gaya',
 };
 
 /* ------------------------------------------------------- station (kitchen) */
-function StationScreen({ mode }: { mode: 'kitchen' | 'counter' }) {
+function StationScreen({ mode, fixedStation }: { mode: 'kitchen' | 'counter'; fixedStation?: string }) {
   const tt = useT();
   const gate = useLiveGate();
   const { system } = useShop();
@@ -85,12 +87,23 @@ function StationScreen({ mode }: { mode: 'kitchen' | 'counter' }) {
   const orders = useLive((s) => s.orders);
   const myStation = useLive((s) => s.myStation);
   const setLive = useLive((s) => s.set);
-  const [station, setStation] = useState(myStation || cfg.defaultStation);
+  const [stationState, setStation] = useState(myStation || cfg.defaultStation);
+  // Har station ki APNI screen: URL me ?station=Tandoor ho to screen usi
+  // station par lock — sirf usi station ke items, koi badlav nahi.
+  const station = fixedStation && cfg.stations.includes(fixedStation) ? fixedStation : stationState;
+  const [kiosk, setKiosk] = useState(false);
   useTick(15);
 
+  const toggleKiosk = () => {
+    const next = !kiosk;
+    setKiosk(next);
+    if (next) document.documentElement.requestFullscreen?.().catch(() => {});
+    else if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+  };
+
   const queue = useMemo(
-    () => openOrders(orders).filter((o) => o.lines.some((l) => l.station === station && l.status !== 'packed')),
-    [orders, station],
+    () => openOrders(orders).filter((o) => o.lines.some((l) => l.station === station && l.status !== 'served' && (mode === 'counter' || l.status !== 'packed'))),
+    [orders, station, mode],
   );
 
   if (!gate.connected) return <LockedState title={mode === 'kitchen' ? cfg.kitchenTitle : cfg.counterTitle} />;
@@ -99,44 +112,70 @@ function StationScreen({ mode }: { mode: 'kitchen' | 'counter' }) {
   const bumpAll = (o: LiveOrder) => pushLiveOrderUpdate(advanceStationLines(o, station));
 
   return (
-    <div className="space-y-3">
+    <div className={cx('space-y-3', kiosk && 'fixed inset-0 z-[80] overflow-y-auto p-4')} style={kiosk ? { background: 'rgb(var(--bg))' } : undefined}>
       <div className="flex flex-wrap items-center gap-2">
-        <p className="text-lg font-extrabold text-ink">{mode === 'kitchen' ? cfg.kitchenTitle : cfg.counterTitle}</p>
+        <p className={cx('font-extrabold text-ink', kiosk ? 'text-3xl' : 'text-lg')}>
+          {fixedStation ? station : mode === 'kitchen' ? cfg.kitchenTitle : cfg.counterTitle}
+        </p>
         <FeedBadge />
         <span className="flex-1" />
-        <div className="w-52">
-          <Select value={station} onChange={(e) => { setStation(e.target.value); setLive({ myStation: e.target.value }); }}>
-            {cfg.stations.map((st) => <option key={st} value={st}>{st}</option>)}
-          </Select>
-        </div>
-        <FullBtn />
+        {!fixedStation && (
+          <div className="w-52">
+            <Select value={station} onChange={(e) => { setStation(e.target.value); setLive({ myStation: e.target.value }); }}>
+              {cfg.stations.map((st) => <option key={st} value={st}>{st}</option>)}
+            </Select>
+          </div>
+        )}
+        <button className={cx('btn-soft', kiosk && 'btn-primary')} onClick={toggleKiosk}>
+          <Maximize2 size={15} /> {kiosk ? tt('Kiosk mode ON') : tt('Kiosk mode')}
+        </button>
+        {!kiosk && <FullBtn />}
       </div>
+
+      {/* Har station ki alag full-screen screen ke link — tandoor, juice
+          counter, dessert… har screen sirf apne station ke items dikhati hai. */}
+      {mode === 'kitchen' && !fixedStation && cfg.stations.length > 1 && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-[11px] font-bold text-ink3">{tt('Station screens:')}</span>
+          {cfg.stations.map((st) => (
+            <Link key={st} to={`/live/kitchen?station=${encodeURIComponent(st)}`} className="chip text-[11px]">{st}</Link>
+          ))}
+        </div>
+      )}
+      {fixedStation && (
+        <div className="flex items-center gap-2">
+          <Link to="/live/kitchen" className="chip text-[11px]">{tt('← All stations')}</Link>
+          <span className="text-[11px] text-ink3">{tt('This screen shows only this station. Keep it open on the station tablet/TV.')}</span>
+        </div>
+      )}
 
       {queue.length === 0 ? (
         <Empty title={tf('{station} par koi pending order nahi', { station })} sub={tt('Billing par naya order bante hi yahan apne aap aa jayega.')} icon={<CheckCheck size={22} />} />
       ) : (
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div className={cx('grid gap-3', kiosk ? 'md:grid-cols-2' : 'md:grid-cols-2 xl:grid-cols-3')}>
           {queue.map((o) => {
-            const mine = o.lines.map((l, i) => ({ l, i })).filter(({ l }) => l.station === station && l.status !== 'packed');
+            const mine = o.lines.map((l, i) => ({ l, i })).filter(({ l }) => l.station === station && l.status !== 'served' && (mode === 'counter' || l.status !== 'packed'));
             const m = ageMin(o.ts);
             return (
               <div key={o.id} className="rounded-2xl border border-line bg-surface p-3">
                 <div className="flex items-center gap-2">
-                  <p className="font-mono text-xl font-extrabold text-brand">{o.orderNo}</p>
+                  <p className={cx('font-mono font-extrabold text-brand', kiosk ? 'text-4xl' : 'text-xl')}>{o.orderNo}</p>
                   {o.tableLabel && <Badge tone="muted">{tf('Table {x}', { x: o.tableLabel })}</Badge>}
-                  <span className={cx('ml-auto flex items-center gap-1 font-mono text-xs', ageTone(m))}><Clock3 size={12} /> {tf('{m} min', { m })}</span>
+                  <span className={cx('ml-auto flex items-center gap-1 font-mono', ageTone(m), kiosk ? 'text-base' : 'text-xs')}><Clock3 size={12} /> {tf('{m} min', { m })}</span>
                 </div>
                 {o.customerName && <p className="truncate text-xs text-ink3">{o.customerName}</p>}
+                <div className="mt-2"><OrderProgress stage={stageFromLiveStatus(o.status, !!o.saleId)} compact={!kiosk} /></div>
                 <div className="mt-2 space-y-1.5">
                   {mine.map(({ l, i }) => (
                     <div key={i} className="flex items-center gap-2 rounded-xl border border-line px-2.5 py-2">
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-bold text-ink">{l.qty} × {l.name}</p>
+                        <p className={cx('truncate font-bold text-ink', kiosk ? 'text-xl' : 'text-sm')}>{l.qty} × {l.name}</p>
+                        {l.addons && l.addons.length > 0 && <p className="truncate text-[11px] text-brand">+ {l.addons.join(', ')}</p>}
                         {l.note && <p className="truncate text-[11px] text-warn">{l.note}</p>}
-                        <p className="text-[10px] text-ink3">{tt(STATUS_LABEL[l.status])}</p>
+                        <p className="text-[10px] text-ink3">{tt(STATUS_LABEL[l.status])}{l.course ? ` · ${tt(COURSES.find((c) => c.id === l.course)?.label ?? l.course)}` : ''}</p>
                       </div>
-                      <button className="btn-primary px-3 py-1.5 text-xs" onClick={() => bumpLine(o, i)}>
-                        {l.status === 'new' ? tt('Shuru karo') : l.status === 'preparing' ? tt('Taiyaar ✓') : tt('Pack ✓')}
+                      <button className={cx('btn-primary', kiosk ? 'px-5 py-3 text-base' : 'px-3 py-1.5 text-xs')} onClick={() => bumpLine(o, i)}>
+                        {l.status === 'new' ? tt('Shuru karo') : l.status === 'preparing' ? tt('Taiyaar ✓') : l.status === 'ready' ? tt('Pack ✓') : tt('Serve ✓')}
                       </button>
                     </div>
                   ))}
@@ -160,7 +199,10 @@ function StationScreen({ mode }: { mode: 'kitchen' | 'counter' }) {
   );
 }
 
-export const KitchenScreen = () => <StationScreen mode="kitchen" />;
+export function KitchenScreen() {
+  const [params] = useSearchParams();
+  return <StationScreen mode="kitchen" fixedStation={params.get('station') || undefined} />;
+}
 export const CounterScreen = () => <StationScreen mode="counter" />;
 
 /* --------------------------------------------------------------- TV board */
@@ -379,7 +421,7 @@ export function WorkerScreen() {
                   <span className="ml-auto text-xs text-ink3">{l.workerName}</span>
                 </div>
                 <p className="mt-1 text-sm font-bold text-ink">{l.name}</p>
-                {l.status !== 'packed' && (
+                {!['packed', 'served'].includes(l.status) && (
                   <button className="btn-soft mt-2 w-full" onClick={() => pushLiveOrderUpdate(advanceLine(o, i))}>
                     {tt('Aage badhao')} <ChevronRight size={14} />
                   </button>

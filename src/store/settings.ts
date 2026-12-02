@@ -128,6 +128,8 @@ export interface Settings {
   confirmClearCart: boolean; autoFocusSearch: boolean; keepCustomerAfterSale: boolean;
   askTender: boolean; customerRequired: boolean; oneTapAdd: boolean;
   restaurantMode: boolean;
+  /** RMS: category ke khulne ke samay (menu hours) — guest menu + preview ke liye. */
+  menuCategoryHours: { category: string; from: string; to: string }[];
 
   /* worker service (Phase D) — null = auto (ON for service systems:
    * salon/garage/electronics/bakery, OFF elsewhere). The owner can force
@@ -249,7 +251,7 @@ export const defaultSettings: Settings = {
   soundEnabled: true, hapticEnabled: true, scannerBeep: true,
   quickCash: [50, 100, 200, 500, 2000], posLayout: 'grid', gridCols: 3, showImages: true,
   confirmClearCart: true, autoFocusSearch: true, keepCustomerAfterSale: false,
-  askTender: true, customerRequired: false, oneTapAdd: true, restaurantMode: false,
+  askTender: true, customerRequired: false, oneTapAdd: true, restaurantMode: false, menuCategoryHours: [],
   workerServiceEnabled: null, workerProductCommission: false, workerNameOnBill: true,
   creditLimitBlock: false, foodCostThresholdPct: 35,
   deliveryCommissionPct: 20, onlineCommissionPct: 25, serviceDueDays: 90,
