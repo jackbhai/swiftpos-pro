@@ -119,7 +119,36 @@ function StoreTab() {
         <Field label="Symbol position"><Select value={s.currencyPosition} onChange={(e) => s.set({ currencyPosition: e.target.value as any })}><option value="before">Before — ₹100</option><option value="after">After — 100₹</option></Select></Field>
         <Field label="Decimal places"><Select value={s.decimals} onChange={(e) => s.set({ decimals: +e.target.value as any })}>{[0, 1, 2].map((n) => <option key={n} value={n}>{n}</option>)}</Select></Field>
         <Field label="Date format"><Select value={s.dateFormat} onChange={(e) => s.set({ dateFormat: e.target.value as any })}>{['dd/mm/yyyy', 'mm/dd/yyyy', 'yyyy-mm-dd', 'dd MMM yyyy'].map((f) => <option key={f} value={f}>{f}</option>)}</Select></Field>
-        <Field label="Language"><Select value={s.language} onChange={(e) => s.set({ language: e.target.value as any })}><option value="en">English</option><option value="hinglish">Hinglish</option><option value="hi">हिन्दी</option></Select></Field>
+        <Field label="Software language (App)"><Select value={s.language} onChange={(e) => s.set({ language: e.target.value as any })}><option value="en">English</option><option value="hinglish">Hinglish</option><option value="hi">हिन्दी</option></Select></Field>
+        <Field label="Bill language (receipt / WhatsApp)"><Select value={s.billLanguage} onChange={(e) => s.set({ billLanguage: e.target.value as any })}><option value="en">English</option><option value="hinglish">Hinglish</option><option value="hi">हिन्दी</option></Select></Field>
+      </Card>
+      <Card>
+        <SectionTitle title="Bill ke hisse — alag bhasha (optional)" sub="Upar wali Bill language sab par lagu hoti hai. Kisi hisse ko alag bhasha deni ho to yahan chunein — jaise labels English, neeche ka dhanyavaad Hindi. Dukaan ka naam/address jaise likha hai waisa hi chhapega, wo translate nahi hota." />
+        <div className="grid gap-3 sm:grid-cols-2">
+          {([
+            ['items', 'Upar wala hissa + Item table (Item / Qty / Rate)'],
+            ['totals', 'Totals wala hissa (Subtotal / GST / Total / Payment)'],
+            ['khata', 'Khata / Balance wali lines'],
+            ['footer', 'Neeche ka hissa (Thank-you / terms)'],
+          ] as const).map(([key, label]) => (
+            <Field key={key} label={label}>
+              <Select
+                value={s.billLangSections?.[key] ?? ''}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  const next = { ...(s.billLangSections ?? {}) };
+                  if (v) next[key] = v as any; else delete next[key];
+                  s.set({ billLangSections: next });
+                }}
+              >
+                <option value="">Bill language wali (default)</option>
+                <option value="en">English</option>
+                <option value="hinglish">Hinglish</option>
+                <option value="hi">हिन्दी</option>
+              </Select>
+            </Field>
+          ))}
+        </div>
       </Card>
     </div>
   );

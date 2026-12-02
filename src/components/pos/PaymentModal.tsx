@@ -1,14 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Banknote, Smartphone, CreditCard, Wallet, HandCoins, Split, CheckCircle2 } from 'lucide-react';
+import { Banknote, Smartphone, CreditCard, Wallet, HandCoins, Split, CheckCircle2, PiggyBank, UserPlus } from 'lucide-react';
 import { Modal, Field, Input } from '@/components/ui';
 import UpiPay from './UpiPay';
 import { money, cx } from '@/lib/format';
 import { selectPayMode, isPayModeActive } from '@/lib/payModes';
 import { useSettings } from '@/store/settings';
+import { useT } from '@/lib/i18n';
 import type { PayMode, SplitPart, GiftCard } from '@/db/types';
-import { db } from '@/db/db';
+import { db, uid } from '@/db/db';
+import { advanceOf } from '@/lib/khata';
 import { toast } from '@/store/ui';
 import { clickSound, buzz } from '@/lib/sound';
+
+export interface BalanceOpts { depositChange?: boolean; useBalance?: number }
 
 const MODES: { id: PayMode; label: string; icon: any }[] = [
   { id: 'cash', label: 'Cash', icon: Banknote },
@@ -25,13 +29,22 @@ export default function PaymentModal({
   total,
   onConfirm,
   hasCustomer,
+  customerCredit,
+  customerName,
+  onCustomerSet,
 }: {
   open: boolean;
   onClose: () => void;
   total: number;
   hasCustomer: boolean;
-  onConfirm: (mode: PayMode, tendered?: number, splits?: SplitPart[]) => void;
+  /** Chune hue graahak ka credit (credit<0 = jama/advance hai). */
+  customerCredit?: number | null;
+  customerName?: string;
+  /** Quick-add / phone se mile graahak ko bill se jodne ke liye. */
+  onCustomerSet?: (id: string, name: string) => void;
+  onConfirm: (mode: PayMode, tendered?: number, splits?: SplitPart[], balance?: BalanceOpts) => void;
 }) {
+  const tt = useT();
   const s = useSettings();
   const [mode, setMode] = useState<PayMode>('cash');
   const [tendered, setTendered] = useState('');
@@ -43,18 +56,66 @@ export default function PaymentModal({
   const [cardCode, setCardCode] = useState('');
   const [card, setCard] = useState<GiftCard | null>(null);
 
+  // Customer Balance (Hissa-1) ki haalat
+  const [depositChange, setDepositChange] = useState(false);
+  const [useBal, setUseBal] = useState(false);
+  const [useBalAmt, setUseBalAmt] = useState('');
+  const [received, setReceived] = useState('');   // UPI/Card par kitna mila (khaali = pura)
+  const [localCust, setLocalCust] = useState<{ id: string; name: string; credit: number } | null>(null);
+  const [qaName, setQaName] = useState('');
+  const [qaPhone, setQaPhone] = useState('');
+
   useEffect(() => {
     if (open) {
       setMode('cash');
       setTendered('');
       setCardCode('');
       setCard(null);
+      setDepositChange(false);
+      setUseBal(false);
+      setUseBalAmt('');
+      setReceived('');
+      setLocalCust(null);
+      setQaName('');
+      setQaPhone('');
       setSplits([
         { mode: 'cash', amount: Math.floor(total / 2) },
         { mode: 'upi', amount: +(total - Math.floor(total / 2)).toFixed(2) },
       ]);
     }
   }, [open, total]);
+
+  const custCredit: number | null = localCust ? localCust.credit : (customerCredit ?? null);
+  const hasCust = hasCustomer || !!localCust;
+  const custName = localCust?.name ?? customerName;
+  const advance = custCredit != null ? advanceOf(custCredit) : 0;
+  const balAllowed = mode !== 'credit' && mode !== 'wallet';
+  const usedAmt = useBal && balAllowed
+    ? Math.max(0, Math.min(parseFloat(useBalAmt || '0') || 0, advance, total))
+    : 0;
+  const payable = +(total - usedAmt).toFixed(2);
+
+  /** Walk-in par khata wala kaam ho to yahin naam+phone jod do —
+   *  pehle se maujood number mile to wahi graahak attach hoga. */
+  const quickAdd = async () => {
+    const name = qaName.trim();
+    const phone = qaPhone.replace(/\D/g, '');
+    if (!name) return toast('Graahak ka naam likho', 'err');
+    if (phone.length < 10) return toast('Sahi phone number likho (10 digit)', 'err');
+    const existing = (await db.customers.toArray()).find((c) => c.phone.replace(/\D/g, '') === phone);
+    if (existing) {
+      setLocalCust({ id: existing.id, name: existing.name, credit: existing.credit });
+      onCustomerSet?.(existing.id, existing.name);
+      return toast(`${existing.name} pehle se maujood hai — wahi attach ho gaya`);
+    }
+    const c = {
+      id: uid('c_'), name, phone, points: 0, credit: 0, totalSpend: 0, visits: 0, createdAt: Date.now(),
+    };
+    await db.customers.add(c as any);
+    setLocalCust({ id: c.id, name, credit: 0 });
+    onCustomerSet?.(c.id, name);
+    toast(`✓ ${name} jud gaya — khata ban gaya`);
+  };
 
   const lookupCard = async () => {
     const code = cardCode.trim().toUpperCase();
@@ -92,44 +153,89 @@ export default function PaymentModal({
   };
 
   const tenderNum = parseFloat(tendered || '0');
-  const change = tenderNum - total;
+  const cashDue = tendered ? tenderNum : payable;         // khaali = pura diya mana jayega
+  const change = +(cashDue - payable).toFixed(2);
+  const shortfall = +(payable - cashDue).toFixed(2);      // cash par kam pada → khata
+  const recvNum = received ? parseFloat(received || '0') : payable;
+  const shortfall2 = +(payable - recvNum).toFixed(2);     // UPI/Card par kam pada → khata
   const splitSum = splits.reduce((t, x) => t + (+x.amount || 0), 0);
 
   const quick = useMemo(() => {
     const base = [
-      total,
-      Math.ceil(total / 10) * 10,
-      Math.ceil(total / 50) * 50,
-      Math.ceil(total / 100) * 100,
-      Math.ceil(total / 500) * 500,
+      payable,
+      Math.ceil(payable / 10) * 10,
+      Math.ceil(payable / 50) * 50,
+      Math.ceil(payable / 100) * 100,
+      Math.ceil(payable / 500) * 500,
     ];
-    return [...new Set([...base, ...s.quickCash].filter((v) => v >= total))]
+    return [...new Set([...base, ...s.quickCash].filter((v) => v >= payable))]
       .sort((a, b) => a - b)
       .slice(0, 6);
-  }, [total, s.quickCash]);
+  }, [payable, s.quickCash]);
 
   const ready =
     mode === 'split'
-      ? Math.abs(splitSum - total) < 0.5
+      ? Math.abs(splitSum + usedAmt - total) < 0.5
       : mode === 'cash'
-      ? !tendered || tenderNum >= total
+      ? payable === 0 || !tendered || tenderNum >= payable || hasCust
+      : mode === 'upi' || mode === 'card'
+      ? !received || recvNum >= payable || hasCust
       : true;
+
+  /** Kam paise mile aur graahak nahi hai — khata ke liye yahin jodna hoga. */
+  const quickAddBox = (
+    <div className="rounded-2xl border border-warn/40 bg-warn/10 p-3 space-y-2">
+      <p className="flex items-center gap-1.5 text-xs font-bold text-warn"><UserPlus size={14} /> Khata ke liye graahak chahiye — yahin jod dein (flow nahi rukega)</p>
+      <div className="flex gap-2">
+        <Input value={qaName} onChange={(e) => setQaName(e.target.value)} placeholder="Graahak ka naam" />
+        <Input value={qaPhone} onChange={(e) => setQaPhone(e.target.value)} placeholder="Phone (10 digit)" inputMode="numeric" />
+      </div>
+      <button className="btn-primary w-full py-2 text-xs" onClick={quickAdd}>Graahak jodo aur aage badho</button>
+    </div>
+  );
+
+  const khataShortfallPanel = (amt: number) => (
+    <div className="rounded-2xl border border-warn/40 bg-warn/10 p-3 text-center text-sm font-bold text-warn">
+      Baaki {money(amt, s.currency)} {custName ? `${custName} ke ` : ''}khate me jayega
+    </div>
+  );
 
   return (
     <Modal
       open={open}
       onClose={onClose}
-      title="Complete Payment & Settle"
+      title={tt('Complete Payment & Settle')}
       footer={
         <button
           disabled={!ready}
           className="btn-primary w-full py-3.5 text-base flex items-center justify-center gap-2 shadow-glow active:scale-[0.98]"
           onClick={async () => {
             if (mode === 'wallet' && card) await redeemCard();
+            // Cash par kam paise mile → mila hua cash + baaki khata (split ban jata hai)
+            if (mode === 'cash' && tendered && shortfall > 0) {
+              return onConfirm('split', undefined, [
+                ...(cashDue > 0 ? [{ mode: 'cash' as const, amount: cashDue }] : []),
+                { mode: 'credit' as const, amount: shortfall },
+              ], usedAmt > 0 ? { useBalance: usedAmt } : undefined);
+            }
+            // UPI/Card par kam mila → mila hua + baaki khata
+            if ((mode === 'upi' || mode === 'card') && received && shortfall2 > 0) {
+              return onConfirm('split', undefined, [
+                ...(recvNum > 0 ? [{ mode, amount: recvNum }] : []),
+                { mode: 'credit' as const, amount: shortfall2 },
+              ], usedAmt > 0 ? { useBalance: usedAmt } : undefined);
+            }
+            if (mode === 'cash') {
+              return onConfirm('cash',
+                tendered ? tenderNum : usedAmt > 0 ? payable : undefined,
+                undefined,
+                { useBalance: usedAmt || undefined, depositChange: depositChange && change > 0 ? true : undefined });
+            }
             onConfirm(
               mode,
-              mode === 'cash' && tendered ? tenderNum : undefined,
+              undefined,
               mode === 'split' ? splits.filter((x) => +x.amount > 0) : undefined,
+              usedAmt > 0 ? { useBalance: usedAmt } : undefined,
             );
           }}
         >
@@ -140,17 +246,22 @@ export default function PaymentModal({
     >
       {/* Total Display */}
       <div className="rounded-2xl border border-brand/40 bg-gradient-to-b from-brand/15 to-surface2/80 p-4 text-center shadow-sm">
-        <p className="text-[11px] uppercase tracking-widest text-ink3 font-extrabold">Amount Due</p>
+        <p className="text-[11px] uppercase tracking-widest text-ink3 font-extrabold">{tt('Amount Due')}</p>
         <p className="font-mono text-4xl font-extrabold text-brand tracking-tight mt-0.5">
           {money(total, s.currency)}
         </p>
+        {usedAmt > 0 && (
+          <p className="mt-1 text-xs font-bold text-ok">
+            Khata balance {money(usedAmt, s.currency)} adjust ke baad dena sirf {money(payable, s.currency)}
+          </p>
+        )}
       </div>
 
       {/* Payment Modes */}
       <div className="mt-4 grid grid-cols-3 gap-2">
         {MODES.filter((m) => s.enabledPayModes.includes(m.id)).map((m) => {
           const Icon = m.icon;
-          const disabled = m.id === 'credit' && !hasCustomer;
+          const disabled = m.id === 'credit' && !hasCust;
           const active = isPayModeActive(mode, m.id);
           return (
             <button
@@ -178,6 +289,38 @@ export default function PaymentModal({
         })}
       </div>
 
+      {/* Customer Balance — purani jama adjust (Hissa-1c) */}
+      {advance > 0 && (
+        <div className="mt-4 space-y-2 rounded-2xl border border-ok/40 bg-ok/10 p-3">
+          <p className="flex items-center gap-1.5 text-xs font-bold text-ok">
+            <PiggyBank size={15} /> Is graahak ke {money(advance, s.currency)} khate me jama hain{custName ? ` — ${custName}` : ''}
+          </p>
+          {balAllowed ? (
+            <>
+              <button
+                className={cx('chip w-full justify-center py-2 text-xs font-extrabold', useBal && 'chip-on')}
+                onClick={() => {
+                  clickSound();
+                  if (!useBal) setUseBalAmt(String(Math.min(advance, total)));
+                  setUseBal(!useBal);
+                }}
+              >
+                {useBal ? '✓ Balance se adjust hoga' : 'Balance se adjust karo'}
+              </button>
+              {useBal && (
+                <div className="flex items-center gap-2">
+                  <span className="text-[11px] font-bold text-ink2">Kitna adjust?</span>
+                  <Input inputMode="decimal" value={useBalAmt} onChange={(e) => setUseBalAmt(e.target.value)} />
+                  <span className="whitespace-nowrap text-[11px] text-ink3">zyada se zyada {money(Math.min(advance, total), s.currency)}</span>
+                </div>
+              )}
+            </>
+          ) : (
+            <p className="text-[11px] text-ink2">Is payment mode me balance adjust nahi hota — Cash / UPI / Card / Split chunein.</p>
+          )}
+        </div>
+      )}
+
       {/* Mode: Cash */}
       {mode === 'cash' && (
         <div className="mt-4 space-y-3">
@@ -204,18 +347,32 @@ export default function PaymentModal({
               </button>
             ))}
           </div>
-          {tendered && (
-            <div
-              className={cx(
-                'rounded-2xl border p-3 text-center font-mono text-lg font-bold transition',
-                change >= 0
-                  ? 'border-ok/40 bg-ok/10 text-ok'
-                  : 'border-bad/40 bg-bad/10 text-bad',
-              )}
-            >
-              {change >= 0 ? `Change: ${money(change, s.currency)}` : `Short by ${money(-change, s.currency)}`}
+          {tendered && change >= 0 && (
+            <div className="rounded-2xl border border-ok/40 bg-ok/10 p-3 text-center font-mono text-lg font-bold text-ok transition">
+              Change: {money(change, s.currency)}
             </div>
           )}
+          {/* Change nahi hai? Khate me jama karo (Hissa-1a) */}
+          {tendered && change > 0 && (
+            hasCust ? (
+              <button
+                className={cx('chip w-full justify-center py-2 text-xs font-extrabold', depositChange && 'chip-on')}
+                onClick={() => { clickSound(); setDepositChange(!depositChange); }}
+              >
+                <PiggyBank size={13} className="mr-1" />
+                {depositChange
+                  ? `✓ ${money(change, s.currency)} ${custName ? `${custName} ke ` : ''}khate me jama hoga`
+                  : `Change khate me jama karo (${money(change, s.currency)})`}
+              </button>
+            ) : (
+              <div className="space-y-2">
+                <p className="text-center text-[11px] font-bold text-ink2">Change {money(change, s.currency)} khate me jama karna hai? Pehle graahak jodein:</p>
+                {quickAddBox}
+              </div>
+            )
+          )}
+          {/* Paise kam pade? Baaki khate me (Hissa-1b) */}
+          {tendered && shortfall > 0 && (hasCust ? khataShortfallPanel(shortfall) : quickAddBox)}
         </div>
       )}
 
@@ -262,10 +419,11 @@ export default function PaymentModal({
             <span
               className={cx(
                 'font-mono font-bold',
-                Math.abs(splitSum - total) < 0.5 ? 'text-ok' : 'text-warn',
+                Math.abs(splitSum + usedAmt - total) < 0.5 ? 'text-ok' : 'text-warn',
               )}
             >
-              Split: {money(splitSum, s.currency)} / {money(total, s.currency)}
+              Split: {money(splitSum + usedAmt, s.currency)} / {money(total, s.currency)}
+              {usedAmt > 0 && <span className="block text-[10px] font-semibold text-ok">isme {money(usedAmt, s.currency)} khata balance shamil hai</span>}
             </span>
           </div>
         </div>
@@ -285,6 +443,21 @@ export default function PaymentModal({
             />
           </div>
         )}
+
+      {/* UPI/Card par kitna mila — kam mile to baaki khate me (Hissa-1b) */}
+      {(mode === 'upi' || mode === 'card') && (
+        <div className="mt-4 space-y-2">
+          <Field label={`Kitna mila? (khaali chhodo = pura ${money(payable, s.currency)} mil gaya)`}>
+            <Input
+              inputMode="decimal"
+              value={received}
+              onChange={(e) => setReceived(e.target.value)}
+              placeholder={String(payable)}
+            />
+          </Field>
+          {received && shortfall2 > 0 && (hasCust ? khataShortfallPanel(shortfall2) : quickAddBox)}
+        </div>
+      )}
 
       {/* Mode: Wallet / Gift Card */}
       {mode === 'wallet' && (

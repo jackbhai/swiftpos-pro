@@ -17,14 +17,10 @@ import { useBillMeta } from '@/store/billMeta';
 import { useSettings } from '@/store/settings';
 import { useSession } from '@/store/session';
 
-/** How much of a settled bill went on udhaar (whole bill or a split part). */
-export function creditPortionOf(payMode: PayMode, total: number, splits?: SplitPart[]): number {
-  if (payMode === 'credit') return total;
-  if (payMode === 'split' && splits) {
-    return +splits.filter((x) => x.mode === 'credit').reduce((t, x) => t + (+x.amount || 0), 0).toFixed(2);
-  }
-  return 0;
-}
+/** creditPortionOf ab lib/khata.ts me hai (khata ka ek hi ghar);
+ *  yahan se re-export taaki purane imports na tootein. */
+export { creditPortionOf } from './khata';
+import { creditPortionOf, advanceOf } from './khata';
 
 /** Khata entry for credit given at checkout — keeps Ledger "All entries"
  *  reconciled with the customer's outstanding due. */
@@ -60,6 +56,11 @@ export function orderForSale(sale: Sale): Order | null {
 
 export async function finalizeSale(opts: {
   payMode: PayMode; tendered?: number; splits?: SplitPart[];
+  /** Customer Balance (Hissa-1): depositChange = cash change wapas
+   *  dene ke bajaye graahak ke khate me jama karo; useBalance = graahak
+   *  ki purani jama (advance) is bill me itni adjust karo. Dono ka
+   *  hisaab customer.credit se hi chalta hai — alag balance NAHI. */
+  balance?: { depositChange?: boolean; useBalance?: number };
 }): Promise<Sale> {
   const cart = useCart.getState();
   const s = useSettings.getState();
@@ -162,6 +163,50 @@ export async function finalizeSale(opts: {
   }
 
   await db.transaction('rw', [db.sales, db.products, db.customers, db.stockLogs, db.activity, db.coupons, db.ledger, db.orders, db.workerLedger, db.packageAccounts], async () => {
+    // Customer Balance (Hissa-1) ka plan — customer.credit hi ekmatra
+    // balance hai (credit>0 = baki, credit<0 = jama). Order: pehle
+    // purani jama adjust (used), phir is bill ka udhaar (creditPortion),
+    // aakhir me change ki jama (deposit). Har kadam ki apni ledger
+    // entry, balanceAfter chalte hisaab ke saath.
+    let khataPlan: { newCredit: number; entries: LedgerEntry[] } | null = null;
+    if (cart.customerId) {
+      const c0 = await db.customers.get(cart.customerId);
+      if (c0) {
+        const adv = advanceOf(c0.credit);
+        const used = Math.max(0, Math.min(+(opts.balance?.useBalance ?? 0).toFixed(2), adv, t.total));
+        const payable = +(t.total - used).toFixed(2);
+        const rawChange = opts.tendered != null ? +(opts.tendered - payable).toFixed(2) : undefined;
+        const deposit = opts.balance?.depositChange && rawChange !== undefined && rawChange > 0 ? rawChange : 0;
+        if (used > 0) sale.balanceUsed = used;
+        if (deposit > 0) sale.balanceDeposit = deposit;
+        if (rawChange !== undefined && (used > 0 || deposit > 0)) sale.change = +(rawChange - deposit).toFixed(2);
+        let running = c0.credit;
+        const entries: LedgerEntry[] = [];
+        if (used > 0) {
+          running = +(running + used).toFixed(2);
+          entries.push({
+            id: uid('lg_'), ts: sale.ts, party: 'customer', partyId: c0.id, partyName: sale.customerName ?? c0.name,
+            direction: 'out', amount: used, mode: 'wallet', ref: sale.invoiceNo,
+            note: 'Khata balance se bill adjust', balanceAfter: running,
+          });
+        }
+        if (creditPortion > 0) {
+          running = +(running + creditPortion).toFixed(2);
+          entries.push(ledgerEntryForCredit(sale, creditPortion, running));
+        }
+        if (deposit > 0) {
+          running = +(running - deposit).toFixed(2);
+          entries.push({
+            id: uid('lg_'), ts: sale.ts, party: 'customer', partyId: c0.id, partyName: sale.customerName ?? c0.name,
+            direction: 'in', amount: deposit, mode: opts.payMode === 'split' ? 'cash' : opts.payMode, ref: sale.invoiceNo,
+            note: 'Change khate me jama — agle bill me adjust hoga', balanceAfter: running,
+          });
+        }
+        if (entries.length) sale.khataAfter = running;
+        khataPlan = { newCredit: running, entries };
+      }
+    }
+
     await db.sales.add(sale);
     if (order) await db.orders.add(order);
     if (commissionEntries.length) {
@@ -191,15 +236,23 @@ export async function finalizeSale(opts: {
     if (cart.customerId) {
       const c = await db.customers.get(cart.customerId);
       if (c) {
-        const newCredit = +(c.credit + creditPortion).toFixed(2);
+        // Khata: khataPlan (tx ki shuruaat me bana) hi final hisaab hai —
+        // usi me creditPortion bhi shamil hai. Plan na ho (customer beech
+        // me hata ho) to purana seedha rasta.
+        const newCredit = khataPlan ? khataPlan.newCredit : +(c.credit + creditPortion).toFixed(2);
         await db.customers.update(c.id, {
           totalSpend: +(c.totalSpend + t.total).toFixed(2),
           visits: c.visits + 1, lastVisit: Date.now(),
           points: Math.max(0, c.points + pointsEarned - (cart.pointsRedeemed || 0)),
           credit: newCredit,
         });
-        // Khata sync: every rupee of credit given at checkout is a ledger entry.
-        if (creditPortion > 0) await db.ledger.add(ledgerEntryForCredit(sale, creditPortion, newCredit));
+        // Khata sync: har khata-asar ki ledger entry (udhaar / jama /
+        // balance-adjust) — Ledger "All entries" hamesha milegi.
+        if (khataPlan) {
+          for (const e of khataPlan.entries) await db.ledger.add(e);
+        } else if (creditPortion > 0) {
+          await db.ledger.add(ledgerEntryForCredit(sale, creditPortion, newCredit));
+        }
       }
     }
     if (cart.coupon) {
@@ -347,23 +400,49 @@ export async function voidSale(saleId: string, reason?: string): Promise<Sale> {
     }
 
     // 5) Customer — khata + spend + visits + points, sab ulta.
+    // Khata ke teeno asar ulte hote hain: udhaar (creditPortion) ghata,
+    // change ki jama (balanceDeposit) wapas judti, purani jama ka
+    // adjust (balanceUsed) wapas ghata. Jama (negative credit) ab ek
+    // asal haalat hai, isliye credit par Math.max(0) clamp NAHI hai —
+    // warna kisi ki jama bina wajah gayab ho jayegi.
     if (sale.customerId) {
       const c = await db.customers.get(sale.customerId);
       if (c) {
-        const newCredit = Math.max(0, +(c.credit - creditPortion).toFixed(2));
+        const deposit = sale.balanceDeposit || 0;
+        const usedBal = sale.balanceUsed || 0;
+        let running = c.credit;
+        const reversals: LedgerEntry[] = [];
+        if (creditPortion > 0) {
+          running = +(running - creditPortion).toFixed(2);
+          reversals.push({
+            id: uid('lg_'), ts: Date.now(), party: 'customer', partyId: c.id, partyName: sale.customerName ?? c.name,
+            direction: 'in', amount: creditPortion, mode: 'credit', ref: sale.invoiceNo,
+            note: 'Sale void — udhaar ka ulta asar', balanceAfter: running,
+          });
+        }
+        if (deposit > 0) {
+          running = +(running + deposit).toFixed(2);
+          reversals.push({
+            id: uid('lg_'), ts: Date.now(), party: 'customer', partyId: c.id, partyName: sale.customerName ?? c.name,
+            direction: 'out', amount: deposit, mode: 'cash', ref: sale.invoiceNo,
+            note: 'Sale void — khate me jama ka ulta asar', balanceAfter: running,
+          });
+        }
+        if (usedBal > 0) {
+          running = +(running - usedBal).toFixed(2);
+          reversals.push({
+            id: uid('lg_'), ts: Date.now(), party: 'customer', partyId: c.id, partyName: sale.customerName ?? c.name,
+            direction: 'in', amount: usedBal, mode: 'wallet', ref: sale.invoiceNo,
+            note: 'Sale void — balance adjust ka ulta asar', balanceAfter: running,
+          });
+        }
         await db.customers.update(c.id, {
           totalSpend: Math.max(0, +(c.totalSpend - sale.total).toFixed(2)),
           visits: Math.max(0, c.visits - 1),
-          credit: newCredit,
+          credit: running,
           points: Math.max(0, c.points - (sale.pointsEarned || 0) + (sale.pointsRedeemed || 0)),
         });
-        if (creditPortion > 0) {
-          await db.ledger.add({
-            id: uid('lg_'), ts: Date.now(), party: 'customer', partyId: c.id, partyName: sale.customerName ?? c.name,
-            direction: 'in', amount: creditPortion, mode: 'credit', ref: sale.invoiceNo,
-            note: 'Sale void — udhaar ka ulta asar', balanceAfter: newCredit,
-          });
-        }
+        for (const e of reversals) await db.ledger.add(e);
       }
     }
   });

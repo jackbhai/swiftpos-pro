@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ScanLine, Trash2, Plus, Minus, User, Tag, Pause, Play, Percent, StickyNote, ShoppingCart, X, Grid3x3, List, Star, Truck, Store, Globe, Sparkles } from 'lucide-react';
 import { useHolds, useCoupons, useCustomers, useStaff } from '@/hooks/useData';
+import { useT } from '@/lib/i18n';
 import { useCatalog, useDebounced, searchProducts } from '@/hooks/useCatalog';
 import { VirtualList } from '@/components/ui/Virtual';
 import { useCart } from '@/store/cart';
@@ -45,6 +46,7 @@ const CHANNELS = [
 ] as const;
 
 export default function POS() {
+  const tt = useT();
   const { products, loading: catLoading } = useCatalog();
   const holds = useHolds() || [];
   const coupons = useCoupons() || [];
@@ -348,7 +350,7 @@ export default function POS() {
     return cheaper.length ? cheaper[0] : null;
   };
 
-  const pay = async (mode: any, tendered?: number, splits?: any) => {
+  const pay = async (mode: any, tendered?: number, splits?: any, balance?: { depositChange?: boolean; useBalance?: number }) => {
     // Pharmacy Schedule-H/H1 (Phase I): DEFAULT me koi rok nahi — sirf
     // badge. Malik ne Settings me "Rx zaroori" ON kiya ho tabhi doctor +
     // patient bina bill rukta hai.
@@ -377,7 +379,7 @@ export default function POS() {
       }
     }
     try {
-      const sale = await finalizeSale({ payMode: mode, tendered, splits });
+      const sale = await finalizeSale({ payMode: mode, tendered, splits, balance });
       setPayOpen(false);
       setCartOpen(false);
       setReceipt(sale);
@@ -464,10 +466,19 @@ export default function POS() {
                 {customer.points} pts
               </span>
             )}
+            {customer && customer.credit < 0 && (
+              <span className="shrink-0 rounded-md bg-ok/20 px-1.5 py-0.5 text-[10px] font-extrabold text-ok">
+                {money(-customer.credit, s.currency)} jama hain — bill me adjust hoga
+              </span>
+            )}
             {customer?.creditLimit ? (
               <span className={cx('shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-extrabold',
                 customer.credit >= customer.creditLimit ? 'bg-bad/20 text-bad' : 'bg-surface2 text-ink2')}>
                 Khata {money(customer.credit, s.currency)}/{money(customer.creditLimit, s.currency)}
+              </span>
+            ) : customer && customer.credit > 0 ? (
+              <span className="shrink-0 rounded-md bg-warn/20 px-1.5 py-0.5 text-[10px] font-extrabold text-warn">
+                Khata {money(customer.credit, s.currency)} baki
               </span>
             ) : null}
           </button>
@@ -510,7 +521,7 @@ export default function POS() {
         <SystemFields compact />
         {cart.lines.length === 0 ? (
           <Empty
-            title="Cart is empty"
+            title={tt('Cart is empty')}
             sub={`Tap any ${terms.product.toLowerCase()} or scan barcode to add to bill.`}
             icon={<ShoppingCart size={28} className="text-ink3" />}
           />
@@ -533,6 +544,9 @@ export default function POS() {
                       {money(l.price, s.currency)} × {l.qty} {l.unit || 'pcs'}
                       {l.discount > 0 && (
                         <span className="text-ok font-bold"> · −{money(l.discount, s.currency)}</span>
+                      )}
+                      {l.cost > 0 && (
+                        <span className="font-bold text-ok"> · munafa {money((l.price - l.cost) * l.qty - (l.discount || 0), s.currency)}</span>
                       )}
                       {l.price !== l.basePrice && (
                         <span className="text-warn font-bold"> · custom price</span>
@@ -757,12 +771,19 @@ export default function POS() {
             value={money(totals.gstAmount, s.currency)}
           />
           {!!totals.roundOff && <Row label="Round off" value={money(totals.roundOff, s.currency)} />}
+          {cart.lines.length > 0 && (
+            <Row
+              label="Munafa (live)"
+              value={`${money(totals.profit, s.currency)} · ${totals.margin}%`}
+              tone={totals.profit >= 0 ? 'ok' : 'bad'}
+            />
+          )}
         </div>
 
         {/* Total & Charge Button */}
         <div className="pt-2 border-t border-line flex items-end justify-between">
           <div>
-            <span className="text-[10px] font-extrabold uppercase tracking-widest text-ink3">Total Payable</span>
+            <span className="text-[10px] font-extrabold uppercase tracking-widest text-ink3">{tt('Total Payable')}</span>
             <p className="text-[11px] text-ink2">{totals.qty} items</p>
           </div>
           <span className="font-mono text-3xl font-extrabold tracking-tight text-brand drop-shadow-sm">
@@ -775,7 +796,7 @@ export default function POS() {
           onClick={openPay}
           className="btn-primary w-full py-3.5 text-base flex items-center justify-center gap-2 shadow-glow active:scale-[0.98]"
         >
-          <span>Pay & Settle</span>
+          <span>{tt('Pay & Settle')}</span>
           <span className="font-mono font-extrabold">({money(totals.total, s.currency)})</span>
         </button>
       </div>
@@ -975,6 +996,9 @@ export default function POS() {
         onClose={() => setPayOpen(false)}
         total={totals.total}
         hasCustomer={!!cart.customerId}
+        customerCredit={customer ? customer.credit : null}
+        customerName={cart.customerName}
+        onCustomerSet={(id, name) => cart.setCustomer(id, name)}
         onConfirm={pay}
       />
       <ReceiptModal sale={receipt} onClose={() => setReceipt(null)} />
@@ -1158,11 +1182,11 @@ function ExchangeModal({ open, onClose }: { open: boolean; onClose: () => void }
   );
 }
 
-function Row({ label, value, tone }: { label: string; value: string; tone?: 'ok' }) {
+function Row({ label, value, tone }: { label: string; value: string; tone?: 'ok' | 'bad' }) {
   return (
     <div className="flex justify-between items-center">
       <span className="text-ink3 font-medium">{label}</span>
-      <span className={cx('font-mono font-bold', tone === 'ok' ? 'text-ok' : 'text-ink2')}>{value}</span>
+      <span className={cx('font-mono font-bold', tone === 'ok' ? 'text-ok' : tone === 'bad' ? 'text-bad' : 'text-ink2')}>{value}</span>
     </div>
   );
 }

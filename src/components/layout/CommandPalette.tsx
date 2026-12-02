@@ -9,9 +9,11 @@ import { useCustomers } from '@/hooks/useData';
 import { useCart } from '@/store/cart';
 import { useShop, useSettings } from '@/store/settings';
 import { fuzzyScore } from '@/lib/calc';
+import { useT } from '@/lib/i18n';
 import { money, cx } from '@/lib/format';
 
 export default function CommandPalette() {
+  const tt = useT();
   const { paletteOpen, setPalette, toast } = useUI();
   const [q, setQ] = useState('');
   const [i, setI] = useState(0);
@@ -60,7 +62,7 @@ export default function CommandPalette() {
               if (e.key === 'Enter' && results[i]) { results[i].run(); setPalette(false); }
               if (e.key === 'Escape') setPalette(false);
             }}
-            placeholder="Search pages, products, customers…"
+            placeholder={tt('Search pages, products, customers…')}
             className="flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-ink3" />
           <kbd className="rounded border border-line px-1.5 py-0.5 text-[10px] text-ink3">ESC</kbd>
         </div>

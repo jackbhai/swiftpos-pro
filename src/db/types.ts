@@ -124,6 +124,15 @@ export interface Sale {
   splits?: SplitPart[];
   tendered?: number;
   change?: number;
+  /** Customer Balance (khata) ke asar — teeno ka hisaab customer.credit
+   *  se hi chalta hai (credit>0 = baki, credit<0 = jama/advance):
+   *  balanceDeposit = change graahak ke khate me jama hua (cash wapas
+   *  nahi gaya); balanceUsed = graahak ki purani jama is bill me adjust
+   *  hui; khataAfter = is bill ke baad ka customer.credit (receipt par
+   *  kul haalat chhapne ke liye). */
+  balanceDeposit?: number;
+  balanceUsed?: number;
+  khataAfter?: number;
   customerId?: ID;
   customerName?: string;
   staffId?: ID;

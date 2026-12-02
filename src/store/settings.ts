@@ -62,7 +62,24 @@ export interface Settings {
   currency: string; currencyPosition: 'before' | 'after'; decimals: 0 | 1 | 2;
   logoEmoji: string; logoDataUrl: string; signatureDataUrl: string;
   dateFormat: 'dd/mm/yyyy' | 'mm/dd/yyyy' | 'yyyy-mm-dd' | 'dd MMM yyyy';
+  /** Software (app UI) ki bhasha — bill se BILKUL alag setting hai. */
   language: 'en' | 'hinglish' | 'hi';
+  /** Bill (receipt + WhatsApp bill) ki bhasha — software ki bhasha se
+   *  alag ho sakti hai (jaise software Hindi, bill English). */
+  billLanguage: 'en' | 'hinglish' | 'hi';
+  /** Bill ke hisse-wise bhasha override: jo hissa set hai wo billLanguage
+   *  ko override karta hai; khaali (undefined) = billLanguage chalegi.
+   *  items = bill ka upar wala hissa + item table ke labels ·
+   *  totals = subtotal/discount/GST/total/payment wala hissa ·
+   *  khata = khata/balance wali lines · footer = thank-you/terms/neeche
+   *  wali lines. Dukaan ka naam/address jaise likha hai waisa hi
+   *  chhapega — wo kabhi translate nahi hota. */
+  billLangSections: {
+    items?: 'en' | 'hinglish' | 'hi';
+    totals?: 'en' | 'hinglish' | 'hi';
+    khata?: 'en' | 'hinglish' | 'hi';
+    footer?: 'en' | 'hinglish' | 'hi';
+  };
 
   /* tax & billing */
   taxInclusive: boolean; roundOff: boolean; roundMode: 'nearest' | 'up' | 'down';
@@ -184,7 +201,7 @@ export const defaultSettings: Settings = {
   email: 'hello@swiftpos.app', website: '', gstin: '07AAACS1234A1Z5', fssai: '', drugLicense: '', panNo: '', cinNo: '',
   currency: '₹', currencyPosition: 'before', decimals: 2,
   logoEmoji: '⚡', logoDataUrl: '', signatureDataUrl: '',
-  dateFormat: 'dd MMM yyyy', language: 'en',
+  dateFormat: 'dd MMM yyyy', language: 'en', billLanguage: 'en', billLangSections: {},
 
   taxInclusive: true, roundOff: true, roundMode: 'nearest',
   defaultGst: 5, enableCess: false, cessPct: 0,

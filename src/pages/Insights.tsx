@@ -11,8 +11,8 @@ import { money, moneyShort, num, pct, ago, cx } from '@/lib/format';
 import { Card, Stat, Badge, SectionTitle, Empty } from '@/components/ui';
 import { useSettings } from '@/store/settings';
 import { useChartTheme } from '@/lib/chartColors';
-import { stockState, expiryState } from '@/lib/calc';
-import type { Sale, Customer } from '@/db/types';
+import { healthData, healthScore } from '@/lib/health';
+import type { Customer } from '@/db/types';
 
 interface Insight {
   id: string; severity: 'critical' | 'warn' | 'good' | 'info';
@@ -28,46 +28,12 @@ export default function Insights() {
   const { products, loading } = useCatalog();
   const s = useSettings();
 
-  const data = useMemo(() => {
-    const now = Date.now();
-    const d30 = sales.filter((x: Sale) => x.ts > now - 30 * 864e5 && x.status !== 'void');
-    const dPrev = sales.filter((x: Sale) => x.ts <= now - 30 * 864e5 && x.ts > now - 60 * 864e5 && x.status !== 'void');
-    const rev30 = d30.reduce((t: number, x: Sale) => t + x.total, 0);
-    const revPrev = dPrev.reduce((t: number, x: Sale) => t + x.total, 0);
-    const profit30 = d30.reduce((t: number, x: Sale) => t + x.profit, 0);
-    const exp30 = expenses.filter((e: any) => e.ts > now - 30 * 864e5).reduce((t: number, e: any) => t + e.amount, 0);
-    const growth = revPrev ? ((rev30 - revPrev) / revPrev) * 100 : 0;
-    const margin = rev30 ? (profit30 / rev30) * 100 : 0;
-    const avgTicket = d30.length ? rev30 / d30.length : 0;
-    const discount30 = d30.reduce((t: number, x: Sale) => t + x.billDiscount + x.itemDiscount + x.couponValue, 0);
-    const refunds30 = d30.reduce((t: number, x: Sale) => t + (x.refundedAmount || 0), 0);
-
-    const out = products.filter((p: any) => p.active && stockState(p) === 'out');
-    const low = products.filter((p: any) => p.active && stockState(p) === 'low');
-    const expiring = products.filter((p: any) => expiryState(p, s.expiryAlertDays) === 'soon');
-    const expired = products.filter((p: any) => expiryState(p, s.expiryAlertDays) === 'expired');
-    const stockValue = products.reduce((t: number, p: any) => t + p.cost * p.stock, 0);
-    const negMargin = products.filter((p: any) => p.active && p.price > 0 && p.price < p.cost);
-
-    const soldIds = new Set<string>();
-    d30.forEach((x: Sale) => x.lines.forEach((l) => soldIds.add(l.productId)));
-    const dead = products.filter((p: any) => p.active && p.stock > 0 && !soldIds.has(p.id));
-    const deadValue = dead.reduce((t: number, p: any) => t + p.cost * p.stock, 0);
-
-    const dues = customers.reduce((t: number, c: Customer) => t + Math.max(0, c.credit), 0);
-    const overLimit = customers.filter((c: Customer) => c.creditLimit && c.credit > c.creditLimit);
-    const lapsed = customers.filter((c: Customer) => c.lastVisit && now - c.lastVisit > 45 * 864e5);
-    const repeatRate = customers.length ? (customers.filter((c: Customer) => c.visits > 1).length / customers.length) * 100 : 0;
-
-    const hours = Array(24).fill(0);
-    d30.forEach((x: Sale) => { hours[new Date(x.ts).getHours()] += x.total; });
-    const peak = hours.indexOf(Math.max(...hours));
-    const dow = Array(7).fill(0);
-    d30.forEach((x: Sale) => { dow[new Date(x.ts).getDay()] += x.total; });
-    const bestDow = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][dow.indexOf(Math.max(...dow))];
-
-    return { d30, rev30, revPrev, profit30, exp30, growth, margin, avgTicket, discount30, refunds30, out, low, expiring, expired, stockValue, negMargin, dead, deadValue, dues, overLimit, lapsed, repeatRate, peak, bestDow };
-  }, [sales, products, customers, expenses, s.expiryAlertDays]);
+  // Data + score lib/health.ts se — Dashboard ka Health card bhi wahi
+  // istemal karta hai, isliye score do jagah kabhi alag nahi banta.
+  const data = useMemo(() => healthData({
+    sales: sales as any, products: products as any, customers: customers as any,
+    expenses: expenses as any, expiryAlertDays: s.expiryAlertDays,
+  }), [sales, products, customers, expenses, s.expiryAlertDays]);
 
   const insights = useMemo<Insight[]>(() => {
     const L: Insight[] = [];
@@ -96,19 +62,7 @@ export default function Insights() {
     return L.sort((a, b) => order[a.severity] - order[b.severity]);
   }, [data, s]);
 
-  const score = useMemo(() => {
-    let v = 100;
-    v -= Math.min(20, data.out.length * 0.5);
-    v -= Math.min(15, data.expired.length * 2);
-    v -= Math.min(10, data.negMargin.length);
-    v -= data.margin < 15 ? 10 : 0;
-    v -= data.growth < -5 ? 12 : 0;
-    v -= data.rev30 && data.dues > data.rev30 * 0.2 ? 10 : 0;
-    v -= data.rev30 && data.discount30 / data.rev30 > 0.08 ? 6 : 0;
-    v -= data.exp30 > data.profit30 ? 12 : 0;
-    v += data.growth > 5 ? 5 : 0;
-    return Math.max(5, Math.min(100, Math.round(v)));
-  }, [data]);
+  const score = useMemo(() => healthScore(data), [data]);
 
   const tone = score >= 80 ? 'ok' : score >= 60 ? 'warn' : 'bad';
 

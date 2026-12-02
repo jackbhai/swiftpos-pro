@@ -7,6 +7,7 @@ import { Card, SectionTitle, Empty, Badge, Stat } from '@/components/ui';
 import { useSettings } from '@/store/settings';
 import { useChartTheme, tooltipStyle } from '@/lib/chartColors';
 import { useAnalytics } from '@/hooks/useAnalytics';
+import { abcAnalysis } from '@/lib/abc';
 
 const COLORS = ['#22d3ee', '#a78bfa', '#f472b6', '#34d399', '#fbbf24', '#60a5fa', '#fb7185', '#4ade80', '#c084fc', '#facc15'];
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -16,25 +17,15 @@ export function ABCReport({ sales, products }: { sales: any[]; products: any[] }
   const ct = useChartTheme();
   const s = useSettings();
   const { data: worker, busy } = useAnalytics('abc', sales);
-  const local = useMemo(() => {
-    const m = new Map<string, { name: string; qty: number; revenue: number; profit: number }>();
-    sales.forEach((x: any) => x.lines.forEach((l: any) => {
-      const c = m.get(l.productId) || { name: l.name, qty: 0, revenue: 0, profit: 0 };
-      c.qty += l.qty; c.revenue += l.price * l.qty - l.discount; c.profit += (l.price - l.cost) * l.qty - l.discount;
-      m.set(l.productId, c);
-    }));
-    const arr = [...m].map(([id, v]) => ({ id, ...v })).sort((a, b) => b.revenue - a.revenue);
-    const total = arr.reduce((t, r) => t + r.revenue, 0) || 1;
-    let cum = 0;
-    return arr.map((r) => {
-      cum += r.revenue;
-      const share = (cum / total) * 100;
-      return { ...r, share, cls: share <= 80 ? 'A' : share <= 95 ? 'B' : 'C' };
-    });
-  }, [sales]);
+  // Local hisaab lib/abc.ts se — worker bhi bilkul wahi ginati karta
+  // hai (analytics.worker.ts), isliye dono ke number hamesha milte hain.
+  const local = useMemo(() => abcAnalysis(sales as any).rows, [sales]);
   const rows: any[] = worker || local;
 
   const counts = { A: rows.filter((r) => r.cls === 'A'), B: rows.filter((r) => r.cls === 'B'), C: rows.filter((r) => r.cls === 'C') };
+  const totalRev = rows.reduce((t, r) => t + r.revenue, 0);
+  const clsRev = (cls: 'A' | 'B' | 'C') => counts[cls].reduce((t: number, r: any) => t + r.revenue, 0);
+  const clsPct = (cls: 'A' | 'B' | 'C') => (totalRev ? (clsRev(cls) / totalRev) * 100 : 0);
   const notSold = products.length - rows.length;
 
   if (busy && !rows.length) return <div className="grid h-40 place-items-center text-ink3">Crunching numbers in a background thread…</div>;
@@ -42,10 +33,15 @@ export function ABCReport({ sales, products }: { sales: any[]; products: any[] }
 
   return (
     <>
+      <p className="rounded-xl border border-line bg-surface2/50 px-3 py-2 text-xs leading-relaxed text-ink2">
+        <b className="text-ink">Kya matlab:</b> A wale items aapki kamai ki jaan hain — ye kul revenue ka lagbhag 80% late hain,
+        inka stock kabhi khatm na ho. B beech ke hain. C wale kul milakar sirf ~5% late hain — inpar paisa fasana samjhdari nahi,
+        review karke band ya kam karein.
+      </p>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Class A (top 80%)" value={num(counts.A.length)} tone="ok" icon={<Layers size={16} />} sub="Never let these go out of stock" />
-        <Stat label="Class B (next 15%)" value={num(counts.B.length)} tone="warn" sub="Steady movers" />
-        <Stat label="Class C (last 5%)" value={num(counts.C.length)} tone="bad" sub="Review or discontinue" />
+        <Stat label="Class A (top 80%)" value={num(counts.A.length)} tone="ok" icon={<Layers size={16} />} sub={`${money(clsRev('A'), s.currency)} · revenue ka ${pct(clsPct('A'))}`} />
+        <Stat label="Class B (next 15%)" value={num(counts.B.length)} tone="warn" sub={`${money(clsRev('B'), s.currency)} · revenue ka ${pct(clsPct('B'))}`} />
+        <Stat label="Class C (last 5%)" value={num(counts.C.length)} tone="bad" sub={`${money(clsRev('C'), s.currency)} · revenue ka ${pct(clsPct('C'))}`} />
         <Stat label="Zero-sale items" value={num(Math.max(0, notSold))} tone="bad" icon={<Boxes size={16} />} />
       </div>
       <Card pad={false}>

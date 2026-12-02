@@ -6,6 +6,8 @@ import { TEMPLATES, renderTemplate, buildContext, type TemplateDef } from './tem
 import { upiLink, qrDataUrl } from './upi';
 import { getSystem } from './systems';
 import { useSettings } from '@/store/settings';
+import { khataLinesForSale } from './khata';
+import { sectionLang, billLabels, waGreeting, voidLine } from './billLang';
 
 export { TEMPLATES } from './templates';
 
@@ -28,10 +30,22 @@ export async function getTemplate(id: string): Promise<TemplateDef> {
 /** Void sale ki dobara print par bada VOID stamp — template chahe
  *  koi bhi ho, stamp hamesha dikhega (body ke bilkul upar ghusaya
  *  jata hai, template HTML ko chheda nahi jata). */
-export function withVoidStamp(html: string, sale: Sale): string {
+export function withVoidStamp(html: string, sale: Sale, s?: Settings): string {
   if (sale.status !== 'void') return html;
-  const stamp = `<div style="border:4px solid #b91c1c;color:#b91c1c;font-weight:900;text-align:center;font-size:30px;letter-spacing:6px;padding:8px 4px;margin:8px 0;font-family:Arial,sans-serif">✕ VOID ✕</div>`;
+  const word = s ? billLabels(sectionLang(s, 'items')).i_void : 'VOID';
+  const stamp = `<div style="border:4px solid #b91c1c;color:#b91c1c;font-weight:900;text-align:center;font-size:30px;letter-spacing:6px;padding:8px 4px;margin:8px 0;font-family:Arial,sans-serif">✕ ${word} ✕</div>`;
   return /<body[^>]*>/i.test(html) ? html.replace(/<body[^>]*>/i, (m) => m + stamp) : stamp + html;
+}
+
+/** Khata/Balance lines (Hissa-1) har receipt par — VOID stamp wali hi
+ *  vidhi: template chahe koi bhi ho (custom bhi), lines body ke aakhir
+ *  me ghusai jati hain, bill ki KHATA section wali bhasha me. Koi khata
+ *  asar na ho to kuch nahi chhapta. */
+export function withKhataBlock(html: string, sale: Sale, s: Settings): string {
+  const lines = khataLinesForSale(sale, (n) => money(n, s.currency), sectionLang(s, 'khata'));
+  if (!lines.length) return html;
+  const block = `<div style="border:1.5px dashed #000;padding:5px 6px;margin:7px 0;text-align:center;font-weight:700;font-size:12px;line-height:1.5">${lines.map((l) => `<div>${l}</div>`).join('')}</div>`;
+  return /<\/body>/i.test(html) ? html.replace(/<\/body>/i, block + '</body>') : html + block;
 }
 
 /** Render a sale into printable HTML using a template id. */
@@ -57,7 +71,7 @@ export async function renderReceipt(sale: Sale, s: Settings, templateId?: string
   let html = renderTemplate(tpl.html, { ...ctx, margin: s.printMargin });
   const scale = s.printFontScale ?? 1;
   if (scale !== 1) html = html.replace('</style>', `body{font-size:calc(1em * ${scale}) !important;zoom:${scale}}</style>`);
-  return withVoidStamp(html, sale);
+  return withKhataBlock(withVoidStamp(html, sale, s), sale, s);
 }
 
 /** Legacy helper kept for quick prints. */
@@ -65,7 +79,7 @@ export function receiptHTML(sale: Sale, s: Settings, size: '58mm' | '80mm' | 'a4
   const tpl = size === 'a4' ? TEMPLATES.find((t) => t.id === s.a4Template) ?? TEMPLATES[12]
     : size === '58mm' ? TEMPLATES.find((t) => t.paper === '58mm')!
     : TEMPLATES.find((t) => t.id === s.defaultTemplate) ?? TEMPLATES[0];
-  return withVoidStamp(renderTemplate(tpl.html, { ...buildContext(sale, s, { logo: s.logoDataUrl }), margin: s.printMargin }), sale);
+  return withKhataBlock(withVoidStamp(renderTemplate(tpl.html, { ...buildContext(sale, s, { logo: s.logoDataUrl }), margin: s.printMargin }), sale, s), sale, s);
 }
 
 export function printHTML(html: string, copies = 1) {
@@ -84,22 +98,31 @@ export async function printSale(sale: Sale, s: Settings, templateId?: string, co
   printHTML(await renderReceipt(sale, s, templateId, { copyLabel }), s.printCopies);
 }
 
+/** Settings ka shipped default greeting — user ne khud ka likha ho to
+ *  wahi chalega; default ho to bill ki bhasha wala greeting lagega. */
+export const WA_DEFAULT_TEMPLATE = 'Hi {customer}, thanks for shopping at {shop}! Your bill {invoice} of {total} is attached. {footer}';
+
 export function saleText(sale: Sale, s: Settings) {
+  const itemsLang = sectionLang(s, 'items');
+  const lbl = billLabels(itemsLang);
   const line = (l: Sale['lines'][number]) => `• ${l.name} x${l.qty} = ${money(l.price * l.qty, s.currency)}`;
   const svcs = sale.lines.filter((l) => l.kind === 'service');
   const prods = sale.lines.filter((l) => l.kind !== 'service');
   const items = svcs.length && prods.length
-    ? [`Products:`, ...prods.map(line), `Services:`, ...svcs.map(line)].join('\n')
+    ? [`${lbl.i_products}:`, ...prods.map(line), `${lbl.i_services}:`, ...svcs.map(line)].join('\n')
     : sale.lines.map(line).join('\n');
   const upi = s.upiAccounts.find((u) => u.isDefault && u.active);
-  return (sale.status === 'void' ? '✕ VOID — ye bill radd ho gaya hai ✕\n' : '')
-    + (s.waBillTemplate || 'Hi {customer}, bill {invoice} of {total} from {shop}.')
+  const custom = s.waBillTemplate && s.waBillTemplate !== WA_DEFAULT_TEMPLATE;
+  const greeting = custom ? s.waBillTemplate : waGreeting(itemsLang);
+  const khata = khataLinesForSale(sale, (n) => money(n, s.currency), sectionLang(s, 'khata'));
+  return (sale.status === 'void' ? voidLine(itemsLang) + '\n' : '')
+    + greeting
     .replace('{customer}', sale.customerName ?? 'there')
     .replace('{shop}', s.shopName)
     .replace('{invoice}', sale.invoiceNo)
     .replace('{total}', money(sale.total, s.currency))
     .replace('{footer}', s.footerNote)
-    + `\n\n${items}\n\n${dt(sale.ts)}${upi ? `\nUPI: ${upi.vpa}` : ''}`;
+    + `\n\n${items}${khata.length ? `\n\n${khata.join('\n')}` : ''}\n\n${dt(sale.ts)}${upi ? `\nUPI: ${upi.vpa}` : ''}`;
 }
 
 export const waLink = (phone: string, text: string) =>

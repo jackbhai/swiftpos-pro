@@ -18,11 +18,12 @@ import { channelProfit } from '@/lib/foodcost';
 import { printHTML } from '@/lib/receipt';
 import { useChartTheme, tooltipStyle } from '@/lib/chartColors';
 import { ABCReport, MixReport, BasketReport, ForecastReport } from '@/components/reports/Advanced';
+import { deadStock } from '@/lib/abc';
 
 const TABS = [
   { id: 'sales', label: 'Sales' }, { id: 'products', label: 'Products' }, { id: 'gst', label: 'GST' },
   { id: 'profit', label: 'Profit & loss' }, { id: 'customers', label: 'Customers' },
-  { id: 'stock', label: 'Stock health' }, { id: 'staff', label: 'Staff' },
+  { id: 'stock', label: 'Stock health' }, { id: 'dead', label: 'Dead stock' }, { id: 'staff', label: 'Staff' },
   { id: 'doctors', label: 'Doctors' }, { id: 'channels', label: 'Channels' },
   { id: 'variance', label: 'Variance' }, { id: 'h1', label: 'H1 register' },
   { id: 'abc', label: 'ABC analysis' }, { id: 'mix', label: 'Demand mix' },
@@ -41,6 +42,7 @@ export default function Reports() {
   const writeOffs = useWriteOffList() || [];
   const s = useSettings();
   const [tab, setTab] = useState('sales');
+  const [deadDays, setDeadDays] = useState<30 | 60 | 90>(30);
   const [period, setPeriod] = useState<'7d' | '30d' | '90d' | 'month' | 'year' | 'all'>('30d');
   const [from, to] = rangeFor(period as any);
   const list = useMemo(() => salesInRange(sales as any, from, to), [sales, from, to]);
@@ -124,6 +126,9 @@ export default function Reports() {
     list.forEach((x: any) => x.lines.forEach((l: any) => sold.add(l.productId)));
     return products.filter((p: any) => !sold.has(p.id) && p.stock > 0).sort((a: any, b: any) => b.stock * b.cost - a.stock * a.cost);
   }, [products, list]);
+  // Dead Stock tab — apni khud ki khidki (aaj se pichhle 30/60/90 din),
+  // period selector se alag. Hisab lib/abc.ts se (ek hi jagah).
+  const deadR = useMemo(() => deadStock(products as any, sales as any, deadDays), [products, sales, deadDays]);
 
   const ct = useChartTheme();
   const chartTip = { contentStyle: tooltipStyle(ct) };
@@ -264,6 +269,38 @@ export default function Reports() {
               </div>
             </Card>
           )}
+        </>
+      )}
+
+      {tab === 'dead' && (
+        <>
+          <p className="rounded-xl border border-line bg-surface2/50 px-3 py-2 text-xs leading-relaxed text-ink2">
+            <b className="text-ink">Kya matlab:</b> Ye wo items hain jinpar paisa kharcha hua pada hai par bikri band hai —
+            jitne din se nahi bike, utna purana fasa hua paisa. Inhe clearance me nikalein, combo me jodein ya supplier ko
+            wapas karein — shelf ki jagah aur paisa dono free hoga.
+          </p>
+          <Card className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-bold text-ink2">Pichhle kitne din se nahi bika?</span>
+            <Tabs active={String(deadDays)} onChange={(v) => setDeadDays(+v as 30 | 60 | 90)} tabs={[
+              { id: '30', label: '30 din' }, { id: '60', label: '60 din' }, { id: '90', label: '90 din' }]} />
+          </Card>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+            <Stat label="Dead items" value={num(deadR.items.length)} tone="warn" icon={<Package size={16} />} />
+            <Stat label="Fasa hua paisa (cost par)" value={moneyShort(deadR.totalValue, s.currency)} tone="bad" />
+            <Stat label="Kul stock value ka hissa" value={pct(products.reduce((t: number, p: any) => t + p.cost * p.stock, 0) ? (deadR.totalValue / Math.max(1, products.reduce((t: number, p: any) => t + p.cost * p.stock, 0))) * 100 : 0)} tone="warn" />
+          </div>
+          <Card pad={false}>
+            <div className="flex items-center justify-between p-3">
+              <SectionTitle title={`Dead stock — ${deadDays} din se koi bikri nahi`} sub="Sabse zyada fase paise wala item sabse upar" />
+              <button className="btn-ghost px-2 py-1 text-xs" onClick={() => downloadCSV('dead-stock.csv', deadR.items.map((i) => ({ name: i.product.name, stock: i.product.stock, cost: i.product.cost, locked_value: i.stuckValue, last_sold: i.lastSoldTs ? dt(i.lastSoldTs) : 'kabhi nahi' })))}><Download size={13} /> CSV</button>
+            </div>
+            {deadR.items.length === 0
+              ? <Empty title="Koi dead stock nahi" sub={`Pichhle ${deadDays} din me har stocked item kam se kam ek baar bika hai. Badhai!`} />
+              : <Table head={['Product', 'Stock', 'Cost', 'Fasa paisa', 'Aakhri bikri']} rows={deadR.items.slice(0, 100).map((i) => [
+                  i.product.name, `${i.product.stock} ${i.product.unit}`, money(i.product.cost, s.currency), money(i.stuckValue, s.currency),
+                  i.lastSoldTs ? dt(i.lastSoldTs) : 'Kabhi nahi',
+                ])} />}
+          </Card>
         </>
       )}
 

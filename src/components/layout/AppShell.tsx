@@ -18,6 +18,7 @@ import { stockState, expiryState, computeTotals } from '@/lib/calc';
 import { useHotkeys } from '@/hooks/useKeys';
 import { useSession } from '@/store/session';
 import { roleCanRoute } from '@/lib/roles';
+import { useT } from '@/lib/i18n';
 import { clickSound, buzz } from '@/lib/sound';
 import Toasts from './Toasts';
 import CommandPalette from './CommandPalette';
@@ -28,6 +29,7 @@ import IntroAsk from '@/components/IntroAsk';
 import PwaInstallModal from './PwaInstallModal';
 
 export default function AppShell() {
+  const tt = useT();
   const { sidebarOpen, setSidebar, setPalette, setCalc, online, setOnline, setLocked } = useUI();
   const settings = useSettings();
   const onboarded = useSettings((x) => x.onboarded);
@@ -282,7 +284,7 @@ export default function AppShell() {
 
             <div className="min-w-0 hidden md:block">
               <h1 className="truncate text-sm font-extrabold tracking-tight text-ink">
-                {current?.label ?? 'SwiftPOS Pro'}
+                {current ? tt(current.label) : 'SwiftPOS Pro'}
               </h1>
             </div>
           </div>
@@ -293,7 +295,7 @@ export default function AppShell() {
               onClick={() => { clickSound(); setPalette(true); }}
               className="hidden items-center gap-2 rounded-xl border border-line bg-surface2/60 px-3 py-1.5 text-xs font-semibold text-ink3 hover:border-brand/60 hover:text-ink md:flex transition"
             >
-              <Search size={14} /> Search… <kbd className="rounded bg-surface border border-line px-1.5 py-0.5 text-[10px] font-mono text-ink2">⌘K</kbd>
+              <Search size={14} /> {tt('Search…')} <kbd className="rounded bg-surface border border-line px-1.5 py-0.5 text-[10px] font-mono text-ink2">⌘K</kbd>
             </button>
 
             <button
@@ -454,7 +456,7 @@ export default function AppShell() {
                 {({ isActive }) => (
                   <>
                     <Icon size={20} className={isActive ? 'drop-shadow-[0_0_8px_rgba(var(--brand),0.6)]' : ''} />
-                    <span>{item.label}</span>
+                    <span>{tt(item.label)}</span>
                     {isActive && (
                       <span className="absolute top-0 h-0.5 w-8 rounded-full bg-brand shadow-glow" />
                     )}
@@ -561,6 +563,7 @@ function NotInSystem({ path, systemShort, systemEmoji }: { path: string; systemS
 }
 
 function NavList() {
+  const tt = useT();
   const { system } = useShop();
   const showAll = useSettings((x) => x.showAllScreens);
   const staff = useSession((x) => x.staff);
@@ -577,7 +580,7 @@ function NavList() {
     <div className="flex-1 space-y-4 px-2.5 py-3">
       {groups.map((g) => (
         <div key={g}>
-          <p className="px-2.5 pb-1 text-[10px] font-extrabold uppercase tracking-widest text-ink3">{g}</p>
+          <p className="px-2.5 pb-1 text-[10px] font-extrabold uppercase tracking-widest text-ink3">{tt(g)}</p>
           <div className="space-y-0.5">
             {nav
               .filter((n) => n.group === g)
@@ -599,7 +602,7 @@ function NavList() {
                     }
                   >
                     <Icon size={16} />
-                    <span>{n.label}</span>
+                    <span>{tt(n.label)}</span>
                   </NavLink>
                 );
               })}

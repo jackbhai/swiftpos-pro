@@ -5,8 +5,8 @@
 
 import type { Sale } from '@/db/types';
 import type { Settings } from '@/store/settings';
-import { amountInWords } from './words';
 import { code128DataUri } from './barcode';
+import { billContextLabels, sectionLang, payModeLabel, channelLabel, totalInWords, youSavedToday } from './billLang';
 
 export interface TemplateDef {
   id: string; name: string; paper: '58mm' | '80mm' | 'A4'; group: 'Thermal' | 'A4 / Invoice' | 'Specialised';
@@ -74,7 +74,7 @@ export function buildContext(sale: Sale, s: Settings, x: RenderExtras = {}) {
     worker: l.workerName ?? '',
     // Per-line capture (batch, expiry, stylist…) + the performing worker
     // ("Haircut — by Rahul") print under the item name.
-    note: [l.note, ...(l.workerName && s.workerNameOnBill !== false ? [`by ${l.workerName}`] : []),
+    note: [l.note, ...(l.workerName && s.workerNameOnBill !== false ? [`${billContextLabels(s).i_by} ${l.workerName}`] : []),
       ...(l.meta ? Object.entries(l.meta).filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`) : [])]
       .filter(Boolean).join(' · '),
   }));
@@ -99,8 +99,9 @@ export function buildContext(sale: Sale, s: Settings, x: RenderExtras = {}) {
   if (hasBothKinds) {
     const prods = items3raw.filter((it) => it.kind !== 'service');
     const svcs = items3raw.filter((it) => it.kind === 'service');
-    if (prods[0]) prods[0] = { ...prods[0], group_head: 'Products' };
-    if (svcs[0]) svcs[0] = { ...svcs[0], group_head: 'Services' };
+    const lbl0 = billContextLabels(s);
+    if (prods[0]) prods[0] = { ...prods[0], group_head: lbl0.i_products };
+    if (svcs[0]) svcs[0] = { ...svcs[0], group_head: lbl0.i_services };
     items3 = [...prods, ...svcs].map((it, i) => ({ ...it, sr: i + 1 }));
   }
   const qtyTotal = sale.lines.reduce((t, l) => t + l.qty, 0);
@@ -111,8 +112,8 @@ export function buildContext(sale: Sale, s: Settings, x: RenderExtras = {}) {
     logo: x.logo ?? s.logoDataUrl, logo_emoji: s.logoEmoji, signature: s.signatureDataUrl,
     invoice_no: sale.invoiceNo, date: d.toLocaleDateString('en-IN'), time: d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
     datetime: d.toLocaleString('en-IN'), copy_label: x.copyLabel ?? '',
-    customer_name: sale.customerName ?? 'Walk-in', customer_phone: (anySale.customerPhone ?? ''),
-    staff: sale.staffName ?? '', channel: (sale.channel ?? 'counter').toUpperCase(), table: anySale.tableName ?? '',
+    customer_name: sale.customerName ?? billContextLabels(s).i_walk_in, customer_phone: (anySale.customerPhone ?? ''),
+    staff: sale.staffName ?? '', channel: channelLabel(sale.channel ?? 'counter', sectionLang(s, 'items')), table: anySale.tableName ?? '',
     note: sale.note ?? '', terms: s.termsText, footer: s.footerNote,
     items: items3, item_count: sale.lines.length, qty_total: qtyTotal, qty_total3: fmtQty3(qtyTotal),
     has_both_kinds: hasBothKinds, has_services: hasServices,
@@ -133,13 +134,19 @@ export function buildContext(sale: Sale, s: Settings, x: RenderExtras = {}) {
     packaging_charge: fx(anySale.packagingCharge ?? 0), tip: fx(anySale.tip ?? 0),
     taxable: fx(sale.taxable), cgst: fx(sale.gstAmount / 2), sgst: fx(sale.gstAmount / 2), gst_total: fx(sale.gstAmount),
     round_off: fx(sale.roundOff), total: fx(sale.total), total_plain: sale.total.toFixed(2),
-    total_words: amountInWords(sale.total),
+    total_words: totalInWords(sale.total, sectionLang(s, 'totals')),
     savings: fx(savings), has_savings: savings > 0,
-    pay_mode: sale.payMode.toUpperCase(), tendered: sale.tendered ? fx(sale.tendered) : '', change: sale.change ? fx(sale.change) : '',
+    pay_mode: payModeLabel(sale.payMode, sectionLang(s, 'totals')), tendered: sale.tendered ? fx(sale.tendered) : '', change: sale.change ? fx(sale.change) : '',
     points_earned: sale.pointsEarned ?? 0, points_redeemed: sale.pointsRedeemed ?? 0,
     upi_qr: x.upiQr ?? '', upi_id: x.upiId ?? '',
     barcode: code128DataUri(sale.invoiceNo, { height: 34, scale: 1.3 }),
     currency: cur, year: String(d.getFullYear()),
+    // Bill ki bhasha: har label apne section ki bhasha se (items /
+    // totals / footer) — dukaan ke naam jaise DATA fields upar waisi
+    // hi hain, wo translate nahi hoti.
+    ...billContextLabels(s),
+    you_saved_today: youSavedToday(fx(savings), sectionLang(s, 'totals')),
+    for_shop: sectionLang(s, 'footer') === 'hi' ? `${s.shopName} के लिए` : `For ${s.shopName}`,
   };
 }
 
@@ -198,7 +205,7 @@ const FOOT = `</body></html>`;
 
 const ITEMS_THERMAL = `
 <table>
-<tr class="b"><td>Item</td><td class="r">Qty</td><td class="r">Rate</td><td class="r">Amt</td></tr>
+<tr class="b"><td>{{i_item}}</td><td class="r">{{i_qty}}</td><td class="r">{{i_rate}}</td><td class="r">{{i_amt}}</td></tr>
 {{#items}}{{#group_head}}<tr><td colspan="4" class="b" style="padding-top:5px">— {{group_head}} —</td></tr>{{/group_head}}<tr><td colspan="4">{{name}}{{#duration}} <span class="xs">({{duration}})</span>{{/duration}}</td></tr>
 <tr><td></td><td class="r">{{qty}}</td><td class="r">{{rate}}</td><td class="r">{{amount}}</td></tr>
 {{#note}}<tr><td colspan="4" class="xs">↳ {{note}}</td></tr>{{/note}}{{/items}}
@@ -206,19 +213,19 @@ const ITEMS_THERMAL = `
 
 const TOTALS_THERMAL = `
 <table class="sm">
-<tr><td>Subtotal</td><td class="r">{{subtotal}}</td></tr>
-{{#has_savings}}<tr><td>You saved</td><td class="r">-{{savings}}</td></tr>{{/has_savings}}
-<tr><td>CGST</td><td class="r">{{cgst}}</td></tr>
-<tr><td>SGST</td><td class="r">{{sgst}}</td></tr>
-<tr><td>Round off</td><td class="r">{{round_off}}</td></tr>
+<tr><td>{{t_subtotal}}</td><td class="r">{{subtotal}}</td></tr>
+{{#has_savings}}<tr><td>{{t_you_saved}}</td><td class="r">-{{savings}}</td></tr>{{/has_savings}}
+<tr><td>{{t_cgst}}</td><td class="r">{{cgst}}</td></tr>
+<tr><td>{{t_sgst}}</td><td class="r">{{sgst}}</td></tr>
+<tr><td>{{t_round_off}}</td><td class="r">{{round_off}}</td></tr>
 </table>
 <div class="hr"></div>
-<table><tr class="tot"><td>TOTAL</td><td class="r">{{total}}</td></tr></table>
-<table class="sm"><tr><td>Paid via</td><td class="r">{{pay_mode}}</td></tr>
-{{#tendered}}<tr><td>Tendered</td><td class="r">{{tendered}}</td></tr><tr><td>Change</td><td class="r">{{change}}</td></tr>{{/tendered}}
-{{#points_earned}}<tr><td>Points earned</td><td class="r">{{points_earned}}</td></tr>{{/points_earned}}</table>`;
+<table><tr class="tot"><td>{{t_total_caps}}</td><td class="r">{{total}}</td></tr></table>
+<table class="sm"><tr><td>{{t_paid_via}}</td><td class="r">{{pay_mode}}</td></tr>
+{{#tendered}}<tr><td>{{t_tendered}}</td><td class="r">{{tendered}}</td></tr><tr><td>{{t_change}}</td><td class="r">{{change}}</td></tr>{{/tendered}}
+{{#points_earned}}<tr><td>{{t_points_earned}}</td><td class="r">{{points_earned}}</td></tr>{{/points_earned}}</table>`;
 
-const UPI_BLOCK = `{{#upi_qr}}<div class="hr"></div><div class="c"><div class="b sm">SCAN TO PAY</div><img class="qr" src="{{upi_qr}}"/><div class="xs">{{upi_id}}</div></div>{{/upi_qr}}`;
+const UPI_BLOCK = `{{#upi_qr}}<div class="hr"></div><div class="c"><div class="b sm">{{t_scan_to_pay}}</div><img class="qr" src="{{upi_qr}}"/><div class="xs">{{upi_id}}</div></div>{{/upi_qr}}`;
 
 /* ── 21 built-in templates ──────────────────────────────────────── */
 
@@ -243,8 +250,8 @@ export const TEMPLATES: TemplateDef[] = [
 <div class="c b">{{shop_name}}</div><div class="c xs">{{phone}}</div>
 <div class="hr"></div><div class="xs">{{invoice_no}} · {{datetime}}</div><div class="hr"></div>
 {{#items}}<table class="xs"><tr><td>{{name}}</td></tr><tr><td>{{qty}} x {{rate}}</td><td class="r">{{amount}}</td></tr></table>{{/items}}
-<div class="hr"></div><table><tr class="tot"><td>TOTAL</td><td class="r">{{total}}</td></tr></table>
-<div class="xs">{{pay_mode}}{{#change}} · Change {{change}}{{/change}}</div>` + UPI_BLOCK + `
+<div class="hr"></div><table><tr class="tot"><td>{{t_total_caps}}</td><td class="r">{{total}}</td></tr></table>
+<div class="xs">{{pay_mode}}{{#change}} · {{t_change}} {{change}}{{/change}}</div>` + UPI_BLOCK + `
 <div class="hr"></div><div class="c xs">{{footer}}</div>` + FOOT,
   },
   {
@@ -253,17 +260,17 @@ export const TEMPLATES: TemplateDef[] = [
     html: HEAD('{{invoice_no}}', thermal('80mm')) + `
 <div class="c"><h1>{{shop_name}}</h1><div class="xs">{{address}}</div>
 <div class="xs">GSTIN {{gstin}}{{#fssai}} · FSSAI {{fssai}}{{/fssai}}</div></div>
-<div class="hr2"></div><div class="b c sm">TAX INVOICE</div><div class="hr"></div>
-<table class="xs"><tr><td>Bill</td><td class="r b">{{invoice_no}}</td></tr>
-<tr><td>Date</td><td class="r">{{datetime}}</td></tr><tr><td>Customer</td><td class="r">{{customer_name}}</td></tr></table>
+<div class="hr2"></div><div class="b c sm">{{i_tax_invoice}}</div><div class="hr"></div>
+<table class="xs"><tr><td>{{i_bill}}</td><td class="r b">{{invoice_no}}</td></tr>
+<tr><td>{{i_date}}</td><td class="r">{{datetime}}</td></tr><tr><td>{{i_customer}}</td><td class="r">{{customer_name}}</td></tr></table>
 <div class="hr"></div>
-<table class="xs"><tr class="b"><td>#</td><td>Item / HSN</td><td class="r">Qty</td><td class="r">Rate</td><td class="r">GST</td><td class="r">Amt</td></tr>
+<table class="xs"><tr class="b"><td>#</td><td>{{i_item_hsn}}</td><td class="r">Qty</td><td class="r">Rate</td><td class="r">{{t_gst}}</td><td class="r">Amt</td></tr>
 {{#items}}<tr><td>{{sr}}</td><td>{{name}}<br><span class="xs">{{hsn}}</span></td><td class="r">{{qty}}</td><td class="r">{{rate}}</td><td class="r">{{gst}}</td><td class="r">{{amount}}</td></tr>{{/items}}
 </table><div class="hr"></div>
-<table class="sm"><tr><td>Taxable value</td><td class="r">{{taxable}}</td></tr>
-<tr><td>CGST</td><td class="r">{{cgst}}</td></tr><tr><td>SGST</td><td class="r">{{sgst}}</td></tr>
-<tr><td>Round off</td><td class="r">{{round_off}}</td></tr></table>
-<div class="hr2"></div><table><tr class="tot"><td>TOTAL</td><td class="r">{{total}}</td></tr></table>
+<table class="sm"><tr><td>{{t_taxable_value}}</td><td class="r">{{taxable}}</td></tr>
+<tr><td>{{t_cgst}}</td><td class="r">{{cgst}}</td></tr><tr><td>{{t_sgst}}</td><td class="r">{{sgst}}</td></tr>
+<tr><td>{{t_round_off}}</td><td class="r">{{round_off}}</td></tr></table>
+<div class="hr2"></div><table><tr class="tot"><td>{{t_total_caps}}</td><td class="r">{{total}}</td></tr></table>
 <div class="xs">{{total_words}}</div>` + UPI_BLOCK + `<div class="hr"></div><div class="c xs">{{terms}}</div>` + FOOT,
   },
   {
@@ -274,8 +281,8 @@ export const TEMPLATES: TemplateDef[] = [
 <div class="hr"></div>
 {{#items}}<table><tr><td>{{name}} <span class="xs">x{{qty}}</span></td><td class="r">{{amount}}</td></tr></table>{{/items}}
 <div class="hr"></div>
-<table><tr><td class="sm">Tax incl.</td><td class="r sm">{{gst_total}}</td></tr>
-<tr class="tot"><td>Total</td><td class="r">{{total}}</td></tr></table>
+<table><tr><td class="sm">{{t_tax_incl}}</td><td class="r sm">{{gst_total}}</td></tr>
+<tr class="tot"><td>{{t_total}}</td><td class="r">{{total}}</td></tr></table>
 <div class="sm">{{pay_mode}}</div>` + UPI_BLOCK + `<div class="hr"></div><div class="xs">{{footer}}</div>` + FOOT,
   },
   {
@@ -294,35 +301,35 @@ export const TEMPLATES: TemplateDef[] = [
     html: HEAD('{{invoice_no}}', thermal('80mm')) + `
 <div class="c"><h1>{{shop_name}}</h1><div class="xs">{{address}}</div><div class="xs">{{phone}}</div></div>
 <div class="hr"></div>
-<table class="sm"><tr><td>Bill</td><td class="r b">{{invoice_no}}</td></tr>
-<tr><td>Type</td><td class="r">{{channel}}{{#table}} · Table {{table}}{{/table}}</td></tr>
-<tr><td>Time</td><td class="r">{{datetime}}</td></tr><tr><td>Steward</td><td class="r">{{staff}}</td></tr></table>
+<table class="sm"><tr><td>{{i_bill}}</td><td class="r b">{{invoice_no}}</td></tr>
+<tr><td>{{i_type}}</td><td class="r">{{channel}}{{#table}} · Table {{table}}{{/table}}</td></tr>
+<tr><td>{{i_time}}</td><td class="r">{{datetime}}</td></tr><tr><td>{{i_steward}}</td><td class="r">{{staff}}</td></tr></table>
 <div class="hr"></div>` + ITEMS_THERMAL + `<div class="hr"></div>
-<table class="sm"><tr><td>Subtotal</td><td class="r">{{subtotal}}</td></tr>
-<tr><td>Service charge</td><td class="r">{{service_charge}}</td></tr>
-<tr><td>Packaging</td><td class="r">{{packaging_charge}}</td></tr>
-<tr><td>Delivery</td><td class="r">{{delivery_charge}}</td></tr>
-<tr><td>GST</td><td class="r">{{gst_total}}</td></tr></table>
-<div class="hr2"></div><table><tr class="tot"><td>TOTAL</td><td class="r">{{total}}</td></tr></table>
-<div class="sm">Tip: ______________</div>` + UPI_BLOCK + `
-<div class="hr"></div><div class="c xs">{{footer}} · Do visit again!</div>` + FOOT,
+<table class="sm"><tr><td>{{t_subtotal}}</td><td class="r">{{subtotal}}</td></tr>
+<tr><td>{{t_service_charge}}</td><td class="r">{{service_charge}}</td></tr>
+<tr><td>{{t_packaging}}</td><td class="r">{{packaging_charge}}</td></tr>
+<tr><td>{{t_delivery_charge}}</td><td class="r">{{delivery_charge}}</td></tr>
+<tr><td>{{t_gst}}</td><td class="r">{{gst_total}}</td></tr></table>
+<div class="hr2"></div><table><tr class="tot"><td>{{t_total_caps}}</td><td class="r">{{total}}</td></tr></table>
+<div class="sm">{{t_tip}}: ______________</div>` + UPI_BLOCK + `
+<div class="hr"></div><div class="c xs">{{footer}} · {{f_do_visit_again}}</div>` + FOOT,
   },
   {
     id: 'thermal-pharmacy', name: 'Pharmacy Rx Bill', paper: '80mm', group: 'Thermal',
     desc: 'Batch, expiry and drug-licence details for medical stores.',
     html: HEAD('{{invoice_no}}', thermal('80mm')) + `
 <div class="c"><h1>{{shop_name}}</h1><div class="xs">{{address}}</div>
-<div class="xs">DL No: {{drug_license}} · GSTIN {{gstin}}</div></div>
-<div class="hr2"></div><div class="c b sm">RETAIL DRUG INVOICE</div><div class="hr"></div>
-<table class="xs"><tr><td>Bill</td><td class="r b">{{invoice_no}}</td></tr>
-<tr><td>Patient</td><td class="r">{{customer_name}}</td></tr>
-<tr><td>Date</td><td class="r">{{datetime}}</td></tr></table>
+<div class="xs">{{i_dl_no}}: {{drug_license}} · GSTIN {{gstin}}</div></div>
+<div class="hr2"></div><div class="c b sm">{{i_retail_drug_invoice}}</div><div class="hr"></div>
+<table class="xs"><tr><td>{{i_bill}}</td><td class="r b">{{invoice_no}}</td></tr>
+<tr><td>{{i_patient}}</td><td class="r">{{customer_name}}</td></tr>
+<tr><td>{{i_date}}</td><td class="r">{{datetime}}</td></tr></table>
 <div class="hr"></div>
-<table class="xs"><tr class="b"><td>Medicine</td><td class="r">Qty</td><td class="r">Rate</td><td class="r">Amt</td></tr>
+<table class="xs"><tr class="b"><td>{{i_medicine}}</td><td class="r">Qty</td><td class="r">Rate</td><td class="r">Amt</td></tr>
 {{#items}}<tr><td>{{name}}</td><td class="r">{{qty}}</td><td class="r">{{rate}}</td><td class="r">{{amount}}</td></tr>{{/items}}</table>
 <div class="hr"></div>` + TOTALS_THERMAL + UPI_BLOCK + `
-<div class="hr"></div><div class="xs">Not dispensed without a valid prescription. {{terms}}</div>
-<div class="c xs" style="margin-top:8px">Pharmacist signature: ____________</div>` + FOOT,
+<div class="hr"></div><div class="xs">{{f_rx_note}} {{terms}}</div>
+<div class="c xs" style="margin-top:8px">{{f_pharmacist_sign}}: ____________</div>` + FOOT,
   },
   {
     id: 'thermal-mithai', name: 'Mithai / Halwai 80mm', paper: '80mm', group: 'Thermal',
@@ -345,38 +352,38 @@ h1{font-size:15px;letter-spacing:.04em;text-transform:uppercase}
 <div class="xs">{{phone}}{{#phone2}} / {{phone2}}{{/phone2}}</div>
 {{#gstin}}<div class="xs b">GSTIN: {{gstin}}</div>{{/gstin}}
 {{#fssai}}<div class="xs">FSSAI: {{fssai}}</div>{{/fssai}}</div>
-<div class="hr2"></div><div class="lbl">INVOICE{{#copy_label}} · {{copy_label}}{{/copy_label}}</div><div class="hr2"></div>
-<table class="xs kv"><tr><td>Bill No : <b>{{invoice_no}}</b></td><td>Bill Date: {{date}}</td></tr>
-<tr><td>Bill Type: {{channel}}</td><td>Cashier: {{staff}}</td></tr>
-<tr><td>No of Items : {{item_count}}</td><td>Time : {{time}}</td></tr>
-<tr><td colspan="2">Customer: {{customer_name}}{{#customer_phone}} · {{customer_phone}}{{/customer_phone}}</td></tr></table>
+<div class="hr2"></div><div class="lbl">{{i_invoice_word}}{{#copy_label}} · {{copy_label}}{{/copy_label}}</div><div class="hr2"></div>
+<table class="xs kv"><tr><td>{{i_bill_no}} : <b>{{invoice_no}}</b></td><td>{{i_bill_date}}: {{date}}</td></tr>
+<tr><td>{{i_bill_type}}: {{channel}}</td><td>{{i_cashier}}: {{staff}}</td></tr>
+<tr><td>{{i_no_of_items}} : {{item_count}}</td><td>{{i_time}} : {{time}}</td></tr>
+<tr><td colspan="2">{{i_customer}}: {{customer_name}}{{#customer_phone}} · {{customer_phone}}{{/customer_phone}}</td></tr></table>
 <div class="hr"></div>
 <table class="it">
-<tr class="b xs"><td>DESCRIPTION</td><td class="r">QTY</td><td class="r">RATE</td><td class="r">AMOUNT</td></tr>
+<tr class="b xs"><td>{{i_description}}</td><td class="r">{{i_qty}}</td><td class="r">{{i_rate}}</td><td class="r">{{i_amount}}</td></tr>
 {{#items}}<tr><td class="nm">*{{name}}</td><td class="r">{{qty3}}</td><td class="r">{{rate}}</td><td class="r">{{amount}}</td></tr>
 <tr><td colspan="4" class="xs">{{#hsn}}HSN : {{hsn}} · {{/hsn}}GST {{gst}} · {{unit}}{{#note}} · {{note}}{{/note}}</td></tr>{{/items}}
 </table>
 <div class="hr"></div>
-<table class="sm kv"><tr><td>Net Qty : {{qty_total3}}</td><td>Bill Total : {{subtotal}}</td></tr>
-{{#has_savings}}<tr><td>Discount</td><td>-{{savings}}</td></tr>{{/has_savings}}
-<tr><td>Packing / Box</td><td>{{packaging_charge}}</td></tr>
-<tr><td>Round Off</td><td>{{round_off}}</td></tr></table>
+<table class="sm kv"><tr><td>{{t_net_qty}} : {{qty_total3}}</td><td>{{t_bill_total}} : {{subtotal}}</td></tr>
+{{#has_savings}}<tr><td>{{t_discount}}</td><td>-{{savings}}</td></tr>{{/has_savings}}
+<tr><td>{{t_packing_box}}</td><td>{{packaging_charge}}</td></tr>
+<tr><td>{{t_round_off}}</td><td>{{round_off}}</td></tr></table>
 <div class="hr2"></div>
-<table><tr class="pay"><td>Payable Amt</td><td class="r">{{total}}</td></tr></table>
+<table><tr class="pay"><td>{{t_payable_amt}}</td><td class="r">{{total}}</td></tr></table>
 <div class="xs">{{total_words}}</div>
 <div class="hr"></div>
-<table class="sm kv"><tr><td>Payment Mode- {{pay_mode}}</td><td>{{total}}</td></tr>
-<tr><td>Tax Detail</td><td>{{gst_total}}</td></tr>
-{{#tendered}}<tr><td>Tender Amount</td><td>{{tendered}}</td></tr><tr><td>Balance Amount</td><td>{{change}}</td></tr>{{/tendered}}
-{{#points_earned}}<tr><td>Points earned</td><td>{{points_earned}}</td></tr>{{/points_earned}}</table>
-{{#has_gst_summary}}<div class="hr"></div><div class="lbl">GST SUMMARY</div>
-<table class="gs"><tr><th>GST%</th><th>Taxable</th><th>CGST</th><th>SGST</th><th>Tax</th></tr>
+<table class="sm kv"><tr><td>{{t_payment_mode}}- {{pay_mode}}</td><td>{{total}}</td></tr>
+<tr><td>{{t_tax_detail}}</td><td>{{gst_total}}</td></tr>
+{{#tendered}}<tr><td>{{t_tender_amount}}</td><td>{{tendered}}</td></tr><tr><td>{{t_balance_amount}}</td><td>{{change}}</td></tr>{{/tendered}}
+{{#points_earned}}<tr><td>{{t_points_earned}}</td><td>{{points_earned}}</td></tr>{{/points_earned}}</table>
+{{#has_gst_summary}}<div class="hr"></div><div class="lbl">{{t_gst_summary}}</div>
+<table class="gs"><tr><th>{{t_gst}}%</th><th>{{t_taxable_word}}</th><th>{{t_cgst}}</th><th>{{t_sgst}}</th><th>{{t_tax}}</th></tr>
 {{#gst_summary}}<tr><td>OUT @{{rate}}</td><td class="r">{{taxable}}</td><td class="r">{{cgst}}</td><td class="r">{{sgst}}</td><td class="r">{{tax}}</td></tr>{{/gst_summary}}
-<tr class="b"><td>Total</td><td class="r">{{gst_sum_taxable}}</td><td class="r">{{gst_sum_cgst}}</td><td class="r">{{gst_sum_sgst}}</td><td class="r">{{gst_sum_tax}}</td></tr></table>{{/has_gst_summary}}
-{{#token_no}}<div class="tok"><div class="l">TOKEN NO.</div><div class="n">{{token_no}}</div></div>
-<div class="c xs">Token dikhakar counter se order collect karein.</div>{{/token_no}}` + UPI_BLOCK + `
+<tr class="b"><td>{{t_total}}</td><td class="r">{{gst_sum_taxable}}</td><td class="r">{{gst_sum_cgst}}</td><td class="r">{{gst_sum_sgst}}</td><td class="r">{{gst_sum_tax}}</td></tr></table>{{/has_gst_summary}}
+{{#token_no}}<div class="tok"><div class="l">{{f_token_no}}</div><div class="n">{{token_no}}</div></div>
+<div class="c xs">{{f_token_collect}}</div>{{/token_no}}` + UPI_BLOCK + `
 <div class="hr"></div>
-<div class="c b sm">**Thanks for your visit**</div><div class="c sm">***Have A Nice Day***</div>
+<div class="c b sm">**{{f_thanks_visit}}**</div><div class="c sm">***{{f_have_a_nice_day}}***</div>
 {{#website}}<div class="c xs">{{website}}</div>{{/website}}
 <div class="c xs" style="margin-top:2px">{{footer}}</div>
 {{#barcode}}<div class="c"><img src="{{barcode}}" style="height:38px"/></div>{{/barcode}}
@@ -387,21 +394,21 @@ h1{font-size:15px;letter-spacing:.04em;text-transform:uppercase}
     desc: 'Giant order number for counters and takeaway pickup.',
     html: HEAD('{{invoice_no}}', thermal('58mm', '.tok{font-size:56px;font-weight:900;text-align:center;line-height:1}')) + `
 <div class="c b">{{shop_name}}</div><div class="hr"></div>
-<div class="c xs">YOUR TOKEN</div><div class="tok">{{invoice_no}}</div>
-<div class="hr"></div><div class="c sm">{{item_count}} items · {{total}}</div>
+<div class="c xs">{{f_your_token}}</div><div class="tok">{{invoice_no}}</div>
+<div class="hr"></div><div class="c sm">{{item_count}} {{i_items_word}} · {{total}}</div>
 <div class="c xs">{{datetime}}</div><div class="hr"></div>
-<div class="c xs">Please keep this slip until your order is served.</div>` + FOOT,
+<div class="c xs">{{f_keep_slip}}</div>` + FOOT,
   },
   {
     id: 'thermal-gift', name: 'Gift Receipt', paper: '80mm', group: 'Thermal',
     desc: 'Items without prices — perfect for gifting and exchanges.',
     html: HEAD('{{invoice_no}}', thermal('80mm')) + `
 <div class="c"><h1>{{shop_name}}</h1><div class="xs">{{address}}</div></div>
-<div class="hr"></div><div class="c b">GIFT RECEIPT</div><div class="hr"></div>
+<div class="hr"></div><div class="c b">{{i_gift_receipt}}</div><div class="hr"></div>
 {{#items}}<div>• {{name}} <span class="xs">x{{qty}}</span></div>{{/items}}
 <div class="hr"></div>
-<table class="sm"><tr><td>Bill</td><td class="r">{{invoice_no}}</td></tr><tr><td>Date</td><td class="r">{{date}}</td></tr></table>
-<div class="hr"></div><div class="c xs">Exchangeable within 7 days with this receipt. {{footer}}</div>` + FOOT,
+<table class="sm"><tr><td>{{i_bill}}</td><td class="r">{{invoice_no}}</td></tr><tr><td>{{i_date}}</td><td class="r">{{date}}</td></tr></table>
+<div class="hr"></div><div class="c xs">{{f_exchange_note}} {{footer}}</div>` + FOOT,
   },
   {
     id: 'thermal-duplicate', name: 'Duplicate Copy', paper: '80mm', group: 'Thermal',
@@ -418,12 +425,12 @@ h1{font-size:15px;letter-spacing:.04em;text-transform:uppercase}
     desc: 'Huge scan-to-pay QR at the top for pay-after-order flows.',
     html: HEAD('{{invoice_no}}', thermal('80mm', 'img.qr{width:150px;height:150px}')) + `
 <div class="c"><h1>{{shop_name}}</h1></div>
-<div class="c b" style="font-size:19px">PAY {{total}}</div>
+<div class="c b" style="font-size:19px">{{t_pay}} {{total}}</div>
 {{#upi_qr}}<div class="c"><img class="qr" src="{{upi_qr}}"/><div class="sm b">{{upi_id}}</div>
-<div class="xs">Scan with any UPI app · GPay · PhonePe · Paytm</div></div>{{/upi_qr}}
+<div class="xs">{{t_scan_upi_apps}}</div></div>{{/upi_qr}}
 <div class="hr"></div><table class="sm"><tr><td class="b">{{invoice_no}}</td><td class="r">{{datetime}}</td></tr></table>
 <div class="hr"></div>` + ITEMS_THERMAL + `<div class="hr"></div>
-<table><tr class="tot"><td>TOTAL</td><td class="r">{{total}}</td></tr></table>
+<table><tr class="tot"><td>{{t_total_caps}}</td><td class="r">{{total}}</td></tr></table>
 <div class="hr"></div><div class="c xs">{{footer}}</div>` + FOOT,
   },
   {
@@ -433,8 +440,8 @@ h1{font-size:15px;letter-spacing:.04em;text-transform:uppercase}
 <div class="c"><h1>{{shop_name}}</h1><div class="xs">{{tagline}}</div></div>
 <div class="hr"></div><table class="sm"><tr><td>{{customer_name}}</td><td class="r">{{invoice_no}}</td></tr></table>
 <div class="hr"></div>` + ITEMS_THERMAL + `<div class="hr"></div>` + TOTALS_THERMAL + `
-<div class="pts"><div class="b">★ {{points_earned}} POINTS EARNED ★</div>
-{{#has_savings}}<div class="sm">You saved {{savings}} today!</div>{{/has_savings}}</div>` + UPI_BLOCK + `
+<div class="pts"><div class="b">★ {{points_earned}} {{t_points_earned_caps}} ★</div>
+{{#has_savings}}<div class="sm">{{you_saved_today}}</div>{{/has_savings}}</div>` + UPI_BLOCK + `
 <div class="hr"></div><div class="c xs">{{footer}}</div>` + FOOT,
   },
   {
@@ -445,33 +452,33 @@ h1{font-size:15px;letter-spacing:.04em;text-transform:uppercase}
   <div>{{#logo}}<img src="{{logo}}" style="height:46px"/>{{/logo}}<h1>{{shop_name}}</h1>
     <div class="muted">{{address}}<br>{{phone}} · {{email}}</div>
     <div class="muted">GSTIN: <b>{{gstin}}</b>{{#pan}} · PAN: {{pan}}{{/pan}}</div></div>
-  <div class="r"><div class="b" style="font-size:19px">TAX INVOICE</div>
+  <div class="r"><div class="b" style="font-size:19px">{{i_tax_invoice}}</div>
     <div class="muted">{{invoice_no}}<br>{{datetime}}</div>{{#copy_label}}<div class="b">{{copy_label}}</div>{{/copy_label}}</div>
 </div>
 <div style="display:flex;gap:12px;margin:12px 0">
-  <div class="box" style="flex:1"><div class="muted b">BILL TO</div><div class="b">{{customer_name}}</div><div class="muted">{{customer_phone}}</div></div>
-  <div class="box" style="flex:1"><div class="muted b">DETAILS</div><div>Channel: {{channel}}</div><div>Served by: {{staff}}</div></div>
+  <div class="box" style="flex:1"><div class="muted b">{{i_bill_to}}</div><div class="b">{{customer_name}}</div><div class="muted">{{customer_phone}}</div></div>
+  <div class="box" style="flex:1"><div class="muted b">{{i_details}}</div><div>{{i_channel_word}}: {{channel}}</div><div>{{i_served_by}}: {{staff}}</div></div>
 </div>
-<table><thead><tr><th>#</th><th>Description</th><th>HSN</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">GST</th><th class="r">Amount</th></tr></thead>
+<table><thead><tr><th>#</th><th>{{i_description}}</th><th>HSN</th><th class="r">{{i_qty}}</th><th class="r">{{i_rate}}</th><th class="r">{{t_gst}}</th><th class="r">{{i_amount}}</th></tr></thead>
 <tbody>{{#items}}{{#group_head}}<tr><td colspan="7" class="b" style="background:#f2f4f8">{{group_head}}</td></tr>{{/group_head}}<tr><td>{{sr}}</td><td>{{name}}{{#duration}} <span class="muted">({{duration}})</span>{{/duration}}</td><td>{{hsn}}</td><td class="r">{{qty}} {{unit}}</td><td class="r">{{rate}}</td><td class="r">{{gst}}</td><td class="r b">{{amount}}</td></tr>{{/items}}</tbody></table>
 <div style="display:flex;justify-content:space-between;margin-top:14px;gap:16px">
   <div style="flex:1">
-    <div class="box"><div class="b">Amount in words</div><div class="muted">{{total_words}}</div></div>
-    {{#upi_qr}}<div class="box" style="margin-top:8px;display:flex;gap:10px;align-items:center"><img class="qr" src="{{upi_qr}}"/><div><div class="b">Scan &amp; Pay</div><div class="muted">{{upi_id}}</div></div></div>{{/upi_qr}}
+    <div class="box"><div class="b">{{t_amount_in_words}}</div><div class="muted">{{total_words}}</div></div>
+    {{#upi_qr}}<div class="box" style="margin-top:8px;display:flex;gap:10px;align-items:center"><img class="qr" src="{{upi_qr}}"/><div><div class="b">{{t_scan_and_pay}}</div><div class="muted">{{upi_id}}</div></div></div>{{/upi_qr}}
   </div>
   <div style="width:270px">
     <table>
-      <tr><td>Subtotal</td><td class="r">{{subtotal}}</td></tr>
-      <tr><td>Discount</td><td class="r">-{{savings}}</td></tr>
-      <tr><td>Taxable value</td><td class="r">{{taxable}}</td></tr>
-      <tr><td>CGST</td><td class="r">{{cgst}}</td></tr>
-      <tr><td>SGST</td><td class="r">{{sgst}}</td></tr>
-      <tr><td>Round off</td><td class="r">{{round_off}}</td></tr>
-      <tr><td class="tot">TOTAL</td><td class="r tot">{{total}}</td></tr>
-      <tr><td>Paid via</td><td class="r">{{pay_mode}}</td></tr>
+      <tr><td>{{t_subtotal}}</td><td class="r">{{subtotal}}</td></tr>
+      <tr><td>{{t_discount}}</td><td class="r">-{{savings}}</td></tr>
+      <tr><td>{{t_taxable_value}}</td><td class="r">{{taxable}}</td></tr>
+      <tr><td>{{t_cgst}}</td><td class="r">{{cgst}}</td></tr>
+      <tr><td>{{t_sgst}}</td><td class="r">{{sgst}}</td></tr>
+      <tr><td>{{t_round_off}}</td><td class="r">{{round_off}}</td></tr>
+      <tr><td class="tot">{{t_total_caps}}</td><td class="r tot">{{total}}</td></tr>
+      <tr><td>{{t_paid_via}}</td><td class="r">{{pay_mode}}</td></tr>
     </table>
     <div style="margin-top:38px;text-align:center">{{#signature}}<img src="{{signature}}" style="height:40px"/>{{/signature}}
-      <div style="border-top:1px solid #333;padding-top:4px" class="muted">Authorised signatory</div></div>
+      <div style="border-top:1px solid #333;padding-top:4px" class="muted">{{f_authorised_signatory}}</div></div>
   </div>
 </div>
 <div class="muted" style="margin-top:14px;border-top:1px solid #e6e9ef;padding-top:8px">{{terms}}<br>{{footer}}</div>` + FOOT,
@@ -483,18 +490,18 @@ h1{font-size:15px;letter-spacing:.04em;text-transform:uppercase}
 <div class="hdr" style="display:flex;justify-content:space-between">
   <div><div style="font-size:24px;font-weight:800">{{shop_name}}</div><div class="muted">{{tagline}}</div>
   <div class="muted" style="margin-top:6px">{{address}}<br>{{phone}} · GSTIN {{gstin}}</div></div>
-  <div class="r"><div style="font-size:13px;letter-spacing:.2em">INVOICE</div>
+  <div class="r"><div style="font-size:13px;letter-spacing:.2em">{{i_invoice_word}}</div>
   <div style="font-size:20px;font-weight:800">{{invoice_no}}</div><div class="muted">{{datetime}}</div></div>
 </div>
-<div style="display:flex;gap:12px;margin:14px 0"><div class="box" style="flex:1"><div class="muted">Billed to</div><div class="b">{{customer_name}}</div><div class="muted">{{customer_phone}}</div></div>
-<div class="box" style="flex:1"><div class="muted">Payment</div><div class="b">{{pay_mode}}</div><div class="muted">{{channel}}</div></div>
-<div class="box" style="flex:1"><div class="muted">Total due</div><div class="tot">{{total}}</div></div></div>
-<table><thead><tr><th>Item</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">Amount</th></tr></thead>
+<div style="display:flex;gap:12px;margin:14px 0"><div class="box" style="flex:1"><div class="muted">{{i_billed_to}}</div><div class="b">{{customer_name}}</div><div class="muted">{{customer_phone}}</div></div>
+<div class="box" style="flex:1"><div class="muted">{{t_payment}}</div><div class="b">{{pay_mode}}</div><div class="muted">{{channel}}</div></div>
+<div class="box" style="flex:1"><div class="muted">{{t_total_due}}</div><div class="tot">{{total}}</div></div></div>
+<table><thead><tr><th>{{i_item}}</th><th class="r">{{i_qty}}</th><th class="r">{{i_rate}}</th><th class="r">{{i_amount}}</th></tr></thead>
 <tbody>{{#items}}<tr><td>{{name}}</td><td class="r">{{qty}}</td><td class="r">{{rate}}</td><td class="r">{{amount}}</td></tr>{{/items}}</tbody></table>
 <div style="display:flex;justify-content:flex-end;margin-top:12px"><table style="width:280px">
-<tr><td>Subtotal</td><td class="r">{{subtotal}}</td></tr><tr><td>GST</td><td class="r">{{gst_total}}</td></tr>
-<tr><td>Round off</td><td class="r">{{round_off}}</td></tr><tr><td class="tot">Total</td><td class="r tot">{{total}}</td></tr></table></div>
-{{#upi_qr}}<div style="margin-top:14px;display:flex;gap:10px;align-items:center"><img class="qr" src="{{upi_qr}}"/><div><div class="b">Scan to pay instantly</div><div class="muted">{{upi_id}}</div></div></div>{{/upi_qr}}
+<tr><td>{{t_subtotal}}</td><td class="r">{{subtotal}}</td></tr><tr><td>{{t_gst}}</td><td class="r">{{gst_total}}</td></tr>
+<tr><td>{{t_round_off}}</td><td class="r">{{round_off}}</td></tr><tr><td class="tot">{{t_total}}</td><td class="r tot">{{total}}</td></tr></table></div>
+{{#upi_qr}}<div style="margin-top:14px;display:flex;gap:10px;align-items:center"><img class="qr" src="{{upi_qr}}"/><div><div class="b">{{t_scan_to_pay_instantly}}</div><div class="muted">{{upi_id}}</div></div></div>{{/upi_qr}}
 <div class="muted" style="margin-top:16px">{{footer}}</div>` + FOOT,
   },
   {
@@ -504,13 +511,13 @@ h1{font-size:15px;letter-spacing:.04em;text-transform:uppercase}
 <div style="display:flex;justify-content:space-between;align-items:baseline">
   <h1 style="letter-spacing:-.02em">{{shop_name}}</h1><div class="muted">{{invoice_no}} · {{date}}</div></div>
 <div class="muted" style="margin-bottom:18px">{{address}} · {{phone}}</div>
-<div class="muted">Billed to</div><div class="b" style="font-size:15px;margin-bottom:12px">{{customer_name}}</div>
-<table><thead><tr><th>Description</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">Amount</th></tr></thead>
+<div class="muted">{{i_billed_to}}</div><div class="b" style="font-size:15px;margin-bottom:12px">{{customer_name}}</div>
+<table><thead><tr><th>{{i_description}}</th><th class="r">{{i_qty}}</th><th class="r">{{i_rate}}</th><th class="r">{{i_amount}}</th></tr></thead>
 <tbody>{{#items}}<tr><td>{{name}}</td><td class="r">{{qty}}</td><td class="r">{{rate}}</td><td class="r">{{amount}}</td></tr>{{/items}}</tbody></table>
 <div style="display:flex;justify-content:flex-end;margin-top:16px"><div style="width:240px">
-<div style="display:flex;justify-content:space-between"><span class="muted">Subtotal</span><span>{{subtotal}}</span></div>
-<div style="display:flex;justify-content:space-between"><span class="muted">Tax</span><span>{{gst_total}}</span></div>
-<div style="display:flex;justify-content:space-between;border-top:2px solid #111;margin-top:6px;padding-top:6px" class="tot"><span>Total</span><span>{{total}}</span></div>
+<div style="display:flex;justify-content:space-between"><span class="muted">{{t_subtotal}}</span><span>{{subtotal}}</span></div>
+<div style="display:flex;justify-content:space-between"><span class="muted">{{t_tax}}</span><span>{{gst_total}}</span></div>
+<div style="display:flex;justify-content:space-between;border-top:2px solid #111;margin-top:6px;padding-top:6px" class="tot"><span>{{t_total}}</span><span>{{total}}</span></div>
 </div></div>
 <div class="muted" style="margin-top:26px">{{total_words}}</div>
 <div class="muted" style="margin-top:26px">{{terms}}</div>` + FOOT,
@@ -521,13 +528,13 @@ h1{font-size:15px;letter-spacing:.04em;text-transform:uppercase}
     html: HEAD('Estimate {{invoice_no}}', a4()) + `
 <div style="display:flex;justify-content:space-between;border-bottom:2px solid #111;padding-bottom:8px">
 <div><h1>{{shop_name}}</h1><div class="muted">{{address}}<br>{{phone}}</div></div>
-<div class="r"><div class="b" style="font-size:18px">ESTIMATE</div><div class="muted">{{invoice_no}}<br>{{date}}</div></div></div>
-<div class="box" style="margin:12px 0"><div class="muted">Prepared for</div><div class="b">{{customer_name}}</div></div>
-<table><thead><tr><th>#</th><th>Item</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">Amount</th></tr></thead>
+<div class="r"><div class="b" style="font-size:18px">{{i_estimate}}</div><div class="muted">{{invoice_no}}<br>{{date}}</div></div></div>
+<div class="box" style="margin:12px 0"><div class="muted">{{i_prepared_for}}</div><div class="b">{{customer_name}}</div></div>
+<table><thead><tr><th>#</th><th>{{i_item}}</th><th class="r">{{i_qty}}</th><th class="r">{{i_rate}}</th><th class="r">{{i_amount}}</th></tr></thead>
 <tbody>{{#items}}<tr><td>{{sr}}</td><td>{{name}}</td><td class="r">{{qty}}</td><td class="r">{{rate}}</td><td class="r">{{amount}}</td></tr>{{/items}}</tbody></table>
 <div style="display:flex;justify-content:flex-end;margin-top:12px"><table style="width:260px">
-<tr><td class="tot">Estimated total</td><td class="r tot">{{total}}</td></tr></table></div>
-<div class="box muted" style="margin-top:16px">This is an estimate, not a tax invoice. Prices valid for 7 days and subject to stock availability.<br>{{terms}}</div>` + FOOT,
+<tr><td class="tot">{{t_estimated_total}}</td><td class="r tot">{{total}}</td></tr></table></div>
+<div class="box muted" style="margin-top:16px">{{f_estimate_note}}<br>{{terms}}</div>` + FOOT,
   },
   {
     id: 'a4-delivery', name: 'A4 Delivery Challan', paper: 'A4', group: 'Specialised',
@@ -535,15 +542,15 @@ h1{font-size:15px;letter-spacing:.04em;text-transform:uppercase}
     html: HEAD('Challan {{invoice_no}}', a4()) + `
 <div style="display:flex;justify-content:space-between;border-bottom:2px solid #111;padding-bottom:8px">
 <div><h1>{{shop_name}}</h1><div class="muted">{{phone}} · {{gstin}}</div></div>
-<div class="r"><div class="b" style="font-size:18px">DELIVERY CHALLAN</div><div class="muted">{{invoice_no}} · {{datetime}}</div></div></div>
+<div class="r"><div class="b" style="font-size:18px">{{i_delivery_challan}}</div><div class="muted">{{invoice_no}} · {{datetime}}</div></div></div>
 <div style="display:flex;gap:12px;margin:12px 0">
-<div class="box" style="flex:1"><div class="muted b">DELIVER TO</div><div class="b">{{customer_name}}</div><div>{{customer_phone}}</div><div class="muted">{{note}}</div></div>
-<div class="box" style="flex:1"><div class="muted b">DISPATCH</div><div>Channel: {{channel}}</div><div>Packed by: {{staff}}</div><div>Items: {{item_count}} · Qty: {{qty_total}}</div></div></div>
-<table><thead><tr><th>#</th><th>Item</th><th class="r">Qty</th></tr></thead>
+<div class="box" style="flex:1"><div class="muted b">{{i_deliver_to}}</div><div class="b">{{customer_name}}</div><div>{{customer_phone}}</div><div class="muted">{{note}}</div></div>
+<div class="box" style="flex:1"><div class="muted b">{{i_dispatch}}</div><div>{{i_channel_word}}: {{channel}}</div><div>{{i_packed_by}}: {{staff}}</div><div>{{i_items_word}}: {{item_count}} · {{i_qty}}: {{qty_total}}</div></div></div>
+<table><thead><tr><th>#</th><th>{{i_item}}</th><th class="r">{{i_qty}}</th></tr></thead>
 <tbody>{{#items}}<tr><td>{{sr}}</td><td>{{name}}</td><td class="r">{{qty}} {{unit}}</td></tr>{{/items}}</tbody></table>
 <div style="display:flex;justify-content:space-between;margin-top:50px" class="muted">
-<div style="border-top:1px solid #333;padding-top:4px;width:200px;text-align:center">Receiver signature</div>
-<div style="border-top:1px solid #333;padding-top:4px;width:200px;text-align:center">For {{shop_name}}</div></div>` + FOOT,
+<div style="border-top:1px solid #333;padding-top:4px;width:200px;text-align:center">{{f_receiver_sign}}</div>
+<div style="border-top:1px solid #333;padding-top:4px;width:200px;text-align:center">{{for_shop}}</div></div>` + FOOT,
   },
   {
     id: 'kot-kitchen', name: 'Kitchen KOT', paper: '80mm', group: 'Specialised',
@@ -555,8 +562,8 @@ h1{font-size:15px;letter-spacing:.04em;text-transform:uppercase}
 <div class="c xs">{{datetime}} · {{staff}}</div>
 <div class="hr2"></div>
 {{#items}}<div class="it">{{qty}} × {{name}}</div>{{#note}}<div class="sm">↳ {{note}}</div>{{/note}}{{/items}}
-<div class="hr2"></div><div class="c sm">{{item_count}} items · {{qty_total}} qty</div>
-{{#note}}<div class="sm">Order note: {{note}}</div>{{/note}}` + FOOT,
+<div class="hr2"></div><div class="c sm">{{item_count}} {{i_items_word}} · {{qty_total}} {{i_qty}}</div>
+{{#note}}<div class="sm">{{f_order_note}}: {{note}}</div>{{/note}}` + FOOT,
   },
   {
     id: 'label-shelf', name: 'Shelf / Price Label', paper: '58mm', group: 'Specialised',
@@ -569,17 +576,17 @@ h1{font-size:15px;letter-spacing:.04em;text-transform:uppercase}
     id: 'thermal-eod', name: 'Day Close (Z-Report)', paper: '80mm', group: 'Specialised',
     desc: 'End-of-day summary layout for the cash drawer reconciliation.',
     html: HEAD('Z-Report', thermal('80mm')) + `
-<div class="c"><h1>{{shop_name}}</h1><div class="b">DAY CLOSE / Z-REPORT</div><div class="xs">{{datetime}}</div></div>
+<div class="c"><h1>{{shop_name}}</h1><div class="b">{{i_day_close}}</div><div class="xs">{{datetime}}</div></div>
 <div class="hr2"></div>
-<table class="sm"><tr><td>Reference bill</td><td class="r">{{invoice_no}}</td></tr>
-<tr><td>Cashier</td><td class="r">{{staff}}</td></tr></table>
+<table class="sm"><tr><td>{{i_reference_bill}}</td><td class="r">{{invoice_no}}</td></tr>
+<tr><td>{{i_cashier}}</td><td class="r">{{staff}}</td></tr></table>
 <div class="hr"></div>
 {{#items}}<table class="sm"><tr><td>{{name}}</td><td class="r">{{qty}}</td><td class="r">{{amount}}</td></tr></table>{{/items}}
 <div class="hr"></div>
-<table class="sm"><tr><td>Gross sales</td><td class="r">{{subtotal}}</td></tr>
-<tr><td>Discounts</td><td class="r">-{{savings}}</td></tr><tr><td>Tax collected</td><td class="r">{{gst_total}}</td></tr></table>
-<div class="hr2"></div><table><tr class="tot"><td>NET</td><td class="r">{{total}}</td></tr></table>
-<div class="hr"></div><div class="c xs">Signature: ________________</div>` + FOOT,
+<table class="sm"><tr><td>{{t_gross_sales}}</td><td class="r">{{subtotal}}</td></tr>
+<tr><td>{{t_discounts}}</td><td class="r">-{{savings}}</td></tr><tr><td>{{t_tax_collected}}</td><td class="r">{{gst_total}}</td></tr></table>
+<div class="hr2"></div><table><tr class="tot"><td>{{t_net}}</td><td class="r">{{total}}</td></tr></table>
+<div class="hr"></div><div class="c xs">{{f_signature}}: ________________</div>` + FOOT,
   },
 ];
 

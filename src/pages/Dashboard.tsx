@@ -13,6 +13,9 @@ import { money, moneyShort, num, rangeFor, ago, cx } from '@/lib/format';
 import { stockState, expiryBuckets } from '@/lib/calc';
 import { salesInRange, dailySeries, paymentMix as paymentMixOf, hourlyTotals, topProducts as topProductsOf } from '@/lib/analytics';
 import { Card, Stat, SectionTitle, Tabs, Badge, Empty, CountUp } from '@/components/ui';
+import { healthData, healthScore, healthNudges } from '@/lib/health';
+import { useT } from '@/lib/i18n';
+import { HeartPulse, ArrowRight } from 'lucide-react';
 import { useCatalog } from '@/hooks/useCatalog';
 import { useSettings, useShop } from '@/store/settings';
 import { screenAllowed } from '@/lib/systems';
@@ -23,6 +26,7 @@ import { toast } from '@/store/ui';
 import { Send, ShieldAlert } from 'lucide-react';
 
 export default function Dashboard() {
+  const tt = useT();
   const ct = useChartTheme();
   // Pie ke pehle rang theme tokens se (brand/brand2/ok/warn/bad) — accent
   // ya theme badle to chart bhi saath badalta hai; aakhri lime data-rang hai.
@@ -94,6 +98,18 @@ export default function Dashboard() {
   const topProducts = useMemo(() => topProductsOf(inRange as any, 6), [inRange]);
 
   const hourly = useMemo(() => hourlyTotals(inRange as any), [inRange]);
+
+  // Business Health — lib/health.ts ka ek hi hisaab (Insights page se
+  // bilkul wahi score; do jagah do number kabhi nahi).
+  const health = useMemo(() => healthData({
+    sales: sales as any, products: products as any, customers: customers as any,
+    expenses: expenses as any, expiryAlertDays: s.expiryAlertDays,
+  }), [sales, products, customers, expenses, s.expiryAlertDays]);
+  const hScore = healthScore(health);
+  const hNudges = healthNudges(health, {
+    loyaltyEnabled: s.loyaltyEnabled,
+    fmt: (n) => money(n, s.currency), fmtShort: (n) => moneyShort(n, s.currency),
+  });
 
   const lowStock = products.filter((p: any) => stockState(p) === 'low');
   const outStock = products.filter((p: any) => stockState(p) === 'out');
@@ -189,13 +205,52 @@ export default function Dashboard() {
         <span className="ml-auto hidden text-[11px] text-ink3 sm:block">Munafa = bill profit − aaj ke expenses</span>
       </div>
 
+      <Card>
+        <div className="flex flex-wrap items-start gap-4">
+          <div className="relative grid h-20 w-20 shrink-0 place-items-center">
+            <svg viewBox="0 0 100 100" className="absolute inset-0 -rotate-90">
+              <circle cx="50" cy="50" r="42" fill="none" stroke="currentColor" strokeWidth="9" className="text-surface2" />
+              <circle cx="50" cy="50" r="42" fill="none" strokeWidth="9" strokeLinecap="round"
+                stroke={hScore >= 80 ? ct.ok : hScore >= 60 ? ct.warn : ct.bad}
+                strokeDasharray={`${(hScore / 100) * 264} 264`} />
+            </svg>
+            <div className="text-center">
+              <p className={cx('text-xl font-extrabold', hScore >= 80 ? 'text-ok' : hScore >= 60 ? 'text-warn' : 'text-bad')}>{hScore}</p>
+              <p className="text-[8px] uppercase tracking-wide text-ink3">health</p>
+            </div>
+          </div>
+          <div className="min-w-0 flex-1">
+            <SectionTitle title="Business Health" sub="Score aur salah — aapke asal data se, har salah ke saath seedha link"
+              right={<Link to="/insights" className="text-[11px] font-bold text-brand">Poora Insights →</Link>} />
+            {hNudges.length === 0 ? (
+              <p className="flex items-center gap-1.5 text-xs text-ok"><HeartPulse size={14} /> Sab badhiya chal raha hai — koi salah nahi.</p>
+            ) : (
+              <div className="grid gap-1.5 lg:grid-cols-2">
+                {hNudges.slice(0, 4).map((n) => (
+                  <Link key={n.id} to={n.to}
+                    className={cx('flex items-center gap-2 rounded-xl border px-3 py-2 transition hover:border-brand/40',
+                      n.severity === 'critical' ? 'border-bad/30 bg-bad/5' : n.severity === 'warn' ? 'border-warn/30 bg-warn/5' : 'border-line')}>
+                    <span className={cx('h-2 w-2 shrink-0 rounded-full', n.severity === 'critical' ? 'bg-bad' : n.severity === 'warn' ? 'bg-warn' : 'bg-brand')} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-xs font-bold text-ink">{n.title}</span>
+                      <span className="block truncate text-[11px] text-ink3">{n.body}</span>
+                    </span>
+                    <span className="flex shrink-0 items-center gap-0.5 text-[11px] font-bold text-brand">{n.actionLabel} <ArrowRight size={11} /></span>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </Card>
+
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Revenue" value={moneyShort(revenue, s.currency)} icon={<IndianRupee size={16} />}
+        <Stat label={tt('Revenue')} value={moneyShort(revenue, s.currency)} icon={<IndianRupee size={16} />}
           sub={<span className={cx('inline-flex items-center gap-0.5 font-bold', growth >= 0 ? 'text-ok' : 'text-bad')}>
             {growth >= 0 ? <ArrowUpRight size={12} /> : <ArrowDownRight size={12} />}{Math.abs(growth).toFixed(1)}% vs prev</span>} />
         <Stat label="Gross Profit" value={moneyShort(profit, s.currency)} tone="ok" icon={<TrendingUp size={16} />} sub={`${revenue ? ((profit / revenue) * 100).toFixed(1) : 0}% margin`} />
         <Stat label="Orders" value={num(orders)} icon={<ShoppingBag size={16} />} sub={`AOV ${money(aov, s.currency)}`} />
-        <Stat label="Expenses" value={moneyShort(expenseTotal, s.currency)} tone="warn" icon={<Percent size={16} />} sub={`Net ${moneyShort(profit - expenseTotal, s.currency)}`} />
+        <Stat label={tt('Expenses')} value={moneyShort(expenseTotal, s.currency)} tone="warn" icon={<Percent size={16} />} sub={`Net ${moneyShort(profit - expenseTotal, s.currency)}`} />
       </div>
 
       <div className="grid gap-3 lg:grid-cols-3">
