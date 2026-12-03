@@ -175,7 +175,9 @@ describe('jhutha pass band — custompay / sms / gsp / telegram / db', () => {
   it('db-supabase: table baki ho to SETUP (fail nahi), URL galat to NOTFOUND, key mana kare to AUTH', async () => {
     const def = integrationById('db-supabase')!;
     const cfg = { url: 'https://abc.supabase.co', anonKey: 'anon-key' };
-    // Naya project: root (URL+key) sahi, table abhi nahi bana → SETUP
+    // Naya project: key sahi, table abhi nahi bana → SETUP (faisla table
+    // wale pate se banta hai — root pata publishable key par hamesha 401
+    // deta hai, isliye test use kabhi key-parakh ke liye nahi bulata)
     vi.stubGlobal('fetch', vi.fn(async (url: any) => String(url).endsWith('/rest/v1/')
       ? jsonRes(200, {})
       : jsonRes(404, { code: 'PGRST205', message: "Could not find the table 'public.swiftpos_sync' in the schema cache" })));

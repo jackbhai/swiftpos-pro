@@ -2,12 +2,18 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { getAdapter, SUPABASE_SQL, type CloudConfig } from '../src/lib/cloud/providers';
 import { integrationById } from '../src/lib/integrations';
 
-/* In-memory Supabase (PostgREST) stub — asal server jitna SAKHT:
- * - `apikey` header me project ki asal key na ho to 401 (gateway wali jaanch)
- * - `Authorization: Bearer` me JWT ke alawa kuch bhi (khaas taur par
- *   sb_publishable_ key) aye to PostgREST use JWT samajh kar verify karta
- *   hai → 401, apikey sahi hone ke bawjood. YAHI asal jad thi jo owner ko
- *   mili — purana naram stub ise pakad hi nahi sakta tha.
+/* In-memory Supabase (PostgREST) stub — asal server ki nakal, live
+ * parakh (Dec 2026) se sabit bartav ke saath:
+ * - ROOT pata (/rest/v1/): publishable key yahan HAMESHA 401 khati hai —
+ *   "Secret API key required — Only secret API keys can be used for this
+ *   endpoint" — sahi key par bhi (Supabase ne root ko secret-only kar
+ *   diya hai). Bina apikey ke "No API key found in request".
+ *   YAHI asal jad thi: purana test root se key parkhta tha, isliye sahi
+ *   key bhi AUTH dikhti thi.
+ * - TABLE wala pata: yahi asal parakh hai. `apikey` me galat key → 401;
+ *   `Authorization: Bearer` me non-JWT (sb_ key) aye to PostgREST JWT
+ *   verify karke 401 deta hai (PGRST301) — table par dono headers wala
+ *   roop bhi asal me chalta hai, par Bearer wali sakhti yahan band hai.
  * - table na bana ho to table wali har call par 404 + PGRST205
  * - "SQL chalana" = state.tableExists = true karna (stub par table banana) */
 const GOOD_KEY = 'sb_publishable_goodkey';
@@ -22,14 +28,22 @@ function makeSupabaseStub() {
   const fetchStub = vi.fn(async (url: any, init?: any) => {
     const u = String(url);
     const key = init?.headers?.apikey || '';
-    if (key !== GOOD_KEY && key !== LEGACY_KEY) return res(401, { message: 'Invalid API key' });
     const auth = init?.headers?.Authorization || init?.headers?.authorization || '';
+    if (u.endsWith('/rest/v1/')) {
+      // Root pata — bilkul asal server jaisa (upar wala note dekho).
+      if (!key) return res(401, { message: 'No API key found in request' });
+      if (key === GOOD_KEY) return res(401, { message: 'Secret API key required — Only secret API keys can be used for this endpoint.' });
+      if (key !== LEGACY_KEY) return res(401, { message: 'Invalid API key' });
+      if (auth && auth !== `Bearer ${LEGACY_KEY}`) return res(401, { code: 'PGRST301', message: 'JWSError: invalid token' });
+      return res(200, { paths: [] });
+    }
+    // Table wala pata (aur baaki saare pate): key ki asal jaanch yahan.
+    if (key !== GOOD_KEY && key !== LEGACY_KEY) return res(401, { message: 'Invalid API key' });
     if (auth) {
       // PostgREST: Bearer token = JWT mankar verify. Legacy JWT pass,
       // sb_ key (ya koi bhi non-JWT) → 401, bilkul asal server ki tarah.
       if (auth !== `Bearer ${LEGACY_KEY}`) return res(401, { code: 'PGRST301', message: 'JWSError: invalid token' });
     }
-    if (u.endsWith('/rest/v1/')) return res(200, { paths: [] });
     if (u.includes('/rest/v1/swiftpos_sync')) {
       if (!state.tableExists) return res(404, { code: 'PGRST205', message: "Could not find the table 'public.swiftpos_sync' in the schema cache" });
       if ((init?.method || 'GET') === 'POST') {
@@ -96,6 +110,57 @@ describe('supabase connection test — teen haalatein', () => {
     const def = integrationById('db-supabase')!;
     const r = await def.test({ url: 'https://fresh.supabase.co', anonKey: GOOD_KEY });
     expect(r.ok).toBe(false); expect(r.code).toBe('SETUP');
+  });
+});
+
+describe('root-401 wali asal jad — regression band (live parakh se sabit)', () => {
+  it('stub ka root pata publishable key par asal server ki tarah hamesha 401 "Secret API key required" deta hai', async () => {
+    const { fetchStub } = makeSupabaseStub();
+    const r: any = await fetchStub('https://fresh.supabase.co/rest/v1/', { headers: { apikey: GOOD_KEY } });
+    expect(r.status).toBe(401);
+    expect(JSON.parse(await r.text()).message).toContain('Secret API key required');
+    const r2: any = await fetchStub('https://fresh.supabase.co/rest/v1/', { headers: { Authorization: `Bearer ${GOOD_KEY}` } });
+    expect(r2.status).toBe(401);
+    expect(JSON.parse(await r2.text()).message).toContain('No API key found');
+  });
+
+  it('usi stub par test Connected deta hai — faisla table se banta hai, root ko test bulata hi nahi', async () => {
+    const { state, fetchStub } = makeSupabaseStub();
+    state.tableExists = true;
+    vi.stubGlobal('fetch', fetchStub);
+    const ad = getAdapter('supabase')!;
+    const r = await ad.test(sbCfg());
+    expect(r.ok).toBe(true);
+    // Regression band: purana test root ke 401 se AUTH bana deta tha.
+    // Ab root wala pata test me istemal hi nahi hona chahiye.
+    expect(fetchStub.mock.calls.length).toBeGreaterThan(0);
+    for (const call of fetchStub.mock.calls) {
+      expect(String(call[0]).endsWith('/rest/v1/')).toBe(false);
+      expect(String(call[0])).toContain('/rest/v1/swiftpos_sync');
+    }
+  });
+
+  it('table par asal key-nakaarna ("No API key found") → AUTH hi rehta hai', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({
+      ok: false, status: 401,
+      text: async () => JSON.stringify({ message: 'No API key found in request' }),
+      json: async () => ({ message: 'No API key found in request' }),
+    })));
+    const ad = getAdapter('supabase')!;
+    const r = await ad.test(sbCfg());
+    expect(r.ok).toBe(false); expect(r.code).toBe('AUTH');
+  });
+
+  it('table par "Secret API key required" wala 401 → AUTH kabhi nahi banta', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({
+      ok: false, status: 401,
+      text: async () => JSON.stringify({ message: 'Secret API key required — Only secret API keys can be used for this endpoint.' }),
+      json: async () => ({}),
+    })));
+    const ad = getAdapter('supabase')!;
+    const r = await ad.test(sbCfg());
+    expect(r.ok).toBe(false);
+    expect(r.code).not.toBe('AUTH');
   });
 });
 

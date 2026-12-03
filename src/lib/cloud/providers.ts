@@ -217,31 +217,41 @@ const supabase: Adapter = {
       ? 'Key Publishable hai, par Supabase server ne mana kar diya (401). Key galat hona zaroori nahi — ye do jaanch kijiye: (1) Supabase dashboard me ye project "Active" hai na? Paused project ki key kaam nahi karti — project kholte hi restore ho jata hai. (2) URL aur key EK HI project ke hain na? Dono Settings → API wale page se dobara copy kijiye. Pakka kijiye key "Publishable" wali hi hai, "Secret" wali nahi.'
       : 'Key sahi nahi hai — Supabase ne mana kar diya. Publishable / anon key dobara copy karke daliye (service_role / Secret wali nahi).';
     try {
-      // Kadam 1 — URL + key ki asal jaanch (REST root). Key galat ho to
-      // Supabase yahin 401/403 deta hai; project hi na ho to root bhi
-      // nahi milta. Isse "key galat" aur "table baki hai" alag pehchane
-      // jate hain — naya project hote hi har user dusri haalat me hota hai.
-      let rootOk = false;
-      try {
-        const root = await fetch(`${base}/rest/v1/`, { headers: sbHeaders(cfg) });
-        if (root.status === 401 || root.status === 403) return { ok: false, message: authMsg, code: 'AUTH' };
-        rootOk = root.ok;
-      } catch { /* root jaanch na ho payi to table wali jaanch hi faisla karegi */ }
-      // Kadam 2 — table hai ya abhi banana baki hai.
+      // Key ki parakh SIRF asal table wale pate se hoti hai — REST root
+      // (/rest/v1/) se KABHI nahi. Live Supabase project par fetch se
+      // sabit (Dec 2026): root pata publishable key par hamesha 401 deta
+      // hai — "Secret API key required — Only secret API keys can be used
+      // for this endpoint" — sahi key par bhi, kyunki Supabase ne root
+      // (OpenAPI) pate ko sirf secret keys ke liye band kar diya hai.
+      // Pichla test root ke 401 ko AUTH bana deta tha, isliye owner ki
+      // bilkul sahi key "galat" dikhti thi. Table wale pate par wahi key
+      // bilkul chalti hai (apikey-only bhi, dono headers ke saath bhi) —
+      // isliye teeno haalatein (Connected / SETUP / AUTH) ab table ke
+      // jawab se hi banti hain.
       const r = await fetch(`${base}/rest/v1/swiftpos_sync?select=id&limit=1`, { headers: sbHeaders(cfg) });
       if (r.ok) return { ok: true, message: 'Supabase table mil gaya ' };
-      if (r.status === 401 || r.status === 403) return { ok: false, message: authMsg, code: 'AUTH' };
+      const txt = await r.text().catch(() => '');
       if (r.status === 404) {
-        const txt = await r.text().catch(() => '');
-        // Table gayab ke pakke chinh: Postgres 42P01 / PostgREST PGRST205,
-        // ya root jaanch pass (URL + key pehle hi sabit). Dono me ye
-        // "galti" nahi — ek baar ka setup baki hai (code SETUP).
-        if (rootOk || /42P01|PGRST205|swiftpos_sync/i.test(txt)) {
+        // Table gayab ke pakke chinh: Postgres 42P01 / PostgREST PGRST205.
+        // Ye "galti" nahi — ek baar ka setup baki hai (code SETUP).
+        if (/42P01|PGRST205|swiftpos_sync/i.test(txt)) {
           return { ok: false, code: 'SETUP', message: 'URL aur key bilkul sahi hain — bas ek kadam baki hai: table `swiftpos_sync` banana hai. App khud table nahi bana sakta (uske liye Supabase ka SQL Editor chahiye) — neeche diya SQL wahan ek baar chalaiye, phir yahan "Phir se test karo" dabaiye.' };
         }
+        // Table-chinh ke bina 404 = is pate par project hi nahi mila
+        // (galat ref/host) — NOTFOUND wali imaandaar haalat.
         return { ok: false, message: 'Is URL par Supabase project nahi mila — Project URL dobara check kijiye (Supabase → Settings → API wala).', code: '404' };
       }
-      const txt = await r.text();
+      if (r.status === 401 || r.status === 403) {
+        // "Secret API key required" wala 401 kisi pate ki pabandi hai,
+        // key ke galat hone ka saboot NAHI — use AUTH kabhi mat banao
+        // (root par to har sahi publishable key yahi khati hai).
+        if (/secret api key required/i.test(txt)) {
+          return { ok: false, code: 'SERVER', message: 'Supabase server ne is pate par publishable key se jaanch karne se mana kar diya (401) — ye key ki galti nahi hai. Project dashboard me "Active" hai na, dekhiye aur thodi der baad phir test kijiye.' };
+        }
+        // Table wale pate par asal key-nakaarna ("No API key found",
+        // invalid key/JWT) — yahi asal AUTH hai.
+        return { ok: false, message: authMsg, code: 'AUTH' };
+      }
       return { ok: false, message: txt.slice(0, 200) || `HTTP ${r.status}`, code: String(r.status) };
     } catch (e) { return { ok: false, message: err(e), code: 'NETWORK' }; }
   },
