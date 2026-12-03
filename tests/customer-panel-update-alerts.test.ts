@@ -202,7 +202,7 @@ describe('Hissa 4 — Alerts: har ginati asal data se', () => {
   it('update sabse pehle; taaza backup par backup alert nahi', () => {
     const inp = baseInput();
     inp.hasUpdate = true;
-    inp.lastBackup = Date.now();
+    inp.lastBackup = inp.now;
     const alerts = buildAlerts(inp);
     expect(alerts[0].kind).toBe('update');
     expect(alerts.find((a) => a.kind === 'backup')).toBeUndefined();
@@ -210,7 +210,7 @@ describe('Hissa 4 — Alerts: har ginati asal data se', () => {
 
   it('purana backup (7+ din) → alert dinon ki ginati ke saath', () => {
     const inp = baseInput();
-    inp.lastBackup = Date.now() - 9 * dayMs;
+    inp.lastBackup = inp.now - 9 * dayMs; // inp.now se bandha — taaza Date.now() se ms-race me ginati 8 ho jati thi
     const b = buildAlerts(inp).find((a) => a.kind === 'backup')!;
     expect(b.count).toBe(9);
   });

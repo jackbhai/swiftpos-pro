@@ -174,7 +174,11 @@ describe('Hissa 2.2 — Health score + nudges (lib/health)', () => {
       couponValue: 0, taxable: total, gstAmount: 0, roundOff: 0, total, profit: total * 0.3,
       payMode: 'cash', status: 'completed',
     } as Sale);
-    const sales = [mkSale(now - 864e5, 1000), mkSale(now - 3600e3, 200)]; // kal 1000, aaj 200
+    // Bikri ke ts din-kinare se bandhe hain (aaj 01:00 / kal 23:00) — ghante-ke-hisab
+    // wale offset (now-1h) aadhi-raat ke baad wali ghadi me "kal" me fisal jate the.
+    const dayStart = new Date(now); dayStart.setHours(0, 0, 0, 0);
+    const t0 = dayStart.getTime();
+    const sales = [mkSale(t0 - 3600e3, 1000), mkSale(t0 + 3600e3, 200)]; // kal 1000, aaj 200
     const products = [{ id: 'p1', name: 'Oil', active: true, trackStock: true, stock: 1, lowStock: 3, cost: 50, price: 90 }] as any;
     const customers = [{ id: 'c1', name: 'Due Wala', credit: 5000, visits: 3 }] as any;
     const d = healthData({ sales, products, customers, expenses: [], expiryAlertDays: 30, now });

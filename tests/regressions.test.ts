@@ -38,7 +38,9 @@ describe('-0 currency formatting', () => {
 });
 
 describe('dashboard chart aggregation (shared with Reports)', () => {
-  const now = Date.now();
+  // Now ko din ke beech (12:00) bandha — aadhi-raat ke turant baad ki ghadi me
+  // now-1000 wali bikri "kal" ki bucket me fisal jati thi.
+  const now = (() => { const d = new Date(); d.setHours(12, 0, 0, 0); return d.getTime(); })();
   const sales = [
     mkSale({ ts: now - 1000, total: 200, profit: 60, payMode: 'cash' }),
     mkSale({ ts: now - 1000, total: 300, profit: 90, payMode: 'upi' }),
