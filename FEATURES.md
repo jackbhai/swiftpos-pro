@@ -625,5 +625,8 @@ below maps to something the software actually does for the shop today.
 538. Paired-screen management — the main device sees every paired screen (name, role, last seen), can change a screen's role or remove it; a removed screen unpairs itself, and a paired device opens straight into its screen every time
 539. Standalone guest menu page — the QR opens a separate light page (menu.html) whose bundle contains only the guest menu and ordering; the POS is not in that page at all, so no edited URL can ever reach the shop's app from a menu QR. Old #/order QRs keep working
 540. PIN lock at app start — when an app lock PIN is set, the POS opens locked and asks for the PIN (and again after the app has been hidden a while); kiosk screens and the guest menu are never PIN-gated, and the Publish Centre suggests setting the PIN while the menu is live
+541. Guest menu dish search — on the published QR menu, guests can search by dish or category name; matching sections stay, the rest fold away, with a one-tap clear when nothing matches
+542. Guest menu Veg / Non-veg / Egg filter — one-tap filter chips with the standard Indian food marks narrow the whole menu to just veg, just non-veg or just egg dishes
+543. Guest menu category chips with scroll-spy — a sticky category bar on the QR menu: tap a chip to jump straight to that section, and scrolling highlights the section you are currently reading
 
-**Total: 540 documented features.**
+**Total: 543 documented features.**

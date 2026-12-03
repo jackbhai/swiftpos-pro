@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Minus, Plus, ShoppingBag, CheckCircle2, Lock, Star } from 'lucide-react';
+import { Minus, Plus, ShoppingBag, CheckCircle2, Lock, Star, Search, X } from 'lucide-react';
 import {
   decodeQrCfg, fetchMenuSnapshot, submitQrOrder, buildQrLiveOrder, fetchOwnOrder, submitQrFeedback,
   qrLineUnitPrice, decodeMenuLink, recordQrView, type QrMenuSnapshot, type QrGuestPick, type QrMenuItem,
@@ -52,6 +52,14 @@ export default function QrOrder() {
   const [comment, setComment] = useState('');
   const [fbDone, setFbDone] = useState(false);
   const [menuUpdated, setMenuUpdated] = useState(false);
+  /* Guest ke apne hath ke upkaran: dish khoj, veg/non-veg/egg filter,
+   * category chips (scroll-spy ke saath). Bina inke 400+ item wala menu
+   * customer ke liye sirf ek lambi deewar tha. */
+  const [query, setQuery] = useState('');
+  const [foodFilter, setFoodFilter] = useState<'all' | 'veg' | 'nonveg' | 'egg'>('all');
+  const [activeCat, setActiveCat] = useState('');
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const sectionRefs = useRef<Record<string, HTMLElement | null>>({});
   const pollRef = useRef<any>(null);
   const viewCountedRef = useRef(false);
   const menuTsRef = useRef(0);
@@ -114,6 +122,45 @@ export default function QrOrder() {
   const chosen = useMemo(() => Object.values(picks).filter((p) => p.qty > 0), [picks]);
   const total = chosen.reduce((t, p) => t + qrLineUnitPrice(p) * p.qty, 0);
   const cats = useMemo(() => [...new Set((menu?.items ?? []).map((i) => i.category))], [menu]);
+  /* Khoj + khana-filter ke baad asal me dikhne wale items/categories.
+   * Filter lagte hi khaali categories gayab — chips bhi inhinhi se bante hain. */
+  const visibleItems = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return (menu?.items ?? []).filter((i) => {
+      if (foodFilter !== 'all' && i.foodType !== foodFilter) return false;
+      if (q && !`${i.name} ${i.category}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }, [menu, query, foodFilter]);
+  const visibleCats = useMemo(
+    () => cats.filter((c) => visibleItems.some((i) => i.category === c)),
+    [cats, visibleItems],
+  );
+  const hasEgg = useMemo(() => (menu?.items ?? []).some((i) => i.foodType === 'egg'), [menu]);
+  const hasNonveg = useMemo(() => (menu?.items ?? []).some((i) => i.foodType === 'nonveg'), [menu]);
+
+  /* Scroll-spy: jo category is samay screen ke upari hisse me hai,
+   * wahi chip roshan rehti hai — guest ko hamesha pata kahan hai. */
+  useEffect(() => {
+    if (state !== 'ready' || !visibleCats.length) return;
+    const root = scrollRef.current;
+    if (!root) return;
+    const obs = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (e.isIntersecting) setActiveCat((e.target as HTMLElement).dataset.cat || '');
+      }
+    }, { root, rootMargin: '-25% 0px -65% 0px', threshold: 0 });
+    for (const c of visibleCats) {
+      const el = sectionRefs.current[c];
+      if (el) obs.observe(el);
+    }
+    return () => obs.disconnect();
+  }, [state, visibleCats, menu]);
+
+  const scrollToCat = (cat: string) => {
+    setActiveCat(cat);
+    sectionRefs.current[cat]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
   const payChoices = useMemo(() => guestPayChoices(menu?.pay), [menu]);
   useEffect(() => { if (!payChoices.some((c) => c.id === payChoice)) setPayChoice('counter'); }, [payChoices, payChoice]);
 
@@ -162,9 +209,16 @@ export default function QrOrder() {
   const upiLink = order ? upiPayLink(menu?.pay, order.total, `Order ${order.orderNo}`) : null;
 
   return (
-    <div className="min-h-[100dvh] bg-amoled px-4 py-6" style={{ color: '#eef4ff', backgroundImage: doodlePatternDataUri('#e8c98a', 0.055) }}>
+    /* SCROLL KI JAD (owner ki phone-shikayat, Dec 2026): global CSS me
+     * html/body/#root par overflow:hidden + height:100% hai (POS shell ke
+     * liye) — is page ka purana root sirf min-h tha, apna scroll container
+     * nahi, isliye 400-item menu pehle screenful par atka rehta tha aur
+     * phone par scroll hota hi nahi tha (lab ke full-page screenshot is
+     * bandish ko dikha hi nahi sakte the). Ab ye div KHUD scroll
+     * container hai — dono entry (menu.html aur #/order) isi se theek. */
+    <div ref={scrollRef} className="no-scrollbar h-[100dvh] overflow-y-auto overscroll-contain bg-amoled" style={{ color: '#eef4ff', backgroundImage: doodlePatternDataUri('#e8c98a', 0.055) }}>
       <DoodleSprite />
-      <div className="mx-auto max-w-md space-y-4">
+      <div className="mx-auto max-w-md space-y-4 px-4 py-6">
         <header className="relative overflow-hidden rounded-3xl border border-line">
           <img src={menuArtUrl('sig-tandoori-platter.webp')} alt="" className="h-40 w-full object-cover" />
           <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg, rgba(5,5,8,0.10), rgba(5,5,8,0.80))' }} />
@@ -194,6 +248,44 @@ export default function QrOrder() {
           <p className="rounded-2xl border border-ok/40 bg-ok/10 px-4 py-2.5 text-center text-xs font-bold text-ok">
             {tt('Menu abhi-abhi update hua hai — taaza menu dikh raha hai')}
           </p>
+        )}
+
+        {state === 'ready' && menu && (
+          <div className="sticky top-0 z-30 -mx-4 space-y-2 border-b border-line px-4 py-2.5" style={{ background: 'rgba(3,3,5,0.92)', backdropFilter: 'blur(10px)' }}>
+            <div className="flex items-center gap-2 rounded-full border border-line bg-surface2 px-3 py-2">
+              <Search size={15} className="shrink-0 text-ink3" />
+              <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={tt('Dish ka naam dhundo…')}
+                className="w-full bg-transparent text-sm text-ink outline-none placeholder:text-ink3" />
+              {query && (
+                <button onClick={() => setQuery('')} aria-label="clear search" className="shrink-0 p-0.5">
+                  <X size={15} className="text-ink3" />
+                </button>
+              )}
+            </div>
+            <div className="no-scrollbar flex gap-1.5 overflow-x-auto">
+              <button className={cx('chip shrink-0 text-[11px]', foodFilter === 'all' && 'chip-on')} onClick={() => setFoodFilter('all')}>{tt('All')}</button>
+              <button className={cx('chip flex shrink-0 items-center gap-1.5 text-[11px]', foodFilter === 'veg' && 'chip-on')} onClick={() => setFoodFilter('veg')}>
+                <FoodMark type="veg" size={12} /> {tt('Veg')}
+              </button>
+              {hasNonveg && (
+                <button className={cx('chip flex shrink-0 items-center gap-1.5 text-[11px]', foodFilter === 'nonveg' && 'chip-on')} onClick={() => setFoodFilter('nonveg')}>
+                  <FoodMark type="nonveg" size={12} /> {tt('Non-veg')}
+                </button>
+              )}
+              {hasEgg && (
+                <button className={cx('chip flex shrink-0 items-center gap-1.5 text-[11px]', foodFilter === 'egg' && 'chip-on')} onClick={() => setFoodFilter('egg')}>
+                  <FoodMark type="egg" size={12} /> {tt('Egg')}
+                </button>
+              )}
+            </div>
+            {visibleCats.length > 1 && (
+              <div className="no-scrollbar flex gap-1.5 overflow-x-auto">
+                {visibleCats.map((c) => (
+                  <button key={c} className={cx('chip shrink-0 text-[11px]', activeCat === c && 'chip-on')} onClick={() => scrollToCat(c)}>{c}</button>
+                ))}
+              </div>
+            )}
+          </div>
         )}
 
         {viewOnly && state === 'ready' && (
@@ -285,11 +377,11 @@ export default function QrOrder() {
                 </label>
               </div>
             )}
-            {cats.map((cat) => {
+            {visibleCats.map((cat) => {
               const closed = !categoryOpenAt(menu.hours ?? [], cat);
               const hero = categoryHero(cat);
               return (
-                <section key={cat}>
+                <section key={cat} data-cat={cat} ref={(el) => { sectionRefs.current[cat] = el; }} className="scroll-mt-36">
                   {hero ? (
                     <div className="relative mb-2 h-24 overflow-hidden rounded-2xl border border-line">
                       <img src={menuArtUrl(hero)} alt="" className="h-full w-full object-cover" />
@@ -308,7 +400,7 @@ export default function QrOrder() {
                     </p>
                   )}
                   <div className="space-y-2">
-                    {menu.items.filter((i) => i.category === cat).map((i) => {
+                    {visibleItems.filter((i) => i.category === cat).map((i) => {
                       const pick = picks[i.id];
                       const qty = pick?.qty ?? 0;
                       const disabled = closed || !!i.soldOut || viewOnly;
@@ -382,6 +474,14 @@ export default function QrOrder() {
                 </section>
               );
             })}
+            {visibleCats.length === 0 && (
+              <div className="rounded-2xl border border-line bg-surface p-6 text-center text-ink">
+                <p className="font-bold">{tt('Kuch nahi mila')}</p>
+                <button className="btn-soft mt-3 px-4 py-2 text-xs" onClick={() => { setQuery(''); setFoodFilter('all'); }}>
+                  {tt('Filter saaf karo')}
+                </button>
+              </div>
+            )}
             {!viewOnly && (<div className="space-y-2 rounded-2xl border border-line bg-surface p-3 text-ink">
               <input className="input w-full" placeholder={tt('Aapka naam *')} value={name} onChange={(e) => setName(e.target.value)} />
               <input className="input w-full" placeholder={tt('Phone number *')} inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
@@ -403,6 +503,7 @@ export default function QrOrder() {
               </button>
               <p className="text-center text-[10px] text-ink3">{tt('Order seedha kitchen ko jata hai — aap isi page par uski haalat dekh sakenge.')}</p>
             </div>)}
+            <p className="pb-2 pt-1 text-center text-[10px] text-ink3">{menu.shop} · {tt('Menu khatm — dhanyavaad!')}</p>
           </>
         )}
       </div>

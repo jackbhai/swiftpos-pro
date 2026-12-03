@@ -76,3 +76,32 @@ describe('PIN lock ka daira — POS band, kiosk/guest khula', () => {
     expect(m).toContain('/settings?tab=security');
   });
 });
+
+describe('guest menu — scroll + khoj/filter (owner ki phone-shikayat, Dec 2026)', () => {
+  it('QrOrder ka root KHUD scroll container hai (global overflow:hidden se menu atakta tha)', () => {
+    const q = src('src/pages/QrOrder.tsx');
+    // Root div par h-[100dvh] + overflow-y-auto hona lazmi hai — sirf
+    // min-h wala root global bandish (html/body/#root overflow:hidden)
+    // ke neeche kabhi scroll nahi hota; lab ke full-page screenshot ye
+    // pakad hi nahi sakte, isliye bandish yahi test se band hai.
+    expect(q).toContain('ref={scrollRef}');
+    expect(q).toContain('h-[100dvh] overflow-y-auto');
+    expect(q).not.toContain('className="min-h-[100dvh] bg-amoled');
+  });
+
+  it('khoj, veg/non-veg/egg filter aur category chips (scroll-spy) maujood hain', () => {
+    const q = src('src/pages/QrOrder.tsx');
+    expect(q).toContain("tt('Dish ka naam dhundo…')");
+    expect(q).toContain('foodFilter');
+    expect(q).toContain('visibleCats');
+    expect(q).toContain('scrollToCat');
+    expect(q).toContain('IntersectionObserver');
+    expect(q).toContain("tt('Kuch nahi mila')");
+    expect(q).toContain("tt('Filter saaf karo')");
+  });
+
+  it('donut doodle ka path poora hai (kata hua path console error deta tha)', () => {
+    const art = src('src/lib/menuArt.ts');
+    expect(art).not.toContain('-3.5-3.5-5');
+  });
+});

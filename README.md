@@ -23,7 +23,7 @@ Everything runs in the browser. No server, no subscription, no internet needed a
 | 📦 **Inventory & Stock Logs** | Batch & expiry, margin tracking, stock movement audit trail, low-stock & expiry severity badges, fast adjustment drawer |
 | ☁️ **Multi-Device Cloud Sync** | Firebase / Supabase / REST connection with live progress meter, device registry, and auto-repair doctor |
 
-Full list: [FEATURES.md](./FEATURES.md) — **540 features**.
+Full list: [FEATURES.md](./FEATURES.md) — **543 features**.
 
 ### Production status
 [![CI](https://github.com/jackbhai/swiftpos-pro/actions/workflows/ci.yml/badge.svg)](https://github.com/jackbhai/swiftpos-pro/actions/workflows/ci.yml)
