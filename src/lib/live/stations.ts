@@ -86,11 +86,130 @@ export function setOrderStatus(order: LiveOrder, to: LiveOrder['status'], now = 
   return { ...order, status: to, updatedAt: now };
 }
 
+/* ================= ORDER PATTERN — counter ↔ chef (Dec 2026) =================
+ * Poora pattern ek hi jagah: counter order ko pakadta hai, payment
+ * pakka karta hai, chef ko bhejta hai (KOT); chef checkpoint dabata
+ * hai (Banana shuru → Taiyaar); counter serve karta hai; bill POS me
+ * banta hai. Payment apni alag dhara hai — chef ko bhejna payment se
+ * bandha NAHI (owner ki freedom neeti). Saare function shudh hain —
+ * DB/live push UI ki zimmedari hai. */
+
+export type PayState = 'due' | 'claimed' | 'confirmed';
+
+/** Order ki asal payment haalat: darj payState hi pehla sach hai;
+ * na ho to asal data se nikalo — guest ne UPI/online chuna ho to
+ * 'claimed' (pushti baki), counter-cash par 'due', aur billing se
+ * bana order hamesha 'confirmed' (paisa bill ke saath aya). */
+export function derivePayState(o: Pick<LiveOrder, 'payState' | 'channel' | 'meta' | 'saleId'>): PayState {
+  if (o.payState) return o.payState;
+  if (o.saleId) return 'confirmed';
+  if (o.channel === 'qr') {
+    const pc = o.meta?.payChoice;
+    return pc && pc !== 'counter' ? 'claimed' : 'due';
+  }
+  return 'confirmed';
+}
+
+/** Payment ka tareeka — darj ho to wahi, warna guest ki pasand se. */
+export function payMethodLabel(o: Pick<LiveOrder, 'payMethod' | 'meta'>): string | undefined {
+  if (o.payMethod) return o.payMethod;
+  const pc = o.meta?.payChoice;
+  if (pc === 'upi') return 'UPI';
+  if (pc === 'online') return 'Online';
+  if (pc === 'counter') return 'Counter cash';
+  return undefined;
+}
+
+/** (2) Counter: order chef ko bhejo — KOT banta hai. Sirf naye
+ * (status 'new', abhi tak na bheje) order par; dobara bhejna no-op. */
+export function sendToKitchen(order: LiveOrder, now = Date.now()): LiveOrder {
+  if (order.status !== 'new' || order.kotAt != null) return order;
+  return { ...order, kotAt: now, updatedAt: now };
+}
+
+/** Chef screen par order TABHI dikhe jab counter ne bhej diya ho.
+ * Billing wale orders paida hi bheje hue hote hain — hamesha dikhte
+ * hain; bandish sirf guest (QR) orders par hai. */
+export function visibleToKitchen(o: Pick<LiveOrder, 'channel' | 'kotAt'>): boolean {
+  return o.channel !== 'qr' || o.kotAt != null;
+}
+
+/** Counter: payment pakka karo — kisne, kab, ye order par darj
+ * rehta hai. Pehle se pakka ho to no-op. */
+export function confirmLivePayment(order: LiveOrder, by?: string, now = Date.now()): LiveOrder {
+  if (derivePayState(order) === 'confirmed') return order;
+  return { ...order, payState: 'confirmed', payConfirmedAt: now, payConfirmedBy: by || undefined, updatedAt: now };
+}
+
+/** Counter: order mana karo — wajah guest ko uske page par dikhti
+ * hai, isliye wajah lazmi hai (khaali ho to aam wajah). Delivered
+ * order mana nahi ho sakta. */
+export function rejectLiveOrder(order: LiveOrder, reason: string, now = Date.now()): LiveOrder {
+  if (order.status === 'delivered' || order.status === 'cancelled') return order;
+  return { ...order, status: 'cancelled', rejectReason: reason.trim() || 'Counter ne mana kiya', updatedAt: now };
+}
+
+/** Ek station par order ki checkpoint haalat: 'start' = sab lines
+ * nayi hain (Banana shuru baki) · 'finish' = kuch ban raha/taiyaar
+ * hona baki (Taiyaar karna baki) · 'done' = is station ka kaam pura
+ * (ya is station ki koi line hi nahi). */
+export function stationPhase(lines: Pick<LiveOrderLine, 'station' | 'status'>[], station: string): 'start' | 'finish' | 'done' {
+  const mine = lines.filter((l) => l.station === station && l.status !== 'served');
+  if (!mine.length) return 'done';
+  if (mine.every((l) => l.status === 'new')) return 'start';
+  if (mine.every((l) => l.status === 'ready' || l.status === 'packed')) return 'done';
+  return 'finish';
+}
+
+/** (3–4) Chef ka bada checkpoint button: ek tap me is station ki
+ * saari lines agle checkpoint tak — pehle tap par sab 'preparing'
+ * (Banana shuru), dusre par sab 'ready' (Taiyaar hai). Line-flow ke
+ * niyam (ek-ek kadam) andar hi sambhale jate hain. */
+export function advanceStationCheckpoint(order: LiveOrder, station: string, now = Date.now()): LiveOrder {
+  const phase = stationPhase(order.lines, station);
+  if (phase === 'done') return order;
+  const target: LiveOrderLine['status'] = phase === 'start' ? 'preparing' : 'ready';
+  const lines = order.lines.map((l) => {
+    if (l.station !== station) return l;
+    let s = l.status;
+    // target tak kadam-dar-kadam (new → preparing → ready), served/packed ko chhuye bina
+    while (s !== target && s !== 'packed' && s !== 'served') {
+      const nxt = nextLineStatus(s);
+      if (!nxt || nxt === 'packed' || nxt === 'served') break;
+      s = nxt;
+    }
+    return s === l.status ? l : { ...l, status: s };
+  });
+  if (lines.every((l, i) => l === order.lines[i])) return order;
+  return { ...order, lines, status: deriveOrderStatus(lines), updatedAt: now };
+}
+
+/** (5) Counter/waiter: serve ho gaya — taiyaar lines asal flow se
+ * (ready → packed → served) aage badhti hain aur servedAt lagta
+ * hai (stage 4). Order taiyaar hi na ho to no-op — jo bana hi nahi
+ * wo serve nahi hota. */
+export function serveLiveOrder(order: LiveOrder, now = Date.now()): LiveOrder {
+  if (order.servedAt) return order;
+  const derived = deriveOrderStatus(order.lines);
+  if (derived !== 'ready' && derived !== 'packed') return order;
+  const lines = order.lines.map((l) => {
+    let s = l.status;
+    while (s === 'ready' || s === 'packed') {
+      const nxt = nextLineStatus(s);
+      if (!nxt) break;
+      s = nxt;
+    }
+    return s === l.status ? l : { ...l, status: s };
+  });
+  return { ...order, lines, status: deriveOrderStatus(lines), servedAt: now, updatedAt: now };
+}
+
+
 /** Local Order record + uski lines se LiveOrder banao. Products ki
  * station jaankari yahi judti hai. */
 export function buildLiveOrder(
   order: Pick<Order, 'id' | 'orderNo' | 'ts' | 'channel' | 'lines' | 'total' | 'customerName' | 'phone' | 'saleId' | 'meta'>,
-  productById: Map<string, Pick<Product, 'station' | 'category'>>,
+  productById: Map<string, Pick<Product, 'station' | 'category' | 'foodType'>>,
   categoryMap: Record<string, string> = {},
   fallbackStation: string = DEFAULT_STATION,
   device?: { deviceId?: string; deviceName?: string },
@@ -106,6 +225,8 @@ export function buildLiveOrder(
     workerName: l.workerName,
     course: l.course,
     addons: l.addons?.map((a) => a.name),
+    foodType: productById.get(l.productId)?.foodType,
+    price: +(l.price + (l.addons ?? []).reduce((t, a) => t + (a.price || 0), 0)).toFixed(2),
   }));
   const tableLabel = order.meta?.tableNo || order.meta?.tableId || undefined;
   return {
@@ -124,6 +245,11 @@ export function buildLiveOrder(
     saleId: order.saleId,
     deviceId: device?.deviceId,
     deviceName: device?.deviceName,
+    // Billing wala order paida hi KOT ke saath hota hai (bill kata =
+    // kitchen ko kaam mil gaya) aur uska paisa bill ke saath pakka —
+    // isliye kotAt/payState yahi bhare jate hain.
+    kotAt: order.ts,
+    payState: 'confirmed',
   };
 }
 

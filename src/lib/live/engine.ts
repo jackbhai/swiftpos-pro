@@ -69,6 +69,31 @@ export async function pushLiveOrderUpdate(lo: LiveOrder): Promise<void> {
   try { await publishLiveOrder(lo); } catch { /* agla feed sync kar dega */ }
 }
 
+/** POS me bill ban gaya aur cart kisi live order se load hua tha
+ * (billForOrderId stash) — sale ko usi order se jod do: saleId
+ * judte hi guest ko stage 5 (Bill ban gaya) dikhta hai aur payment
+ * pakka ho jata hai. Serve ho chuka order bill ke saath band
+ * (delivered) bhi ho jata hai taaki board par atka na rahe.
+ * Stash 2 ghante se purana ho to use nahi karte (galat order se
+ * judne ka khatra), aur ek baar judte hi stash saaf. */
+export async function linkSaleToLiveOrder(saleId: string, now = Date.now()): Promise<void> {
+  const live = useLive.getState();
+  const id = live.billForOrderId;
+  if (!id) return;
+  live.set({ billForOrderId: undefined, billForOrderTs: undefined });
+  if (!live.billForOrderTs || now - live.billForOrderTs > 2 * 60 * 60 * 1000) return;
+  const o = live.orders.find((x) => x.id === id);
+  if (!o || o.saleId) return;
+  await pushLiveOrderUpdate({
+    ...o,
+    saleId,
+    payState: 'confirmed',
+    payConfirmedAt: o.payConfirmedAt ?? now,
+    updatedAt: now,
+    ...(o.servedAt ? { status: 'delivered' as const } : {}),
+  });
+}
+
 /* ------------------------------------------------------------------- feed */
 let sub: RealtimeSub | null = null;
 let pollTimer: any = null;

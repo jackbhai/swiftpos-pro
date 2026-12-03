@@ -225,6 +225,10 @@ export function buildQrLiveOrder(args: {
     name: pick.variantName ? `${pick.item.name} (${pick.variantName})` : pick.item.name,
     qty: pick.qty, unit: pick.item.unit, station: pick.item.station || 'Kitchen', status: 'new' as const,
     addons: pick.addons?.length ? pick.addons.map((a) => a.name) : undefined,
+    // Har dish ke saath uska chinh (veg/non-veg/egg) aur asal unit
+    // keemat — counter card aur chef screen yahi dikhate hain.
+    foodType: pick.item.foodType,
+    price: qrLineUnitPrice(pick),
   }));
   return {
     id: `qr_${now.toString(36)}_${Math.random().toString(36).slice(2, 7)}`,
@@ -234,6 +238,12 @@ export function buildQrLiveOrder(args: {
     customerName: args.name || undefined, phone: args.phone || undefined,
     tableLabel: args.tableLabel,
     meta: args.payChoice ? { payChoice: args.payChoice } : undefined,
+    // Payment ki dhara order se alag: UPI/online chuna = paisa bheja
+    // hone ka dawa, pushti counter karega ('claimed'); counter-cash
+    // = abhi baki ('due'). kotAt jaanboojh kar NAHI lagaya — order
+    // pehle sirf counter par jayega, chef ko counter bhejega.
+    payState: args.payChoice === 'upi' || args.payChoice === 'online' ? 'claimed' : 'due',
+    payMethod: args.payChoice === 'upi' ? 'UPI' : args.payChoice === 'online' ? 'Online' : 'Counter cash',
   };
 }
 

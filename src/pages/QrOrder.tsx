@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Minus, Plus, ShoppingBag, CheckCircle2, Lock, Star, Search, X, Phone, Clock3, MapPin, EyeOff } from 'lucide-react';
+import { Minus, Plus, ShoppingBag, CheckCircle2, Lock, Star, Search, X, Phone, Clock3, MapPin, EyeOff, XCircle } from 'lucide-react';
 import {
   decodeQrCfg, fetchMenuSnapshot, submitQrOrder, buildQrLiveOrder, fetchOwnOrder, submitQrFeedback,
   qrLineUnitPrice, decodeMenuLink, recordQrView, foodTypeCounts,
   type QrMenuSnapshot, type QrGuestPick, type QrMenuItem,
 } from '@/lib/qrorder';
-import { categoryOpenAt, guestPayChoices, upiPayLink, stageFromLiveStatus, type GuestPayChoice } from '@/lib/rms';
+import { categoryOpenAt, guestPayChoices, upiPayLink, liveOrderStage, type GuestPayChoice } from '@/lib/rms';
 import { categoryHero, itemPhoto, dishDoodleFor, itemDoodles, menuArtUrl, doodlePatternDataUri } from '@/lib/menuArt';
 import { qrDataUrl } from '@/lib/upi';
 import { Doodle, ItemDoodleScene, FloatingDoodles, DoodleSprite } from '@/components/pos/MenuDoodles';
@@ -238,8 +238,9 @@ export default function QrOrder() {
     setFbDone(true);
   };
 
-  const stage = order ? stageFromLiveStatus(order.status, !!order.saleId) : 0;
-  const stageText = stage <= 1 ? tt('Order kitchen ko mil gaya hai') : stage === 2 ? tt('Aapka khana ban raha hai') : stage === 3 ? tt('Khana taiyaar hai — serve ho raha hai') : stage === 4 ? tt('Serve ho gaya — enjoy karein!') : tt('Bill ban gaya — dhanyavaad!');
+  const rejected = order?.status === 'cancelled';
+  const stage = order ? liveOrderStage(order) : 0;
+  const stageText = rejected ? tt('Order mana kar diya gaya') : stage === 0 ? tt('Order dukaan ko mil gaya hai — counter par hai') : stage === 1 ? tt('Order kitchen ko mil gaya hai') : stage === 2 ? tt('Aapka khana ban raha hai') : stage === 3 ? tt('Khana taiyaar hai — serve ho raha hai') : stage === 4 ? tt('Serve ho gaya — enjoy karein!') : tt('Bill ban gaya — dhanyavaad!');
   const upiLink = order ? upiPayLink(menu?.pay, order.total, `Order ${order.orderNo}`) : null;
 
   /* UPI QR — order ki ASAL rakam ke saath, wahi UPI string jo deep
@@ -389,16 +390,28 @@ export default function QrOrder() {
 
         {state === 'tracking' && (
           <div className="space-y-3">
-            <div className="rounded-2xl border border-ok/40 bg-ok/10 p-5 text-center">
-              <CheckCircle2 className="mx-auto mb-2 text-ok" size={30} />
-              <p className="font-bold">{tt('Order mil gaya!')}</p>
-              <p className="mt-0.5 font-mono text-xs text-ink2">{order?.orderNo} · {tf('Table {table}', { table: order?.tableLabel || table })}</p>
-            </div>
-            <div className="rounded-2xl border border-line bg-surface p-4">
-              <p className="mb-3 text-center text-[11px] font-bold uppercase tracking-widest text-ink3">{tt('Aapka order kahan tak pahuncha')}</p>
-              <OrderProgress stage={stage} />
-              <p className="mt-3 text-center text-sm font-bold text-ink">{stageText}</p>
-            </div>
+            {rejected ? (
+              <div className="rounded-2xl border border-bad/50 bg-bad/10 p-5 text-center">
+                <XCircle className="mx-auto mb-2 text-bad" size={30} />
+                <p className="font-bold">{tt('Order mana kar diya gaya')}</p>
+                <p className="mt-0.5 font-mono text-xs text-ink2">{order?.orderNo} · {tf('Table {table}', { table: order?.tableLabel || table })}</p>
+                {order?.rejectReason && <p className="mt-2 rounded-xl bg-bad/10 px-3 py-2 text-sm font-bold text-bad">{tf('Wajah: {reason}', { reason: order.rejectReason })}</p>}
+                <p className="mt-2 text-xs text-ink2">{tt('Kripya counter par sampark karein ya dukaan ko call karein.')}</p>
+              </div>
+            ) : (
+              <div className="rounded-2xl border border-ok/40 bg-ok/10 p-5 text-center">
+                <CheckCircle2 className="mx-auto mb-2 text-ok" size={30} />
+                <p className="font-bold">{tt('Order mil gaya!')}</p>
+                <p className="mt-0.5 font-mono text-xs text-ink2">{order?.orderNo} · {tf('Table {table}', { table: order?.tableLabel || table })}</p>
+              </div>
+            )}
+            {!rejected && (
+              <div className="rounded-2xl border border-line bg-surface p-4">
+                <p className="mb-3 text-center text-[11px] font-bold uppercase tracking-widest text-ink3">{tt('Aapka order kahan tak pahuncha')}</p>
+                <OrderProgress stage={stage} />
+                <p className="mt-3 text-center text-sm font-bold text-ink">{stageText}</p>
+              </div>
+            )}
             {order && (
               <div className="rounded-2xl border border-line bg-surface p-4 text-ink">
                 {order.lines.map((l, i) => (
@@ -409,6 +422,7 @@ export default function QrOrder() {
                 <div className="mt-2 flex justify-between border-t border-line pt-2 text-sm font-extrabold">
                   <span>{tt('Total')}</span><span className="font-mono">{money(order.total)}</span>
                 </div>
+                {!rejected && (
                 <div className="mt-3 space-y-1.5 text-xs">
                   <p className="font-bold text-ink3">{tt('Payment')}</p>
                   {order.meta?.payChoice === 'upi' && upiLink ? (
@@ -429,6 +443,7 @@ export default function QrOrder() {
                   )}
                   {order.meta?.payChoice !== 'counter' && <p className="text-ink3">{tt('Chaaho to counter par cash bhi de sakte hain.')}</p>}
                 </div>
+                )}
               </div>
             )}
             {stage >= 4 && !fbDone && (
@@ -595,13 +610,13 @@ export default function QrOrder() {
         {state === 'tracking' && order && (
           <div className="sticky bottom-3 z-40 mt-auto">
             <button onClick={() => scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' })}
-              className="w-full rounded-2xl border border-ok/40 px-4 py-3 text-left text-ink"
+              className={cx('w-full rounded-2xl border px-4 py-3 text-left text-ink', rejected ? 'border-bad/50' : 'border-ok/40')}
               style={{ background: 'rgba(16,18,24,0.96)', backdropFilter: 'blur(10px)' }}>
               <span className="flex items-center gap-3">
-                <CheckCircle2 size={20} className="shrink-0 text-ok" />
+                {rejected ? <XCircle size={20} className="shrink-0 text-bad" /> : <CheckCircle2 size={20} className="shrink-0 text-ok" />}
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-xs font-bold">{order.orderNo} · {stageText}</span>
-                  <span className="mt-1.5 block"><OrderProgress stage={stage} compact /></span>
+                  {!rejected && <span className="mt-1.5 block"><OrderProgress stage={stage} compact /></span>}
                 </span>
               </span>
             </button>

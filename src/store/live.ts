@@ -24,6 +24,12 @@ interface LiveStore {
   feedMode: 'off' | 'realtime' | 'polling';
   feedError: string;
   lastFeedAt: number;
+  /** POS bill-link: counter ne kisi live order ka 'Bill banao'
+   * dabakar cart load kiya ho to us order ki id yahan rehti hai —
+   * bill bante hi sale usi order se jud jata hai (stage 5).
+   * Persist NAHI hota; sirf isi session ke liye. */
+  billForOrderId?: string;
+  billForOrderTs?: number;
   set: (p: Partial<LiveStore>) => void;
   setOrders: (orders: LiveOrder[]) => void;
   upsertOrder: (o: LiveOrder) => void;

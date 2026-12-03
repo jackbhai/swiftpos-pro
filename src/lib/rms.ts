@@ -3,7 +3,7 @@
  * table merge/split/transfer, bill split, category ke samay (menu
  * hours), recipe se stock ki khapat, aur RMS reports. Saare function
  * shudh (pure) hain — UI aur tests dono yahi istemal karte hain. */
-import type { CartLine, HeldBill, KotLineState, Order, Product, Recipe, Sale, Table } from '@/db/types';
+import type { CartLine, HeldBill, KotLineState, LiveOrder, Order, Product, Recipe, Sale, Table } from '@/db/types';
 
 /* ------------------------------------------------------------ line math */
 /** Ek line ki unit keemat — base price + chune hue addons. Bill ki
@@ -257,19 +257,40 @@ export const ORDER_TYPE_LABEL: Record<string, string> = {
 
 /* ================= ORDER PROGRESS — EK hi status source =================
  * Har screen (kitchen, counter, floor, guest) yahi stages dikhati hai:
- * 0 Order mila -> 1 KOT bana -> 2 Ban raha hai -> 3 Taiyaar -> 4 Serve ho gaya -> 5 Bill ban gaya. */
+ * 0 Order mila -> 1 KOT bana -> 2 Ban raha hai -> 3 Taiyaar -> 4 Serve ho gaya -> 5 Bill ban gaya.
+ * Poora pattern (Dec 2026): guest order pehle sirf counter par ata hai
+ * (stage 0 Received) — counter 'Chef ko bhejo' dabaye tab KOT (stage 1)
+ * banta hai aur order kitchen me dikhta hai; chef ke checkpoint
+ * (Banana shuru / Taiyaar) stage 2–3 hain; counter ka 'Serve ho gaya'
+ * stage 4; POS me bill bante hi (saleId judte hi) stage 5. */
 export const ORDER_STAGE_KEYS = ['Received', 'KOT', 'Cooking', 'Ready', 'Served', 'Billed'] as const;
 export type OrderStage = 0 | 1 | 2 | 3 | 4 | 5;
 
-export function stageFromLiveStatus(status: string, billed = false): OrderStage {
+/** kotSent = order kitchen ko bheja ja chuka hai (KOT bana hai).
+ * Billing se bane orders paida hi KOT ke saath hote hain (default
+ * true); guest (QR) order par counter ke bhejne se pehle false —
+ * wahi stage 0 (sirf Received) hai. */
+export function stageFromLiveStatus(status: string, billed = false, kotSent = true): OrderStage {
   if (billed) return 5;
   switch (status) {
-    case 'new': return 1;
+    case 'new': return kotSent ? 1 : 0;
     case 'preparing': return 2;
     case 'ready': case 'packed': return 3;
     case 'delivered': return 4;
     default: return 0;
   }
+}
+
+/** Ek LiveOrder ki asal stage — saari screens SIRF yahi istemal
+ * karengi (koi screen apna stage hisaab nahi banayegi). Bill jud
+ * gaya (saleId) to 5; serve ho gaya (servedAt) to 4; guest order
+ * par KOT tabhi jab counter ne bheja ho (kotAt) — billing wale
+ * orders hamesha KOT-samet gine jate hain. */
+export function liveOrderStage(o: Pick<LiveOrder, 'status' | 'saleId' | 'kotAt' | 'servedAt' | 'channel'>): OrderStage {
+  if (o.saleId) return 5;
+  if (o.servedAt) return 4;
+  const kotSent = o.kotAt != null || o.channel !== 'qr';
+  return stageFromLiveStatus(o.status, false, kotSent);
 }
 
 export function stageFromKot(hold: { lineStates?: Record<string, KotLineState> }, billed = false): OrderStage {

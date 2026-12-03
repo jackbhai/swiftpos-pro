@@ -557,6 +557,13 @@ export interface LiveOrderLine {
   course?: string;
   /** RMS: line par lage addons ke naam (kitchen ko dikhane ke liye). */
   addons?: string[];
+  /** Veg/non-veg/egg chinh — card aur chef screen par har dish ke
+   * saath asal Bharatiya nishan dikhane ke liye (data se hi ata hai;
+   * na ho to chinh nahi banta, jhootha chinh kabhi nahi). */
+  foodType?: 'veg' | 'nonveg' | 'egg';
+  /** Line ki unit keemat (variant/addons samet) — counter card par
+   * line ka hisaab aur guest order ka POS bill banane ke liye. */
+  price?: number;
 }
 
 export type LiveOrderStatus = 'new' | 'preparing' | 'ready' | 'packed' | 'delivered' | 'cancelled';
@@ -582,6 +589,26 @@ export interface LiveOrder {
   saleId?: ID;
   deviceId?: string;
   deviceName?: string;
+  /** Order pattern (Dec 2026): counter ne order chef ko bheja (KOT
+   * bana) — is samay se pehle guest order kitchen screen par dikhta
+   * hi nahi. Billing se bane orders par ye unke ts ke barabar hota
+   * hai (wo paida hi KOT ke saath hote hain). */
+  kotAt?: number;
+  /** Payment ki haalat — order ki dhara se ALAG dhara hai:
+   * 'due' = baki hai · 'claimed' = guest ne UPI/online chuna, pushti
+   * baki · 'confirmed' = counter ne pakka kar diya (ya bill ke saath
+   * paisa aa gaya). Na ho to derivePayState asal data se nikalta hai. */
+  payState?: 'due' | 'claimed' | 'confirmed';
+  /** Payment ka tareeka ('UPI', 'Counter cash', gateway ka naam…). */
+  payMethod?: string;
+  payConfirmedAt?: number;
+  payConfirmedBy?: string;
+  /** Counter/waiter ne serve kar diya — stage 4 (Served) yahi se
+   * banta hai, bill (stage 5) iske baad bhi baki reh sakta hai. */
+  servedAt?: number;
+  /** Mana (reject) karne ki wajah — status 'cancelled' ke saath
+   * guest ko uske page par saaf dikhti hai. */
+  rejectReason?: string;
 }
 
 export interface SyncState {

@@ -16,6 +16,8 @@ import { printHTML } from '@/lib/receipt';
 import { useT, tf } from '@/lib/i18n';
 import { useCloud } from '@/store/cloud';
 import { liveGate } from '@/lib/live/engine';
+import { useLive, openOrders } from '@/store/live';
+import LiveOrderCard from '@/components/pos/LiveOrderCard';
 import { fetchGuestOrderHealth, type GuestOrderHealth } from '@/lib/qrorder';
 import type { Order } from '@/db/types';
 
@@ -46,6 +48,15 @@ export default function Orders() {
   const [tab, setTab] = useState<'board' | 'kds' | 'done'>('board');
   const [open, setOpen] = useState(false);
   const [, setTick] = useState(0);
+  /* Live (QR + screens) orders — ye local Dexie orders se alag
+   * shared-DB feed hai. Poora order pattern (payment pakka, chef
+   * ko bhejo, serve, bill, mana) yahi section se chalta hai. */
+  const liveAll = useLive((x) => x.orders);
+  const gateOn = liveGate();
+  const liveOpen = gateOn ? openOrders(liveAll) : [];
+  const liveRejected = gateOn
+    ? liveAll.filter((o) => o.status === 'cancelled' && o.channel === 'qr' && Date.now() - o.ts < 24 * 3600 * 1000)
+    : [];
 
   useEffect(() => { const t = setInterval(() => setTick((v) => v + 1), 15000); return () => clearInterval(t); }, []);
 
@@ -113,6 +124,27 @@ export default function Orders() {
               : tf('DB me guest orders: {n} · jaanch: {at}', { n: gHealth.count, at: new Date(gHealth.checkedAt).toLocaleTimeString() })}
           {gHealth.ok && <button className="ml-2 font-bold text-brand underline" onClick={() => nav('/live/board')}>{tt('Live board dekho')}</button>}
         </p>
+      )}
+
+      {liveOpen.length > 0 && (
+        <div className="space-y-2">
+          <p className="text-sm font-extrabold text-ink">{tt('Live orders — QR aur screens se')}</p>
+          <p className="-mt-1.5 text-[11px] text-ink3">{tt('Payment pakka karo, chef ko bhejo, serve aur bill — poora pattern yahi se chalta hai.')}</p>
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {liveOpen.map((o) => <LiveOrderCard key={o.id} o={o} now={Date.now()} actions />)}
+          </div>
+        </div>
+      )}
+      {liveRejected.length > 0 && (
+        <div className="rounded-2xl border border-bad/30 bg-bad/5 px-3 py-2">
+          <p className="text-[11px] font-extrabold text-bad">{tt('Mana kiye gaye guest orders (24 ghante)')}</p>
+          {liveRejected.map((o) => (
+            <p key={o.id} className="mt-1 text-[11px] text-ink2">
+              <span className="font-mono font-bold">{o.orderNo}</span>
+              {o.tableLabel ? ` · Table ${o.tableLabel}` : ''} — {o.rejectReason || tt('Mana kiya gaya')}
+            </p>
+          ))}
+        </div>
       )}
 
       <Card>

@@ -3,14 +3,15 @@ import { useEffect, useMemo, useState } from 'react';
 import { LiveIcon } from '@/components/icons';
 import { Link, useSearchParams } from 'react-router-dom';
 import OrderProgress from '@/components/pos/OrderProgress';
-import { stageFromLiveStatus, COURSES } from '@/lib/rms';
-import { Lock, Maximize2, RefreshCw, CheckCheck, ChevronRight, Clock3 } from 'lucide-react';
+import LiveOrderCard from '@/components/pos/LiveOrderCard';
+import { liveOrderStage, COURSES } from '@/lib/rms';
+import { Lock, Maximize2, RefreshCw, CheckCheck, ChevronRight, Clock3, Send } from 'lucide-react';
 import { useCloud } from '@/store/cloud';
 import { useLive, openOrders } from '@/store/live';
 import { useSettings, useShop } from '@/store/settings';
 import { isCloudConnected, cloudLockReason } from '@/lib/cloud/status';
 import { getLiveConfig } from '@/lib/live/configs';
-import { advanceLine, advanceStationLines, setOrderStatus } from '@/lib/live/stations';
+import { advanceLine, advanceStationLines, advanceStationCheckpoint, setOrderStatus, stationPhase, visibleToKitchen } from '@/lib/live/stations';
 import { pushLiveOrderUpdate } from '@/lib/live/engine';
 import { useAppointments, useServiceJobs, useStaff } from '@/hooks/useData';
 import { db } from '@/db/db';
@@ -102,7 +103,12 @@ function StationScreen({ mode, fixedStation }: { mode: 'kitchen' | 'counter'; fi
   };
 
   const queue = useMemo(
-    () => openOrders(orders).filter((o) => o.lines.some((l) => l.station === station && l.status !== 'served' && (mode === 'counter' || l.status !== 'packed'))),
+    () => openOrders(orders).filter((o) =>
+      // Guest (QR) order kitchen me TABHI aye jab counter ne use
+      // chef ko bheja ho (kotAt) — usse pehle wo sirf counter ke
+      // board/Orders par rehta hai (order pattern, Dec 2026).
+      (mode === 'counter' || visibleToKitchen(o)) &&
+      o.lines.some((l) => l.station === station && l.status !== 'served' && (mode === 'counter' || l.status !== 'packed'))),
     [orders, station, mode],
   );
 
@@ -156,15 +162,17 @@ function StationScreen({ mode, fixedStation }: { mode: 'kitchen' | 'counter'; fi
           {queue.map((o) => {
             const mine = o.lines.map((l, i) => ({ l, i })).filter(({ l }) => l.station === station && l.status !== 'served' && (mode === 'counter' || l.status !== 'packed'));
             const m = ageMin(o.ts);
+            const phase = mode === 'kitchen' ? stationPhase(o.lines, station) : 'done';
             return (
               <div key={o.id} className="rounded-2xl border border-line bg-surface p-3">
                 <div className="flex items-center gap-2">
                   <p className={cx('font-mono font-extrabold text-brand', kiosk ? 'text-4xl' : 'text-xl')}>{o.orderNo}</p>
                   {o.tableLabel && <Badge tone="muted">{tf('Table {x}', { x: o.tableLabel })}</Badge>}
+                  {m >= 15 && <Badge tone="bad">{tt('Der ho rahi hai')}</Badge>}
                   <span className={cx('ml-auto flex items-center gap-1 font-mono', ageTone(m), kiosk ? 'text-base' : 'text-xs')}><Clock3 size={12} /> {tf('{m} min', { m })}</span>
                 </div>
                 {o.customerName && <p className="truncate text-xs text-ink3">{o.customerName}</p>}
-                <div className="mt-2"><OrderProgress stage={stageFromLiveStatus(o.status, !!o.saleId)} compact={!kiosk} /></div>
+                <div className="mt-2"><OrderProgress stage={liveOrderStage(o)} compact={!kiosk} /></div>
                 <div className="mt-2 space-y-1.5">
                   {mine.map(({ l, i }) => (
                     <div key={i} className="flex items-center gap-2 rounded-xl border border-line px-2.5 py-2">
@@ -180,6 +188,11 @@ function StationScreen({ mode, fixedStation }: { mode: 'kitchen' | 'counter'; fi
                     </div>
                   ))}
                 </div>
+                {mode === 'kitchen' && phase !== 'done' && (
+                  <button className={cx('btn-primary mt-2.5 w-full', kiosk ? 'py-4 text-xl' : 'py-3 text-sm')} onClick={() => pushLiveOrderUpdate(advanceStationCheckpoint(o, station))}>
+                    <Send size={kiosk ? 20 : 15} /> {phase === 'start' ? tt('Banana shuru karo') : tt('Taiyaar hai ✓')}
+                  </button>
+                )}
                 {mine.length > 1 && (
                   <button className="btn-soft mt-2 w-full" onClick={() => bumpAll(o)}>
                     <CheckCheck size={14} /> {tt('Is station ka sab ek saath aage badhao')}
@@ -251,13 +264,20 @@ export function BoardScreen() {
               <div className="mt-3 space-y-2 overflow-hidden">
                 {rows.length === 0 && <p className="py-8 text-center text-ink3">—</p>}
                 {rows.slice(0, 12).map((o) => (
-                  <div key={o.id} className={cx('rounded-2xl border p-3 text-center',
-                    col.status === 'ready' ? 'border-ok/50 bg-ok/10' : 'border-line bg-surface')}>
-                    <p className="truncate font-mono text-4xl font-black tracking-tight text-ink">{idOf(o)}</p>
-                    {o.tableLabel && <p className="text-xs text-ink3">{tf('Table {x}', { x: o.tableLabel })}</p>}
-                    {cfg.sortBySlot && o.meta?.slot && <p className="text-xs text-brand">{o.meta.orderFor || ''} · {o.meta.slot}</p>}
-                    {col.status === 'preparing' && <p className="font-mono text-[11px] text-ink3">{tf('{m} min', { m: ageMin(o.ts) })}</p>}
-                  </div>
+                  cfg.kind === 'garage' || cfg.kind === 'repair' ? (
+                    <div key={o.id} className={cx('rounded-2xl border p-3 text-center',
+                      col.status === 'ready' ? 'border-ok/50 bg-ok/10' : 'border-line bg-surface')}>
+                      <p className="truncate font-mono text-4xl font-black tracking-tight text-ink">{idOf(o)}</p>
+                      {o.tableLabel && <p className="text-xs text-ink3">{tf('Table {x}', { x: o.tableLabel })}</p>}
+                      {cfg.sortBySlot && o.meta?.slot && <p className="text-xs text-brand">{o.meta.orderFor || ''} · {o.meta.slot}</p>}
+                      {col.status === 'preparing' && <p className="font-mono text-[11px] text-ink3">{tf('{m} min', { m: ageMin(o.ts) })}</p>}
+                    </div>
+                  ) : (
+                    /* Poora card — sirf number nahi: items, customer,
+                     * payment badge, patti aur counter ke actions bhi
+                     * yahi se (order pattern, Dec 2026). */
+                    <LiveOrderCard key={o.id} o={o} now={Date.now()} actions />
+                  )
                 ))}
               </div>
             </div>

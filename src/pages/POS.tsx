@@ -504,6 +504,9 @@ export default function POS() {
       setPayOpen(false);
       setCartOpen(false);
       setReceipt(sale);
+      // Cart kisi live (QR) order se load hua tha to sale usi order
+      // se jud jaye — guest ko 'Bill ban gaya' (stage 5) dikhega.
+      import('@/lib/live/engine').then((m) => m.linkSaleToLiveOrder(sale.id)).catch(() => {});
       // Bill ban gaya → table ki haalat 'billed' (floor par rang badalta hai).
       if (billedTableId) { try { await db.restaurantTables.update(billedTableId, { status: 'billed' } as any); } catch { /* table row na ho to bill phir bhi sahi hai */ } }
       successSound();
