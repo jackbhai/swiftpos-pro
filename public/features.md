@@ -628,5 +628,14 @@ below maps to something the software actually does for the shop today.
 541. Guest menu dish search — on the published QR menu, guests can search by dish or category name; matching sections stay, the rest fold away, with a one-tap clear when nothing matches
 542. Guest menu Veg / Non-veg / Egg filter — one-tap filter chips with the standard Indian food marks narrow the whole menu to just veg, just non-veg or just egg dishes
 543. Guest menu category chips with scroll-spy — a sticky category bar on the QR menu: tap a chip to jump straight to that section, and scrolling highlights the section you are currently reading
+544. Guest sticky cart bar and cart sheet — a cart strip stays at the bottom of the guest menu at all times (item count and total, or an honest empty state); one tap opens a bottom sheet with the items, quantity steppers, variant/addon summary, name, phone and payment, so ordering never needs scrolling to the end of the menu
+545. Guest dish detail sheet — tapping a dish photo or name opens a sheet with the big photo, the veg/non-veg/egg mark, price, spice, prep time, variants and addons, and add-to-cart from the same sheet
+546. Chef's Special rail — the guest menu opens with a horizontal rail of the shop's chef-special dishes with photos and one-tap add
+547. Guest "available only" toggle — guests can hide sold-out dishes from the QR menu with one chip; food-type filter chips always show all four choices (All / Veg / Non-veg / Egg) with live counts from the actual dish data
+548. Publish Centre untyped-dish warning — dishes whose veg/non-veg/egg type is not set are counted and called out in the Publish Centre, because they honestly get no food mark and no filter on the guest menu until the owner fills the type in the menu editor
+549. Verified guest ordering — "Order received" is shown only after the order is read back from the shop's own database; if the write cannot be confirmed the guest gets an honest error and a retry with the same order (no duplicates, never a fake success)
+550. Guest-order health line — the Orders page and Publish Centre show how many guest (QR) orders actually sit in the shop's database, when the last one arrived and when it was last checked, so a broken guest-order path is visible instead of silent
+551. Guest UPI payment QR — after ordering, a guest paying by UPI sees a scannable QR carrying the shop's UPI ID, payee name and the exact order amount, plus a UPI-app pay button; an honest note says payment is confirmed by the shop at the counter (no gateway, no fake auto-verification). A Publish Centre toggle controls whether UPI shows on the guest page at all
+552. Live board "New order" column — the order board now has its own column for just-received orders, and the live feed reconciles itself in the background (and when the app returns to the foreground), so an order missed by a realtime event still reaches the board and kitchen screens on its own
 
-**Total: 543 documented features.**
+**Total: 552 documented features.**

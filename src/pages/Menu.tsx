@@ -8,7 +8,8 @@ import { useCloud } from '@/store/cloud';
 import { liveGate } from '@/lib/live/engine';
 import {
   encodeQrCfg, shopGuestUrl, shopSlug, isValidSlug, menuFingerprint, checkSlugAvailable,
-  fetchQrStats, viewOnlyMenuUrl, menuLinkFits, type QrStats,
+  fetchQrStats, viewOnlyMenuUrl, menuLinkFits, countUntypedItems, fetchGuestOrderHealth,
+  type QrStats, type GuestOrderHealth,
 } from '@/lib/qrorder';
 import { buildShopSnapshot, publishShopMenu } from '@/lib/qrpublish';
 import QRCode from 'qrcode';
@@ -68,7 +69,10 @@ export default function Menu() {
   const [slugMsg, setSlugMsg] = useState('');
   const [stats, setStats] = useState<QrStats | null>(null);
   const [statsBusy, setStatsBusy] = useState(false);
+  const [health, setHealth] = useState<GuestOrderHealth | null>(null);
   const currentSnap = useMemo(() => buildShopSnapshot(products as any, s), [products, s]);
+  const untypedCount = useMemo(() => countUntypedItems(currentSnap.items), [currentSnap]);
+  const hasUpiId = (s.upiAccounts ?? []).some((u: any) => (u.vpa || '').trim());
   const currentHash = useMemo(() => menuFingerprint(currentSnap), [currentSnap]);
   const menuChanged = s.qrMenuVersion > 0 && s.qrMenuPublishedHash !== '' && currentHash !== s.qrMenuPublishedHash;
   const autoBusyRef = useRef(false);
@@ -104,6 +108,7 @@ export default function Menu() {
     setStatsBusy(true);
     const dayStart = new Date(); dayStart.setHours(0, 0, 0, 0);
     setStats(await fetchQrStats(cloud.cfg, dayStart.getTime()));
+    setHealth(await fetchGuestOrderHealth(cloud.cfg));
     setStatsBusy(false);
   };
   useEffect(() => { if (tab === 'publish') loadStats(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [tab, dbOn]);
@@ -435,6 +440,17 @@ ${body}
                 )}
                 <Toggle checked={s.qrAutoPublish} onChange={(v) => s.set({ qrAutoPublish: v })}
                   label={tt('Auto-publish: menu badlte hi khud live ho jaye (sold-out jaise taaza badlav ke liye)')} />
+                <Toggle checked={s.qrGuestUpi} onChange={(v) => s.set({ qrGuestUpi: v })}
+                  label={tt('Guest page par UPI payment dikhao (QR + UPI app button)')} />
+                {!hasUpiId && (
+                  <p className="text-[11px] font-semibold text-warn">{tt('Settings me UPI ID joda hi nahi hai — pehle UPI ID jodein, tabhi guest ko UPI QR dikhega.')}</p>
+                )}
+                {untypedCount > 0 && (
+                  <p className="rounded-lg border border-warn/40 bg-warn/10 px-3 py-2.5 text-xs font-semibold text-warn">
+                    {tf('{n} items par veg/non-veg chinh set nahi hai', { n: untypedCount })}
+                    <span className="mt-0.5 block text-[11px] font-medium text-ink2">{tt('Inpar guest menu me chinh nahi dikhega aur Veg/Non-veg filter me ye nahi ayenge. Menu editor (Build menu) me har dish ka type bhar dein.')}</span>
+                  </p>
+                )}
                 {!s.appLockPin && (
                   <div className="rounded-lg border border-warn/40 bg-warn/10 px-3 py-2.5">
                     <p className="text-xs font-bold text-warn">{tt('Menu live hai — POS ko PIN se band karna behtar rahega')}</p>
@@ -474,6 +490,15 @@ ${body}
                 <Stat label={tt('Kul QR order')} value={num(stats?.totalOrders ?? 0)} tone="ok" />
               </div>
               <p className="mt-2 text-[11px] text-ink3">{tf('Aaj QR se {views} menu khule, {orders} order aye', { views: stats?.views ?? 0, orders: stats?.orders ?? 0 })}</p>
+              {health && (
+                <p className={cx('mt-2 rounded-lg border px-3 py-2 text-[11px] font-semibold', health.ok ? 'border-line bg-surface2 text-ink2' : 'border-bad/40 bg-bad/10 text-bad')}>
+                  {!health.ok
+                    ? tt('DB se guest orders ki jaanch nahi ho payi')
+                    : health.latestTs > 0
+                      ? tf('DB me guest orders: {n} · aakhri order: {when} · jaanch: {at}', { n: health.count, when: new Date(health.latestTs).toLocaleString(), at: new Date(health.checkedAt).toLocaleTimeString() })
+                      : tf('DB me guest orders: {n} · jaanch: {at}', { n: health.count, at: new Date(health.checkedAt).toLocaleTimeString() })}
+                </p>
+              )}
             </Card>
           )}
         </>

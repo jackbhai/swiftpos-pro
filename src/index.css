@@ -245,8 +245,22 @@ html[data-density="cozy"] { font-size: 15px; }
 }
 .menu-float { animation: swiftpos-floaty 5s ease-in-out infinite; display: inline-flex; }
 
+/* Guest menu (QR) premium motion — halka, phone par sust nahi. */
+@keyframes qr-sheet-up {
+  from { transform: translateY(30px); opacity: .5; }
+  to { transform: translateY(0); opacity: 1; }
+}
+@keyframes qr-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes qr-card-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+.qr-sheet-in { animation: qr-sheet-up .28s cubic-bezier(.21, 1.02, .55, 1) both; }
+.qr-fade-in { animation: qr-fade-in .2s ease both; }
+.qr-card-in { animation: qr-card-in .35s ease both; }
+
 @media (prefers-reduced-motion: reduce) {
-  .skeleton, .page-in, .live-dot, .new-order-pop, .menu-float { animation: none !important; }
+  .skeleton, .page-in, .live-dot, .new-order-pop, .menu-float, .qr-sheet-in, .qr-fade-in, .qr-card-in { animation: none !important; }
   *, *::before, *::after { transition-duration: 0.01ms !important; }
 }
 

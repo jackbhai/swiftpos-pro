@@ -65,6 +65,27 @@ export function menuSnapshot(products: Product[], shop: string, now = Date.now()
   };
 }
 
+export interface FoodTypeCounts { all: number; veg: number; nonveg: number; egg: number; untyped: number }
+
+/** Guest filter ki ginati — item ke asal foodType data se. Jis item ka
+ * type set hi nahi wo sirf 'all' me gina jata hai; uske liye koi type
+ * gadha nahi jata (jhootha chinh/filter imaandari ke khilaf hai). */
+export function foodTypeCounts(items: { foodType?: string }[]): FoodTypeCounts {
+  const c: FoodTypeCounts = { all: items.length, veg: 0, nonveg: 0, egg: 0, untyped: 0 };
+  for (const i of items) {
+    if (i.foodType === 'veg') c.veg++;
+    else if (i.foodType === 'nonveg') c.nonveg++;
+    else if (i.foodType === 'egg') c.egg++;
+    else c.untyped++;
+  }
+  return c;
+}
+
+/** Bina type wale items ki ginati — Publish Centre ki chetaavni ke liye. */
+export function countUntypedItems(items: { foodType?: string }[]): number {
+  return items.reduce((n, i) => n + (i.foodType === 'veg' || i.foodType === 'nonveg' || i.foodType === 'egg' ? 0 : 1), 0);
+}
+
 /* QR payload: provider config ka patla hissa (sirf public keys).
  * `sys` = dukaan ka business system (restaurant/kirana…) — screen
  * pairing ke liye lazmi hai: dusre device ki live screens (stations,
@@ -134,11 +155,47 @@ export async function fetchMenuSnapshot(cfg: CloudConfig): Promise<QrMenuSnapsho
   return (res.rows.find((r: any) => r?.id === 'menu') as QrMenuSnapshot) ?? null;
 }
 
-export async function submitQrOrder(cfg: CloudConfig, lo: LiveOrder): Promise<boolean> {
+/** Guest order bhejna — PUSH KE BAAD READ-BACK PUSHTI ke saath.
+ * Sirf "request gaya" par "Order mil gaya" kehna nakli safalta hai
+ * (Dec 2026 asal fail: guest ko success dikha, order POS ko mila hi
+ * nahi — wajah jo bhi ho, guest ko sach pata hona chahiye). Isliye
+ * push ke baad order ko DB se padh kar pusht kiya jata hai; pushti
+ * na mile to false — page imaandaar error dikhayega, jhoothi
+ * "mil gaya" kabhi nahi. Dobara koshish par WAHI order (wahi id)
+ * bhejna — upsert hai, dohra order nahi banta. */
+export async function submitQrOrder(cfg: CloudConfig, lo: LiveOrder, verifyAttempts = 4): Promise<boolean> {
   const ad = getAdapter(cfg.provider);
   if (!ad) return false;
   const res = await ad.push(cfg, LIVE_ORDERS_TABLE, [lo]);
-  return res.ok;
+  if (!res.ok) return false;
+  for (let i = 0; i < verifyAttempts; i++) {
+    const back = await fetchOwnOrder(cfg, lo.id).catch(() => null);
+    if (back) return true;
+    if (i < verifyAttempts - 1) await new Promise((r) => setTimeout(r, 1200));
+  }
+  return false;
+}
+
+export interface GuestOrderHealth { ok: boolean; count: number; latestTs: number; checkedAt: number }
+
+/** POS taraf ki sehat-patti: dukaan ke APNE database me asal me
+ * kitne guest (QR) orders pade hain. Guest ko "mil gaya" dikha par
+ * yahan 0 hai to bandish turant dikh jati hai (galat project/QR,
+ * policy, kuch bhi) — chhupi nahi rehti. */
+export async function fetchGuestOrderHealth(cfg: CloudConfig): Promise<GuestOrderHealth> {
+  const checkedAt = Date.now();
+  const ad = getAdapter(cfg.provider);
+  if (!ad) return { ok: false, count: 0, latestTs: 0, checkedAt };
+  try {
+    const res = await ad.pull(cfg, LIVE_ORDERS_TABLE, 0);
+    if (!res.ok) return { ok: false, count: 0, latestTs: 0, checkedAt };
+    const guest = res.rows.filter((r: any) => typeof r?.id === 'string' && r.id.startsWith('qr_'));
+    return {
+      ok: true, count: guest.length,
+      latestTs: guest.reduce((m: number, r: any) => Math.max(m, r?.ts || 0), 0),
+      checkedAt,
+    };
+  } catch { return { ok: false, count: 0, latestTs: 0, checkedAt }; }
 }
 
 /** Guest SIRF apna order padhta hai — uski apni order id se. Dusra koi
@@ -218,7 +275,7 @@ export function menuFingerprint(snap: QrMenuSnapshot): string {
     i.id, i.name, i.price, i.category, i.soldOut ? 1 : 0,
     (i.variants ?? []).map((v) => `${v.name}:${v.price}`).join(','),
     (i.addons ?? []).map((a) => `${a.name}:${a.price}`).join(','),
-    i.chefSpecial ? 1 : 0,
+    i.chefSpecial ? 1 : 0, i.foodType ?? '',
   ].join('|')).join(';');
   return fnvHash([snap.shop, snap.slug ?? '', snap.address ?? '', snap.phone ?? '', snap.openHours ?? '',
     JSON.stringify(snap.pay ?? {}), JSON.stringify(snap.hours ?? []), items].join('#'));

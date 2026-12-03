@@ -12,7 +12,7 @@ import {
 /** Publish ke liye jo settings chahiye — poora Settings object chalega. */
 export interface PublishSettingsLike {
   shopName: string; tagline?: string; address?: string; phone?: string; openHours?: string;
-  qrSlug?: string; qrMenuVersion?: number;
+  qrSlug?: string; qrMenuVersion?: number; qrGuestUpi?: boolean;
   upiAccounts: { vpa?: string; payeeName?: string; isDefault?: boolean }[];
   integrations: Record<string, any>;
   menuCategoryHours: { category: string; from: string; to: string }[];
@@ -27,7 +27,9 @@ export function buildShopSnapshot(products: Product[], s: PublishSettingsLike, n
     .map((i) => i.name);
   const slug = shopSlug(s.qrSlug, s.shopName);
   return menuSnapshot(products, s.shopName, now, {
-    pay: { upiVpa: upi?.vpa, upiPayee: upi?.payeeName, providers, counterCash: true },
+    // Guest UPI toggle OFF ho to UPI ID published menu me jata hi
+    // nahi — guest ko UPI vikalp/QR dikhega hi nahi (sirf counter).
+    pay: { upiVpa: s.qrGuestUpi === false ? undefined : upi?.vpa, upiPayee: s.qrGuestUpi === false ? undefined : upi?.payeeName, providers, counterCash: true },
     hours: s.menuCategoryHours,
     slug, version: (s.qrMenuVersion ?? 0) + 1,
     address: s.address, phone: s.phone, openHours: s.openHours, tagline: s.tagline,

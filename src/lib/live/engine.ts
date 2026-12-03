@@ -104,11 +104,40 @@ async function pollOnce(): Promise<void> {
 
 function startPolling() {
   stopPollingOnly();
+  stopReconOnly();
   useLive.setState({ feedMode: 'polling' });
   pollOnce().catch(() => { /* error state andar set hota hai */ });
   pollTimer = setInterval(() => { pollOnce().catch(() => { /* ignore */ }); }, 3000);
 }
 function stopPollingOnly() { if (pollTimer) clearInterval(pollTimer); pollTimer = null; }
+
+/* Realtime mode ka bharosa-khata (Dec 2026, owner ke phone par asal
+ * fail): websocket 'joined' ho jane ke baad engine SIRF realtime
+ * events par jeeta tha — ek bhi event miss (socket ki khamoshi,
+ * server-side RLS/realtime ki atkan, background me app ka socket
+ * marna) to order board par KABHI aata hi nahi tha, jab tak app
+ * band karke na kholo. Guest order bilkul aise hi gayab hua.
+ * Ilaaj: realtime ke saath-saath ek dheema (25 sec) milaap-pull
+ * (reconciliation) hamesha chale — cursor se hi kheenchta hai,
+ * sasta hai, aur miss hua event bhi agle chakkar me khud pakda
+ * jata hai. App dobara saamne aane (foreground) par bhi turant
+ * ek milaap-pull ho jata hai. */
+let reconTimer: any = null;
+function startReconOnly() {
+  stopReconOnly();
+  reconTimer = setInterval(() => { pollOnce().catch(() => { /* ignore */ }); }, 25_000);
+}
+function stopReconOnly() { if (reconTimer) clearInterval(reconTimer); reconTimer = null; }
+let fgHooked = false;
+function hookForegroundRecon() {
+  if (fgHooked || typeof document === 'undefined') return;
+  fgHooked = true;
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && (sub || pollTimer)) {
+      pollOnce().catch(() => { /* ignore */ });
+    }
+  });
+}
 
 /** Live screens khulte hi feed chalu. Supabase → websocket pehle,
  * fail ho to polling. Baaki providers → seedha polling. */
@@ -117,6 +146,7 @@ export function startLiveFeed(): void {
   if (sub || pollTimer) return;
   const c = useCloud.getState();
   sinceCursor = 0;
+  hookForegroundRecon();
   if (c.cfg.provider === 'supabase') {
     let joined = false;
     sub = subscribeSupabaseTable(
@@ -128,7 +158,7 @@ export function startLiveFeed(): void {
         if (!cur || (row.updatedAt || 0) >= (cur.updatedAt || 0)) store.upsertOrder(row as LiveOrder);
       },
       (state) => {
-        if (state === 'joined') { joined = true; useLive.setState({ feedMode: 'realtime', feedError: '' }); pollOnce().catch(() => {}); }
+        if (state === 'joined') { joined = true; useLive.setState({ feedMode: 'realtime', feedError: '' }); pollOnce().catch(() => {}); startReconOnly(); }
         if ((state === 'error' || state === 'closed') && !joined) { sub = null; startPolling(); }
         if (state === 'closed' && joined) { useLive.setState({ feedMode: 'polling' }); startPolling(); }
       },
@@ -143,6 +173,7 @@ export function startLiveFeed(): void {
 export function stopLiveFeed(): void {
   sub?.close(); sub = null;
   stopPollingOnly();
+  stopReconOnly();
   useLive.setState({ feedMode: 'off' });
 }
 

@@ -14,6 +14,9 @@ import { useUnlocked } from '@/lib/integrations';
 import { shiprocketPushOrder, buildShiprocketOrder } from '@/lib/integrationsActions';
 import { printHTML } from '@/lib/receipt';
 import { useT, tf } from '@/lib/i18n';
+import { useCloud } from '@/store/cloud';
+import { liveGate } from '@/lib/live/engine';
+import { fetchGuestOrderHealth, type GuestOrderHealth } from '@/lib/qrorder';
 import type { Order } from '@/db/types';
 
 const FLOW: Order['status'][] = ['new', 'preparing', 'ready', 'dispatched', 'delivered'];
@@ -27,6 +30,19 @@ export default function Orders() {
   const s = useSettings();
   const shiprocketOn = useUnlocked('shiprocket');
   const nav = useNavigate();
+  /* Guest (QR) orders ki sehat-patti: wo is page ke local orders me
+   * nahi gine jate (wo live board par dikhte hain) — isliye DB me
+   * asal ginati yahi alag se dikhti hai, taaki "guest order gayab"
+   * wali bandish chhupe nahi (Dec 2026 asal fail). */
+  const cloudCfg = useCloud((c) => c.cfg);
+  const [gHealth, setGHealth] = useState<GuestOrderHealth | null>(null);
+  useEffect(() => {
+    if (!liveGate()) return;
+    let on = true;
+    fetchGuestOrderHealth(cloudCfg).then((h) => { if (on) setGHealth(h); }).catch(() => {});
+    return () => { on = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [tab, setTab] = useState<'board' | 'kds' | 'done'>('board');
   const [open, setOpen] = useState(false);
   const [, setTick] = useState(0);
@@ -88,6 +104,16 @@ export default function Orders() {
         <Stat label={tt('Avg prep time')} value={avgPrep.toFixed(0) + ' min'} tone="warn" icon={<Clock size={16} />} />
         <Stat label={tt('Completed')} value={num(done.filter((o: Order) => o.status === 'delivered').length)} tone="ok" icon={<CheckCircle2 size={16} />} />
       </div>
+      {gHealth && (
+        <p className={cx('rounded-xl border px-3 py-2 text-[11px] font-semibold', gHealth.ok ? 'border-line bg-surface2 text-ink2' : 'border-bad/40 bg-bad/10 text-bad')}>
+          {!gHealth.ok
+            ? tt('DB se guest orders ki jaanch nahi ho payi')
+            : gHealth.latestTs > 0
+              ? tf('DB me guest orders: {n} · aakhri order: {when} · jaanch: {at}', { n: gHealth.count, when: new Date(gHealth.latestTs).toLocaleString(), at: new Date(gHealth.checkedAt).toLocaleTimeString() })
+              : tf('DB me guest orders: {n} · jaanch: {at}', { n: gHealth.count, at: new Date(gHealth.checkedAt).toLocaleTimeString() })}
+          {gHealth.ok && <button className="ml-2 font-bold text-brand underline" onClick={() => nav('/live/board')}>{tt('Live board dekho')}</button>}
+        </p>
+      )}
 
       <Card>
         <SectionTitle title={tt('Orders & kitchen display')} sub={tt('Delivery, takeaway aur online orders ka live board')}

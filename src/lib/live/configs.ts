@@ -26,12 +26,14 @@ export interface LiveConfig {
 }
 
 const FOOD_COLUMNS: LiveBoardColumn[] = [
+  { status: 'new', label: 'Naya order', icon: 'inbox' },
   { status: 'preparing', label: 'Ban raha hai', icon: 'chef' },
   { status: 'ready', label: 'Taiyaar hai', icon: 'bell' },
   { status: 'packed', label: 'Pack ho gaya', icon: 'package' },
 ];
 
 const PACK_COLUMNS: LiveBoardColumn[] = [
+  { status: 'new', label: 'Naya order', icon: 'inbox' },
   { status: 'preparing', label: 'Pack ho raha hai', icon: 'basket' },
   { status: 'ready', label: 'Taiyaar hai', icon: 'bell' },
   { status: 'packed', label: 'Pack ho gaya', icon: 'package' },

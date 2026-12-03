@@ -216,7 +216,11 @@ export function BoardScreen() {
   useTick(20);
 
   const open = useMemo(() => {
-    const list = openOrders(orders).filter((o) => o.status !== 'new' || o.lines.some((l) => l.status !== 'new'));
+    // Naya (abhi mila) order bhi board par dikhe — pehle wo tab tak
+    // chhupa rehta tha jab tak kitchen use shuru na kar de, isliye
+    // owner ko board par "0" dikhta tha jabki order DB me tha
+    // (Dec 2026 asal fail). Ab 'Naya order' apna column rakhta hai.
+    const list = openOrders(orders);
     if (cfg.sortBySlot) {
       return [...list].sort((a, b) =>
         String(a.meta?.orderFor || '').localeCompare(String(b.meta?.orderFor || '')) ||
@@ -238,7 +242,7 @@ export function BoardScreen() {
         <span className="flex-1" />
         <FullBtn />
       </div>
-      <div className="grid gap-3 lg:grid-cols-3">
+      <div className={cx('grid gap-3', cfg.boardColumns.length >= 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3')}>
         {cfg.boardColumns.map((col) => {
           const rows = open.filter((o) => o.status === col.status);
           return (
@@ -260,7 +264,7 @@ export function BoardScreen() {
           );
         })}
       </div>
-      <p className="text-center text-[11px] text-ink3">{tf('Apna number "{label}" me aate hi counter se order le lijiye ', { label: cfg.boardColumns[1]?.label })}</p>
+      <p className="text-center text-[11px] text-ink3">{tf('Apna number "{label}" me aate hi counter se order le lijiye ', { label: cfg.boardColumns.find((c) => c.status === 'ready')?.label ?? cfg.boardColumns[1]?.label })}</p>
     </div>
   );
 }

@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Minus, Plus, ShoppingBag, CheckCircle2, Lock, Star, Search, X } from 'lucide-react';
+import { Minus, Plus, ShoppingBag, CheckCircle2, Lock, Star, Search, X, Phone, Clock3, MapPin, EyeOff } from 'lucide-react';
 import {
   decodeQrCfg, fetchMenuSnapshot, submitQrOrder, buildQrLiveOrder, fetchOwnOrder, submitQrFeedback,
-  qrLineUnitPrice, decodeMenuLink, recordQrView, type QrMenuSnapshot, type QrGuestPick, type QrMenuItem,
+  qrLineUnitPrice, decodeMenuLink, recordQrView, foodTypeCounts,
+  type QrMenuSnapshot, type QrGuestPick, type QrMenuItem,
 } from '@/lib/qrorder';
 import { categoryOpenAt, guestPayChoices, upiPayLink, stageFromLiveStatus, type GuestPayChoice } from '@/lib/rms';
 import { categoryHero, itemPhoto, dishDoodleFor, itemDoodles, menuArtUrl, doodlePatternDataUri } from '@/lib/menuArt';
+import { qrDataUrl } from '@/lib/upi';
 import { Doodle, ItemDoodleScene, FloatingDoodles, DoodleSprite } from '@/components/pos/MenuDoodles';
 import OrderProgress from '@/components/pos/OrderProgress';
 import { FoodMark, SpiceStars } from '@/components/pos/FoodMarks';
@@ -24,6 +26,8 @@ import type { LiveOrder } from '@/db/types';
  *   to guest ko khud dalna padta hai.
  * - Payment me sirf wahi options dikhte hain jo owner ne asal me jode
  *   hain (UPI / jude hue gateways) + hamesha "Counter par cash".
+ * - "Order mil gaya" TABHI dikhta hai jab order dukaan ke database me
+ *   read-back se pusht ho jaye — nakli safalta kabhi nahi.
  * Config na mile / menu publish na ho to imandari se band sandesh. */
 export default function QrOrder() {
   const tt = useT();
@@ -40,7 +44,6 @@ export default function QrOrder() {
   const [tableInput, setTableInput] = useState('');
   const table = tableFromQr || tableInput.trim();
   const [picks, setPicks] = useState<Record<string, QrGuestPick>>({});
-  const [openItem, setOpenItem] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [formErr, setFormErr] = useState('');
@@ -52,17 +55,25 @@ export default function QrOrder() {
   const [comment, setComment] = useState('');
   const [fbDone, setFbDone] = useState(false);
   const [menuUpdated, setMenuUpdated] = useState(false);
-  /* Guest ke apne hath ke upkaran: dish khoj, veg/non-veg/egg filter,
-   * category chips (scroll-spy ke saath). Bina inke 400+ item wala menu
-   * customer ke liye sirf ek lambi deewar tha. */
+  /* Guest ke apne hath ke upkaran: dish khoj, veg/non-veg/egg filter
+   * (ginati ke saath, hamesha chaaro), category chips (scroll-spy),
+   * sold-out chhupao, cart ki sthayi patti + sheet, dish detail sheet. */
   const [query, setQuery] = useState('');
   const [foodFilter, setFoodFilter] = useState<'all' | 'veg' | 'nonveg' | 'egg'>('all');
+  const [hideSoldOut, setHideSoldOut] = useState(false);
   const [activeCat, setActiveCat] = useState('');
+  const [cartOpen, setCartOpen] = useState(false);
+  const [detailId, setDetailId] = useState<string | null>(null);
+  const [upiQr, setUpiQr] = useState('');
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const sectionRefs = useRef<Record<string, HTMLElement | null>>({});
   const pollRef = useRef<any>(null);
   const viewCountedRef = useRef(false);
   const menuTsRef = useRef(0);
+  /* Failed submit par dobara koshish WAHI order (wahi id) bhejti hai —
+   * upsert hai, isliye dohra order nahi banta. Cart badal jaye to
+   * sign (sig) badal jata hai aur naya order banta hai. */
+  const pendingRef = useRef<{ lo: LiveOrder; sig: string } | null>(null);
 
   const storeKey = decoded ? `qr_order_${decoded.shop}_${tableFromQr}` : '';
 
@@ -120,24 +131,31 @@ export default function QrOrder() {
   }, [decoded, orderId]);
 
   const chosen = useMemo(() => Object.values(picks).filter((p) => p.qty > 0), [picks]);
+  const itemCount = chosen.reduce((t, p) => t + p.qty, 0);
   const total = chosen.reduce((t, p) => t + qrLineUnitPrice(p) * p.qty, 0);
   const cats = useMemo(() => [...new Set((menu?.items ?? []).map((i) => i.category))], [menu]);
-  /* Khoj + khana-filter ke baad asal me dikhne wale items/categories.
-   * Filter lagte hi khaali categories gayab — chips bhi inhinhi se bante hain. */
+  /* Filter chips ki ginati asal foodType data se — chaaro chips
+   * HAMESHA dikhte hain (type kam ho to ginati imaandaari se kam/0). */
+  const foodCounts = useMemo(() => foodTypeCounts(menu?.items ?? []), [menu]);
+  const specials = useMemo(() => (menu?.items ?? []).filter((i) => i.chefSpecial), [menu]);
+  /* Khoj + khana-filter + sold-out chhupao ke baad dikhne wale items. */
   const visibleItems = useMemo(() => {
     const q = query.trim().toLowerCase();
     return (menu?.items ?? []).filter((i) => {
       if (foodFilter !== 'all' && i.foodType !== foodFilter) return false;
+      if (hideSoldOut && i.soldOut) return false;
       if (q && !`${i.name} ${i.category}`.toLowerCase().includes(q)) return false;
       return true;
     });
-  }, [menu, query, foodFilter]);
+  }, [menu, query, foodFilter, hideSoldOut]);
   const visibleCats = useMemo(
     () => cats.filter((c) => visibleItems.some((i) => i.category === c)),
     [cats, visibleItems],
   );
-  const hasEgg = useMemo(() => (menu?.items ?? []).some((i) => i.foodType === 'egg'), [menu]);
-  const hasNonveg = useMemo(() => (menu?.items ?? []).some((i) => i.foodType === 'nonveg'), [menu]);
+  const detail = useMemo(
+    () => (detailId ? (menu?.items ?? []).find((i) => i.id === detailId) ?? null : null),
+    [detailId, menu],
+  );
 
   /* Scroll-spy: jo category is samay screen ke upari hisse me hai,
    * wahi chip roshan rehti hai — guest ko hamesha pata kahan hai. */
@@ -171,6 +189,13 @@ export default function QrOrder() {
     });
   };
 
+  /* Add ka bartav: variant/addon wali dish seedha detail sheet se
+   * customise hoti hai; saadhi dish ek tap me cart me. */
+  const quickAdd = (item: QrMenuItem) => {
+    if (item.variants?.length || item.addons?.length) { setDetailId(item.id); return; }
+    setPick(item, { qty: (picks[item.id]?.qty ?? 0) + 1 });
+  };
+
   const submit = async () => {
     if (!decoded || !chosen.length) return;
     if (!table) return setFormErr(tt('Table number daalna zaroori hai'));
@@ -178,13 +203,20 @@ export default function QrOrder() {
     if (phone.replace(/\D/g, '').length < 10) return setFormErr(tt('Sahi phone number daalein (10 ank)'));
     setFormErr('');
     setSending(true);
-    const lo = buildQrLiveOrder({
-      tableLabel: table, name: name.trim(), phone: phone.trim(), payChoice,
-      items: chosen,
+    const sig = JSON.stringify({
+      t: table, n: name.trim(), p: phone.trim(), pay: payChoice,
+      items: chosen.map((c) => [c.item.id, c.qty, c.variantName ?? '', (c.addons ?? []).map((a) => a.name).join('+')]),
     });
+    const lo = pendingRef.current?.sig === sig
+      ? pendingRef.current.lo
+      : buildQrLiveOrder({ tableLabel: table, name: name.trim(), phone: phone.trim(), payChoice, items: chosen });
+    pendingRef.current = { lo, sig };
+    // Safalta = order DB me read-back se pusht — submitQrOrder yahi karta hai.
     const ok = await submitQrOrder(decoded.cfg, lo);
     setSending(false);
     if (ok) {
+      pendingRef.current = null;
+      setCartOpen(false);
       setOrder(lo); setOrderId(lo.id); setState('tracking');
       try { sessionStorage.setItem(storeKey, lo.id); } catch { /* ignore */ }
     } else setState('error');
@@ -192,6 +224,7 @@ export default function QrOrder() {
 
   const newOrder = () => {
     setPicks({}); setOrder(null); setOrderId(null); setFbDone(false); setRating(0); setComment('');
+    pendingRef.current = null;
     try { sessionStorage.removeItem(storeKey); } catch { /* ignore */ }
     setState('ready');
   };
@@ -206,41 +239,82 @@ export default function QrOrder() {
   };
 
   const stage = order ? stageFromLiveStatus(order.status, !!order.saleId) : 0;
+  const stageText = stage <= 1 ? tt('Order kitchen ko mil gaya hai') : stage === 2 ? tt('Aapka khana ban raha hai') : stage === 3 ? tt('Khana taiyaar hai — serve ho raha hai') : stage === 4 ? tt('Serve ho gaya — enjoy karein!') : tt('Bill ban gaya — dhanyavaad!');
   const upiLink = order ? upiPayLink(menu?.pay, order.total, `Order ${order.orderNo}`) : null;
+
+  /* UPI QR — order ki ASAL rakam ke saath, wahi UPI string jo deep
+   * link me jati hai. Bina gateway ke payment auto-verify NAHI hota:
+   * QR ke neeche ye saaf likha milega, "payment ho gaya" kabhi nahi. */
+  useEffect(() => {
+    if (!order || order.meta?.payChoice !== 'upi' || !upiLink) { setUpiQr(''); return; }
+    let on = true;
+    qrDataUrl(upiLink, 336).then((u) => { if (on) setUpiQr(u); }).catch(() => { if (on) setUpiQr(''); });
+    return () => { on = false; };
+  }, [order, upiLink]);
+
+  const stepper = (item: QrMenuItem, qty: number, big = false) => (
+    <div className={cx('flex items-center gap-1 rounded-full border border-brand/60 bg-brand/10', big ? 'px-1.5 py-1.5' : 'px-1 py-1')}>
+      <button aria-label="kam" className={cx('rounded-full bg-surface2 text-ink', big ? 'p-2' : 'p-1.5')} onClick={(e) => { e.stopPropagation(); setPick(item, { qty: Math.max(0, qty - 1) }); }}><Minus size={big ? 16 : 13} /></button>
+      <span className={cx('text-center font-mono font-bold', big ? 'w-7 text-base' : 'w-5 text-sm')}>{qty}</span>
+      <button aria-label="zyada" className={cx('rounded-full bg-surface2 text-ink', big ? 'p-2' : 'p-1.5')} onClick={(e) => { e.stopPropagation(); setPick(item, { qty: qty + 1 }); }}><Plus size={big ? 16 : 13} /></button>
+    </div>
+  );
+
+  const addControl = (item: QrMenuItem, disabled: boolean) => {
+    if (disabled || viewOnly) return null;
+    const qty = picks[item.id]?.qty ?? 0;
+    if (qty === 0) {
+      return (
+        <button className="btn-primary shrink-0 rounded-full px-4 py-2 text-xs uppercase tracking-wide" onClick={(e) => { e.stopPropagation(); quickAdd(item); }}>
+          {tt('Add')}
+        </button>
+      );
+    }
+    return stepper(item, qty);
+  };
 
   return (
     /* SCROLL KI JAD (owner ki phone-shikayat, Dec 2026): global CSS me
      * html/body/#root par overflow:hidden + height:100% hai (POS shell ke
      * liye) — is page ka purana root sirf min-h tha, apna scroll container
      * nahi, isliye 400-item menu pehle screenful par atka rehta tha aur
-     * phone par scroll hota hi nahi tha (lab ke full-page screenshot is
-     * bandish ko dikha hi nahi sakte the). Ab ye div KHUD scroll
+     * phone par scroll hota hi nahi tha. Ab ye div KHUD scroll
      * container hai — dono entry (menu.html aur #/order) isi se theek. */
     <div ref={scrollRef} className="no-scrollbar h-[100dvh] overflow-y-auto overscroll-contain bg-amoled" style={{ color: '#eef4ff', backgroundImage: doodlePatternDataUri('#e8c98a', 0.055) }}>
       <DoodleSprite />
-      <div className="mx-auto max-w-md space-y-4 px-4 py-6">
-        <header className="relative overflow-hidden rounded-3xl border border-line">
-          <img src={menuArtUrl('sig-tandoori-platter.webp')} alt="" className="h-40 w-full object-cover" />
-          <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg, rgba(5,5,8,0.10), rgba(5,5,8,0.80))' }} />
+      <div className="mx-auto flex min-h-full w-full max-w-md flex-col gap-4 px-4 py-6">
+        <header className="relative overflow-hidden rounded-3xl border border-line shadow-card">
+          <img src={menuArtUrl('sig-tandoori-platter.webp')} alt="" className="h-52 w-full object-cover" />
+          <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg, rgba(5,5,8,0.08), rgba(5,5,8,0.55) 55%, rgba(5,5,8,0.88))' }} />
           <FloatingDoodles names={['flame', 'tangri', 'sparkle']} color="#ffe9bd" opacity={0.95} />
           <div className="absolute inset-x-0 bottom-0 p-4 text-center">
-            <p className="text-[28px] font-black leading-tight" style={{ fontFamily: 'Georgia, "Times New Roman", serif', color: '#fff7e8' }}>{menu?.shop || decoded?.shop || linkMenu?.shop || 'SwiftPOS'}</p>
-            <p className="text-xs" style={{ color: '#f3d9a4' }}>
+            <p className="text-[32px] font-black leading-tight" style={{ fontFamily: 'Georgia, "Times New Roman", serif', color: '#fff7e8' }}>{menu?.shop || decoded?.shop || linkMenu?.shop || 'SwiftPOS'}</p>
+            <p className="mt-0.5 text-xs font-semibold" style={{ color: '#f3d9a4' }}>
               {tableFromQr
                 ? tf('Table {table} · QR se order karein', { table: tableFromQr })
                 : tt('QR menu · order karein')}
             </p>
-            {(menu?.tagline || menu?.openHours || menu?.address) && (
-              <p className="mt-1 text-[11px]" style={{ color: '#e8dcc0' }}>
-                {[menu?.tagline, menu?.openHours ? `${tt('Khula')}: ${menu.openHours}` : '', menu?.address].filter(Boolean).join(' · ')}
-              </p>
+            {(menu?.openHours || menu?.address) && (
+              <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5">
+                {menu?.openHours && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-black/45 px-2.5 py-1 text-[10px] font-semibold" style={{ color: '#ffeecf' }}>
+                    <Clock3 size={11} /> {menu.openHours}
+                  </span>
+                )}
+                {menu?.address && (
+                  <span className="inline-flex max-w-full items-center gap-1 truncate rounded-full bg-black/45 px-2.5 py-1 text-[10px] font-semibold" style={{ color: '#ffeecf' }}>
+                    <MapPin size={11} /> {menu.address}
+                  </span>
+                )}
+              </div>
             )}
+            {menu?.tagline && <p className="mt-1.5 text-[11px]" style={{ color: '#e8dcc0' }}>{menu.tagline}</p>}
           </div>
         </header>
 
         {menu?.phone && (
-          <a href={`tel:${menu.phone.replace(/[^+\d]/g, '')}`} className="btn-primary block w-full py-2.5 text-center text-sm">
-            {tf('Dukaan ko call karein: {phone}', { phone: menu.phone })}
+          <a href={`tel:${menu.phone.replace(/[^+\d]/g, '')}`} className="btn-primary flex w-full items-center justify-center gap-2 py-2.5 text-center text-sm">
+            <Phone size={15} /> {tf('Dukaan ko call karein: {phone}', { phone: menu.phone })}
           </a>
         )}
 
@@ -263,20 +337,21 @@ export default function QrOrder() {
               )}
             </div>
             <div className="no-scrollbar flex gap-1.5 overflow-x-auto">
-              <button className={cx('chip shrink-0 text-[11px]', foodFilter === 'all' && 'chip-on')} onClick={() => setFoodFilter('all')}>{tt('All')}</button>
-              <button className={cx('chip flex shrink-0 items-center gap-1.5 text-[11px]', foodFilter === 'veg' && 'chip-on')} onClick={() => setFoodFilter('veg')}>
-                <FoodMark type="veg" size={12} /> {tt('Veg')}
+              <button className={cx('chip shrink-0 text-[11px]', foodFilter === 'all' && 'chip-on')} onClick={() => setFoodFilter('all')}>
+                {tt('All')} <span className="opacity-70">{foodCounts.all}</span>
               </button>
-              {hasNonveg && (
-                <button className={cx('chip flex shrink-0 items-center gap-1.5 text-[11px]', foodFilter === 'nonveg' && 'chip-on')} onClick={() => setFoodFilter('nonveg')}>
-                  <FoodMark type="nonveg" size={12} /> {tt('Non-veg')}
-                </button>
-              )}
-              {hasEgg && (
-                <button className={cx('chip flex shrink-0 items-center gap-1.5 text-[11px]', foodFilter === 'egg' && 'chip-on')} onClick={() => setFoodFilter('egg')}>
-                  <FoodMark type="egg" size={12} /> {tt('Egg')}
-                </button>
-              )}
+              <button className={cx('chip flex shrink-0 items-center gap-1.5 text-[11px]', foodFilter === 'veg' && 'chip-on')} onClick={() => setFoodFilter('veg')}>
+                <FoodMark type="veg" size={12} /> {tt('Veg')} <span className="opacity-70">{foodCounts.veg}</span>
+              </button>
+              <button className={cx('chip flex shrink-0 items-center gap-1.5 text-[11px]', foodFilter === 'nonveg' && 'chip-on')} onClick={() => setFoodFilter('nonveg')}>
+                <FoodMark type="nonveg" size={12} /> {tt('Non-veg')} <span className="opacity-70">{foodCounts.nonveg}</span>
+              </button>
+              <button className={cx('chip flex shrink-0 items-center gap-1.5 text-[11px]', foodFilter === 'egg' && 'chip-on')} onClick={() => setFoodFilter('egg')}>
+                <FoodMark type="egg" size={12} /> {tt('Egg')} <span className="opacity-70">{foodCounts.egg}</span>
+              </button>
+              <button className={cx('chip flex shrink-0 items-center gap-1.5 text-[11px]', hideSoldOut && 'chip-on')} onClick={() => setHideSoldOut((v) => !v)}>
+                <EyeOff size={12} /> {tt('Sirf uplabdh')}
+              </button>
             </div>
             {visibleCats.length > 1 && (
               <div className="no-scrollbar flex gap-1.5 overflow-x-auto">
@@ -306,8 +381,8 @@ export default function QrOrder() {
 
         {state === 'error' && (
           <div className="rounded-2xl border border-bad/40 bg-bad/10 p-6 text-center">
-            <p className="font-bold">{tt('Order nahi gaya')}</p>
-            <p className="mt-1 text-xs text-ink2">{tt('Network gadbad hai — counter par bata dijiye, ya dobara try karein.')}</p>
+            <p className="font-bold">{tt('Order ki pushti nahi ho payi')}</p>
+            <p className="mt-1 text-xs text-ink2">{tt('Order dukaan tak pahunchna pusht nahi ho paya. Dobara try karein — phir bhi na ho to counter par bata dein.')}</p>
             <button className="btn-primary mt-3" onClick={() => setState('ready')}>{tt('Dobara try')}</button>
           </div>
         )}
@@ -322,9 +397,7 @@ export default function QrOrder() {
             <div className="rounded-2xl border border-line bg-surface p-4">
               <p className="mb-3 text-center text-[11px] font-bold uppercase tracking-widest text-ink3">{tt('Aapka order kahan tak pahuncha')}</p>
               <OrderProgress stage={stage} />
-              <p className="mt-3 text-center text-sm font-bold text-ink">
-                {stage <= 1 ? tt('Order kitchen ko mil gaya hai') : stage === 2 ? tt('Aapka khana ban raha hai') : stage === 3 ? tt('Khana taiyaar hai — serve ho raha hai') : stage === 4 ? tt('Serve ho gaya — enjoy karein!') : tt('Bill ban gaya — dhanyavaad!')}
-              </p>
+              <p className="mt-3 text-center text-sm font-bold text-ink">{stageText}</p>
             </div>
             {order && (
               <div className="rounded-2xl border border-line bg-surface p-4 text-ink">
@@ -339,7 +412,16 @@ export default function QrOrder() {
                 <div className="mt-3 space-y-1.5 text-xs">
                   <p className="font-bold text-ink3">{tt('Payment')}</p>
                   {order.meta?.payChoice === 'upi' && upiLink ? (
-                    <a href={upiLink} className="btn-primary block w-full py-2.5 text-center">{tf('UPI se {amount} pay karein', { amount: money(order.total) })}</a>
+                    <div className="space-y-2">
+                      {upiQr && (
+                        <div className="text-center">
+                          <img src={upiQr} alt="UPI QR" className="mx-auto h-44 w-44 rounded-2xl bg-white p-2" />
+                          <p className="mt-1.5 font-semibold text-ink2">{tt('UPI QR scan karke pay karein')}</p>
+                        </div>
+                      )}
+                      <a href={upiLink} className="btn-primary block w-full py-2.5 text-center">{tf('UPI app se {amount} pay karein', { amount: money(order.total) })}</a>
+                      <p className="rounded-xl bg-surface2 px-3 py-2 text-ink2">{tt('Pay karke counter par dikha dein — bina online gateway ke payment ki pushti apne aap nahi hoti, dukaan khud pusht karegi.')}</p>
+                    </div>
                   ) : order.meta?.payChoice === 'online' ? (
                     <p className="rounded-xl bg-surface2 px-3 py-2">{tf('Online payment ({providers}) — counter par payment link milega.', { providers: (menu?.pay?.providers ?? []).join(' / ') })}</p>
                   ) : (
@@ -370,16 +452,46 @@ export default function QrOrder() {
 
         {state === 'ready' && menu && (
           <>
-            {!tableFromQr && !viewOnly && (
-              <div className="rounded-2xl border border-line bg-surface p-3 text-ink">
-                <label className="text-xs font-bold text-ink2">{tt('Table number')}
-                  <input className="input mt-1 w-full" inputMode="numeric" placeholder={tt('e.g. 5')} value={tableInput} onChange={(e) => setTableInput(e.target.value)} />
-                </label>
-              </div>
+            {specials.length > 0 && !query && foodFilter === 'all' && (
+              <section>
+                <p className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-warn">
+                  <Star size={13} className="fill-amber-400 text-amber-400" /> {tt('Chef special')}
+                </p>
+                <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-1">
+                  {specials.map((i) => {
+                    const photo = itemPhoto(i);
+                    const closed = !categoryOpenAt(menu.hours ?? [], i.category);
+                    const disabled = closed || !!i.soldOut;
+                    const qty = picks[i.id]?.qty ?? 0;
+                    return (
+                      <div key={i.id} className={cx('qr-card-in w-[150px] shrink-0 rounded-3xl border border-line/70 bg-surface p-2.5 text-ink shadow-card', disabled && 'opacity-60')}>
+                        <button className="block w-full text-left" onClick={() => setDetailId(i.id)}>
+                          <span className="relative block">
+                            {photo
+                              ? <img src={photo} alt="" className="h-24 w-full rounded-2xl object-cover" />
+                              : <span className="flex h-24 items-center justify-center"><ItemDoodleScene item={i} size={88} /></span>}
+                            <span className="absolute left-1.5 top-1.5 rounded-md bg-black/45 p-1"><FoodMark type={i.foodType} size={13} /></span>
+                          </span>
+                          <span className="mt-2 block truncate text-xs font-bold">{i.name}</span>
+                          <span className="mt-0.5 block text-[11px] text-ink3">{money(i.variants?.length ? Math.min(...i.variants.map((v) => v.price)) : i.price)}{i.variants?.length ? '+' : ''}</span>
+                        </button>
+                        <div className="mt-2 flex justify-end">
+                          {disabled
+                            ? <span className="rounded bg-bad/15 px-1.5 py-1 text-[9px] font-extrabold text-bad">{i.soldOut ? tt('Sold out today') : tt('Abhi band hai')}</span>
+                            : qty === 0
+                              ? <button className="btn-primary rounded-full px-3.5 py-1.5 text-[11px] uppercase tracking-wide" onClick={() => quickAdd(i)}>{tt('Add')}</button>
+                              : stepper(i, qty)}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
             )}
             {visibleCats.map((cat) => {
               const closed = !categoryOpenAt(menu.hours ?? [], cat);
               const hero = categoryHero(cat);
+              const catItems = visibleItems.filter((i) => i.category === cat);
               return (
                 <section key={cat} data-cat={cat} ref={(el) => { sectionRefs.current[cat] = el; }} className="scroll-mt-36">
                   {hero ? (
@@ -389,6 +501,7 @@ export default function QrOrder() {
                       <FloatingDoodles names={itemDoodles({ category: cat })} color="#ffe9bd" opacity={0.9} />
                       <p className="absolute bottom-2 left-3 flex items-center gap-2 text-lg font-black" style={{ fontFamily: 'Georgia, "Times New Roman", serif', color: '#fff7e8' }}>
                         {cat}
+                        <span className="rounded-full bg-black/45 px-2 py-0.5 text-[10px] font-bold" style={{ fontFamily: 'inherit' }}>{tf('{n} items', { n: catItems.length })}</span>
                         {closed && <span className="rounded bg-bad px-1.5 py-0.5 text-[9px] font-extrabold text-white">{tt('Abhi band hai')}</span>}
                       </p>
                     </div>
@@ -396,77 +509,46 @@ export default function QrOrder() {
                     <p className="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-ink3">
                       <Doodle name={dishDoodleFor({ category: cat })} size={20} />
                       {cat}
+                      <span className="normal-case tracking-normal">{tf('{n} items', { n: catItems.length })}</span>
                       {closed && <span className="rounded bg-bad/15 px-1.5 py-0.5 text-[9px] font-extrabold normal-case tracking-normal text-bad">{tt('Abhi band hai')}</span>}
                     </p>
                   )}
-                  <div className="space-y-2">
-                    {visibleItems.filter((i) => i.category === cat).map((i) => {
+                  <div className="space-y-2.5">
+                    {catItems.map((i) => {
                       const pick = picks[i.id];
                       const qty = pick?.qty ?? 0;
                       const disabled = closed || !!i.soldOut || viewOnly;
-                      const expanded = openItem === i.id;
                       const photo = itemPhoto(i);
                       return (
-                        <div key={i.id} className={cx('rounded-2xl border border-line bg-surface px-3 py-2.5 text-ink', disabled && 'opacity-60')}>
+                        <div key={i.id} className={cx('qr-card-in rounded-3xl border border-line/70 bg-surface p-3 text-ink shadow-card', i.soldOut && 'opacity-60')}>
                           <div className="flex items-center gap-3">
-                            {photo
-                              ? <img src={photo} alt="" className="h-14 w-14 shrink-0 rounded-xl object-cover" />
-                              : <ItemDoodleScene item={i} size={56} />}
-                            <button className="min-w-0 flex-1 text-left" onClick={() => setOpenItem(expanded ? null : i.id)}>
-                              <p className="flex items-center gap-1.5 text-sm font-semibold">
-                                <FoodMark type={i.foodType} size={13} />
-                                <span className="truncate">{i.name}</span>
-                                {i.chefSpecial && <span className="shrink-0 rounded bg-warn/20 px-1 py-px text-[8px] font-extrabold text-warn">{tt('Chef special')}</span>}
-                                {i.chefSpecial && <span className="menu-float shrink-0"><Doodle name={dishDoodleFor(i)} size={17} /></span>}
-                                {i.soldOut && <span className="shrink-0 rounded bg-bad/15 px-1 py-px text-[8px] font-extrabold text-bad">{tt('Sold out today')}</span>}
-                              </p>
-                              <p className="flex items-center gap-1.5 text-xs text-ink3">
-                                <span>{money(i.variants?.length ? Math.min(...i.variants.map((v) => v.price)) : i.price)}{i.variants?.length ? '+' : ''}{i.unit && i.unit !== 'pc' ? <span> · per {i.unit}</span> : ''}</span>
-                                <SpiceStars level={i.spiceLevel} />
-                                {i.prepMins ? <span>· {tf('{mins} min', { mins: i.prepMins })}</span> : null}
-                                {i.comboNote ? <span className="truncate font-semibold text-brand">· {i.comboNote}</span> : null}
-                              </p>
+                            <button className="shrink-0" onClick={() => setDetailId(i.id)} aria-label={i.name}>
+                              {photo
+                                ? <img src={photo} alt="" className="h-20 w-20 rounded-2xl object-cover" />
+                                : <ItemDoodleScene item={i} size={80} />}
                             </button>
-                            {!disabled && (qty === 0 ? (
-                              <button className="btn-primary px-3 py-1.5 text-xs" onClick={() => { setPick(i, { qty: 1 }); setOpenItem(i.id); }}>{tt('Add')}</button>
-                            ) : (
-                              <div className="flex items-center gap-2">
-                                <button className="btn-soft px-2 py-1.5" onClick={() => setPick(i, { qty: Math.max(0, qty - 1) })}><Minus size={13} /></button>
-                                <span className="w-5 text-center font-mono text-sm font-bold">{qty}</span>
-                                <button className="btn-soft px-2 py-1.5" onClick={() => setPick(i, { qty: qty + 1 })}><Plus size={13} /></button>
-                              </div>
-                            ))}
-                          </div>
-                          {expanded && !disabled && (i.variants?.length || i.addons?.length) ? (
-                            <div className="mt-2 space-y-2 border-t border-line/60 pt-2">
-                              {!!i.variants?.length && (
-                                <div className="flex flex-wrap gap-1.5">
-                                  {i.variants.map((v) => (
-                                    <button key={v.name} className={cx('chip text-[11px]', (pick?.variantName ?? i.variants![0].name) === v.name && 'chip-on')}
-                                      onClick={() => setPick(i, { variantName: v.name, qty: Math.max(1, qty) })}>
-                                      {v.name} · {money(v.price)}
-                                    </button>
-                                  ))}
-                                </div>
-                              )}
-                              {!!i.addons?.length && (
-                                <div className="flex flex-wrap gap-1.5">
-                                  {i.addons.map((a) => {
-                                    const on = (pick?.addons ?? []).some((x) => x.name === a.name);
-                                    return (
-                                      <button key={a.id} className={cx('chip text-[11px]', on && 'chip-on')}
-                                        onClick={() => setPick(i, {
-                                          qty: Math.max(1, qty),
-                                          addons: on ? (pick?.addons ?? []).filter((x) => x.name !== a.name) : [...(pick?.addons ?? []), { name: a.name, price: a.price }],
-                                        })}>
-                                        + {a.name} · {money(a.price)}
-                                      </button>
-                                    );
-                                  })}
-                                </div>
-                              )}
+                            <div className="min-w-0 flex-1">
+                              <button className="block w-full text-left" onClick={() => setDetailId(i.id)}>
+                                <p className="flex items-center gap-1.5">
+                                  <FoodMark type={i.foodType} size={15} />
+                                  <span className="truncate text-[15px] font-bold leading-snug">{i.name}</span>
+                                </p>
+                                <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-ink3">
+                                  <span className="text-sm font-extrabold text-ink">{money(i.variants?.length ? Math.min(...i.variants.map((v) => v.price)) : i.price)}{i.variants?.length ? '+' : ''}</span>
+                                  {i.unit && i.unit !== 'pc' ? <span>· per {i.unit}</span> : null}
+                                  <SpiceStars level={i.spiceLevel} />
+                                  {i.prepMins ? <span>· {tf('{mins} min', { mins: i.prepMins })}</span> : null}
+                                  {i.comboNote ? <span className="truncate font-semibold text-brand">· {i.comboNote}</span> : null}
+                                </p>
+                                <p className="mt-1 flex gap-1">
+                                  {i.chefSpecial && <span className="rounded bg-warn/20 px-1.5 py-px text-[8px] font-extrabold text-warn">{tt('Chef special')}</span>}
+                                  {i.soldOut && <span className="rounded bg-bad/15 px-1.5 py-px text-[8px] font-extrabold text-bad">{tt('Sold out today')}</span>}
+                                  {closed && !i.soldOut && <span className="rounded bg-bad/15 px-1.5 py-px text-[8px] font-extrabold text-bad">{tt('Abhi band hai')}</span>}
+                                </p>
+                              </button>
                             </div>
-                          ) : null}
+                            {addControl(i, disabled)}
+                          </div>
                         </div>
                       );
                     })}
@@ -477,36 +559,218 @@ export default function QrOrder() {
             {visibleCats.length === 0 && (
               <div className="rounded-2xl border border-line bg-surface p-6 text-center text-ink">
                 <p className="font-bold">{tt('Kuch nahi mila')}</p>
-                <button className="btn-soft mt-3 px-4 py-2 text-xs" onClick={() => { setQuery(''); setFoodFilter('all'); }}>
+                <button className="btn-soft mt-3 px-4 py-2 text-xs" onClick={() => { setQuery(''); setFoodFilter('all'); setHideSoldOut(false); }}>
                   {tt('Filter saaf karo')}
                 </button>
               </div>
             )}
-            {!viewOnly && (<div className="space-y-2 rounded-2xl border border-line bg-surface p-3 text-ink">
-              <input className="input w-full" placeholder={tt('Aapka naam *')} value={name} onChange={(e) => setName(e.target.value)} />
-              <input className="input w-full" placeholder={tt('Phone number *')} inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
-              <div>
-                <p className="mb-1.5 text-xs font-bold text-ink2">{tt('Payment kaise karenge?')}</p>
-                <div className="space-y-1.5">
-                  {payChoices.map((c) => (
-                    <label key={c.id} className={cx('flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-sm', payChoice === c.id ? 'border-brand bg-brand/10 font-bold' : 'border-line')}>
-                      <input type="radio" name="pay" checked={payChoice === c.id} onChange={() => setPayChoice(c.id)} className="h-4 w-4" />
-                      {c.id === 'upi' ? tt('UPI (PhonePe / GPay / Paytm)') : c.id === 'online' ? tf('Online payment ({label})', { label: c.label }) : tt('Counter par cash')}
-                    </label>
-                  ))}
-                </div>
-                {payChoice === 'upi' && menu.pay?.upiVpa && <p className="mt-1 text-[11px] text-ink3">{tf('Order ke baad is page par hi UPI pay button aayega — {vpa}', { vpa: menu.pay.upiVpa })}</p>}
-              </div>
-              {formErr && <p className="rounded-xl bg-bad/10 px-3 py-2 text-xs font-bold text-bad">{formErr}</p>}
-              <button className="btn-primary w-full py-3 text-sm" disabled={!chosen.length || sending} onClick={submit}>
-                <ShoppingBag size={16} /> {sending ? tt('Bhej rahe hain…') : chosen.length ? tf('Order bhejo · {total}', { total: money(total) }) : tt('Pehle kuch chunein')}
-              </button>
-              <p className="text-center text-[10px] text-ink3">{tt('Order seedha kitchen ko jata hai — aap isi page par uski haalat dekh sakenge.')}</p>
-            </div>)}
-            <p className="pb-2 pt-1 text-center text-[10px] text-ink3">{menu.shop} · {tt('Menu khatm — dhanyavaad!')}</p>
+            <p className="pt-1 text-center text-[10px] text-ink3">{menu.shop} · {tt('Menu khatm — dhanyavaad!')}</p>
           </>
         )}
+
+        {/* Sthayi neeche ki patti — cart (ready) ya order ki haalat
+         * (tracking). Menu ke kisi bhi hisse se ek tap me cart. */}
+        {state === 'ready' && menu && !viewOnly && (
+          <div className="sticky bottom-3 z-40 mt-auto">
+            <div role="button" onClick={() => setCartOpen(true)}
+              className="flex w-full cursor-pointer items-center gap-3 rounded-2xl border border-brand/50 px-4 py-3 text-ink shadow-glow"
+              style={{ background: 'rgba(16,18,24,0.96)', backdropFilter: 'blur(10px)' }}>
+              <span className="relative shrink-0">
+                <ShoppingBag size={21} className="text-brand" />
+                {itemCount > 0 && <span className="absolute -right-2 -top-2 rounded-full bg-brand px-1.5 py-px text-[10px] font-black text-black">{itemCount}</span>}
+              </span>
+              {itemCount > 0 ? (
+                <span className="min-w-0 flex-1 truncate text-sm">
+                  {tf('{n} items', { n: itemCount })} · <b className="font-mono">{money(total)}</b>
+                </span>
+              ) : (
+                <span className="min-w-0 flex-1 truncate text-sm text-ink2">
+                  <b className="text-ink">{tt('Cart khaali hai')}</b> · {tt('Menu se items jodein')}
+                </span>
+              )}
+              <span className="btn-primary shrink-0 rounded-full px-4 py-2 text-xs">{tt('Cart dekho')}</span>
+            </div>
+          </div>
+        )}
+        {state === 'tracking' && order && (
+          <div className="sticky bottom-3 z-40 mt-auto">
+            <button onClick={() => scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' })}
+              className="w-full rounded-2xl border border-ok/40 px-4 py-3 text-left text-ink"
+              style={{ background: 'rgba(16,18,24,0.96)', backdropFilter: 'blur(10px)' }}>
+              <span className="flex items-center gap-3">
+                <CheckCircle2 size={20} className="shrink-0 text-ok" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-xs font-bold">{order.orderNo} · {stageText}</span>
+                  <span className="mt-1.5 block"><OrderProgress stage={stage} compact /></span>
+                </span>
+              </span>
+            </button>
+          </div>
+        )}
       </div>
+
+      {/* ── Cart sheet — items, naam/phone, payment, order bhejna ── */}
+      {cartOpen && state === 'ready' && menu && !viewOnly && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center">
+          <div className="qr-fade-in absolute inset-0 bg-black/65" onClick={() => setCartOpen(false)} />
+          <div className="qr-sheet-in no-scrollbar relative max-h-[88dvh] w-full max-w-md overflow-y-auto rounded-t-3xl border border-line bg-surface p-4 text-ink"
+            style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}>
+            <div className="mb-3 flex items-center gap-2">
+              <ShoppingBag size={18} className="text-brand" />
+              <p className="flex-1 text-base font-extrabold">{tt('Aapka cart')}</p>
+              <button aria-label="close" className="rounded-full bg-surface2 p-1.5" onClick={() => setCartOpen(false)}><X size={16} /></button>
+            </div>
+            {chosen.length === 0 ? (
+              <div className="py-8 text-center">
+                <ShoppingBag size={34} className="mx-auto text-ink3" />
+                <p className="mt-2 font-bold">{tt('Cart khaali hai')}</p>
+                <p className="mt-0.5 text-xs text-ink3">{tt('Menu se items jodein')}</p>
+                <button className="btn-soft mt-4 px-4 py-2 text-xs" onClick={() => setCartOpen(false)}>{tt('Band karo')}</button>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <div className="space-y-2.5">
+                  {chosen.map((p) => {
+                    const photo = itemPhoto(p.item);
+                    return (
+                      <div key={p.item.id} className="flex items-center gap-2.5">
+                        {photo
+                          ? <img src={photo} alt="" className="h-11 w-11 shrink-0 rounded-lg object-cover" />
+                          : <ItemDoodleScene item={p.item} size={44} />}
+                        <div className="min-w-0 flex-1">
+                          <p className="flex items-center gap-1.5 text-sm font-semibold">
+                            <FoodMark type={p.item.foodType} size={12} />
+                            <span className="truncate">{p.item.name}</span>
+                          </p>
+                          <p className="truncate text-[11px] text-ink3">
+                            {p.variantName ? `${p.variantName} · ` : ''}{(p.addons ?? []).map((a) => a.name).join(', ')}{(p.addons ?? []).length ? ' · ' : ''}{money(qrLineUnitPrice(p))}
+                          </p>
+                        </div>
+                        {stepper(p.item, p.qty)}
+                        <span className="w-16 text-right font-mono text-sm font-bold">{money(qrLineUnitPrice(p) * p.qty)}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+                <div className="flex justify-between border-t border-line pt-2.5 text-sm font-extrabold">
+                  <span>{tt('Total')}</span><span className="font-mono">{money(total)}</span>
+                </div>
+                {!tableFromQr && (
+                  <label className="block text-xs font-bold text-ink2">{tt('Table number')}
+                    <input className="input mt-1 w-full" inputMode="numeric" placeholder={tt('e.g. 5')} value={tableInput} onChange={(e) => setTableInput(e.target.value)} />
+                  </label>
+                )}
+                <input className="input w-full" placeholder={tt('Aapka naam *')} value={name} onChange={(e) => setName(e.target.value)} />
+                <input className="input w-full" placeholder={tt('Phone number *')} inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
+                <div>
+                  <p className="mb-1.5 text-xs font-bold text-ink2">{tt('Payment kaise karenge?')}</p>
+                  <div className="space-y-1.5">
+                    {payChoices.map((c) => (
+                      <label key={c.id} className={cx('flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-sm', payChoice === c.id ? 'border-brand bg-brand/10 font-bold' : 'border-line')}>
+                        <input type="radio" name="pay" checked={payChoice === c.id} onChange={() => setPayChoice(c.id)} className="h-4 w-4" />
+                        {c.id === 'upi' ? tt('UPI (PhonePe / GPay / Paytm)') : c.id === 'online' ? tf('Online payment ({label})', { label: c.label }) : tt('Counter par cash')}
+                      </label>
+                    ))}
+                  </div>
+                  {payChoice === 'upi' && menu.pay?.upiVpa && <p className="mt-1 text-[11px] text-ink3">{tf('Order ke baad is page par hi UPI QR aur pay button aayega — {vpa}', { vpa: menu.pay.upiVpa })}</p>}
+                </div>
+                {formErr && <p className="rounded-xl bg-bad/10 px-3 py-2 text-xs font-bold text-bad">{formErr}</p>}
+                <button className="btn-primary w-full py-3 text-sm" disabled={sending} onClick={submit}>
+                  <ShoppingBag size={16} /> {sending ? tt('Bhej rahe hain…') : tf('Order bhejo · {total}', { total: money(total) })}
+                </button>
+                <p className="text-center text-[10px] text-ink3">{tt('Order seedha kitchen ko jata hai — aap isi page par uski haalat dekh sakenge.')}</p>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ── Dish detail sheet — bada photo, chinh, variants/addons ── */}
+      {detail && menu && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center">
+          <div className="qr-fade-in absolute inset-0 bg-black/65" onClick={() => setDetailId(null)} />
+          <div className="qr-sheet-in no-scrollbar relative max-h-[88dvh] w-full max-w-md overflow-y-auto rounded-t-3xl border border-line bg-surface p-4 text-ink"
+            style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}>
+            {(() => {
+              const pick = picks[detail.id];
+              const qty = pick?.qty ?? 0;
+              const closedCat = !categoryOpenAt(menu.hours ?? [], detail.category);
+              const disabled = closedCat || !!detail.soldOut || viewOnly;
+              const photo = itemPhoto(detail);
+              const unitPrice = pick ? qrLineUnitPrice(pick) : (detail.variants?.length ? Math.min(...detail.variants.map((v) => v.price)) : detail.price);
+              return (
+                <div>
+                  <div className="relative">
+                    {photo
+                      ? <img src={photo} alt="" className="h-52 w-full rounded-2xl object-cover" />
+                      : <div className="flex h-52 items-center justify-center rounded-2xl bg-surface2"><ItemDoodleScene item={detail} size={168} /></div>}
+                    <button aria-label="close" className="absolute right-2 top-2 rounded-full bg-black/55 p-1.5 text-white" onClick={() => setDetailId(null)}><X size={16} /></button>
+                    {detail.chefSpecial && <span className="menu-float absolute bottom-2 left-2"><Doodle name={dishDoodleFor(detail)} size={26} /></span>}
+                  </div>
+                  <p className="mt-3 flex items-center gap-2">
+                    <FoodMark type={detail.foodType} size={20} />
+                    <span className="text-xl font-black leading-tight">{detail.name}</span>
+                  </p>
+                  <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink3">
+                    {detail.foodType && <span className="font-bold">{detail.foodType === 'veg' ? tt('Veg') : detail.foodType === 'nonveg' ? tt('Non-veg') : tt('Egg')}</span>}
+                    <span>{detail.category}</span>
+                    <SpiceStars level={detail.spiceLevel} />
+                    {detail.prepMins ? <span className="inline-flex items-center gap-1"><Clock3 size={11} /> {tf('{mins} min', { mins: detail.prepMins })}</span> : null}
+                    {detail.soldOut && <span className="rounded bg-bad/15 px-1.5 py-0.5 font-extrabold text-bad">{tt('Sold out today')}</span>}
+                    {closedCat && !detail.soldOut && <span className="rounded bg-bad/15 px-1.5 py-0.5 font-extrabold text-bad">{tt('Abhi band hai')}</span>}
+                  </p>
+                  {detail.comboNote && <p className="mt-1.5 text-sm font-semibold text-brand">{detail.comboNote}</p>}
+                  <p className="mt-2 text-lg font-extrabold">{money(unitPrice)}{detail.variants?.length && qty === 0 ? '+' : ''}{detail.unit && detail.unit !== 'pc' ? <span className="text-xs font-semibold text-ink3"> · per {detail.unit}</span> : null}</p>
+                  {!disabled && (detail.variants?.length || detail.addons?.length) ? (
+                    <div className="mt-3 space-y-2.5 border-t border-line/60 pt-3">
+                      {!!detail.variants?.length && (
+                        <div className="flex flex-wrap gap-1.5">
+                          {detail.variants.map((v) => (
+                            <button key={v.name} className={cx('chip text-[11px]', (pick?.variantName ?? detail.variants![0].name) === v.name && 'chip-on')}
+                              onClick={() => setPick(detail, { variantName: v.name, qty: Math.max(1, qty) })}>
+                              {v.name} · {money(v.price)}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                      {!!detail.addons?.length && (
+                        <div className="flex flex-wrap gap-1.5">
+                          {detail.addons.map((a) => {
+                            const on = (pick?.addons ?? []).some((x) => x.name === a.name);
+                            return (
+                              <button key={a.id} className={cx('chip text-[11px]', on && 'chip-on')}
+                                onClick={() => setPick(detail, {
+                                  qty: Math.max(1, qty),
+                                  addons: on ? (pick?.addons ?? []).filter((x) => x.name !== a.name) : [...(pick?.addons ?? []), { name: a.name, price: a.price }],
+                                })}>
+                                + {a.name} · {money(a.price)}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  ) : null}
+                  {!viewOnly && (
+                    <div className="mt-4 flex items-center gap-3">
+                      {qty > 0 && !disabled ? stepper(detail, qty, true) : null}
+                      {disabled ? (
+                        <p className="flex-1 rounded-xl bg-surface2 px-3 py-2.5 text-center text-sm font-bold text-ink2">{detail.soldOut ? tt('Sold out today') : tt('Abhi band hai')}</p>
+                      ) : qty === 0 ? (
+                        <button className="btn-primary flex-1 py-3 text-sm" onClick={() => setPick(detail, { qty: 1 })}>{tt('Add')} · {money(unitPrice)}</button>
+                      ) : (
+                        <button className="btn-primary flex-1 py-3 text-sm" onClick={() => { setDetailId(null); setCartOpen(true); }}>
+                          {tt('Cart dekho')} · {money(total)}
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

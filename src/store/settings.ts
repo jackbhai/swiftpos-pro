@@ -75,6 +75,11 @@ export interface Settings {
   qrSlug: string;
   /** Menu badlte hi khud live ho jaye (default OFF — owner ki marzi). */
   qrAutoPublish: boolean;
+  /** Guest page par UPI payment (QR + UPI app button) dikhao —
+   * default ON; UPI ID settings se aata hai. OFF karne par published
+   * menu me UPI jaankari jati hi nahi, guest ko sirf counter-cash
+   * dikhta hai. */
+  qrGuestUpi: boolean;
   /** Aakhri publish ka version number / samay / menu ki pehchan (hash).
    * Hash badla = menu publish ke baad badla hai. */
   qrMenuVersion: number; qrMenuPublishedTs: number; qrMenuPublishedHash: string;
@@ -224,7 +229,7 @@ export const defaultSettings: Settings = {
   systemId: 'kirana', showAllScreens: false, capOverrides: {}, categoriesBySystem: {},
   shopType: 'grocery', moduleOverrides: {},
   shopName: 'SwiftPOS Store', tagline: 'Fast. Offline. Yours.',
-  openHours: '', qrSlug: '', qrAutoPublish: false,
+  openHours: '', qrSlug: '', qrAutoPublish: false, qrGuestUpi: true,
   qrMenuVersion: 0, qrMenuPublishedTs: 0, qrMenuPublishedHash: '',
   address: 'Connaught Place, New Delhi 110001', phone: '+91 98100 00000', phone2: '',
   email: 'hello@swiftpos.app', website: '', gstin: '07AAACS1234A1Z5', fssai: '', drugLicense: '', panNo: '', cinNo: '',

@@ -137,11 +137,20 @@ describe('cart mirror payload', () => {
 });
 
 describe('niche live configs', () => {
-  it('every system has stations, a default inside them and 3 board columns', () => {
+  it('every system has stations, a default inside them and board columns (order boards par Naya order samet 4)', () => {
     for (const [id, cfg] of Object.entries(LIVE_CONFIGS)) {
       expect(cfg.stations.length, id).toBeGreaterThan(0);
       expect(cfg.stations, id).toContain(cfg.defaultStation);
-      expect(cfg.boardColumns.length, id).toBe(3);
+      // Khana/packing/board wale order boards par 'new' (Naya order)
+      // column bhi hai — guest order board par tab tak chhupa rehta
+      // tha jab tak kitchen shuru na kare (Dec 2026 asal fail).
+      // Token/job boards (salon/garage/repair) par 3 hi rehte hain.
+      if (cfg.kind === 'food' || cfg.kind === 'packing' || cfg.kind === 'board') {
+        expect(cfg.boardColumns.length, id).toBe(4);
+        expect(cfg.boardColumns[0].status, id).toBe('new');
+      } else {
+        expect(cfg.boardColumns.length, id).toBe(3);
+      }
     }
   });
   it('trade-specific skins are right', () => {

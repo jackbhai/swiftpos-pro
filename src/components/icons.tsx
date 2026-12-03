@@ -14,7 +14,7 @@ import {
   FlaskConical, Lock, Printer, Send, Webhook, Table, Leaf, Flame, Zap, Waves, LayoutGrid,
   Gamepad2, Aperture, Puzzle, Mail, MessageSquare, Rocket as RocketIcon, FileText, Globe,
   Braces, DatabaseZap, Rows3, Heart, Crown, ShoppingBag, Hammer, Tv as TvIcon, Scale,
-  GraduationCap, Cake, NotebookPen, Phone, Search, Camera, Check, X, AlertTriangle,
+  GraduationCap, Cake, NotebookPen, Phone, Search, Camera, Check, X, AlertTriangle, Inbox,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -55,7 +55,7 @@ export const TutorialIcon: React.FC<{ icon?: string; size?: number; className?: 
 
 /* ------------------------------------------------------------- live boards */
 export const LIVE_ICONS: Record<string, LucideIcon> = {
-  chef: ChefHat, bell: Bell, package: Package, basket: ShoppingBasket,
+  chef: ChefHat, bell: Bell, package: Package, basket: ShoppingBasket, inbox: Inbox,
 };
 export const LiveIcon: React.FC<{ icon?: string; size?: number; className?: string }> = ({ icon, size = 16, className }) => {
   const I = (icon && LIVE_ICONS[icon]) || Bell;
