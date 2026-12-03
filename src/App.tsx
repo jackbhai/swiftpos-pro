@@ -1,7 +1,10 @@
-import { Suspense, lazy } from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Suspense, lazy, useEffect } from 'react';
+import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import AppShell from '@/components/layout/AppShell';
 import { Spinner } from '@/components/ui';
+import { readPairing, clearPairing, screenRoute, fetchOwnScreenRow, heartbeatScreen } from '@/lib/pairing';
+import { liveGate } from '@/lib/live/engine';
+import { useCloud } from '@/store/cloud';
 
 const Dashboard = lazy(() => import('@/pages/Dashboard'));
 const Overview = lazy(() => import('@/pages/Overview'));
@@ -59,13 +62,52 @@ const LiveBoard = lazy(() => import('@/pages/Live').then((m) => ({ default: m.Bo
 const LiveWorker = lazy(() => import('@/pages/Live').then((m) => ({ default: m.WorkerScreen })));
 const LiveQueue = lazy(() => import('@/pages/Live').then((m) => ({ default: m.QueueBoard })));
 const QrOrder = lazy(() => import('@/pages/QrOrder'));
+const JoinScreen = lazy(() => import('@/pages/JoinScreen'));
+
+/** Paired screen device: app khulte hi seedha apni screen par —
+ * setup dobara kabhi nahi mangta. Saath me halki background jaanch:
+ * owner ne is screen ko hata diya ho to pairing khud saaf ho jati
+ * hai, aur lastSeen heartbeat se taaza rehta hai. */
+function PairedGate() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  useEffect(() => {
+    const p = readPairing();
+    if (!p) return;
+    if (location.pathname === '/') {
+      navigate(screenRoute(p.role, p.station), { replace: true });
+    }
+    if (liveGate()) {
+      const cfg = useCloud.getState().cfg;
+      const deviceId = cfg.deviceId || '';
+      fetchOwnScreenRow(cfg, deviceId)
+        .then((row) => {
+          if (row?.removed) {
+            clearPairing();
+            navigate('/join', { replace: true });
+            return;
+          }
+          heartbeatScreen(cfg, {
+            id: deviceId, name: p.name, role: p.role, station: p.station,
+            shop: p.shop, joinedAt: row?.joinedAt ?? p.pairedAt, lastSeen: Date.now(),
+          }).catch(() => {});
+        })
+        .catch(() => { /* network gadbad par pairing bani rehti hai */ });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return null;
+}
 
 export default function App() {
   return (
     <Suspense fallback={<div className="grid h-[100dvh] place-items-center bg-amoled"><Spinner /></div>}>
+      <PairedGate />
       <Routes>
         {/* Customer QR ordering — AppShell ke bahar, bina login ke. */}
         <Route path="/order" element={<QrOrder />} />
+        {/* Screen pairing — dusra device judne ka rasta, AppShell ke bahar. */}
+        <Route path="/join" element={<JoinScreen />} />
         <Route element={<AppShell />}>
           <Route index element={<Dashboard />} />
           <Route path="/overview" element={<Overview />} />

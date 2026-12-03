@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { Minus, Plus, ShoppingBag, CheckCircle2, Lock, Star } from 'lucide-react';
 import {
   decodeQrCfg, fetchMenuSnapshot, submitQrOrder, buildQrLiveOrder, fetchOwnOrder, submitQrFeedback,
-  qrLineUnitPrice, type QrMenuSnapshot, type QrGuestPick, type QrMenuItem,
+  qrLineUnitPrice, decodeMenuLink, recordQrView, type QrMenuSnapshot, type QrGuestPick, type QrMenuItem,
 } from '@/lib/qrorder';
 import { categoryOpenAt, guestPayChoices, upiPayLink, stageFromLiveStatus, type GuestPayChoice } from '@/lib/rms';
 import { categoryHero, itemPhoto, dishDoodleFor, itemDoodles, menuArtUrl, doodlePatternDataUri } from '@/lib/menuArt';
@@ -30,6 +30,11 @@ export default function QrOrder() {
   const [params] = useSearchParams();
   const tableFromQr = params.get('t') || '';
   const decoded = useMemo(() => decodeQrCfg(params.get('cfg')), [params]);
+  /* Bina-DB wala view-only link mode: menu link ke andar hi bandha hai
+   * (m= param). Order is mode me ho hi nahi sakta — DB hi nahi hai
+   * jahan order jaye; page ye saaf kehta hai. */
+  const linkMenu = useMemo(() => decodeMenuLink(params.get('m')), [params]);
+  const viewOnly = !!linkMenu && !decoded;
   const [menu, setMenu] = useState<QrMenuSnapshot | null>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'locked' | 'tracking' | 'error'>('loading');
   const [tableInput, setTableInput] = useState('');
@@ -46,16 +51,26 @@ export default function QrOrder() {
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState('');
   const [fbDone, setFbDone] = useState(false);
+  const [menuUpdated, setMenuUpdated] = useState(false);
   const pollRef = useRef<any>(null);
+  const viewCountedRef = useRef(false);
+  const menuTsRef = useRef(0);
 
   const storeKey = decoded ? `qr_order_${decoded.shop}_${tableFromQr}` : '';
 
   useEffect(() => {
+    if (viewOnly && linkMenu) {
+      // Link mode: menu link ke andar se hi — koi DB call nahi.
+      setMenu(linkMenu); menuTsRef.current = 0; setState('ready');
+      return;
+    }
     if (!decoded) { setState('locked'); return; }
     fetchMenuSnapshot(decoded.cfg)
       .then((snap) => {
         if (snap && snap.items.length) {
-          setMenu(snap); setState('ready');
+          setMenu(snap); menuTsRef.current = snap.ts; setState('ready');
+          // QR ginati: menu asal me khula — ek view darj (ek baar hi).
+          if (!viewCountedRef.current) { viewCountedRef.current = true; recordQrView(decoded.cfg); }
           // Refresh ke baad bhi wahi order — session me sirf apni order id.
           try {
             const saved = sessionStorage.getItem(storeKey);
@@ -65,7 +80,27 @@ export default function QrOrder() {
       })
       .catch(() => setState('locked'));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [decoded]);
+  }, [decoded, viewOnly, linkMenu]);
+
+  /* Purana chhapa QR bhi HAMESHA taaza menu dikhaye: ready haalat me
+   * har 45 sec published version dobara jaancho — naya publish mile
+   * to menu wahi badal jaye, guest ko kuch karna na pade. */
+  useEffect(() => {
+    if (!decoded || viewOnly || state !== 'ready') return;
+    const iv = setInterval(() => {
+      fetchMenuSnapshot(decoded.cfg)
+        .then((snap) => {
+          if (snap && snap.ts > menuTsRef.current) {
+            menuTsRef.current = snap.ts;
+            setMenu(snap);
+            setMenuUpdated(true);
+            setTimeout(() => setMenuUpdated(false), 6000);
+          }
+        })
+        .catch(() => { /* chup — agla chakkar phir koshish karega */ });
+    }, 45000);
+    return () => clearInterval(iv);
+  }, [decoded, viewOnly, state]);
 
   /* Apne order ki haalat — sirf apni id se, har 8 sec. */
   useEffect(() => {
@@ -135,14 +170,37 @@ export default function QrOrder() {
           <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg, rgba(5,5,8,0.10), rgba(5,5,8,0.80))' }} />
           <FloatingDoodles names={['flame', 'tangri', 'sparkle']} color="#ffe9bd" opacity={0.95} />
           <div className="absolute inset-x-0 bottom-0 p-4 text-center">
-            <p className="text-[28px] font-black leading-tight" style={{ fontFamily: 'Georgia, "Times New Roman", serif', color: '#fff7e8' }}>{menu?.shop || decoded?.shop || 'SwiftPOS'}</p>
+            <p className="text-[28px] font-black leading-tight" style={{ fontFamily: 'Georgia, "Times New Roman", serif', color: '#fff7e8' }}>{menu?.shop || decoded?.shop || linkMenu?.shop || 'SwiftPOS'}</p>
             <p className="text-xs" style={{ color: '#f3d9a4' }}>
               {tableFromQr
                 ? tf('Table {table} · QR se order karein', { table: tableFromQr })
                 : tt('QR menu · order karein')}
             </p>
+            {(menu?.tagline || menu?.openHours || menu?.address) && (
+              <p className="mt-1 text-[11px]" style={{ color: '#e8dcc0' }}>
+                {[menu?.tagline, menu?.openHours ? `${tt('Khula')}: ${menu.openHours}` : '', menu?.address].filter(Boolean).join(' · ')}
+              </p>
+            )}
           </div>
         </header>
+
+        {menu?.phone && (
+          <a href={`tel:${menu.phone.replace(/[^+\d]/g, '')}`} className="btn-primary block w-full py-2.5 text-center text-sm">
+            {tf('Dukaan ko call karein: {phone}', { phone: menu.phone })}
+          </a>
+        )}
+
+        {menuUpdated && (
+          <p className="rounded-2xl border border-ok/40 bg-ok/10 px-4 py-2.5 text-center text-xs font-bold text-ok">
+            {tt('Menu abhi-abhi update hua hai — taaza menu dikh raha hai')}
+          </p>
+        )}
+
+        {viewOnly && state === 'ready' && (
+          <p className="rounded-2xl border border-warn/40 bg-warn/10 px-4 py-2.5 text-center text-xs font-semibold text-warn">
+            {tt('Ye menu sirf dekhne ke liye hai — order ke liye kripya counter par batayein ya dukaan ko call karein.')}
+          </p>
+        )}
 
         {state === 'loading' && <p className="py-16 text-center text-sm text-ink3">{tt('Menu load ho raha hai…')}</p>}
 
@@ -220,7 +278,7 @@ export default function QrOrder() {
 
         {state === 'ready' && menu && (
           <>
-            {!tableFromQr && (
+            {!tableFromQr && !viewOnly && (
               <div className="rounded-2xl border border-line bg-surface p-3 text-ink">
                 <label className="text-xs font-bold text-ink2">{tt('Table number')}
                   <input className="input mt-1 w-full" inputMode="numeric" placeholder={tt('e.g. 5')} value={tableInput} onChange={(e) => setTableInput(e.target.value)} />
@@ -253,7 +311,7 @@ export default function QrOrder() {
                     {menu.items.filter((i) => i.category === cat).map((i) => {
                       const pick = picks[i.id];
                       const qty = pick?.qty ?? 0;
-                      const disabled = closed || !!i.soldOut;
+                      const disabled = closed || !!i.soldOut || viewOnly;
                       const expanded = openItem === i.id;
                       const photo = itemPhoto(i);
                       return (
@@ -324,7 +382,7 @@ export default function QrOrder() {
                 </section>
               );
             })}
-            <div className="space-y-2 rounded-2xl border border-line bg-surface p-3 text-ink">
+            {!viewOnly && (<div className="space-y-2 rounded-2xl border border-line bg-surface p-3 text-ink">
               <input className="input w-full" placeholder={tt('Aapka naam *')} value={name} onChange={(e) => setName(e.target.value)} />
               <input className="input w-full" placeholder={tt('Phone number *')} inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
               <div>
@@ -344,7 +402,7 @@ export default function QrOrder() {
                 <ShoppingBag size={16} /> {sending ? tt('Bhej rahe hain…') : chosen.length ? tf('Order bhejo · {total}', { total: money(total) }) : tt('Pehle kuch chunein')}
               </button>
               <p className="text-center text-[10px] text-ink3">{tt('Order seedha kitchen ko jata hai — aap isi page par uski haalat dekh sakenge.')}</p>
-            </div>
+            </div>)}
           </>
         )}
       </div>

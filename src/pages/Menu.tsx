@@ -1,11 +1,16 @@
-import { useEffect, useMemo, useState } from 'react';
-import { BookOpen, QrCode, Printer, Download, MessageCircle, Star } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { BookOpen, QrCode, Printer, Download, MessageCircle, Star, Rocket, RefreshCw, Link2, Eye, ShoppingBag, Check } from 'lucide-react';
 import { useCatalog, useDebounced, searchProducts } from '@/hooks/useCatalog';
 import { useTables } from '@/hooks/useData';
 import { useSettings } from '@/store/settings';
 import { useCloud } from '@/store/cloud';
 import { liveGate } from '@/lib/live/engine';
-import { encodeQrCfg, guestMenuUrl, tableGuestUrl } from '@/lib/qrorder';
+import {
+  encodeQrCfg, shopGuestUrl, shopSlug, isValidSlug, menuFingerprint, checkSlugAvailable,
+  fetchQrStats, viewOnlyMenuUrl, menuLinkFits, type QrStats,
+} from '@/lib/qrorder';
+import { buildShopSnapshot, publishShopMenu } from '@/lib/qrpublish';
 import QRCode from 'qrcode';
 import { money, num, cx } from '@/lib/format';
 import { download } from '@/lib/csv';
@@ -24,7 +29,7 @@ export default function Menu() {
   const tt = useT();
   const { products } = useCatalog();
   const s = useSettings();
-  const [tab, setTab] = useState<'build' | 'qr'>('build');
+  const [tab, setTab] = useState<'build' | 'publish' | 'qr'>('build');
   const [q, setQ] = useState('');
   const dq = useDebounced(q, 150);
   const [cat, setCat] = useState('');
@@ -49,11 +54,76 @@ export default function Menu() {
     [dbOn, cloud.cfg, s.shopName],
   );
   const selTable = tables.find((t) => t.id === qrTableId) ?? tables[0];
+  /* Dukaan ka apna code (slug) — har guest link me s= bankar jata hai. */
+  const slug = shopSlug(s.qrSlug, s.shopName);
   const qrUrl = qrMode === 'custom'
     ? customUrl.trim()
     : qrMode === 'table' && selTable
-      ? tableGuestUrl(location.href, selTable.name, cfgParam || undefined)
-      : guestMenuUrl(location.href, cfgParam || undefined);
+      ? shopGuestUrl(location.href, slug, cfgParam || undefined, selTable.name)
+      : shopGuestUrl(location.href, slug, cfgParam || undefined);
+
+  /* ---------- Publish Centre ki haalat ---------- */
+  const [publishing, setPublishing] = useState(false);
+  const [slugDraft, setSlugDraft] = useState('');
+  const [slugMsg, setSlugMsg] = useState('');
+  const [stats, setStats] = useState<QrStats | null>(null);
+  const [statsBusy, setStatsBusy] = useState(false);
+  const currentSnap = useMemo(() => buildShopSnapshot(products as any, s), [products, s]);
+  const currentHash = useMemo(() => menuFingerprint(currentSnap), [currentSnap]);
+  const menuChanged = s.qrMenuVersion > 0 && s.qrMenuPublishedHash !== '' && currentHash !== s.qrMenuPublishedHash;
+  const autoBusyRef = useRef(false);
+
+  const doPublish = async (silent = false) => {
+    if (!dbOn) return;
+    setPublishing(true);
+    const { ok, snap, hash } = await publishShopMenu(cloud.cfg, products as any, s);
+    if (ok) {
+      s.set({ qrMenuVersion: snap.version ?? 1, qrMenuPublishedTs: snap.ts, qrMenuPublishedHash: hash });
+      if (!silent) toast(tt('Menu LIVE ho gaya — QR par ab yahi menu dikhega'));
+    } else if (!silent) {
+      toast(tt('Menu publish nahi hua — database connection check karein'), 'err');
+    }
+    setPublishing(false);
+  };
+
+  /* Auto-publish (owner ka toggle, default OFF): menu badle aur
+   * Publish Centre khula ho to 6 sec me khud live. */
+  useEffect(() => {
+    if (!s.qrAutoPublish || !dbOn || !menuChanged || autoBusyRef.current) return;
+    const t = setTimeout(async () => {
+      autoBusyRef.current = true;
+      await doPublish(true);
+      autoBusyRef.current = false;
+    }, 6000);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [s.qrAutoPublish, dbOn, menuChanged, currentHash]);
+
+  const loadStats = async () => {
+    if (!dbOn) return;
+    setStatsBusy(true);
+    const dayStart = new Date(); dayStart.setHours(0, 0, 0, 0);
+    setStats(await fetchQrStats(cloud.cfg, dayStart.getTime()));
+    setStatsBusy(false);
+  };
+  useEffect(() => { if (tab === 'publish') loadStats(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [tab, dbOn]);
+
+  const saveSlug = async () => {
+    const v = slugDraft.trim().toLowerCase();
+    if (!isValidSlug(v)) { setSlugMsg(tt('Code aisa rakho: chhote akshar, ank aur - hi, 3-24 akshar (e.g. zaffraan-dilli)')); return; }
+    if (dbOn) {
+      const r = await checkSlugAvailable(cloud.cfg, v, s.shopName);
+      if (r === 'taken') { setSlugMsg(tt('Ye code is database me kisi aur dukaan ne le rakha hai — dusra chuno')); return; }
+    }
+    s.set({ qrSlug: v });
+    setSlugDraft('');
+    setSlugMsg(tt('Code save ho gaya — guest link aur QR me ab yahi code lagega'));
+  };
+
+  /* Bina-DB view-only link (chhota menu link me sama jaye tabhi) */
+  const linkSnap = currentSnap;
+  const linkFits = useMemo(() => { try { return menuLinkFits(linkSnap); } catch { return false; } }, [linkSnap]);
+  const viewLink = linkFits ? viewOnlyMenuUrl(location.href, linkSnap) : '';
 
   const cats = useMemo(() => [...new Set<string>((products as any[]).map((p) => p.category).filter(Boolean))].sort(), [products]);
 
@@ -81,13 +151,18 @@ export default function Menu() {
    * saari tables ke tent (har QR me wahi table bandha hua). Table na ho
    * to abhi wala QR hi ek tent par print hota hai. */
   const printTableTents = async () => {
-    const tent = (qrImg: string, heading: string, sub: string) => `<div style="display:inline-block;text-align:center;border:1.5px solid #c9a45c;border-radius:14px;padding:18px 14px;margin:6px;width:230px;vertical-align:top">
-      <h1 style="margin:0 0 2px;font-size:19px">${esc(heading)}</h1><p style="color:#666;margin:0 0 8px;font-size:12px">${esc(sub)}</p>
+    const initial = esc((title || s.shopName).trim().charAt(0).toUpperCase() || 'S');
+    const tent = (qrImg: string, heading: string, sub: string) => `<div style="display:inline-block;text-align:center;border:1.5px solid #c9a45c;border-radius:14px;padding:0 14px 16px;margin:6px;width:230px;vertical-align:top;overflow:hidden">
+      <div style="background:linear-gradient(90deg,#8a5a17,#c9a45c);margin:0 -14px 10px;padding:10px 8px">
+        <span style="display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#fffaf0;color:#8a5a17;font-weight:900;font-size:17px;font-family:Georgia,serif">${initial}</span>
+        <h1 style="margin:4px 0 0;font-size:17px;color:#fff7e8;font-family:Georgia,serif">${esc(heading)}</h1>
+      </div>
+      <p style="color:#666;margin:0 0 8px;font-size:12px">${esc(sub)}</p>
       <img src="${qrImg}" style="width:200px;height:200px"/><p style="color:#666;font-size:11px;margin:6px 0 0">${esc(s.phone || '')}</p></div>`;
     if (tables.length) {
       const cards: string[] = [];
       for (const t of tables) {
-        const img = await QRCode.toDataURL(tableGuestUrl(location.href, t.name, cfgParam || undefined), { width: 260, margin: 1 });
+        const img = await QRCode.toDataURL(shopGuestUrl(location.href, slug, cfgParam || undefined, t.name), { width: 260, margin: 1 });
         cards.push(tent(img, title || s.shopName, `${t.name} · ${tt('Scan karke order karein')}`));
       }
       printHTML(`<div style="text-align:center;font-family:system-ui;padding:16px">${cards.join('')}</div>`);
@@ -95,6 +170,20 @@ export default function Menu() {
       printHTML(`<div style="text-align:center;font-family:system-ui;padding:40px">${tent(qr, title || s.shopName, 'Scan for menu')}</div>`);
     }
   };
+
+  /* QR Studio: har table ka QR ek jagah — thumbnail + alag download. */
+  const [tableQrs, setTableQrs] = useState<Record<string, string>>({});
+  useEffect(() => {
+    if (tab !== 'qr' || !tables.length) return;
+    (async () => {
+      const out: Record<string, string> = {};
+      for (const t of tables) {
+        out[t.id] = await QRCode.toDataURL(shopGuestUrl(location.href, slug, cfgParam || undefined, t.name), { width: 220, margin: 1 });
+      }
+      setTableQrs(out);
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab, tables.length, slug, cfgParam]);
 
   const menuHTML = () => {
     const head = title || s.shopName;
@@ -208,7 +297,7 @@ ${body}
             <button className="btn-soft" onClick={() => download(`menu-${Date.now()}.html`, menuHTML(), 'text/html')}><Download size={15} /> {tt('Download HTML')}</button>
             <button className="btn-primary" onClick={() => { printHTML(menuHTML()); toast(tt('Print dialog khul raha hai')); }}><Printer size={15} /> {tt('Print menu')}</button>
           </div>} />
-        <Tabs active={tab} onChange={(t) => setTab(t as any)} tabs={[{ id: 'build', label: tt('Build menu') }, { id: 'qr', label: tt('QR code') }]} />
+        <Tabs active={tab} onChange={(t) => setTab(t as any)} tabs={[{ id: 'build', label: tt('Build menu') }, { id: 'publish', label: tt('Publish Centre') }, { id: 'qr', label: tt('QR Studio') }]} />
       </Card>
 
       {tab === 'build' && (
@@ -291,9 +380,108 @@ ${body}
         </>
       )}
 
+      {tab === 'publish' && (
+        <>
+          <Card>
+            <SectionTitle title={tt('Menu Live karo — Publish Centre')}
+              sub={tt('Ek hi app link hai; har dukaan ki pehchan uske code aur uske apne database se hoti hai — alag hosting nahi chahiye')} />
+            {!dbOn ? (
+              <div className="space-y-3">
+                <p className="rounded-lg border border-warn/40 bg-warn/10 px-3 py-2.5 text-xs font-semibold text-warn">
+                  {tt('Live menu aur QR order ke liye pehle database (Supabase/Firebase) jodna hoga — menu aur order dukaan ke apne database me rehte hain, isiliye har dukaan ka menu alag aur surakshit rehta hai. Database jode bina menu LIVE nahi ho sakta.')}
+                </p>
+                {linkFits ? (
+                  <div className="rounded-xl border border-line bg-surface2 p-3">
+                    <p className="flex items-center gap-1.5 text-xs font-bold text-ink"><Link2 size={13} /> {tt('Tab tak: sirf menu dekhne wala link')}</p>
+                    <p className="mt-1 text-[11px] text-ink3">{tt('Aapka menu chhota hai — poora menu is ek link ke andar sama jata hai. Customer menu dekh sakega, par order nahi kar payega (order ke liye database lazmi hai).')}</p>
+                    <p className="mt-2 break-all rounded-lg border border-line bg-surface px-2.5 py-2 font-mono text-[10px] text-ink3">{viewLink}</p>
+                    <div className="mt-2 flex gap-2">
+                      <button className="btn-soft" onClick={() => { navigator.clipboard?.writeText(viewLink).catch(() => {}); toast(tt('Link copy ho gaya')); }}><Link2 size={14} /> {tt('Link copy karo')}</button>
+                      <button className="btn-soft" onClick={() => window.open(waLink('', viewLink), '_blank')}><MessageCircle size={14} /> {tt('WhatsApp par bhejo')}</button>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="rounded-lg border border-line bg-surface2 px-3 py-2.5 text-xs text-ink2">
+                    {tt('Aapka menu bada hai — itna bada menu ek link ke andar nahi sama sakta. Is size par bina database ke menu link nahi banega; live menu ke liye database jodna hi hoga.')}
+                  </p>
+                )}
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center gap-3">
+                  <button className="btn-primary px-4 py-2.5" disabled={publishing} onClick={() => doPublish()}>
+                    <Rocket size={16} /> {publishing ? tt('Live ho raha hai…') : s.qrMenuVersion === 0 ? tt('Menu Live karo') : tt('Naya version live karo')}
+                  </button>
+                  <div className="text-xs text-ink2">
+                    {s.qrMenuVersion > 0 ? (
+                      <>
+                        <p className="font-bold text-ink">{tf('Version {v} LIVE hai', { v: s.qrMenuVersion })}</p>
+                        <p>{tf('Aakhri publish: {when} · {n} items live hain', { when: new Date(s.qrMenuPublishedTs).toLocaleString(), n: currentSnap.items.length })}</p>
+                      </>
+                    ) : (
+                      <p className="font-bold text-ink">{tt('Menu abhi tak LIVE nahi hai — pehla publish baki hai')}</p>
+                    )}
+                  </div>
+                </div>
+                {menuChanged && (
+                  <p className="rounded-lg border border-warn/40 bg-warn/10 px-3 py-2.5 text-xs font-semibold text-warn">
+                    {tt('Menu badla hai — naya version live karna baki hai. (Item, keemat ya sold-out badla hai; QR par abhi purana menu dikh raha hai.)')}
+                  </p>
+                )}
+                {!menuChanged && s.qrMenuVersion > 0 && (
+                  <p className="flex items-center gap-1.5 rounded-lg border border-ok/40 bg-ok/10 px-3 py-2.5 text-xs font-semibold text-ok">
+                    <Check size={14} /> {tt('Menu taaza hai — jo app me hai, wahi QR par live hai.')}
+                  </p>
+                )}
+                <Toggle checked={s.qrAutoPublish} onChange={(v) => s.set({ qrAutoPublish: v })}
+                  label={tt('Auto-publish: menu badlte hi khud live ho jaye (sold-out jaise taaza badlav ke liye)')} />
+                {!s.appLockPin && (
+                  <div className="rounded-lg border border-warn/40 bg-warn/10 px-3 py-2.5">
+                    <p className="text-xs font-bold text-warn">{tt('Menu live hai — POS ko PIN se band karna behtar rahega')}</p>
+                    <p className="mt-0.5 text-[11px] text-ink2">{tt('Guest QR alag page par sirf menu kholta hai — POS usme hai hi nahi. Phir bhi dukaan ke device par app khulte hi PIN mange, iske liye Settings → Security me app lock PIN laga lo.')}</p>
+                    <Link to="/settings?tab=security" className="btn-soft mt-2 inline-flex px-3 py-1.5 text-[11px] font-bold">{tt('PIN lagane jao')}</Link>
+                  </div>
+                )}
+              </div>
+            )}
+          </Card>
+
+          <Card>
+            <SectionTitle title={tt('Dukaan ka apna code')} sub={tt('Guest link me yahi code dikhta hai — yaad rakhna aur bolna aasan')} />
+            <p className="mb-2 break-all rounded-lg border border-line bg-surface2 px-2.5 py-2 font-mono text-[10px] text-ink3">
+              {shopGuestUrl(location.href, slug, cfgParam || undefined)}
+            </p>
+            <div className="flex flex-wrap items-end gap-2">
+              <label className="min-w-52 flex-1 text-xs text-ink3">{tt('Apna code (chhote akshar, ank, -)')}
+                <Input className="mt-1" value={slugDraft} onChange={(e) => setSlugDraft(e.target.value)} placeholder={slug} />
+              </label>
+              <button className="btn-soft" onClick={saveSlug}>{tt('Code save karo')}</button>
+            </div>
+            {slugMsg && <p className="mt-2 text-[11px] font-semibold text-ink2">{slugMsg}</p>}
+            <label className="mt-3 block text-xs text-ink3">{tt('Khulne ka samay (guest menu me dikhega)')}
+              <Input className="mt-1" value={s.openHours} onChange={(e) => s.set({ openHours: e.target.value })} placeholder="11 AM – 11 PM" />
+            </label>
+            <p className="mt-2 text-[11px] text-ink3">{tt('Naam, pata aur phone Settings se aata hai — guest menu ke upar wahi dikhta hai, phone par call ka button bhi. Badlav agle publish se live hoga.')}</p>
+          </Card>
+
+          {dbOn && (
+            <Card>
+              <SectionTitle title={tt('QR ginati')} sub={tt('QR se kitne log menu dekh rahe hain, kitne order aa rahe hain')}
+                right={<button className="btn-soft" disabled={statsBusy} onClick={loadStats}><RefreshCw size={14} /> {tt('Taaza karo')}</button>} />
+              <div className="grid grid-cols-3 gap-3">
+                <Stat label={tt('Aaj menu khule')} value={num(stats?.views ?? 0)} tone="brand" icon={<Eye size={15} />} />
+                <Stat label={tt('Aaj QR order')} value={num(stats?.orders ?? 0)} tone="ok" icon={<ShoppingBag size={15} />} />
+                <Stat label={tt('Kul QR order')} value={num(stats?.totalOrders ?? 0)} tone="ok" />
+              </div>
+              <p className="mt-2 text-[11px] text-ink3">{tf('Aaj QR se {views} menu khule, {orders} order aye', { views: stats?.views ?? 0, orders: stats?.orders ?? 0 })}</p>
+            </Card>
+          )}
+        </>
+      )}
+
       {tab === 'qr' && (
         <Card>
-          <SectionTitle title={tt('Menu QR code')} sub={tt('Table par chipka dijiye — customer scan karke SIRF guest menu dekhega, POS nahi khulega')} />
+          <SectionTitle title={tt('QR Studio')} sub={tt('Table par chipka dijiye — customer scan karke SIRF guest menu dekhega, POS nahi khulega')} />
           <div className="flex flex-wrap gap-1.5">
             <button className={cx('chip', qrMode === 'guest' && 'chip-on')} onClick={() => setQrMode('guest')}>{tt('App ka guest menu (suggested)')}</button>
             <button className={cx('chip', qrMode === 'table' && 'chip-on')} onClick={() => setQrMode('table')}>{tt('Har table ka alag QR')}</button>
@@ -316,7 +504,7 @@ ${body}
           )}
           {!dbOn && qrMode !== 'custom' && (
             <p className="mt-2 rounded-lg border border-warn/40 bg-warn/10 px-2.5 py-2 text-[11px] font-semibold text-warn">
-              {tt('Guest menu asal me khulne ke liye pehle database (Supabase/Firebase) connect karein aur Tables page se menu publish karein. Bina database ke bhi QR sirf guest page ka band sandesh dikhayega — POS kabhi nahi khulega.')}
+              {tt('Guest menu asal me khulne ke liye pehle database (Supabase/Firebase) connect karein aur Publish Centre se menu LIVE karein. Bina database ke bhi QR sirf guest page ka band sandesh dikhayega — POS kabhi nahi khulega.')}
             </p>
           )}
 
@@ -327,14 +515,36 @@ ${body}
             <div className="space-y-2 text-xs text-ink3">
               <Badge tone="brand"><QrCode size={10} /> 320px PNG</Badge>
               <p>{tt('1. Scan karte hi customer ko sirf guest menu dikhega — menu, order aur apne order ki haalat. POS/sidebar/billing bilkul nahi khulega.')}</p>
-              <p>{tt('2. Menu badle to Tables page se dobara publish karein — QR wahi rahega, menu naya khulega.')}</p>
+              <p>{tt('2. Menu badle to Publish Centre se dobara LIVE karein — QR wahi rahega, menu naya khulega.')}</p>
               <p>{tt('3. Har table ka alag QR print karke usi table par lagaiye — guest ko table number nahi dalna padega.')}</p>
-              <div className="flex gap-2 pt-1">
+              <div className="flex flex-wrap gap-2 pt-1">
                 <button className="btn-soft" onClick={() => qr && download('menu-qr.png', dataUrlToBlob(qr), 'image/png')}><Download size={15} /> {tt('Save QR')}</button>
-                <button className="btn-soft" onClick={printTableTents}><Printer size={15} /> {tt('Print table tent')}</button>
+                <button className="btn-soft" onClick={printTableTents}><Printer size={15} /> {tt('Saare table tent print karo')}</button>
+                {qrMode !== 'custom' && <button className="btn-soft" onClick={() => window.open(waLink('', `${s.shopName} — Menu: ${qrUrl}`), '_blank')}><MessageCircle size={15} /> {tt('Link WhatsApp par bhejo')}</button>}
               </div>
             </div>
           </div>
+
+          {tables.length > 0 && (
+            <div className="mt-4 border-t border-line pt-3">
+              <p className="mb-2 text-xs font-bold text-ink">{tt('Har table ke QR — ek jagah')}</p>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                {tables.map((t) => (
+                  <div key={t.id} className="rounded-xl border border-line bg-white p-2.5 text-center">
+                    {tableQrs[t.id]
+                      ? <img src={tableQrs[t.id]} alt={t.name} className="mx-auto h-32 w-32" />
+                      : <div className="mx-auto grid h-32 w-32 place-items-center text-[10px] text-neutral-400">{tt('QR ban raha hai…')}</div>}
+                    <p className="mt-1 text-[11px] font-bold text-black">{s.shopName}</p>
+                    <p className="text-[10px] text-neutral-500">{t.name}</p>
+                    <button className="btn-soft mt-1.5 px-2 py-1 text-[10px]" disabled={!tableQrs[t.id]}
+                      onClick={() => tableQrs[t.id] && download(`qr-${t.name}.png`, dataUrlToBlob(tableQrs[t.id]), 'image/png')}>
+                      <Download size={12} /> {tt('Download')}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </Card>
       )}
     </div>

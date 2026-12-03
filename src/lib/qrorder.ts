@@ -31,12 +31,27 @@ export interface QrMenuSnapshot {
   pay?: GuestPayOptions;
   /** Category ke khulne ke samay (menu hours) — band category se order nahi. */
   hours?: CategoryHours[];
+  /** Publish Centre: har publish par badhta hua version number. */
+  version?: number;
+  /** Dukaan ka apna code (slug) — guest link ke s= me yahi jata hai. */
+  slug?: string;
+  /** Guest header ki pehchan: pata, phone, khulne ka samay, tagline. */
+  address?: string; phone?: string; openHours?: string; tagline?: string;
+}
+
+export interface QrShopInfo {
+  pay?: GuestPayOptions; hours?: CategoryHours[];
+  slug?: string; version?: number;
+  address?: string; phone?: string; openHours?: string; tagline?: string;
 }
 
 export function menuSnapshot(products: Product[], shop: string, now = Date.now(),
-  extra?: { pay?: GuestPayOptions; hours?: CategoryHours[] }): QrMenuSnapshot {
+  extra?: QrShopInfo): QrMenuSnapshot {
   return {
     id: 'menu', ts: now, shop, pay: extra?.pay, hours: extra?.hours?.length ? extra.hours : undefined,
+    version: extra?.version, slug: extra?.slug || undefined,
+    address: extra?.address || undefined, phone: extra?.phone || undefined,
+    openHours: extra?.openHours || undefined, tagline: extra?.tagline || undefined,
     items: products
       .filter((p) => p.active !== false)
       .map((p) => ({
@@ -50,23 +65,30 @@ export function menuSnapshot(products: Product[], shop: string, now = Date.now()
   };
 }
 
-/* QR payload: provider config ka patla hissa (sirf public keys). */
-export function encodeQrCfg(cfg: CloudConfig, shop: string): string {
+/* QR payload: provider config ka patla hissa (sirf public keys).
+ * `sys` = dukaan ka business system (restaurant/kirana…) — screen
+ * pairing ke liye lazmi hai: dusre device ki live screens (stations,
+ * titles) isi system ke hisaab se banti hain. Guest menu ko iski
+ * zaroorat nahi (wo snapshot padhta hai), par bandhna haanirahit hai.
+ * Purane QR (bina sys ke) bhi chalte rehte hain. */
+export function encodeQrCfg(cfg: CloudConfig, shop: string, systemId?: string): string {
   const slim = {
     p: cfg.provider, url: cfg.url, k: cfg.anonKey, pid: cfg.projectId, ak: cfg.apiKey,
     ep: cfg.endpoint, tk: cfg.token, cp: cfg.collectionPrefix, shop,
+    sys: systemId || undefined,
   };
   return btoa(unescape(encodeURIComponent(JSON.stringify(slim))))
     .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-export function decodeQrCfg(s: string | null | undefined): { cfg: CloudConfig; shop: string } | null {
+export function decodeQrCfg(s: string | null | undefined): { cfg: CloudConfig; shop: string; systemId?: string } | null {
   if (!s) return null;
   try {
     const slim = JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/')))));
     if (!slim.p || slim.p === 'none') return null;
     return {
       shop: slim.shop || 'Shop',
+      systemId: slim.sys || undefined,
       cfg: {
         provider: slim.p, url: slim.url, anonKey: slim.k, projectId: slim.pid, apiKey: slim.ak,
         endpoint: slim.ep, token: slim.tk, collectionPrefix: slim.cp || 'swiftpos',
@@ -156,6 +178,193 @@ export function buildQrLiveOrder(args: {
     tableLabel: args.tableLabel,
     meta: args.payChoice ? { payChoice: args.payChoice } : undefined,
   };
+}
+
+/* =====================================================================
+ * Publish Centre — slug, version, badlav ki pehchan, registry, ginati
+ * ===================================================================== */
+
+/** Dukaan ke naam se yaadgar chhota code. Sirf a-z, 0-9 aur '-';
+ * 3–24 akshar. Har dukaan ka guest link isi code se pehchana jata hai. */
+export function slugifyShopName(name: string): string {
+  const s = (name || '')
+    .toLowerCase()
+    .normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 24).replace(/-+$/g, '');
+  return s.length >= 3 ? s : (s ? `${s}-shop`.slice(0, 24) : 'my-shop');
+}
+
+export const isValidSlug = (s: string): boolean => /^[a-z0-9][a-z0-9-]{2,23}$/.test(s) && !s.endsWith('-');
+
+/** Dukaan ka asal slug: owner ka chuna hua, warna naam se auto. */
+export const shopSlug = (custom: string | undefined, shopName: string): string =>
+  (custom && isValidSlug(custom)) ? custom : slugifyShopName(shopName);
+
+/** Chhota sthir hash (FNV-1a) — menu ki pehchan ke liye. */
+export function fnvHash(str: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+  return (h >>> 0).toString(36);
+}
+
+/** Menu ki pehchan: jo kuch guest ko dikhta hai (item, keemat, sold-out,
+ * variants, addons, pay options, hours, dukaan ki jaankari) — inme se
+ * kuch bhi badle to hash badlega. Publish ke baad ka badlav yahi pakda
+ * jata hai. */
+export function menuFingerprint(snap: QrMenuSnapshot): string {
+  const items = snap.items.map((i) => [
+    i.id, i.name, i.price, i.category, i.soldOut ? 1 : 0,
+    (i.variants ?? []).map((v) => `${v.name}:${v.price}`).join(','),
+    (i.addons ?? []).map((a) => `${a.name}:${a.price}`).join(','),
+    i.chefSpecial ? 1 : 0,
+  ].join('|')).join(';');
+  return fnvHash([snap.shop, snap.slug ?? '', snap.address ?? '', snap.phone ?? '', snap.openHours ?? '',
+    JSON.stringify(snap.pay ?? {}), JSON.stringify(snap.hours ?? []), items].join('#'));
+}
+
+/** Slug wala guest URL — dikhne me saaf: #/order?s=<code>[&t=<table>]&cfg=…
+ * Pehchan (cfg) peeche bandhi rehti hai; purane bina-s wale QR bhi
+ * chalte rahte hain (guest page s ko optional rakhta hai). */
+/* Naya guest link: ALAG standalone menu page (menu.html) — us page
+ * ke bundle me sirf guest menu + order ka code hai, POS ka code hai
+ * hi nahi, isliye URL ghuma-phira kar bhi wahan POS mil hi nahi
+ * sakta. Purane #/order wale QR bhi chalte rehte hain (wo rasta app
+ * me barkarar hai) — naye QR ab is naye page ke bante hain. */
+export function shopGuestUrl(baseUrl: string, slug: string, cfgParam?: string, tableLabel?: string): string {
+  const base = baseUrl.split('#')[0];
+  const q = new URLSearchParams();
+  if (slug) q.set('s', slug);
+  if (tableLabel) q.set('t', tableLabel);
+  if (cfgParam) q.set('cfg', cfgParam);
+  const qs = q.toString();
+  return qs ? `${base}menu.html?${qs}` : `${base}menu.html`;
+}
+
+/* ---------- Slug registry (dukaan ke apne DB me) ---------- */
+export const QR_SHOP_TABLE = 'qrShop';
+export interface QrShopRegistry { id: string; slug: string; shop: string; ts: number }
+
+/** Publish ke samay dukaan apna slug apne DB me darj karti hai — taaki
+ * uplabdhata ki jaanch usi DB ke hisaab se ho sake. */
+export async function publishShopRegistry(cfg: CloudConfig, slug: string, shop: string): Promise<boolean> {
+  const ad = getAdapter(cfg.provider);
+  if (!ad) return false;
+  const row: QrShopRegistry = { id: 'registry', slug, shop, ts: Date.now() };
+  const res = await ad.push(cfg, QR_SHOP_TABLE, [row]);
+  return res.ok;
+}
+
+export async function fetchShopRegistry(cfg: CloudConfig): Promise<QrShopRegistry | null> {
+  const ad = getAdapter(cfg.provider);
+  if (!ad) return null;
+  const res = await ad.pull(cfg, QR_SHOP_TABLE, 0);
+  if (!res.ok) return null;
+  return (res.rows.find((r: any) => r?.id === 'registry') as QrShopRegistry) ?? null;
+}
+
+/** Slug uplabdh hai ya nahi — jaanch DUKAAN KE APNE DB se: registry me
+ * yahi slug kisi AUR dukaan-naam ke saath darj ho to liya hua hai.
+ * DB na mile to 'unknown' (jhootha dawa nahi). */
+export async function checkSlugAvailable(cfg: CloudConfig, slug: string, myShop: string):
+  Promise<'free' | 'taken' | 'mine' | 'unknown'> {
+  const reg = await fetchShopRegistry(cfg);
+  if (!reg) {
+    // Registry na ho to publish hue menu ka slug bhi dekho
+    const snap = await fetchMenuSnapshot(cfg);
+    if (snap?.slug) return snap.slug === slug ? (snap.shop === myShop ? 'mine' : 'taken') : 'free';
+    return 'unknown';
+  }
+  if (reg.slug !== slug) return 'free';
+  return reg.shop === myShop ? 'mine' : 'taken';
+}
+
+/* ---------- QR ginati (analytics) ---------- */
+export const QR_STATS_TABLE = 'qrStats';
+export interface QrStatEvent { id: string; ts: number; kind: 'view' }
+
+/** Guest ne menu khola — ek halki ginati wali row. Fire-and-forget:
+ * ginati kabhi guest ke order ko nahi rokti. */
+export async function recordQrView(cfg: CloudConfig): Promise<void> {
+  try {
+    const ad = getAdapter(cfg.provider);
+    if (!ad) return;
+    const ev: QrStatEvent = { id: `ev_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`, ts: Date.now(), kind: 'view' };
+    await ad.push(cfg, QR_STATS_TABLE, [ev]);
+  } catch { /* ginati optional hai */ }
+}
+
+export interface QrStats { views: number; orders: number; totalOrders: number }
+
+/** Owner ke liye ginati: `since` ke baad ke menu-view + QR order.
+ * Order liveOrders se gine jate hain (channel 'qr' wale hi). */
+export async function fetchQrStats(cfg: CloudConfig, since: number): Promise<QrStats> {
+  const out: QrStats = { views: 0, orders: 0, totalOrders: 0 };
+  const ad = getAdapter(cfg.provider);
+  if (!ad) return out;
+  const v = await ad.pull(cfg, QR_STATS_TABLE, 0);
+  if (v.ok) out.views = v.rows.filter((r: any) => r?.kind === 'view' && Number(r.ts) >= since).length;
+  const o = await ad.pull(cfg, LIVE_ORDERS_TABLE, 0);
+  if (o.ok) {
+    const qr = o.rows.filter((r: any) => r && isQrOrderRow(r));
+    out.totalOrders = qr.length;
+    out.orders = qr.filter((r: any) => Number(r.ts) >= since).length;
+  }
+  return out;
+}
+
+const isQrOrderRow = (r: any): boolean =>
+  typeof r?.id === 'string' && r.id.startsWith('qr_') && r.channel === 'qr';
+
+/* ---------- Bina-DB wala "sirf dekhne ka" menu link ---------- */
+/** Link ke andar sama sakne ki had (aksharon me). Isse bada menu link
+ * me nahi samaata — wahan DB lazmi hai, saaf kaha jayega. */
+export const MENU_LINK_MAX = 7000;
+
+export interface QrMenuLinkItem { id: string; name: string; price: number; category: string; unit: string; foodType?: string; soldOut?: boolean; variants?: { name: string; price: number }[] }
+
+/** Chhote menu ko link ke andar band karo (view-only). Bina DB ke bhi
+ * customer menu dekh sakta hai — order ke liye DB chahiye, wo guest
+ * page saaf kehta hai. */
+export function encodeMenuLink(snap: QrMenuSnapshot): string {
+  const slim = {
+    shop: snap.shop, slug: snap.slug, address: snap.address, phone: snap.phone,
+    openHours: snap.openHours, tagline: snap.tagline,
+    items: snap.items.map((i) => ({
+      id: i.id, name: i.name, price: i.price, category: i.category, unit: i.unit,
+      foodType: i.foodType, soldOut: i.soldOut || undefined,
+      variants: i.variants?.length ? i.variants : undefined,
+    })),
+  };
+  return btoa(unescape(encodeURIComponent(JSON.stringify(slim))))
+    .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+export function decodeMenuLink(s: string | null | undefined): QrMenuSnapshot | null {
+  if (!s) return null;
+  try {
+    const slim = JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/')))));
+    if (!slim || !Array.isArray(slim.items)) return null;
+    return {
+      id: 'menu', ts: 0, shop: slim.shop || 'Shop', slug: slim.slug,
+      address: slim.address, phone: slim.phone, openHours: slim.openHours, tagline: slim.tagline,
+      items: slim.items,
+    };
+  } catch { return null; }
+}
+
+/** Is menu ka view-only link banega ya nahi (size ki jaanch). */
+export function menuLinkFits(snap: QrMenuSnapshot): boolean {
+  return encodeMenuLink(snap).length <= MENU_LINK_MAX;
+}
+
+export function viewOnlyMenuUrl(baseUrl: string, snap: QrMenuSnapshot): string {
+  const base = baseUrl.split('#')[0];
+  const q = new URLSearchParams();
+  if (snap.slug) q.set('s', snap.slug);
+  q.set('m', encodeMenuLink(snap));
+  return `${base}menu.html?${q.toString()}`;
 }
 
 /* ---------- Guest feedback (bill ke baad rating) ---------- */

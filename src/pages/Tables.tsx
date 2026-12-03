@@ -9,13 +9,13 @@ import { useSettings, useShop } from '@/store/settings';
 import { useCloud } from '@/store/cloud';
 import { useCatalog } from '@/hooks/useCatalog';
 import { liveGate } from '@/lib/live/engine';
-import { encodeQrCfg, menuSnapshot, publishMenuSnapshot, qrOrderUrl } from '@/lib/qrorder';
+import { encodeQrCfg, shopGuestUrl, shopSlug } from '@/lib/qrorder';
+import { publishShopMenu } from '@/lib/qrpublish';
 import { printHTML } from '@/lib/receipt';
 import { toast } from '@/store/ui';
 import { cx } from '@/lib/format';
 import { useT, tf } from '@/lib/i18n';
 import { tableTone, sessionMinutes, mergeTablePair, splitMergedNames, transferHold, stageFromKot, ORDER_STAGE_KEYS } from '@/lib/rms';
-import { INTEGRATIONS, isUnlockedFrom } from '@/lib/integrations';
 import QRCode from 'qrcode';
 import type { Table, HeldBill, Reservation, WaitlistEntry } from '@/db/types';
 
@@ -57,13 +57,11 @@ export default function Tables() {
 
   const publishMenu = async () => {
     setPublishing(true);
-    const upi = s.upiAccounts.find((u) => u.isDefault) ?? s.upiAccounts[0];
-    const providers = INTEGRATIONS.filter((i) => i.category === 'Payments' && isUnlockedFrom(s.integrations, i.id)).map((i) => i.name);
-    const snap = menuSnapshot(products as any, s.shopName, Date.now(), {
-      pay: { upiVpa: upi?.vpa, upiPayee: upi?.payeeName, providers, counterCash: true },
-      hours: s.menuCategoryHours,
-    });
-    const ok = await publishMenuSnapshot(cloud.cfg, snap);
+    /* Saajha publish rasta (qrpublish) — Menu page ke Publish Centre se
+     * ek hi snapshot/version/hash banta hai, aur publish ki haalat
+     * settings me darj ho jati hai. */
+    const { ok, snap, hash } = await publishShopMenu(cloud.cfg, products as any, s);
+    if (ok) s.set({ qrMenuVersion: snap.version ?? 1, qrMenuPublishedTs: snap.ts, qrMenuPublishedHash: hash });
     setPublishing(false);
     toast(ok ? tt('Menu publish ho gaya — ab table QR kaam karega') : tt('Menu publish nahi hua — database connection check karein'), ok ? undefined : 'err');
   };
@@ -74,7 +72,7 @@ export default function Tables() {
     (async () => {
       const out: Record<string, string> = {};
       for (const t of tables) {
-        out[t.id] = await QRCode.toDataURL(qrOrderUrl(window.location.href, t.name, cfgParam), { width: 220, margin: 1 });
+        out[t.id] = await QRCode.toDataURL(shopGuestUrl(window.location.href, shopSlug(s.qrSlug, s.shopName), cfgParam, t.name), { width: 220, margin: 1 });
       }
       setQrImgs(out);
     })();

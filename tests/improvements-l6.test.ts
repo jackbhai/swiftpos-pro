@@ -44,7 +44,10 @@ describe('L6 — QR order asal me live board tak pahuncha hai', () => {
   it('imaandaar haalat barkarar: DB bina Tables par QR nahi, guest page locked', () => {
     const t = src('pages/Tables.tsx');
     expect(t).toContain('liveGate()');
-    expect(t).toContain('publishMenuSnapshot');
+    // Publish ab saajhe raste (qrpublish.publishShopMenu) se hota hai —
+    // andar wahi publishMenuSnapshot chalta hai.
+    expect(t).toContain('publishShopMenu');
+    expect(src('lib/qrpublish.ts')).toContain('publishMenuSnapshot');
     const q = src('pages/QrOrder.tsx');
     expect(q).toContain("setState('locked')");
     expect(q).toContain('submitQrOrder');

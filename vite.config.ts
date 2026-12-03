@@ -52,6 +52,13 @@ export default defineConfig(({ mode }) => ({
     cssCodeSplit: true,
     reportCompressedSize: false,
     rollupOptions: {
+      /* Do entry: POS app (index.html) aur standalone guest menu
+       * (menu.html). Guest entry sirf QrOrder ko kheenchti hai —
+       * POS ke pages is bundle me aate hi nahi. */
+      input: {
+        main: path.resolve(__dirname, 'index.html'),
+        menu: path.resolve(__dirname, 'menu.html'),
+      },
       output: {
         manualChunks: {
           react: ['react', 'react-dom', 'react-router-dom'],

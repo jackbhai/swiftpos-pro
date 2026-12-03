@@ -36,8 +36,9 @@ describe('Menu QR — default hamesha guest menu, POS kabhi nahi', () => {
   it('Menu.tsx me purana root default gayab hai aur guest default maujood hai', () => {
     const src = readFileSync(resolve(process.cwd(), 'src/pages/Menu.tsx'), 'utf8');
     expect(src).not.toContain('location.origin + location.pathname');
-    expect(src).toContain('guestMenuUrl');
-    expect(src).toContain('tableGuestUrl');
+    // Ultra-deep pass ke baad QR Studio dukaan ke slug wale shopGuestUrl
+    // se banta hai — default phir bhi band guest page hi hai, root kabhi nahi.
+    expect(src).toContain('shopGuestUrl');
     expect(src).toContain('App ka guest menu (suggested)');
     expect(src).toContain('Har table ka alag QR');
   });

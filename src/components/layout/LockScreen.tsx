@@ -1,20 +1,31 @@
 import { useEffect, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Lock, Delete, Check, ShieldAlert } from 'lucide-react';
 import { useSettings } from '@/store/settings';
 import { useUI } from '@/store/ui';
 import { cx } from '@/lib/format';
 import { errorSound, successSound, buzz } from '@/lib/sound';
-import { verifyPin, isDefaultPin, hashPin, APP_LOCK_SALT } from '@/lib/pin';
+import { verifyPin, isDefaultPin, hashPin, APP_LOCK_SALT, isLockExemptPath, shouldRelockAfterAway } from '@/lib/pin';
 import { useT, tf } from '@/lib/i18n';
 
 const MAX_FAILS = 5;
 const COOLDOWN_SEC = 30;
 const COOLDOWN_KEY = 'swiftpos-lock-cooldown-till';
+/* Is page-load me PIN ek baar khul gaya — app ke andar ghumne par
+ * baar-baar nahi mangta; par page dobara khule (refresh/naya load)
+ * to module state saaf hokar PIN phir mangega. */
+let sessionUnlocked = false;
 
 export default function LockScreen() {
   const tt = useT();
   const s = useSettings();
   const { locked, setLocked } = useUI();
+  const loc = useLocation();
+  /* Kiosk screens (kitchen/TV/queue/display) PIN se bahar — un par
+   * lock kabhi nahi lagta. Guest page AppShell ke bahar hi hai. */
+  const exempt = isLockExemptPath(loc.pathname);
+  const exemptRef = useRef(exempt);
+  exemptRef.current = exempt;
   const [pin, setPin] = useState('');
   const [shake, setShake] = useState(false);
   const [fails, setFails] = useState(0);
@@ -31,13 +42,40 @@ export default function LockScreen() {
 
   /* auto-lock on idle */
   useEffect(() => {
-    if (!s.appLockPin || !s.autoLockMinutes) return;
+    if (!s.appLockPin || !s.autoLockMinutes || exempt) return;
     let t: any;
     const reset = () => { clearTimeout(t); t = setTimeout(() => setLocked(true), s.autoLockMinutes * 60000); };
     ['mousemove', 'keydown', 'touchstart', 'click'].forEach((e) => window.addEventListener(e, reset));
     reset();
     return () => { clearTimeout(t); ['mousemove', 'keydown', 'touchstart', 'click'].forEach((e) => window.removeEventListener(e, reset)); };
-  }, [s.appLockPin, s.autoLockMinutes]);
+  }, [s.appLockPin, s.autoLockMinutes, exempt]);
+
+  /* App khulte hi PIN: PIN laga ho to POS band khulta hai — koi
+   * link ghuma kar seedha andar nahi. Session me ek baar khul jaye
+   * to andar ke pages par dobara nahi mangta; kiosk route se POS
+   * route par aane par bhi yahi jaanch lagti hai. */
+  useEffect(() => {
+    if (!s.appLockPin || exempt) return;
+    if (!sessionUnlocked) setLocked(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [exempt, s.appLockPin]);
+
+  /* Kuch samay band/chhupa rehne ke baad wapas aane par PIN dobara
+   * (autoLockMinutes 0 ho tab bhi). */
+  const hiddenAtRef = useRef(0);
+  useEffect(() => {
+    if (!s.appLockPin) return;
+    const onVis = () => {
+      if (document.hidden) { hiddenAtRef.current = Date.now(); return; }
+      if (shouldRelockAfterAway(hiddenAtRef.current, Date.now(), true) && !exemptRef.current) {
+        sessionUnlocked = false;
+        setLocked(true);
+      }
+      hiddenAtRef.current = 0;
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, [s.appLockPin, setLocked]);
 
   useEffect(() => { if (locked) { setPin(''); setMustChange(false); setNewPin(''); setNewPin2(''); setChangeErr(''); } }, [locked]);
 
@@ -50,7 +88,7 @@ export default function LockScreen() {
   }, [cooling]);
   const cooldownLeft = Math.max(0, Math.ceil((cooldownTill - nowTick) / 1000));
 
-  if (!locked || !s.appLockPin) return null;
+  if (!locked || !s.appLockPin || exempt) return null;
 
   const startCooldown = () => {
     const till = Date.now() + COOLDOWN_SEC * 1000;
@@ -64,6 +102,7 @@ export default function LockScreen() {
     const res = verifyPin(entered, s.appLockPin);
     if (res.ok) {
       successSound(); buzz(15);
+      sessionUnlocked = true;
       setFails(0);
       // Purana plain PIN tha to chup-chaap hash me migrate kar do.
       if (res.legacy) s.set({ appLockPin: hashPin(entered, APP_LOCK_SALT) });
@@ -95,6 +134,7 @@ export default function LockScreen() {
     if (v !== newPin2.replace(/\D/g, '')) return setChangeErr(tt('Dono PIN ek jaise nahi hain'));
     s.set({ appLockPin: hashPin(v, APP_LOCK_SALT) });
     successSound(); buzz(15);
+    sessionUnlocked = true;
     setMustChange(false);
     setLocked(false);
   };

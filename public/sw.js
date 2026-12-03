@@ -10,6 +10,7 @@ const VERSION = 'swiftpos-__SW_VERSION__';
 const CORE = [
   './',
   './index.html',
+  './menu.html',
   './manifest.webmanifest',
   './favicon.png',
   './apple-touch-icon.png',

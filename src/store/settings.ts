@@ -66,6 +66,18 @@ export interface Settings {
   shopType: ShopTypeId;
   moduleOverrides: Partial<ShopProfile['modules']>;
   shopName: string; tagline: string; address: string; phone: string; phone2: string; email: string;
+  /** Dukaan ke khulne ka samay — guest QR menu ke header me dikhta hai
+   * (free text, jaise "11 AM – 11 PM"). */
+  openHours: string;
+  /* QR menu — Publish Centre ki haalat (isi device par save hoti hai) */
+  /** Dukaan ka apna chhota code (slug) — guest link me s= ke roop me
+   * jata hai. Khaali = shopName se auto-bana hua istemal hoga. */
+  qrSlug: string;
+  /** Menu badlte hi khud live ho jaye (default OFF — owner ki marzi). */
+  qrAutoPublish: boolean;
+  /** Aakhri publish ka version number / samay / menu ki pehchan (hash).
+   * Hash badla = menu publish ke baad badla hai. */
+  qrMenuVersion: number; qrMenuPublishedTs: number; qrMenuPublishedHash: string;
   website: string; gstin: string; fssai: string; drugLicense: string; panNo: string; cinNo: string;
   currency: string; currencyPosition: 'before' | 'after'; decimals: 0 | 1 | 2;
   logoEmoji: string; logoDataUrl: string; signatureDataUrl: string;
@@ -212,6 +224,8 @@ export const defaultSettings: Settings = {
   systemId: 'kirana', showAllScreens: false, capOverrides: {}, categoriesBySystem: {},
   shopType: 'grocery', moduleOverrides: {},
   shopName: 'SwiftPOS Store', tagline: 'Fast. Offline. Yours.',
+  openHours: '', qrSlug: '', qrAutoPublish: false,
+  qrMenuVersion: 0, qrMenuPublishedTs: 0, qrMenuPublishedHash: '',
   address: 'Connaught Place, New Delhi 110001', phone: '+91 98100 00000', phone2: '',
   email: 'hello@swiftpos.app', website: '', gstin: '07AAACS1234A1Z5', fssai: '', drugLicense: '', panNo: '', cinNo: '',
   currency: '₹', currencyPosition: 'before', decimals: 2,

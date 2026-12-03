@@ -119,3 +119,22 @@ export async function migrateStoredPins(): Promise<void> {
     }
   } catch { /* settings store na mile to LockScreen login par migrate kar dega */ }
 }
+
+/* ── App-lock ka daira ──────────────────────────────────────
+ * PIN lock POS par lagta hai, kiosk screens par NAHI: kitchen/TV/
+ * queue jaise bandhe hue screens aur customer display bina PIN ke
+ * khulte hain (unka kaam hi hai hamesha khula rehna). Guest page
+ * (#/order, menu.html) AppShell ke bahar hi hai — wahan lock kabhi
+ * tha hi nahi. */
+export const LOCK_EXEMPT_PREFIXES = ['/live', '/display'];
+export function isLockExemptPath(pathname: string): boolean {
+  return LOCK_EXEMPT_PREFIXES.some((p) => pathname === p || pathname.startsWith(p + '/') || pathname.startsWith(p + '?'));
+}
+
+/* App itni der band/chhupa rahe to wapas aane par PIN dobara —
+ * "kuch samay band rehne ke baad" wala hissa (idle auto-lock se
+ * alag; ye tab bhi lagta hai jab autoLockMinutes 0 ho). */
+export const AWAY_RELOCK_MS = 5 * 60 * 1000;
+export function shouldRelockAfterAway(hiddenAt: number, now: number, hasPin: boolean): boolean {
+  return hasPin && hiddenAt > 0 && now - hiddenAt >= AWAY_RELOCK_MS;
+}

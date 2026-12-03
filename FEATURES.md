@@ -612,5 +612,18 @@ below maps to something the software actually does for the shop today.
 525. Guest rating & feedback — after the bill, the guest rates the meal on the same page; the owner reads it in Feedback
 526. Per-station full-screen kiosk screens — Tandoor, Juice Counter, Packing… every station gets its own locked full-screen display with big type, showing only its items
 527. Served status on live screens — kitchen flow completes packed → served, so the floor and the guest see the true final state
+528. Menu Publish Centre — one big "Menu Live karo" action publishes the fresh menu to the shop's own database, with live status: when it went live, how many items are live, and the menu version number
+529. Menu change detection — after publishing, any item/price/sold-out change is flagged "Menu badla hai — naya version live karna baki hai" with one-tap re-publish
+530. Auto-publish toggle — menu changes (like marking a dish sold out) can go live on their own when the owner turns it on; off by default
+531. Shop code (slug) — every shop gets its own short memorable code in its guest link (one app URL for everyone; the shop's identity rides inside the link and its own database), auto-made from the shop name and changeable with an availability check in the shop's own database
+532. QR Studio — the shop QR and every table's QR in one place with branded table tents, one-by-one or all-at-once print/download, link copy and WhatsApp share
+533. View-only menu link — a small menu fits inside a single link, so even a shop without a database can share a see-only menu; a big menu honestly says a database is required at that size
+534. Always-fresh guest menu — an old printed QR keeps showing the latest menu: the guest page re-checks the published version and swaps in the new menu by itself
+535. Guest header with shop identity — name, tagline, opening hours, address and a call button on the guest menu, exactly as the shop filled them
+536. QR analytics — how many menus were opened and how many orders came through QR today, counted in the shop's own database and shown in the Publish Centre
+537. Screen Pairing — a second device joins once by scanning a join-QR (or opening the share link) from the main POS: pick its role (Kitchen / any Station / Counter / Customer Display / TV) and it is paired forever — no URL or key ever typed on that device
+538. Paired-screen management — the main device sees every paired screen (name, role, last seen), can change a screen's role or remove it; a removed screen unpairs itself, and a paired device opens straight into its screen every time
+539. Standalone guest menu page — the QR opens a separate light page (menu.html) whose bundle contains only the guest menu and ordering; the POS is not in that page at all, so no edited URL can ever reach the shop's app from a menu QR. Old #/order QRs keep working
+540. PIN lock at app start — when an app lock PIN is set, the POS opens locked and asks for the PIN (and again after the app has been hidden a while); kiosk screens and the guest menu are never PIN-gated, and the Publish Centre suggests setting the PIN while the menu is live
 
-**Total: 527 documented features.**
+**Total: 540 documented features.**

@@ -173,7 +173,7 @@ export default function Welcome() {
         </div>
       </div>
 
-      <p className="pb-6 text-center text-[11px] text-ink3"><Sparkles size={11} className="mr-1 inline" /> {tt('527 features · offline-first · aapka data aapke paas')}</p>
+      <p className="pb-6 text-center text-[11px] text-ink3"><Sparkles size={11} className="mr-1 inline" /> {tt('540 features · offline-first · aapka data aapke paas')}</p>
     </div>
   );
 }

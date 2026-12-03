@@ -13,7 +13,10 @@ import { useGuideLang } from '@/lib/guideLang';
 import { isCloudConnected } from '@/lib/cloud/status';
 import { useLive, ROLE_LABELS, type DeviceRole } from '@/store/live';
 import { getLiveConfig } from '@/lib/live/configs';
-import { useShop } from '@/store/settings';
+import { useShop, useSettings } from '@/store/settings';
+import { pairLink, fetchScreens, removeScreen, updateScreenRole, SCREEN_ROLES, type ScreenRegistryRow, type ScreenRole } from '@/lib/pairing';
+import { qrDataUrl } from '@/lib/upi';
+import { waLink } from '@/lib/receipt';
 import { useProducts } from '@/hooks/useData';
 import { Link } from 'react-router-dom';
 import { syncNow, startAutoSync, stopAutoSync, tableStats, fullPush, fullPull, resetSyncState, heartbeat, SYNC_TABLES } from '@/lib/cloud/engine';
@@ -329,6 +332,97 @@ export default function CloudPage() {
   );
 }
 
+/** Screen Pairing — ek baar setup, hamesha ke liye. Join-QR/link se
+ * dusra device judta hai (cfg link ke andar bandha hai — dusre device
+ * par URL/key dobara nahi dalni padti) aur judi hui screens yahin se
+ * sambhali jati hain (bhoomika badlo / hatao / aakhri baar kab dikhi). */
+function PairingCard({ gateOn }: { gateOn: boolean }) {
+  const tt = useT();
+  const c = useCloud();
+  const s = useSettings();
+  const [joinQr, setJoinQr] = useState('');
+  const [rows, setRows] = useState<ScreenRegistryRow[]>([]);
+  const [busy, setBusy] = useState(false);
+  const link = gateOn ? pairLink(window.location.href, c.cfg, s.shopName, s.systemId) : '';
+
+  const load = async () => {
+    if (!gateOn) return;
+    setBusy(true);
+    setRows(await fetchScreens(c.cfg));
+    setBusy(false);
+  };
+  useEffect(() => {
+    if (!gateOn || !link) { setJoinQr(''); return; }
+    qrDataUrl(link, 300).then(setJoinQr).catch(() => setJoinQr(''));
+    load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gateOn, link]);
+
+  return (
+    <Card>
+      <SectionTitle title={tt('Screen Pairing — nayi screen jodo')}
+        sub={tt('Ek baar setup, hamesha ke liye: dusra device is QR/link se jud jayega, phir har baar seedha apni screen kholega')}
+        right={gateOn ? <button className="btn-soft" disabled={busy} onClick={load}><RefreshCw size={14} /> {tt('Taaza karo')}</button> : undefined} />
+      {!gateOn ? (
+        <p className="rounded-lg border border-warn/40 bg-warn/10 px-3 py-2.5 text-xs font-semibold text-warn">
+          {tt('Screens bina database ke jud hi nahi sakti — saara sync database se hota hai. Pehle Connection tab me database jodo aur Sync ON karo, phir yahan se har screen ek baar me jud jayegi. Ek hi device par dusri screen chahiye to neeche wale screen link isi device par bhi khul sakte hain.')}
+        </p>
+      ) : (
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-start gap-4">
+            {joinQr && (
+              <div className="rounded-xl bg-white p-3 text-center">
+                <img src={joinQr} alt="Join QR" className="h-44 w-44" />
+                <p className="mt-1 text-[11px] font-bold text-black">{tt('Join QR — dusre device se scan karo')}</p>
+              </div>
+            )}
+            <div className="min-w-60 flex-1 space-y-2 text-xs text-ink2">
+              <p>{tt('1. Dusre device par SwiftPOS kholo aur is QR ko scan karo (ya neeche wala link wahan kholo).')}</p>
+              <p>{tt('2. Wahan sirf apni bhoomika chunni hai — Kitchen, Station, Counter, Customer Display ya TV. Koi URL/key nahi dalni padegi.')}</p>
+              <p>{tt('3. Judte hi wo device hamesha ke liye wahi screen ban jayega — dobara kholo to seedha wahi screen, setup phir kabhi nahi.')}</p>
+              <p className="break-all rounded-lg border border-line bg-surface2 px-2.5 py-2 font-mono text-[10px] text-ink3">{link}</p>
+              <div className="flex flex-wrap gap-2">
+                <button className="btn-soft" onClick={() => { void copyWithToast(link, tt('Link copy ho gaya')); }}><Copy size={14} /> {tt('Link copy karo')}</button>
+                <button className="btn-soft" onClick={() => window.open(waLink('', `${s.shopName} — Screen join link: ${link}`), '_blank')}>{tt('WhatsApp par bhejo')}</button>
+              </div>
+              <p className="rounded-lg border border-warn/40 bg-warn/10 px-2.5 py-2 text-[11px] font-semibold text-warn">
+                {tt('Dhyaan: is QR/link me dukaan ke database ki pehchan bandhi hai — ise dukaan ke andar hi rakho, bahar share mat karo.')}
+              </p>
+            </div>
+          </div>
+
+          <div>
+            <p className="mb-1.5 text-xs font-bold text-ink">{tt('Judi hui screens')}</p>
+            {rows.length === 0 ? (
+              <p className="text-[11px] text-ink3">{tt('Abhi koi screen nahi judi hai — pehli screen upar wale QR se jodo.')}</p>
+            ) : (
+              <div className="space-y-1.5">
+                {rows.map((r) => (
+                  <div key={r.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-line px-3 py-2">
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-xs font-bold text-ink">{r.name}</span>
+                      <span className="block text-[10px] text-ink3">{tf('Aakhri baar: {x}', { x: r.lastSeen ? ago(r.lastSeen) : '—' })}</span>
+                    </span>
+                    <div className="w-48">
+                      <Select value={r.role} onChange={async (e) => { await updateScreenRole(c.cfg, r, e.target.value as ScreenRole, r.station); load(); }}>
+                        {SCREEN_ROLES.map((sr) => <option key={sr.id} value={sr.id}>{tt(sr.label)}</option>)}
+                      </Select>
+                    </div>
+                    {r.station && <Badge tone="brand">{r.station}</Badge>}
+                    <button className="btn-soft px-2 py-1.5 text-bad" onClick={async () => { await removeScreen(c.cfg, r); load(); }}>
+                      <Trash2 size={14} /> {tt('Hatao')}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </Card>
+  );
+}
+
 /** Phase F — is device ko live screen banana: role, apna station,
  * aur category → station mapping. Sab kuch database judne par hi
  * kaam karta hai; bina DB ke screens locked dikhti hain. */
@@ -379,6 +473,8 @@ function LiveScreensTab() {
           {tt('Product par seedha station bhi likh sakte ho (Inventory → product → Station). Yahan wali mapping tab lagti hai jab product par station na ho.')}
         </p>
       </Card>
+
+      <PairingCard gateOn={gateOn} />
 
       <Card>
         <SectionTitle title={tt('Category → Station mapping')} sub={tt('Kaunsi category ka item kis station par banta hai')} />
