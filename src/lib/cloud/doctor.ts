@@ -23,6 +23,14 @@ export function diagnose(code?: string, message = ''): Diagnosis {
   if (c === 'NETWORK' || m.includes('failed to fetch') || m.includes('networkerror') || !navigator.onLine)
     return D({ kind: 'network', title: 'Network / internet issue', hindi: 'Internet nahi mila — offline queue me daal diya, wapas aate hi khud bhej dega.', fix: 'Queued for retry with exponential backoff', backoffMs: 5000 });
 
+  // RLS wala fail AUTH se PEHLE pakdo — warna sahi key ko "key galat"
+  // kaha jata tha. Asal drishya (Dec 2026): padhna chal raha hai (SELECT
+  // khaali 200), par policy na hone se har INSERT 401/42501 khata hai
+  // aur sync 0% par atak jata hai. Ilaaj app ke andar hai hi nahi —
+  // Repair SQL ek baar SQL Editor me chalana hai.
+  if (c === 'RLS' || c === 'WRITE_BLOCKED' || m.includes('row-level security') || m.includes('42501'))
+    return D({ kind: 'permission', title: 'Cloud par likhna band (RLS policy)', hindi: 'Padhna chal raha hai par cloud table par LIKHNE ki ijazat (RLS policy) nahi lagi hai — isiliye sync fail ho raha hai. Ilaaj: Supabase → SQL Editor me Repair SQL ek baar chalaiye (Cloud page aur connection wizard me Copy button ke saath diya hai) — table bani hui hai, ye sirf ijazat wala hissa jodega. SQL chalte hi sync khud chal padega.', fix: 'Run the Repair SQL once in Supabase SQL Editor (adds the missing RLS policy)', autoFixable: false, retry: false, needsUser: 'Run the Repair SQL (RLS policy) in Supabase SQL Editor' });
+
   if (c === '401' || c === '403' || m.includes('unauthor') || m.includes('permission') || m.includes('jwt'))
     return D({ kind: 'auth', title: 'Auth / key problem', hindi: 'API key ya permission galat hai. Key dobara daaliye ya RLS policy allow kijiye.', fix: 'Retried once with alternate auth header', autoFixable: false, retry: false, needsUser: 'Check API key / RLS policy' });
 

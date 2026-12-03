@@ -29,7 +29,7 @@ export interface FieldDef {
   validate?: (v: string) => string | null;
 }
 export interface ToggleDef { key: string; label: LText; hint?: LText; def: boolean }
-export interface TestResult { ok: boolean; message: string; code?: 'AUTH' | 'NETWORK' | 'NOTFOUND' | 'CONFIG' | 'SERVER' | 'SETUP'; extraCfg?: Cfg }
+export interface TestResult { ok: boolean; message: string; code?: 'AUTH' | 'NETWORK' | 'NOTFOUND' | 'CONFIG' | 'SERVER' | 'SETUP' | 'WRITE_BLOCKED' | 'SCHEMA'; extraCfg?: Cfg }
 
 export interface IntegrationDef {
   id: string; name: string; brand: string; tagline: LText;
@@ -913,7 +913,7 @@ const dbPreset = (provider: ProviderId, name: string, brand: string, tagline: LT
     const adapter = getAdapter(provider);
     if (!adapter) return { ok: false, message: 'Adapter nahi mila', code: 'SERVER' };
     const r = await adapter.test({ provider, ...cfg } as CloudConfig);
-    return { ok: r.ok, message: r.message, code: r.ok ? undefined : (r.code === '401' || r.code === '403' || r.code === 'AUTH' ? 'AUTH' : r.code === 'SETUP' || r.code === 'NO_TABLE' ? 'SETUP' : r.code === '404' ? 'NOTFOUND' : r.code === 'CONFIG' ? 'CONFIG' : r.code === 'NETWORK' ? 'NETWORK' : 'SERVER') };
+    return { ok: r.ok, message: r.message, code: r.ok ? undefined : (r.code === '401' || r.code === '403' || r.code === 'AUTH' ? 'AUTH' : r.code === 'WRITE_BLOCKED' || r.code === 'RLS' ? 'WRITE_BLOCKED' : r.code === 'SCHEMA' ? 'SCHEMA' : r.code === 'SETUP' || r.code === 'NO_TABLE' ? 'SETUP' : r.code === '404' ? 'NOTFOUND' : r.code === 'CONFIG' ? 'CONFIG' : r.code === 'NETWORK' ? 'NETWORK' : 'SERVER') };
   },
   apply: (cfg) => {
     useCloud.getState().setCfg({ ...cfg, provider } as Partial<CloudConfig>);

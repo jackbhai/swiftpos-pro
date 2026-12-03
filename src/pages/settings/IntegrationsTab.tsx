@@ -64,6 +64,8 @@ export default function IntegrationsTab() {
                           ? <Badge tone="ok">{tt('Connected ✓')}</Badge>
                           : (st.testedAt && st.lastOk === false && st.lastCode === 'SETUP')
                             ? <Badge tone="warn">Setup baki hai</Badge>
+                            : (st.testedAt && st.lastOk === false && st.lastCode === 'WRITE_BLOCKED')
+                              ? <Badge tone="warn">Likhna band hai — SQL baki</Badge>
                             : (st.testedAt && st.lastOk === false)
                               ? <Badge tone="bad">Error — test fail</Badge>
                               : <Badge tone="muted">{tt('Not connected')}</Badge>}
@@ -96,7 +98,7 @@ function testHint(def: IntegrationDef): string {
   if (['telegram', 'discord', 'slack'].includes(def.id)) return 'Test dabate hi wahan ASAL test message jayega — phone/channel me aaya, tabhi Connected banega.';
   if (def.id === 'webhook') return 'Test dabate hi aapke URL par ASAL test event (POST) jayega.';
   if (def.id === 'sheets' || def.id === 'gcal') return 'Test aapke Google script ko asal ping bhejega — koi data nahi badlega.';
-  if (def.category === 'Database') return 'Test asal database par chhoti si read-jaanch karega — data nahi badlega.';
+  if (def.category === 'Database') return 'Test asal database par padhne ke saath ek chhoti si probe-row likh kar turant mita kar bhi parkhega — aapka asal data bilkul nahi chhedega. Isiliye "Connected" ka matlab hai: padhna + likhna dono asal me chal raha hai (sirf padhna pass ho aur likhna band ho, to Test wahi ruk kar ilaaj bata dega).';
   if (def.mode === 'bridge') return 'Test aapke bridge ke /ping ko asal call karega.';
   if (def.id === 'custompay') return 'Test provider se ₹1 ka ASAL test payment link banakar dekhega — jawab me link mila, tabhi Connected banega. Koi paisa nahi katega.';
   if (def.id === 'sms') return 'Test MSG91 account ka balance padhega — koi SMS nahi jayega.';
@@ -161,7 +163,11 @@ function Wizard({ def, onClose }: { def: IntegrationDef; onClose: () => void }) 
   const dots = [1, 2, 3];
   // SETUP haalat = galti nahi: URL/key sahi, sirf ek baar ka setup baki
   // (jaise Supabase table banana). Ye laal error nahi, setup card hai.
-  const isSetup = !!result && !result.ok && result.code === 'SETUP';
+  // WRITE_BLOCKED bhi waisi hi haalat hai: padhna chal raha hai par
+  // likhne ki ijazat (RLS policy) baki hai — ilaaj wahi Repair SQL hai,
+  // isliye teeno par wahi amber ilaaj-card dikhta hai.
+  const isSetup = !!result && !result.ok && (result.code === 'SETUP' || result.code === 'WRITE_BLOCKED' || result.code === 'SCHEMA');
+  const isWriteBlocked = !!result && !result.ok && result.code === 'WRITE_BLOCKED';
   const supabaseSteps = [
     lt({ hi: 'Supabase खोलो — supabase.com पर अपने project में जाओ', hinglish: 'Supabase kholo — supabase.com par apne project me jao', en: 'Open Supabase — go to your project on supabase.com' }, lang),
     lt({ hi: 'बाएँ मेनू में SQL Editor खोलो → New query दबाओ', hinglish: 'Baayein menu me SQL Editor kholo → New query dabao', en: 'In the left menu, open SQL Editor → press New query' }, lang),
@@ -261,7 +267,7 @@ function Wizard({ def, onClose }: { def: IntegrationDef; onClose: () => void }) 
           <div className="animate-[fadein_.25s_ease] space-y-3">
             <p className="rounded-xl border border-line bg-surface2 p-3 text-xs leading-relaxed text-ink2">{testHint(def)}</p>
             {dirty && <p className="rounded-xl border border-warn/40 bg-warn/10 p-3 text-xs font-semibold text-warn">Details badle hain — nayi details par abhi test nahi hua hai. Test dabane par hi nayi haalat save hogi.</p>}
-            {!result && saved?.testedAt ? <p className="text-xs text-ink3">Aakhri test: {new Date(saved.testedAt).toLocaleString('en-IN')} · {saved.lastOk ? 'Pass' : saved.lastCode === 'SETUP' ? 'Setup baki hai' : 'Fail'}{saved.lastMsg ? ` — ${saved.lastMsg}` : ''}</p> : null}
+            {!result && saved?.testedAt ? <p className="text-xs text-ink3">Aakhri test: {new Date(saved.testedAt).toLocaleString('en-IN')} · {saved.lastOk ? 'Pass' : saved.lastCode === 'SETUP' ? 'Setup baki hai' : saved.lastCode === 'WRITE_BLOCKED' ? 'Likhna band hai' : 'Fail'}{saved.lastMsg ? ` — ${saved.lastMsg}` : ''}</p> : null}
             {!result && !(saved?.connected && !dirty) && (
               <button className="btn-primary min-h-[56px] w-full text-base" disabled={busy} onClick={runTest}>
                 {busy ? <Loader2 className="animate-spin" size={19} /> : <Plug size={19} />} {busy ? 'Test ho raha hai…' : 'Test Connection — bada button'}
@@ -272,7 +278,9 @@ function Wizard({ def, onClose }: { def: IntegrationDef; onClose: () => void }) 
                 <div className="flex items-start gap-3">
                   <Wrench className="mt-0.5 shrink-0 text-warn" size={26} />
                   <div className="min-w-0 flex-1">
-                    <div className="font-bold">{lt({ hi: 'एक कदम बाकी है — setup पूरा करो', hinglish: 'Ek kadam baki hai — setup pura karo', en: 'One step left — finish the setup' }, lang)}</div>
+                    <div className="font-bold">{isWriteBlocked
+                      ? lt({ hi: 'पढ़ना चल रहा है, लिखना बंद है — Repair SQL चलाओ', hinglish: 'Padhna chal raha hai, likhna band hai — Repair SQL chalao', en: 'Reading works, writing is blocked — run the Repair SQL' }, lang)
+                      : lt({ hi: 'एक कदम बाकी है — setup पूरा करो', hinglish: 'Ek kadam baki hai — setup pura karo', en: 'One step left — finish the setup' }, lang)}</div>
                     <p className="mt-0.5 text-sm text-ink2">{result.message}</p>
                     {TEST_EXPLAIN[result.code!] && <p className="mt-1.5 text-sm">{lt(TEST_EXPLAIN[result.code!], lang)}</p>}
                   </div>

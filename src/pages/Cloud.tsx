@@ -20,7 +20,7 @@ import { waLink } from '@/lib/receipt';
 import { useProducts } from '@/hooks/useData';
 import { Link } from 'react-router-dom';
 import { syncNow, startAutoSync, stopAutoSync, tableStats, fullPush, fullPull, resetSyncState, heartbeat, SYNC_TABLES } from '@/lib/cloud/engine';
-import { repairLocalDb, logSync } from '@/lib/cloud/doctor';
+import { repairLocalDb, logSync, diagnose } from '@/lib/cloud/doctor';
 import { useSyncLog, useDevices, useSyncState } from '@/hooks/useData';
 import { db } from '@/db/db';
 import { num, ago, dt, pct, cx } from '@/lib/format';
@@ -28,6 +28,31 @@ import { copyWithToast } from '@/lib/clipboard';
 import { Card, Stat, Empty, Badge, Input, Select, Field, Tabs, Toggle, SectionTitle, Spinner } from '@/components/ui';
 import { toast } from '@/store/ui';
 import { useT, tf } from '@/lib/i18n';
+
+/** Supabase sync atka ho to ilaaj wala card: server ke asal jawab ka
+ * saade shabdon me anuvaad + poora Repair SQL Copy button ke saath.
+ * Sabse aam wajah RLS hai — padhna chalta hai (Test "Connected") par
+ * policy na hone se likhna mana hota hai aur sync 0% par rukta hai. */
+function SbRepairCard({ reason }: { reason?: string }) {
+  const tt = useT();
+  const isRls = /row-level security|42501/i.test(reason || '');
+  const d = diagnose('', reason || '');
+  return (
+    <Card className="border-warn/50">
+      <SectionTitle title={tt('Sync kyun ruk raha hai?')} sub={tt('Server ka asal jawab, saade shabdon me')} />
+      <p className="text-sm font-bold text-ink">{isRls ? tt('Cloud par likhne ki ijazat band hai (RLS policy)') : d.title}</p>
+      <p className="mt-1 text-xs leading-relaxed text-ink2">
+        {isRls
+          ? tt('Padhna chal raha hai, isiliye Test Connected dikhata hai — par table par RLS policy na hone se har likhai (INSERT) mana ho rahi hai aur sync 0% par atka hai. Ilaaj ek baar ka hai: neeche diya Repair SQL Supabase ke SQL Editor me chalaiye — table bani hui hai, ye sirf ijazat wala hissa jodega, data nahi mitega. SQL chalte hi Sync now dabaiye, saara pending data chala jayega.')
+          : d.hindi}
+      </p>
+      {reason && <p className="mt-2 break-words rounded-lg bg-scrim/30 p-2 font-mono text-[10px] leading-relaxed text-ink3">{tt('Server ka asal jawab:')} {reason.slice(0, 300)}</p>}
+      <p className="mb-1 mt-3 text-[11px] uppercase tracking-widest text-ink3">{tt('Ek baar ye SQL Supabase → SQL editor me chalaiye')}</p>
+      <pre className="max-h-48 overflow-auto rounded-xl border border-line bg-black p-3 text-[10px] leading-relaxed text-ink2">{SUPABASE_SQL}</pre>
+      <button className="btn-soft mt-2" onClick={() => { void copyWithToast(SUPABASE_SQL, tt('SQL copied')); }}><Copy size={14} /> {tt('Copy SQL')}</button>
+    </Card>
+  );
+}
 
 /** Cloud database: connect Firebase / Supabase / your own API, sync live, run many devices. */
 export default function CloudPage() {
@@ -54,6 +79,9 @@ export default function CloudPage() {
   const info = PROVIDER_INFO.find((p) => p.id === c.cfg.provider);
   const fixes = logs.filter((l: any) => l.level === 'fix').length;
   const errors = logs.filter((l: any) => l.level === 'error').length;
+  // Sync atka ho to sabse taza asal server-jawab — repair card usi ko
+  // saade shabdon me samjhata hai (Live + Doctor dono tabs me).
+  const lastErr = (states.find((s: any) => s.lastError)?.lastError as string) || '';
 
   const test = async () => {
     const ad = getAdapter(c.cfg.provider);
@@ -232,6 +260,8 @@ export default function CloudPage() {
             </div>
           </Card>
 
+          {c.cfg.provider === 'supabase' && totals.failed > 0 && <SbRepairCard reason={lastErr} />}
+
           <Card pad={false}>
             {stats.map((s) => {
               const p = s.total ? (s.synced / s.total) * 100 : 100;
@@ -279,6 +309,7 @@ export default function CloudPage() {
 
       {tab === 'doctor' && (
         <>
+          {c.cfg.provider === 'supabase' && (totals.failed > 0 || lastErr) && <SbRepairCard reason={lastErr} />}
           <Card>
             <SectionTitle title={tt('Auto error doctor')} sub={tt('Har error khud pehchana jata hai aur mumkin ho to khud theek bhi ho jata hai')}
               right={<div className="flex gap-2">

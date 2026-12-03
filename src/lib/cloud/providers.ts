@@ -205,6 +205,61 @@ const sbHeaders = (cfg: CloudConfig) => {
   return h;
 };
 
+/** RLS se likhna band hai — iska pakka chinh (Postgres 42501 /
+ * "row-level security" wala PostgREST jawab). */
+export const sbIsRlsError = (status: number, txt: string) =>
+  (status === 401 || status === 403) && /row-level security|42501/i.test(txt || '');
+
+/** Connection test ka dusra hissa: ek khaas PROBE row likh kar turant
+ * mita do. SELECT-only test RLS-band project par jhootha pass deta tha
+ * (padhna khaali 200, likhna 401) — probe wahi haalat yahi pakad leta
+ * hai aur ilaaj (Repair SQL) wala code deta hai. Probe kisi asal table
+ * ka data nahi chhedti: uska table_name '__probe__' hai, pull hamesha
+ * asal table_name se filter karta hai, aur DELETE best-effort turant
+ * chalta hai (delete fail bhi ho to ek bekaar probe row hi bachegi). */
+async function sbWriteProbe(cfg: CloudConfig, base: string, authMsg: string): Promise<{ ok: boolean; message: string; code?: string }> {
+  const probeId = `__probe__:${cfg.deviceId || 'dev'}:${Date.now()}`;
+  const prow = {
+    id: probeId, table_name: '__probe__', row_id: probeId,
+    data: { probe: true }, updated_at: Date.now(),
+    device_id: cfg.deviceId || '', deleted: false,
+  };
+  let pr: Response;
+  try {
+    pr = await fetch(`${base}/rest/v1/swiftpos_sync?on_conflict=id`, {
+      method: 'POST', headers: sbHeaders(cfg), body: JSON.stringify([prow]),
+    });
+  } catch (e) { return { ok: false, message: err(e), code: 'NETWORK' }; }
+  if (pr.ok) {
+    try {
+      await fetch(`${base}/rest/v1/swiftpos_sync?id=eq.${encodeURIComponent(probeId)}`, {
+        method: 'DELETE', headers: { ...sbHeaders(cfg), Prefer: 'return=minimal' },
+      });
+    } catch { /* safai best-effort hai — probe row reh bhi jaye to pull me kabhi nahi aati */ }
+    return { ok: true, message: 'Supabase jud gaya — padhna aur likhna dono asal me chal raha hai ' };
+  }
+  const txt = await pr.text().catch(() => '');
+  if (pr.status === 404) {
+    if (/42P01|PGRST205|swiftpos_sync/i.test(txt)) {
+      return { ok: false, code: 'SETUP', message: 'URL aur key bilkul sahi hain — bas ek kadam baki hai: table `swiftpos_sync` banana hai. App khud table nahi bana sakta (uske liye Supabase ka SQL Editor chahiye) — neeche diya SQL wahan ek baar chalaiye, phir yahan "Phir se test karo" dabaiye.' };
+    }
+    return { ok: false, message: 'Is URL par Supabase project nahi mila — Project URL dobara check kijiye (Supabase → Settings → API wala).', code: '404' };
+  }
+  if (sbIsRlsError(pr.status, txt)) {
+    return { ok: false, code: 'WRITE_BLOCKED', message: 'URL, key aur table — teeno sahi hain, aur padhna bhi chal raha hai. Par cloud par LIKHNE ki ijazat band hai (Supabase ki RLS policy nahi lagi — aksar pehle SQL ke beech me ruk jane se aisa hota hai, isiliye sync 0% par atka rehta hai). Ilaaj: neeche diya poora Repair SQL Supabase → SQL Editor me ek baar chalaiye — table bani hui hai, ye sirf ijazat wala hissa jodega/sudharega aur data nahi mitega. Phir "Phir se test karo" dabaiye.' };
+  }
+  if (pr.status === 401 || pr.status === 403) {
+    if (/secret api key required/i.test(txt)) {
+      return { ok: false, code: 'SERVER', message: 'Supabase server ne is pate par publishable key se jaanch karne se mana kar diya (401) — ye key ki galti nahi hai. Project dashboard me "Active" hai na, dekhiye aur thodi der baad phir test kijiye.' };
+    }
+    return { ok: false, message: authMsg, code: 'AUTH' };
+  }
+  if (pr.status === 400) {
+    return { ok: false, code: 'SCHEMA', message: 'Table bani hai par uska dhacha (columns) is app ke dhache se nahi milta — isiliye likhna fail ho raha hai. Ilaaj: neeche diya poora Repair SQL Supabase → SQL Editor me ek baar chalaiye — jo columns gayab hain wo jud jayenge, purana data nahi mitega. Phir "Phir se test karo" dabaiye.' };
+  }
+  return { ok: false, message: txt.slice(0, 200) || `HTTP ${pr.status}`, code: String(pr.status) };
+}
+
 const supabase: Adapter = {
   id: 'supabase', label: 'Supabase (Postgres)',
   async test(cfg) {
@@ -229,7 +284,19 @@ const supabase: Adapter = {
       // isliye teeno haalatein (Connected / SETUP / AUTH) ab table ke
       // jawab se hi banti hain.
       const r = await fetch(`${base}/rest/v1/swiftpos_sync?select=id&limit=1`, { headers: sbHeaders(cfg) });
-      if (r.ok) return { ok: true, message: 'Supabase table mil gaya ' };
+      if (r.ok) {
+        // SELECT pass matlab sirf PADHNA chal raha hai. Sync ko LIKHNA
+        // padta hai — aur RLS on hote hue policy gayab ho to PostgREST
+        // SELECT par khaali 200 deta hai (koi row dikhti hi nahi) par
+        // INSERT par 401 "row-level security" mar deta hai. Owner ke
+        // phone par bilkul yahi hua (Dec 2026): test "Connected", sync
+        // 0/429, har push fail. Isliye test ab ek chhoti PROBE row likh
+        // kar turant mita kar bhi parkhta hai — "Connected" ka matlab
+        // ab: padhna + likhna dono asal me chal raha hai. Probe row ka
+        // table_name '__probe__' hai — kisi asal table ke pull me wo
+        // kabhi nahi aati, aur safai (DELETE) best-effort turant hoti hai.
+        return await sbWriteProbe(cfg, base, authMsg);
+      }
       const txt = await r.text().catch(() => '');
       if (r.status === 404) {
         // Table gayab ke pakke chinh: Postgres 42P01 / PostgREST PGRST205.
@@ -267,7 +334,14 @@ const supabase: Adapter = {
       });
       if (!r.ok) {
         const txt = await r.text();
-        return { ok: false, count: 0, error: txt.slice(0, 200) || `HTTP ${r.status}`, code: r.status === 404 ? 'NO_TABLE' : String(r.status) };
+        // Asal wajah ko code me badlo taaki UI/doctor saade shabdon me
+        // ilaaj bata sake: RLS (likhne ki ijazat band) sabse aam hai —
+        // use aam '401' (key galat) kehna owner ko galat raaste bhejta tha.
+        let code = String(r.status);
+        if (r.status === 404) code = 'NO_TABLE';
+        else if (sbIsRlsError(r.status, txt)) code = 'RLS';
+        else if (r.status === 400) code = 'SCHEMA';
+        return { ok: false, count: 0, error: txt.slice(0, 200) || `HTTP ${r.status}`, code };
       }
       return { ok: true, count: rows.length };
     } catch (e) { return { ok: false, count: 0, error: err(e), code: 'NETWORK' }; }
@@ -283,14 +357,18 @@ const supabase: Adapter = {
   },
 };
 
-/** SQL the user runs once in Supabase (shown in the UI, copy-paste).
+/** Repair SQL — user Supabase → SQL Editor me ek baar chalata hai
+ * (shown in the UI, copy-paste). Ye sirf setup nahi, ILAaj bhi hai:
+ * aadha chala hua purana setup (table ban gaya par policy reh gayi,
+ * ya purana dhacha) bhi isse theek ho jata hai.
  * Columns bilkul wahi hain jo is adapter ke push/pull istemal karte hain
  * (tests/supabase-setup.test.ts is drift ko band karta hai). Poora block
- * idempotent hai — dobara chalane par bhi error nahi ayega. Policy sirf
- * isi ek table par hai aur adapter ke chaaro operations (select / insert /
- * update / delete) ke liye hai — publishable (anon) key se sync chal sake,
- * isiliye isi table par khuli policy zaroori hai; baaki tables par iska
- * koi asar nahi. */
+ * idempotent hai — dobara chalane par bhi error nahi ayega aur purana
+ * data nahi mitega (create/alter dono "if not exists" wale hain).
+ * Policy sirf isi ek table par hai aur adapter ke chaaro operations
+ * (select / insert / update / delete) ke liye hai — publishable (anon)
+ * key se sync chal sake, isiliye isi table par khuli policy zaroori hai;
+ * baaki tables par iska koi asar nahi. */
 export const SUPABASE_SQL = `create table if not exists swiftpos_sync (
   id text primary key,
   table_name text not null,
@@ -300,6 +378,13 @@ export const SUPABASE_SQL = `create table if not exists swiftpos_sync (
   device_id text,
   deleted boolean default false
 );
+-- Repair: purani bani table me koi column gayab ho to jod do (data safe)
+alter table swiftpos_sync add column if not exists table_name text not null default '';
+alter table swiftpos_sync add column if not exists row_id text not null default '';
+alter table swiftpos_sync add column if not exists data jsonb not null default '{}'::jsonb;
+alter table swiftpos_sync add column if not exists updated_at bigint not null default 0;
+alter table swiftpos_sync add column if not exists device_id text;
+alter table swiftpos_sync add column if not exists deleted boolean default false;
 create index if not exists swiftpos_sync_tbl on swiftpos_sync (table_name, updated_at);
 alter table swiftpos_sync enable row level security;
 drop policy if exists "swiftpos all" on swiftpos_sync;

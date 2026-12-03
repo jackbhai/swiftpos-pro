@@ -92,7 +92,14 @@ async function pushTable(t: string, onTick: (msg: string) => void): Promise<numb
     const d = diagnose(res.code, res.error);
     await logSync(d.autoFixable ? 'warn' : 'error', `${t}: ${d.title} — ${res.error || ''}`, { table: t, code: res.code, attempt });
     if (!st.autoFix || attempt > 3 || !d.retry) {
-      await saveState(t, { failed: (state?.failed || 0) + slice.length, lastError: res.error });
+      // Failed ginati SET hoti hai, judti nahi: iska matlab hai "is
+      // koshish me kul itni rows nahi ja payin" (fail hua slice + uske
+      // baad ke saare bache rows — loop yahi rukta hai). Purana hisaab
+      // har sync round par purani ginati me slice.length jod deta tha,
+      // isliye 4 asal rows par 8, 12... "failed" phool jata tha aur
+      // owner ko lagta tha data dugna kharab hai. Safal push par
+      // upar wali saveState failed ko 0 kar deti hai.
+      await saveState(t, { failed: rows.length, lastError: res.error });
       await logSync('error', `${t}: gave up after ${attempt} attempts. ${d.hindi}`, { table: t, code: res.code });
       break;
     }
