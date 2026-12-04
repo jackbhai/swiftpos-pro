@@ -9,7 +9,11 @@
  * (uski id se) ki haalat padhta hai — dusri table/order/setting tak
  * uski koi pahunch nahi. DB na juda ho to order page saaf kehta hai
  * "ye dukaan abhi QR order nahi leti". */
-import { getAdapter, type CloudConfig } from '@/lib/cloud/providers';
+import {
+  getAdapter, sbGuestPublishMenu, sbGuestFetchMenu, sbGuestSubmitOrder, sbGuestFetchOrder,
+  sbGuestPullFeedback, sbGuestInsertRow, sbGuestOrdersHealth, sbGuestPullOrders,
+  type CloudConfig,
+} from '@/lib/cloud/providers';
 import type { LiveOrder, Product } from '@/db/types';
 import type { CategoryHours, GuestPayOptions } from '@/lib/rms';
 
@@ -91,12 +95,18 @@ export function countUntypedItems(items: { foodType?: string }[]): number {
  * pairing ke liye lazmi hai: dusre device ki live screens (stations,
  * titles) isi system ke hisaab se banti hain. Guest menu ko iski
  * zaroorat nahi (wo snapshot padhta hai), par bandhna haanirahit hai.
- * Purane QR (bina sys ke) bhi chalte rehte hain. */
-export function encodeQrCfg(cfg: CloudConfig, shop: string, systemId?: string): string {
+ * Purane QR (bina sys ke) bhi chalte rehte hain.
+ * SURAKSHA: dukaan ka gupt shopToken (Supabase RLS ki chaabi) is
+ * payload me DEFAULT roop se KABHI nahi jata — guest QR scan karne
+ * wale ke haath wo lagna hi nahi chahiye. Sirf PAIRING link
+ * (bharosemand dusri screen) ke liye `trusted: true` par `st`
+ * bandhta hai — pairing aur guest ke link jaanboojh kar alag hain. */
+export function encodeQrCfg(cfg: CloudConfig, shop: string, systemId?: string, opts?: { trusted?: boolean }): string {
   const slim = {
     p: cfg.provider, url: cfg.url, k: cfg.anonKey, pid: cfg.projectId, ak: cfg.apiKey,
     ep: cfg.endpoint, tk: cfg.token, cp: cfg.collectionPrefix, shop,
     sys: systemId || undefined,
+    st: opts?.trusted ? cfg.shopToken || undefined : undefined,
   };
   return btoa(unescape(encodeURIComponent(JSON.stringify(slim))))
     .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -113,6 +123,9 @@ export function decodeQrCfg(s: string | null | undefined): { cfg: CloudConfig; s
       cfg: {
         provider: slim.p, url: slim.url, anonKey: slim.k, projectId: slim.pid, apiKey: slim.ak,
         endpoint: slim.ep, token: slim.tk, collectionPrefix: slim.cp || 'swiftpos',
+        // shopToken sirf pairing (trusted) link se ata hai; guest
+        // link me ye hota hi nahi (upar encode dekho).
+        shopToken: slim.st || undefined,
       } as CloudConfig,
     };
   } catch { return null; }
@@ -141,6 +154,14 @@ export function tableGuestUrl(baseUrl: string, tableLabel: string, cfgParam?: st
 }
 
 export async function publishMenuSnapshot(cfg: CloudConfig, snap: QrMenuSnapshot): Promise<boolean> {
+  // Supabase: nayi BAND guest table (likhna sirf shop-token se).
+  // Table na bani ho (purana setup) to 404 par purana rasta —
+  // migration ke dauraan publish ruke nahi.
+  if (cfg.provider === 'supabase') {
+    const r = await sbGuestPublishMenu(cfg, snap);
+    if (r.ok) return true;
+    if (r.status !== 404) return false;
+  }
   const ad = getAdapter(cfg.provider);
   if (!ad) return false;
   const res = await ad.push(cfg, QR_MENU_TABLE, [snap]);
@@ -148,6 +169,12 @@ export async function publishMenuSnapshot(cfg: CloudConfig, snap: QrMenuSnapshot
 }
 
 export async function fetchMenuSnapshot(cfg: CloudConfig): Promise<QrMenuSnapshot | null> {
+  // Supabase: guest sirf band guest table se padhta hai (sync table
+  // ab token ke bina band hai — guest ke paas token hota hi nahi).
+  if (cfg.provider === 'supabase') {
+    const snap = await sbGuestFetchMenu(cfg).catch(() => null);
+    if (snap) return snap as QrMenuSnapshot;
+  }
   const ad = getAdapter(cfg.provider);
   if (!ad) return null;
   const res = await ad.pull(cfg, QR_MENU_TABLE, 0);
@@ -164,6 +191,21 @@ export async function fetchMenuSnapshot(cfg: CloudConfig): Promise<QrMenuSnapsho
  * "mil gaya" kabhi nahi. Dobara koshish par WAHI order (wahi id)
  * bhejna — upsert hai, dohra order nahi banta. */
 export async function submitQrOrder(cfg: CloudConfig, lo: LiveOrder, verifyAttempts = 4): Promise<boolean> {
+  // Supabase: band guest-orders table (anon sirf INSERT; read-back
+  // apne order-token se). Table na ho (purana setup) to purana rasta.
+  if (cfg.provider === 'supabase' && lo.guestToken) {
+    const r = await sbGuestSubmitOrder(cfg, lo, lo.guestToken);
+    if (r.ok) {
+      for (let i = 0; i < verifyAttempts; i++) {
+        const back = await sbGuestFetchOrder(cfg, lo.id, lo.guestToken).catch(() => null);
+        if (back) return true;
+        if (i < verifyAttempts - 1) await new Promise((res) => setTimeout(res, 1200));
+      }
+      return false;
+    }
+    if (r.status !== 404) return false;
+    // 404 = nayi table abhi nahi bani — neeche purana rasta.
+  }
   const ad = getAdapter(cfg.provider);
   if (!ad) return false;
   const res = await ad.push(cfg, LIVE_ORDERS_TABLE, [lo]);
@@ -184,6 +226,12 @@ export interface GuestOrderHealth { ok: boolean; count: number; latestTs: number
  * policy, kuch bhi) — chhupi nahi rehti. */
 export async function fetchGuestOrderHealth(cfg: CloudConfig): Promise<GuestOrderHealth> {
   const checkedAt = Date.now();
+  // Supabase: ginati band guest-orders table se (shop-token wali
+  // POS cfg se hi chalti hai — ye function POS taraf ka hai).
+  if (cfg.provider === 'supabase') {
+    const h = await sbGuestOrdersHealth(cfg).catch(() => null);
+    if (h) return { ok: true, count: h.count, latestTs: h.latestTs, checkedAt };
+  }
   const ad = getAdapter(cfg.provider);
   if (!ad) return { ok: false, count: 0, latestTs: 0, checkedAt };
   try {
@@ -198,11 +246,20 @@ export async function fetchGuestOrderHealth(cfg: CloudConfig): Promise<GuestOrde
   } catch { return { ok: false, count: 0, latestTs: 0, checkedAt }; }
 }
 
-/** Guest SIRF apna order padhta hai — uski apni order id se. Dusra koi
- * order is function se kabhi nahi mangwaya jata. */
-export async function fetchOwnOrder(cfg: CloudConfig, orderId: string): Promise<LiveOrder | null> {
+/** Guest SIRF apna order padhta hai — Supabase par uski chaabi
+ * per-order gupt token hai (RLS wahi row kholti hai); dusre ke
+ * order ki id ghusane par bhi jawab khaali ayega. Purane raste
+ * (baaki providers) par id se hi padha jata hai. */
+export async function fetchOwnOrder(cfg: CloudConfig, orderId: string, guestToken?: string): Promise<LiveOrder | null> {
+  if (!orderId) return null;
+  if (cfg.provider === 'supabase' && guestToken) {
+    const o = await sbGuestFetchOrder(cfg, orderId, guestToken).catch(() => null);
+    if (o) return o as LiveOrder;
+    // Token wala order na mile — purani (bina-token) row ho sakti
+    // hai migration ke dauraan; neeche ka purana rasta aakhri koshish.
+  }
   const ad = getAdapter(cfg.provider);
-  if (!ad || !orderId) return null;
+  if (!ad) return null;
   const res = await ad.pull(cfg, LIVE_ORDERS_TABLE, 0);
   if (!res.ok) return null;
   return (res.rows.find((r: any) => r?.id === orderId) as LiveOrder) ?? null;
@@ -232,6 +289,9 @@ export function buildQrLiveOrder(args: {
   }));
   return {
     id: `qr_${now.toString(36)}_${Math.random().toString(36).slice(2, 7)}`,
+    // Per-order gupt token — guest apna order isi se padhta hai
+    // (Supabase RLS). Bina iske usi order ki haalat bhi nahi khulti.
+    guestToken: Array.from({ length: 18 }, () => Math.random().toString(36).slice(2, 3)).join(''),
     orderNo: `QR-${now.toString(36).toUpperCase().slice(-6)}`,
     ts: now, updatedAt: now, channel: 'qr', status: 'new',
     lines, total: args.items.reduce((t, pick) => t + qrLineUnitPrice(pick) * pick.qty, 0),
@@ -355,9 +415,14 @@ export interface QrStatEvent { id: string; ts: number; kind: 'view' }
  * ginati kabhi guest ke order ko nahi rokti. */
 export async function recordQrView(cfg: CloudConfig): Promise<void> {
   try {
+    const ev: QrStatEvent = { id: `ev_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`, ts: Date.now(), kind: 'view' };
+    if (cfg.provider === 'supabase') {
+      const r = await sbGuestInsertRow(cfg, 'swiftpos_guest_views', { id: ev.id, data: ev, updated_at: ev.ts });
+      if (r.ok || r.status !== 404) return;
+      // 404 = nayi table nahi bani — purana rasta neeche.
+    }
     const ad = getAdapter(cfg.provider);
     if (!ad) return;
-    const ev: QrStatEvent = { id: `ev_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`, ts: Date.now(), kind: 'view' };
     await ad.push(cfg, QR_STATS_TABLE, [ev]);
   } catch { /* ginati optional hai */ }
 }
@@ -368,6 +433,24 @@ export interface QrStats { views: number; orders: number; totalOrders: number }
  * Order liveOrders se gine jate hain (channel 'qr' wale hi). */
 export async function fetchQrStats(cfg: CloudConfig, since: number): Promise<QrStats> {
   const out: QrStats = { views: 0, orders: 0, totalOrders: 0 };
+  // Supabase: orders band guest-orders table se gino (POS ke
+  // shop-token wali cfg se). Views purane raste par bhi mil sakte
+  // hain — dono ka yog imaandaari se (nayi table na ho to 0).
+  if (cfg.provider === 'supabase') {
+    const rows = await sbGuestPullOrders(cfg, 0).catch(() => [] as any[]);
+    const qr = rows.filter((r: any) => r && isQrOrderRow(r));
+    out.totalOrders = qr.length;
+    out.orders = qr.filter((r: any) => Number(r.ts) >= since).length;
+    if (qr.length || out.totalOrders) {
+      const ad = getAdapter(cfg.provider);
+      if (ad) {
+        const v = await ad.pull(cfg, QR_STATS_TABLE, 0);
+        if (v.ok) out.views = v.rows.filter((r: any) => r?.kind === 'view' && Number(r.ts) >= since).length;
+      }
+      return out;
+    }
+    // Guest-orders table khaali/nahi bani — purana rasta neeche.
+  }
   const ad = getAdapter(cfg.provider);
   if (!ad) return out;
   const v = await ad.pull(cfg, QR_STATS_TABLE, 0);
@@ -438,6 +521,12 @@ export function viewOnlyMenuUrl(baseUrl: string, snap: QrMenuSnapshot): string {
 export interface QrFeedback { id: string; ts: number; tableLabel?: string; orderNo?: string; rating: number; comment?: string; name?: string }
 
 export async function submitQrFeedback(cfg: CloudConfig, fb: QrFeedback): Promise<boolean> {
+  if (cfg.provider === 'supabase') {
+    const r = await sbGuestInsertRow(cfg, 'swiftpos_guest_feedback', { id: fb.id, data: fb, updated_at: fb.ts });
+    if (r.ok) return true;
+    if (r.status !== 404) return false;
+    // 404 = nayi table nahi bani — purana rasta neeche.
+  }
   const ad = getAdapter(cfg.provider);
   if (!ad) return false;
   const res = await ad.push(cfg, QR_FEEDBACK_TABLE, [fb]);
@@ -445,6 +534,10 @@ export async function submitQrFeedback(cfg: CloudConfig, fb: QrFeedback): Promis
 }
 
 export async function fetchQrFeedback(cfg: CloudConfig): Promise<QrFeedback[]> {
+  if (cfg.provider === 'supabase') {
+    const rows = await sbGuestPullFeedback(cfg).catch(() => [] as any[]);
+    if (rows.length) return (rows as QrFeedback[]).filter((r) => r && typeof r.rating === 'number').sort((a, b) => b.ts - a.ts);
+  }
   const ad = getAdapter(cfg.provider);
   if (!ad) return [];
   const res = await ad.pull(cfg, QR_FEEDBACK_TABLE, 0);

@@ -14,23 +14,53 @@ export interface Gstr3b {
 }
 
 const rateOf = (l: any) => Number(l.gst ?? l.taxRate ?? 0);
-const lineTaxable = (l: any) => {
+const lineTaxable = (l: any, taxInclusive = true) => {
   const gross = (l.price || 0) * (l.qty || 0) - (l.discount || 0);
   const rate = rateOf(l);
-  // App tax-inclusive default hai: taxable = gross / (1 + rate/100)
-  return rate > 0 ? gross / (1 + rate / 100) : gross;
+  // Dukaan ki asal setting par nirbhar: inclusive ho to keemat ke
+  // andar ka tax alag karo; exclusive ho to gross hi taxable hai.
+  // (Pehle ye hamesha inclusive maanta tha — exclusive dukaan ka
+  // GSTR-3B hamesha galat ata tha.)
+  return taxInclusive && rate > 0 ? gross / (1 + rate / 100) : gross;
 };
 
-export function computeGstr3b(sales: Sale[], purchases: PurchaseOrder[]): Gstr3b {
+/** 6-ank ka PIN pate (address) se nikalo — na mile to null. */
+export function pinFromAddress(address?: string): number | null {
+  const m = (address || '').match(/\b(\d{6})\b/);
+  return m ? Number(m[1]) : null;
+}
+
+export function computeGstr3b(sales: Sale[], purchases: PurchaseOrder[], taxInclusive = true): Gstr3b {
   const byRateMap = new Map<number, { taxable: number; tax: number }>();
   let outwardTaxable = 0, outwardTax = 0, exempt = 0;
+  /* EK hi hisaab-source (review sudhaar): pehle GSTR-3B bill ki
+   * lines se dobara ginata tha — bill-level discount aur coupon
+   * usme gayab ho jate the aur rakam bill/Tax Centre se kabhi
+   * milti hi nahi thi. Ab headline rakam SALE par darj
+   * taxable/gstAmount se ati hai (jo computeTotals ne bill ke
+   * samay lagayi thi — discount/coupon samet). Partial-refund
+   * wali sale aanupaatik kam ginni jati hai; poori refund aur
+   * void bilkul nahi (pehle jagah-jagah alag bartav tha). */
   const valid = sales.filter((s) => s.status !== 'void' && s.status !== 'refunded');
   for (const s of valid) {
+    const refunded = Math.min(s.refundedAmount || 0, s.total);
+    const effFactor = s.total > 0 ? (s.total - refunded) / s.total : 0;
+    // Sale par darj taxable/gstAmount hi asal source hai; purani
+    // rows (jinpar ye darj nahi) ke liye lines se hi nikaal lo —
+    // hisaab ek hi rahe, data purana ho ya naya.
+    const lineTaxableSum = (s.lines as any[]).reduce((t, l) => t + lineTaxable(l, taxInclusive), 0);
+    const lineTaxSum = (s.lines as any[]).reduce((t, l) => t + lineTaxable(l, taxInclusive) * rateOf(l) / 100, 0);
+    const effTaxable = (typeof s.taxable === 'number' ? s.taxable : lineTaxableSum) * effFactor;
+    const effTax = (typeof s.gstAmount === 'number' ? s.gstAmount : lineTaxSum) * effFactor;
+    outwardTaxable += effTaxable; outwardTax += effTax;
+    // Rate-wise vibhajan lines se — par kul wahi jo sale par darj
+    // hai: lines ke yog par ek factor laga kar milan pakka.
+    const lineSum = lineTaxableSum;
+    const f = lineSum > 0 ? effTaxable / lineSum : 0;
     for (const l of s.lines as any[]) {
-      const taxable = lineTaxable(l);
+      const taxable = lineTaxable(l, taxInclusive) * f;
       const rate = rateOf(l);
       const tax = taxable * rate / 100;
-      outwardTaxable += taxable; outwardTax += tax;
       if (rate === 0) exempt += taxable;
       const cur = byRateMap.get(rate) || { taxable: 0, tax: 0 };
       cur.taxable += taxable; cur.tax += tax; byRateMap.set(rate, cur);
@@ -40,7 +70,7 @@ export function computeGstr3b(sales: Sale[], purchases: PurchaseOrder[]): Gstr3b
   const received = purchases.filter((p: any) => p.status === 'received' || p.status === 'partial');
   for (const p of received) {
     for (const l of (p as any).lines || []) {
-      const taxable = lineTaxable(l);
+      const taxable = lineTaxable(l, taxInclusive);
       itcTaxable += taxable; itc += taxable * rateOf(l) / 100;
     }
   }
@@ -54,31 +84,44 @@ export function computeGstr3b(sales: Sale[], purchases: PurchaseOrder[]): Gstr3b
   };
 }
 
-/** IRP e-invoice schema (Version 1.1) ke hisaab se taiyaar JSON. */
-export function buildEinvoiceJson(sale: Sale, shop: { shopName: string; gstin: string; address: string }, buyer: { name: string; gstin?: string; address?: string; stateCode?: string }) {
+/** IRP e-invoice schema (Version 1.1) ke hisaab se taiyaar JSON.
+ * Sudhaar (Dec 2026 review): pehle har bill par IGST lag jata tha
+ * (same-state me bhi) aur PIN dono taraf 110001 fixed tha — filing
+ * me galat jata. Ab: seller/buyer ke rajya (GSTIN ke pehle 2 ank;
+ * buyer ka rajya na mile to seller ka rajya — B2C ki aam
+ * jagah-aapoorti dhara) ki tulna se CGST+SGST (aadha-aadha) ya
+ * IGST, aur PIN asal pate se nikala jata hai. */
+export function buildEinvoiceJson(sale: Sale, shop: { shopName: string; gstin: string; address: string }, buyer: { name: string; gstin?: string; address?: string; stateCode?: string }, taxInclusive = true) {
+  const sellerState = (shop.gstin || '').slice(0, 2) || '07';
+  const buyerState = buyer.stateCode || (buyer.gstin || '').slice(0, 2) || sellerState;
+  const intra = sellerState === buyerState;
+  const r2 = (n: number) => Math.round(n * 100) / 100;
   const items = (sale.lines as any[]).map((l, i) => {
     const rate = rateOf(l);
-    const taxable = lineTaxable(l);
+    const taxable = lineTaxable(l, taxInclusive);
     const tax = taxable * rate / 100;
     return {
       SlNo: String(i + 1), PrdDesc: l.name, IsServc: l.kind === 'service' ? 'Y' : 'N',
-      HsnCd: l.hsn || '9997', Qty: l.qty, Unit: 'NOS', UnitPrice: Math.round((l.price || 0) * 100) / 100,
-      TotAmt: Math.round(((l.price || 0) * (l.qty || 0)) * 100) / 100,
-      Discount: Math.round((l.discount || 0) * 100) / 100,
-      AssAmt: Math.round(taxable * 100) / 100, GstRt: rate,
-      IgstAmt: Math.round(tax * 100) / 100, CgstAmt: 0, SgstAmt: 0,
-      TotItemVal: Math.round((taxable + tax) * 100) / 100,
+      HsnCd: l.hsn || '9997', Qty: l.qty, Unit: 'NOS', UnitPrice: r2(l.price || 0),
+      TotAmt: r2((l.price || 0) * (l.qty || 0)),
+      Discount: r2(l.discount || 0),
+      AssAmt: r2(taxable), GstRt: rate,
+      IgstAmt: intra ? 0 : r2(tax),
+      CgstAmt: intra ? r2(tax / 2) : 0, SgstAmt: intra ? r2(tax / 2) : 0,
+      TotItemVal: r2(taxable + tax),
     };
   });
   const totAss = items.reduce((t, x) => t + x.AssAmt, 0);
-  const totTax = items.reduce((t, x) => t + x.IgstAmt, 0);
+  const totIgst = items.reduce((t, x) => t + x.IgstAmt, 0);
+  const totCgst = items.reduce((t, x) => t + x.CgstAmt, 0);
+  const totSgst = items.reduce((t, x) => t + x.SgstAmt, 0);
   return {
     Version: '1.1',
     TranDtls: { TaxSch: 'GST', SupTyp: buyer.gstin ? 'B2B' : 'B2C', IgstOnIntra: 'N' },
     DocDtls: { Typ: 'INV', No: sale.invoiceNo.slice(0, 16), Dt: new Date(sale.ts).toLocaleDateString('en-GB').replace(/\//g, '/') },
-    SellerDtls: { Gstin: shop.gstin, LglNm: shop.shopName, Addr1: shop.address, Loc: '', Pin: 110001, Stcd: (shop.gstin || '07').slice(0, 2) },
-    BuyerDtls: { Gstin: buyer.gstin || 'URP', LglNm: buyer.name, Addr1: buyer.address || '', Loc: '', Pin: 110001, Stcd: buyer.stateCode || (buyer.gstin || '07').slice(0, 2), Pos: buyer.stateCode || (buyer.gstin || '07').slice(0, 2) },
+    SellerDtls: { Gstin: shop.gstin, LglNm: shop.shopName, Addr1: shop.address, Loc: '', Pin: pinFromAddress(shop.address) ?? 110001, Stcd: sellerState },
+    BuyerDtls: { Gstin: buyer.gstin || 'URP', LglNm: buyer.name, Addr1: buyer.address || '', Loc: '', Pin: pinFromAddress(buyer.address) ?? pinFromAddress(shop.address) ?? 110001, Stcd: buyerState, Pos: buyerState },
     ItemList: items,
-    ValDtls: { AssVal: Math.round(totAss * 100) / 100, CgstVal: 0, SgstVal: 0, IgstVal: Math.round(totTax * 100) / 100, TotInvVal: Math.round(sale.total * 100) / 100, RndOffAmt: sale.roundOff || 0 },
+    ValDtls: { AssVal: r2(totAss), CgstVal: r2(totCgst), SgstVal: r2(totSgst), IgstVal: r2(totIgst), TotInvVal: r2(sale.total), RndOffAmt: sale.roundOff || 0 },
   };
 }

@@ -55,13 +55,38 @@ export function orderForSale(sale: Sale): Order | null {
   };
 }
 
-export async function finalizeSale(opts: {
+/* Double-tap / double-call suraksha (Dec 2026 review): pay() par
+ * koi lock nahi tha — Cash/UPI button do baar dabne (ya Turant Bill
+ * + modal dono raaste ek saath) par DO sale ban jati thi, ek hi
+ * invoice number ke saath, stock do baar kat jata tha. Ab
+ * finalizeSale ka ek samay par EK hi asal chalan hota hai: dusri
+ * call WAHI promise leti hai (wahi sale), nayi sale nahi banti.
+ * Ye lib-star ka lock hai — har UI raasta (modal, Turant Bill,
+ * shortcut) isse bandha hai, koi raasta ise bypass nahi karta. */
+let finalizeInFlight: Promise<Sale> | null = null;
+
+export function finalizeSale(opts: {
+  payMode: PayMode; tendered?: number; splits?: SplitPart[];
+  balance?: { depositChange?: boolean; useBalance?: number };
+  /** Gift card / wallet se katauti — rakam caller tay karta hai
+   * (card balance aur payable me se kam wali). Asal katauti
+   * transaction ke andar hogi: sale fail = katauti bhi fail. */
+  giftCard?: { id: string; amount: number };
+}): Promise<Sale> {
+  if (finalizeInFlight) return finalizeInFlight;
+  const p = finalizeSaleInner(opts).finally(() => { if (finalizeInFlight === p) finalizeInFlight = null; });
+  finalizeInFlight = p;
+  return p;
+}
+
+async function finalizeSaleInner(opts: {
   payMode: PayMode; tendered?: number; splits?: SplitPart[];
   /** Customer Balance (Hissa-1): depositChange = cash change wapas
    * dene ke bajaye graahak ke khate me jama karo; useBalance = graahak
    * ki purani jama (advance) is bill me itni adjust karo. Dono ka
    * hisaab customer.credit se hi chalta hai — alag balance NAHI. */
   balance?: { depositChange?: boolean; useBalance?: number };
+  giftCard?: { id: string; amount: number };
 }): Promise<Sale> {
   const cart = useCart.getState();
   const s = useSettings.getState();
@@ -78,7 +103,19 @@ export async function finalizeSale(opts: {
     exchangeValue: cart.exchange?.value ?? 0,
   });
 
-  const invoiceNo = s.invoicePrefix + String(s.invoiceNext).padStart(s.invoicePadding ?? 5, '0') + (s.invoiceSuffix ?? '');
+  // Invoice number ki takraar-suraksha: counter (invoiceNext)
+  // zustand/localStorage me hai — do tab ya atka hua counter ek hi
+  // number de sakta hai. DB me wahi number pehle se ho to counter
+  // aage badha kar khaali number chuno (asal sale kabhi ek number
+  // par do nahi banti).
+  let chosenNext = s.invoiceNext;
+  let invoiceNo = s.invoicePrefix + String(chosenNext).padStart(s.invoicePadding ?? 5, '0') + (s.invoiceSuffix ?? '');
+  for (let guard = 0; guard < 50; guard++) {
+    const clash = await db.sales.where('invoiceNo').equals(invoiceNo).first().catch(() => undefined);
+    if (!clash) break;
+    chosenNext += 1;
+    invoiceNo = s.invoicePrefix + String(chosenNext).padStart(s.invoicePadding ?? 5, '0') + (s.invoiceSuffix ?? '');
+  }
   const pointsEarned = s.loyaltyEnabled && cart.customerId ? Math.floor((t.total / 100) * s.pointsPer100) : 0;
 
   const sale: Sale = {
@@ -114,18 +151,22 @@ export async function finalizeSale(opts: {
   // OWNER RULE — stock ek physical limit hai: stock-tracked item
   // available stock se zyada bill hi nahi banega. Cart add/setQty
   // pehle hi rokte hain; ye held / persisted / dobara-load hue cart
-  // ke liye aakhri jaanch hai. Services aur untracked items par
+  // ke liye pehli jaanch hai. Services aur untracked items par
   // ye jaanch lagu nahi hoti (lineMovesStock hi faisla karta hai).
+  // NOTE: ye jaanch transaction ke BAHAR hai — asal (authoritative)
+  // jaanch transaction ke ANDAR dobara hoti hai (neeche), kyunki
+  // do bill ek saath banein to bahar wali jaanch dono ko hari
+  // jhandi de sakti hai aur stock minus me ja sakta hai.
+  const stockWant = new Map<string, number>();
   {
     const prodRows = await db.products.bulkGet([...new Set(lines.map((l) => l.productId))]);
     const byId = new Map(prodRows.filter(Boolean).map((p) => [p!.id, p!]));
-    const want = new Map<string, number>();
     for (const l of lines) {
       const p = byId.get(l.productId);
       if (!p || !lineMovesStock(p)) continue;
-      want.set(p.id, +((want.get(p.id) ?? 0) + l.qty).toFixed(3));
+      stockWant.set(p.id, +((stockWant.get(p.id) ?? 0) + l.qty).toFixed(3));
     }
-    for (const [pid, qty] of want) {
+    for (const [pid, qty] of stockWant) {
       const p = byId.get(pid)!;
       if (qty > p.stock) {
         throw new Error(`${p.name} — Out of Stock (available: ${p.stock}, bill me: ${qty})`);
@@ -174,7 +215,38 @@ export async function finalizeSale(opts: {
     }
   }
 
-  await db.transaction('rw', [db.sales, db.products, db.customers, db.stockLogs, db.activity, db.coupons, db.ledger, db.orders, db.workerLedger, db.packageAccounts], async () => {
+  await db.transaction('rw', [db.sales, db.products, db.customers, db.stockLogs, db.activity, db.coupons, db.ledger, db.orders, db.workerLedger, db.packageAccounts, db.giftCards], async () => {
+    // ASLI stock jaanch — transaction ke ANDAR, katauti se pehle.
+    // IndexedDB ke readwrite transaction ek scope par ek-ek karke
+    // chalte hain, isliye yahan padha hua stock taaza hota hai:
+    // do bill ek saath banein to dusra yahi rukega, stock kabhi
+    // minus me nahi jayega (owner ka hard-block niyam).
+    for (const [pid, qty] of stockWant) {
+      const p = await db.products.get(pid);
+      if (!p) continue;
+      if (qty > p.stock) {
+        throw new Error(`${p.name} — Out of Stock (available: ${p.stock}, bill me: ${qty})`);
+      }
+    }
+
+    // Gift card / wallet katauti — sale ke SAATH ek hi transaction
+    // me. Pehle katauti modal me sale se pehle ho jati thi: bill
+    // fail (out of stock aadi) ho to paisa kata reh jata tha.
+    // Ab: sale pakki hue bina card se ek paisa nahi kat-ta; card
+    // ki jaanch (active/balance/miyad) bhi yahi hoti hai.
+    if (opts.giftCard && opts.giftCard.amount > 0) {
+      const gc = await db.giftCards.get(opts.giftCard.id);
+      if (!gc || !gc.active) throw new Error('Gift card uplabdh nahi hai (inactive / nahi mila)');
+      if (gc.expiry && new Date(gc.expiry).getTime() < Date.now()) throw new Error('Gift card ki miyad khatm ho chuki hai');
+      const amt = +opts.giftCard.amount.toFixed(2);
+      if (amt > gc.balance) throw new Error(`Gift card balance kam hai — bacha hai sirf ₹${gc.balance}`);
+      await db.giftCards.update(gc.id, {
+        balance: +(gc.balance - amt).toFixed(2),
+        history: [...(gc.history || []), { ts: Date.now(), type: 'redeem' as const, amount: amt, ref: invoiceNo }],
+      });
+      sale.giftCard = { id: gc.id, code: gc.code, amount: amt };
+    }
+
     // Customer Balance (Hissa-1) ka plan — customer.credit hi ekmatra
     // balance hai (credit>0 = baki, credit<0 = jama). Order: pehle
     // purani jama adjust (used), phir is bill ka udhaar (creditPortion),
@@ -322,7 +394,7 @@ export async function finalizeSale(opts: {
       }
     } catch { /* integrations kabhi billing nahi rokti */ }
   })();
-  s.set({ invoiceNext: s.invoiceNext + 1 });
+  s.set({ invoiceNext: chosenNext + 1 });
   const keepCust = s.keepCustomerAfterSale ? { id: cart.customerId, name: cart.customerName } : null;
   cart.clear();
   useBillMeta.getState().clear();
@@ -333,15 +405,50 @@ export async function finalizeSale(opts: {
 export async function refundSale(saleId: string, amount?: number, restock = true) {
   const sale = await db.sales.get(saleId);
   if (!sale) throw new Error('Sale not found');
-  const amt = amount ?? sale.total;
+  if (sale.status === 'void') throw new Error('Void sale ka refund nahi ho sakta');
+  /* Review sudhaar (Dec 2026): pehle har refund apne-aap me parkha
+   * jata tha — do aadhe refund milkar bhi status kabhi 'refunded'
+   * nahi hota tha, stock wapas nahi ata tha, aur total se ZYADA
+   * refund bhi ho jata tha; khata/points/card bilkul ulte nahi
+   * hote the. Ab hisaab HAMESHA kul (cumulative) par chalta hai:
+   * rakam bachi hui seema se zyada kabhi nahi, 'refunded' tabhi
+   * jab kul yog total ke barabar ho, aur khata/points/gift-card
+   * aanupaatik (proportional) roop se ulte hote hain — kul par
+   * poora ulta, void ke hisaab se mel khata hua. */
+  const already = +(sale.refundedAmount || 0).toFixed(2);
+  const remaining = +(sale.total - already).toFixed(2);
+  if (remaining <= 0) throw new Error('Is bill ka poora refund pehle hi ho chuka hai');
+  const amt = Math.min(+(amount ?? remaining).toFixed(2), remaining);
+  if (!(amt > 0)) throw new Error('Refund rakam sahi nahi hai');
+  const cumulative = +(already + amt).toFixed(2);
+  const nowFull = cumulative >= sale.total;
+  const ratio = (x: number, upto: number) => (sale.total > 0 ? Math.round(x * upto / sale.total * 100) / 100 : 0);
   // RMS — recipe wapas-ginati transaction se pehle (recipes tx me nahi).
   const recipeBack = recipeMovesForLines(sale.lines, await db.recipes.toArray().catch(() => []));
-  await db.transaction('rw', [db.sales, db.products, db.customers, db.stockLogs, db.activity], async () => {
+  await db.transaction('rw', [db.sales, db.products, db.customers, db.stockLogs, db.activity, db.ledger, db.giftCards], async () => {
+    // Gift card: aanupaatik wapsi — kul yog ke hisaab se lakshya,
+    // pehle wapas gaya hissa ghata kar sirf farak hi wapas.
+    let cardReturned = sale.giftCardReturned || 0;
+    if (sale.giftCard && sale.giftCard.amount > 0) {
+      const target = Math.min(sale.giftCard.amount, ratio(sale.giftCard.amount, cumulative));
+      const delta = +(target - cardReturned).toFixed(2);
+      if (delta > 0) {
+        const gc = await db.giftCards.get(sale.giftCard.id);
+        if (gc) {
+          await db.giftCards.update(gc.id, {
+            balance: +(gc.balance + delta).toFixed(2),
+            history: [...(gc.history || []), { ts: Date.now(), type: 'refund' as const, amount: delta, ref: sale.invoiceNo }],
+          });
+          cardReturned = target;
+        }
+      }
+    }
     await db.sales.update(saleId, {
-      status: amt >= sale.total ? 'refunded' : 'partial-refund',
-      refundedAmount: +( (sale.refundedAmount || 0) + amt ).toFixed(2),
+      status: nowFull ? 'refunded' : 'partial-refund',
+      refundedAmount: cumulative,
+      giftCardReturned: cardReturned,
     });
-    if (restock && amt >= sale.total) {
+    if (restock && nowFull) {
       for (const l of sale.lines) {
         const p = await db.products.get(l.productId);
         if (!p || !lineMovesStock(p)) continue;
@@ -360,7 +467,60 @@ export async function refundSale(saleId: string, amount?: number, restock = true
     }
     if (sale.customerId) {
       const c = await db.customers.get(sale.customerId);
-      if (c) await db.customers.update(c.id, { totalSpend: Math.max(0, +(c.totalSpend - amt).toFixed(2)) });
+      if (c) {
+        const upd: Partial<typeof c> = { totalSpend: Math.max(0, +(c.totalSpend - amt).toFixed(2)) };
+        let running = c.credit;
+        const entries: LedgerEntry[] = [];
+        // Khata — udhaar (creditPortion) ka aanupaatik ulta.
+        const cp = creditPortionOf(sale.payMode, sale.total, sale.splits);
+        if (cp > 0) {
+          const delta = +(ratio(cp, cumulative) - ratio(cp, already)).toFixed(2);
+          if (delta > 0) {
+            running = +(running - delta).toFixed(2);
+            entries.push({
+              id: uid('lg_'), ts: Date.now(), party: 'customer', partyId: c.id, partyName: sale.customerName ?? c.name,
+              direction: 'in', amount: delta, mode: 'credit', ref: sale.invoiceNo,
+              note: 'Refund — udhaar ka ulta asar', balanceAfter: running,
+            });
+          }
+        }
+        // Poora refund par jama-wale asar bhi ulte (void jaisa):
+        // change ki jama wapas credit me judti, purani jama ka
+        // adjust wapas ghat-ta hai.
+        if (nowFull) {
+          const deposit = sale.balanceDeposit || 0;
+          const usedBal = sale.balanceUsed || 0;
+          if (deposit > 0) {
+            running = +(running + deposit).toFixed(2);
+            entries.push({
+              id: uid('lg_'), ts: Date.now(), party: 'customer', partyId: c.id, partyName: sale.customerName ?? c.name,
+              direction: 'out', amount: deposit, mode: 'cash', ref: sale.invoiceNo,
+              note: 'Refund — khate me jama ka ulta asar', balanceAfter: running,
+            });
+          }
+          if (usedBal > 0) {
+            running = +(running - usedBal).toFixed(2);
+            entries.push({
+              id: uid('lg_'), ts: Date.now(), party: 'customer', partyId: c.id, partyName: sale.customerName ?? c.name,
+              direction: 'in', amount: usedBal, mode: 'wallet', ref: sale.invoiceNo,
+              note: 'Refund — balance adjust ka ulta asar', balanceAfter: running,
+            });
+          }
+          upd.visits = Math.max(0, c.visits - 1);
+        }
+        if (entries.length) upd.credit = running;
+        // Loyalty: earned points aanupaatik ulte; redeemed points
+        // sirf poora refund par wapas (warna aadhe bill par poora
+        // point-wapsi dohra fayda ban jayegi).
+        const earnedBack = Math.round(((sale.pointsEarned || 0) * (nowFull ? 1 : cumulative / Math.max(sale.total, 1)))
+          - ((sale.pointsEarned || 0) * (already / Math.max(sale.total, 1))));
+        const redeemedBack = nowFull ? (sale.pointsRedeemed || 0) : 0;
+        if (earnedBack > 0 || redeemedBack > 0) {
+          upd.points = Math.max(0, c.points - earnedBack + redeemedBack);
+        }
+        await db.customers.update(c.id, upd);
+        for (const e of entries) await db.ledger.add(e);
+      }
     }
   });
   await logActivity('refund', `Refund ${sale.invoiceNo} · ₹${amt}`);
@@ -397,11 +557,26 @@ export async function voidSale(saleId: string, reason?: string): Promise<Sale> {
   // RMS — recipe wapas-ginati transaction se pehle (recipes tx me nahi).
   const recipeBack = recipeMovesForLines(sale.lines, await db.recipes.toArray().catch(() => []));
 
-  await db.transaction('rw', [db.sales, db.products, db.customers, db.stockLogs, db.ledger, db.workerLedger, db.packageAccounts, db.coupons], async () => {
+  await db.transaction('rw', [db.sales, db.products, db.customers, db.stockLogs, db.ledger, db.workerLedger, db.packageAccounts, db.coupons, db.giftCards], async () => {
     await db.sales.update(saleId, {
       status: 'void', voidedAt: Date.now(),
       voidReason: reason?.trim() ? reason.trim() : undefined,
     });
+
+    // 0) Gift card — kata hua poora hissa card me wapas (bill bana
+    // hi nahi tha, to katauti bhi nahi honi chahiye thi).
+    if (sale.giftCard && sale.giftCard.amount > 0) {
+      const gc = await db.giftCards.get(sale.giftCard.id);
+      if (gc) {
+        const back = +(sale.giftCard.amount - (sale.giftCardReturned || 0)).toFixed(2);
+        if (back > 0) {
+          await db.giftCards.update(gc.id, {
+            balance: +(gc.balance + back).toFixed(2),
+            history: [...(gc.history || []), { ts: Date.now(), type: 'refund' as const, amount: back, ref: sale.invoiceNo }],
+          });
+        }
+      }
+    }
 
     // 1) Stock wapas — sold lines (refundSale wala hi pattern).
     for (const l of sale.lines) {

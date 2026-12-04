@@ -27,6 +27,17 @@ const CORE = [
   './data/catalog-pharmacy.json',
 ];
 
+/* Build ke SAARE chunks/assets — vite plugin har build par is
+ * suchi ko asal file-naamon se bhar deta hai (__PRECACHE__).
+ * Review sudhaar (Dec 2026): pehle sirf khole hue pages ke chunks
+ * pehle-fetch par cache hote the — jo page pehle kabhi khula hi
+ * nahi, wo pehli baar offline khulne par fail ho jata tha. Ab
+ * install par hi poori app (har page ka chunk) cache ho jati hai:
+ * fresh profile par sirf home khula ho, phir bhi offline me koi
+ * bhi page khul sakta hai. Badi data files (2MB+) isme nahi hain —
+ * wo pehle istemal par runtime cache ho jati hain. */
+const PRECACHE = /*__PRECACHE__*/[];
+
 self.addEventListener('install', (e) => {
   // skipWaiting JANBOOJH kar nahi bulaya — naya worker waiting me
   // rukega; app use tabhi activate karegi jab user "Abhi update
@@ -34,7 +45,11 @@ self.addEventListener('install', (e) => {
   e.waitUntil(
     caches
       .open(VERSION)
-      .then((c) => c.addAll(CORE).catch((err) => console.warn('SW precache error:', err))),
+      .then(async (c) => {
+        await c.addAll(CORE).catch((err) => console.warn('SW precache error:', err));
+        // Har chunk alag-alag: ek file fail ho to baaki na rukein.
+        await Promise.allSettled(PRECACHE.map((u) => c.add(u)));
+      }),
   );
 });
 

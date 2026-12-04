@@ -173,6 +173,13 @@ export interface Sale {
   voidReason?: string;
   pointsEarned?: number;
   pointsRedeemed?: number;
+  /** Gift card / wallet se kata hua hissa — katauti finalizeSale ke
+   * transaction ke ANDAR hoti hai (sale pakki hue bina paisa nahi
+   * kat-ta) aur void/full-refund par yahi rakam card me wapas jati
+   * hai. giftCardReturned = ab tak wapas gaya hissa (dohra wapas
+   * kabhi nahi). */
+  giftCard?: { id: ID; code: string; amount: number };
+  giftCardReturned?: number;
   /** Exchange / buyback: an old item taken back against this bill. Its
    * value was deducted from the payable total (see computeTotals). */
   exchange?: { description: string; value: number };
@@ -509,7 +516,7 @@ export interface PriceList {
 export interface GiftCard {
   id: ID; code: string; kind: 'gift' | 'wallet' | 'voucher'; issuedTo?: ID; issuedName?: string;
   phone?: string; faceValue: number; balance: number; issuedAt: number; expiry?: string;
-  active: boolean; note?: string; history: { ts: number; amount: number; type: 'issue' | 'redeem' | 'topup' | 'expire'; ref?: string }[];
+  active: boolean; note?: string; history: { ts: number; amount: number; type: 'issue' | 'redeem' | 'topup' | 'expire' | 'refund'; ref?: string }[];
 }
 
 export interface WriteOff {
@@ -601,6 +608,10 @@ export interface LiveOrder {
   payState?: 'due' | 'claimed' | 'confirmed';
   /** Payment ka tareeka ('UPI', 'Counter cash', gateway ka naam…). */
   payMethod?: string;
+  /** Guest order ka per-order gupt token (sirf qr_ orders par) —
+   * guest apna order isi se padhta hai (x-order-token header).
+   * POS ke paas bhi rehta hai taaki haalat wapas likhi ja sake. */
+  guestToken?: string;
   payConfirmedAt?: number;
   payConfirmedBy?: string;
   /** Counter/waiter ne serve kar diya — stage 4 (Served) yahi se

@@ -303,7 +303,8 @@ describe('SUPABASE_SQL — adapter se drift band', () => {
 
   it('SQL me RLS + sirf isi table ki policy + realtime hai; dobara chalane layak (idempotent) hai', () => {
     expect(SUPABASE_SQL).toContain('alter table swiftpos_sync enable row level security');
-    expect(SUPABASE_SQL).toContain('create policy "swiftpos all" on swiftpos_sync');
+    expect(SUPABASE_SQL).toContain('create policy "swiftpos token" on swiftpos_sync');
+    expect(SUPABASE_SQL).not.toContain('create policy "swiftpos all"');
     expect(SUPABASE_SQL).toContain('alter publication supabase_realtime add table swiftpos_sync');
     expect(SUPABASE_SQL).toContain('create table if not exists');
     expect(SUPABASE_SQL).toContain('drop policy if exists');

@@ -35,7 +35,7 @@ export default function TaxCenter() {
 
   const list = useMemo(() => sales.filter((x: Sale) => x.ts >= from && x.ts <= to && x.status !== 'void'), [sales, from, to]);
   const monthPos = useMemo(() => pos.filter((p: any) => { const t = p.ts || p.createdAt || 0; return t >= from && t <= to; }), [pos, from, to]);
-  const g3b = useMemo(() => computeGstr3b(list, monthPos as any), [list, monthPos]);
+  const g3b = useMemo(() => computeGstr3b(list, monthPos as any, s.taxInclusive), [list, monthPos, s.taxInclusive]);
   const hsnOf = useMemo(() => new Map(products.map((p: any) => [p.id, { hsn: p.hsn || '', unit: p.unit }])), [products]);
 
   const rateWise = useMemo(() => {
@@ -214,9 +214,9 @@ export default function TaxCenter() {
                   {tab === 'b2b' && (
                     <span className="flex shrink-0 gap-1">
                       <button className="btn-ghost px-2 py-1 text-[11px]" title={tt('E-invoice JSON (IRN-ready format) download')}
-                        onClick={() => download(`einvoice-${x.invoiceNo}.json`, JSON.stringify(buildEinvoiceJson(x, { shopName: s.shopName, gstin: s.gstin, address: s.address }, { name: x.customerName || 'Buyer', gstin: (x as any).gstin }), null, 2), 'application/json')}>e-Inv JSON</button>
+                        onClick={() => download(`einvoice-${x.invoiceNo}.json`, JSON.stringify(buildEinvoiceJson(x, { shopName: s.shopName, gstin: s.gstin, address: s.address }, { name: x.customerName || "Buyer", gstin: (x as any).gstin, address: (x as any).customerAddress }, s.taxInclusive), null, 2), 'application/json')}>e-Inv JSON</button>
                       {gspOn && !x.irn && <button className="btn-ghost px-2 py-1 text-[11px] text-brand" title={tt('GSP se IRN banao')}
-                        onClick={async () => { const r = await gspGenerateIrn(buildEinvoiceJson(x, { shopName: s.shopName, gstin: s.gstin, address: s.address }, { name: x.customerName || 'Buyer', gstin: (x as any).gstin })); if (r.ok && r.irn) { await db.sales.update(x.id, { irn: r.irn }); toast(tf('IRN ban gaya: {irn}…', { irn: r.irn.slice(0, 18) })); } else toast(r.message, 'err'); }}>{tt('IRN banao')}</button>}
+                        onClick={async () => { const r = await gspGenerateIrn(buildEinvoiceJson(x, { shopName: s.shopName, gstin: s.gstin, address: s.address }, { name: x.customerName || "Buyer", gstin: (x as any).gstin, address: (x as any).customerAddress }, s.taxInclusive)); if (r.ok && r.irn) { await db.sales.update(x.id, { irn: r.irn }); toast(tf('IRN ban gaya: {irn}…', { irn: r.irn.slice(0, 18) })); } else toast(r.message, 'err'); }}>{tt('IRN banao')}</button>}
                       {x.irn && <Badge tone="ok">IRN ✓</Badge>}
                     </span>
                   )}

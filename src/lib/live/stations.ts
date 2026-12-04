@@ -127,6 +127,47 @@ export function sendToKitchen(order: LiveOrder, now = Date.now()): LiveOrder {
   return { ...order, kotAt: now, updatedAt: now };
 }
 
+/** Guest order ki keematein CLIENT (guest ke phone) se aati hain —
+ * bharosa wahan khatm hota hai. Counter ke 'Chef ko bhejo' aur
+ * 'Bill banao' par POS har line ki keemat APNE catalog se dobara
+ * lagata hai: variant line ke naam ke aakhir me "(Variant)" bandha
+ * hota hai, addons naam se male jate hain. Farak mile to order par
+ * `meta.repriced` + guest ki bheji kul rakam `meta.guestTotal`
+ * darj hota hai — card par saaf dikhega, chhupaya nahi jayega.
+ * Catalog me item hi na mile to us line ki keemat nahi chhedte
+ * (item hata ho sakta hai; counter ka faisla hai). */
+export function repriceQrOrder(
+  order: LiveOrder,
+  productsById: Map<string, { price: number; variants?: { name: string; price: number }[]; addons?: { name: string; price: number }[] }>,
+  now = Date.now(),
+): { order: LiveOrder; changed: boolean } {
+  if (order.channel !== 'qr') return { order, changed: false };
+  let changed = false;
+  const lines = order.lines.map((l) => {
+    const p = productsById.get(l.productId);
+    if (!p || l.price == null) return l;
+    const vm = l.name.match(/\(([^()]*)\)\s*$/);
+    const variant = vm ? p.variants?.find((v) => v.name === vm[1]) : undefined;
+    let unit = variant ? variant.price : p.price;
+    for (const aName of l.addons ?? []) {
+      const a = p.addons?.find((x) => x.name === aName);
+      if (a) unit += a.price;
+    }
+    unit = +unit.toFixed(2);
+    if (unit !== l.price) { changed = true; return { ...l, price: unit }; }
+    return l;
+  });
+  if (!changed) return { order, changed: false };
+  const total = +lines.reduce((t, l) => t + (l.price ?? 0) * l.qty, 0).toFixed(2);
+  return {
+    changed: true,
+    order: {
+      ...order, lines, total, updatedAt: now,
+      meta: { ...(order.meta || {}), repriced: true, guestTotal: order.total },
+    },
+  };
+}
+
 /** Chef screen par order TABHI dikhe jab counter ne bhej diya ho.
  * Billing wale orders paida hi bheje hue hote hain — hamesha dikhte
  * hain; bandish sirf guest (QR) orders par hai. */

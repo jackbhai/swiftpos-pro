@@ -3597,6 +3597,16 @@ const HI: Record<string, string> = {
   'Order dukaan ko mil gaya hai — counter par hai': 'ऑर्डर दुकान को मिल गया है — काउंटर पर है',
   'Wajah: {reason}': 'वजह: {reason}',
   'Kripya counter par sampark karein ya dukaan ko call karein.': 'कृपया काउंटर पर संपर्क करें या दुकान को कॉल करें।',
+  'Dukaan ka gupt shop-token (suraksha ke liye lazmi)': 'दुकान का गुप्त shop-token (सुरक्षा के लिए ज़रूरी)',
+  'Ye token dukaan ke asal data (sales, customers, PIN) ko table-QR wali public key se alag band karta hai. Token ke bina QR scan karne wala bhi poora data padh sakta hai. Kadam: (1) Token banao, (2) neeche wala poora SQL Supabase → SQL Editor me chalao (token usi SQL me set ho jayega), (3) Test dabao. Token guest QR me KABHI nahi jata — sirf aapke devices aur pairing (dusri screen) ke link me jata hai.': 'यह token दुकान के असली data (sales, customers, PIN) को table-QR वाली public key से अलग बंद करता है। Token के बिना QR scan करने वाला भी पूरा data पढ़ सकता है। कदम: (1) Token बनाओ, (2) नीचे वाला पूरा SQL Supabase → SQL Editor में चलाओ (token उसी SQL में set हो जाएगा), (3) Test दबाओ। Token guest QR में कभी नहीं जाता — सिर्फ़ आपके devices और pairing (दूसरी screen) के link में जाता है।',
+  'Chetaavni: abhi token set nahi hai — jab tak token set nahi hota, dukaan ka data public key se khula hai.': 'चेतावनी: अभी token set नहीं है — जब तक token set नहीं होता, दुकान का data public key से खुला है।',
+  'Shop token': 'Shop token',
+  'Naya token ban gaya — ab neeche wala SQL chalaiye': 'नया token बन गया — अब नीचे वाला SQL चलाइए',
+  'Token banao': 'Token बनाओ',
+  'Galat PIN — {n} koshish bachi, phir {s}s ka cooldown lagega (har baar badhta hai)': 'गलत PIN — {n} कोशिश बची, फिर {s}s का cooldown लगेगा (हर बार बढ़ता है)',
+  'Keemat catalog se theek ki gayi — guest ne {amt} bheja tha': 'कीमत catalog से ठीक की गई — guest ने {amt} भेजा था',
+  'Keemat catalog se theek hui (guest: {amt})': 'कीमत catalog से ठीक हुई (guest: {amt})',
+  'Card balance will cover {amount}. Remaining {remaining} will go to khata.': 'Card balance से {amount} कटेगा। बाकी {remaining} खाते में जाएगा।',
 };
 
 /** Romanised Hindi — the way shopkeepers actually type and talk. */
@@ -7183,6 +7193,16 @@ const HINGLISH: Record<string, string> = {
   'Order dukaan ko mil gaya hai — counter par hai': 'Order dukaan ko mil gaya hai — counter par hai',
   'Wajah: {reason}': 'Wajah: {reason}',
   'Kripya counter par sampark karein ya dukaan ko call karein.': 'Kripya counter par sampark karein ya dukaan ko call karein.',
+  'Dukaan ka gupt shop-token (suraksha ke liye lazmi)': 'Dukaan ka gupt shop-token (suraksha ke liye lazmi)',
+  'Ye token dukaan ke asal data (sales, customers, PIN) ko table-QR wali public key se alag band karta hai. Token ke bina QR scan karne wala bhi poora data padh sakta hai. Kadam: (1) Token banao, (2) neeche wala poora SQL Supabase → SQL Editor me chalao (token usi SQL me set ho jayega), (3) Test dabao. Token guest QR me KABHI nahi jata — sirf aapke devices aur pairing (dusri screen) ke link me jata hai.': 'Ye token dukaan ke asal data (sales, customers, PIN) ko table-QR wali public key se alag band karta hai. Token ke bina QR scan karne wala bhi poora data padh sakta hai. Kadam: (1) Token banao, (2) neeche wala poora SQL Supabase → SQL Editor me chalao (token usi SQL me set ho jayega), (3) Test dabao. Token guest QR me KABHI nahi jata — sirf aapke devices aur pairing (dusri screen) ke link me jata hai.',
+  'Chetaavni: abhi token set nahi hai — jab tak token set nahi hota, dukaan ka data public key se khula hai.': 'Chetaavni: abhi token set nahi hai — jab tak token set nahi hota, dukaan ka data public key se khula hai.',
+  'Shop token': 'Shop token',
+  'Naya token ban gaya — ab neeche wala SQL chalaiye': 'Naya token ban gaya — ab neeche wala SQL chalaiye',
+  'Token banao': 'Token banao',
+  'Galat PIN — {n} koshish bachi, phir {s}s ka cooldown lagega (har baar badhta hai)': 'Galat PIN — {n} koshish bachi, phir {s}s ka cooldown lagega (har baar badhta hai)',
+  'Keemat catalog se theek ki gayi — guest ne {amt} bheja tha': 'Keemat catalog se theek ki gayi — guest ne {amt} bheja tha',
+  'Keemat catalog se theek hui (guest: {amt})': 'Keemat catalog se theek hui (guest: {amt})',
+  'Card balance will cover {amount}. Remaining {remaining} will go to khata.': 'Card balance se {amount} katega. Baaki {remaining} khata me jayega.',
 };
 
 const DICTS = { hi: HI, hinglish: HINGLISH } as const;

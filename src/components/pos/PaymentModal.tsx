@@ -14,6 +14,7 @@ import { toast } from '@/store/ui';
 import { clickSound, buzz } from '@/lib/sound';
 
 export interface BalanceOpts { depositChange?: boolean; useBalance?: number }
+export interface GiftCardOpts { id: string; amount: number }
 
 const MODES: { id: PayMode; label: string; icon: any }[] = [
   { id: 'cash', label: 'Cash', icon: Banknote },
@@ -43,7 +44,7 @@ export default function PaymentModal({
   customerName?: string;
   /** Quick-add / phone se mile graahak ko bill se jodne ke liye. */
   onCustomerSet?: (id: string, name: string) => void;
-  onConfirm: (mode: PayMode, tendered?: number, splits?: SplitPart[], balance?: BalanceOpts) => void;
+  onConfirm: (mode: PayMode, tendered?: number, splits?: SplitPart[], balance?: BalanceOpts, giftCard?: GiftCardOpts) => void;
 }) {
   const tt = useT();
   const s = useSettings();
@@ -144,19 +145,15 @@ export default function PaymentModal({
     toast(tf('Available balance: {amount}', { amount: money(found.balance, s.currency) }));
   };
 
-  const redeemCard = async () => {
-    if (!card) return;
-    const use = Math.min(card.balance, total);
-    const bal = +(card.balance - use).toFixed(2);
-    await db.giftCards.update(card.id, {
-      balance: bal,
-      history: [
-        ...(card.history || []),
-        { ts: Date.now(), type: 'redeem' as const, amount: use, ref: 'POS bill' },
-      ],
-    });
-    toast(tf('{amount} redeemed from gift card', { amount: money(use, s.currency) }));
-  };
+  /* Gift card katauti YAHAN NAHI hoti (review sudhaar): pehle
+   * katauti is modal me sale banne se pehle ho jati thi — bill
+   * fail ho to paisa kata reh jata tha, aur kam balance par bhi
+   * bill 'poora paid' ban jata tha. Ab modal sirf rakam tay karke
+   * onConfirm ke saath bhejta hai; asal katauti finalizeSale ke
+   * transaction ke andar sale ke saath hoti hai. Kam balance par
+   * baaki rakam khata (split) me jati hai — dusre modes jaisa hi. */
+  const cardUse = card ? Math.min(card.balance, payable) : 0;
+  const cardShort = +(payable - cardUse).toFixed(2);
 
   const tenderNum = parseFloat(tendered || '0');
   const cashDue = effectiveTendered(tendered, payable); // khaali = bacha-hua due pura diya mana jayega
@@ -186,6 +183,8 @@ export default function PaymentModal({
       ? payable === 0 || !tendered || tenderNum >= payable || hasCust
       : mode === 'upi' || mode === 'card'
       ? !received || recvNum >= payable || hasCust
+      : mode === 'wallet'
+      ? !!card && (cardShort <= 0 || hasCust)
       : true;
 
   /** Kam paise mile aur graahak nahi hai — khata ke liye yahin jodna hoga. */
@@ -216,7 +215,20 @@ export default function PaymentModal({
           disabled={!ready}
           className="btn-primary w-full py-3.5 text-base flex items-center justify-center gap-2 shadow-glow active:scale-[0.98]"
           onClick={async () => {
-            if (mode === 'wallet' && card) await redeemCard();
+            if (mode === 'wallet' && card) {
+              // Katauti finalizeSale ke transaction me hogi — yahan
+              // sirf rakam + card ki pehchan bhejni hai. Kam balance
+              // par baaki khata (split) — bill jhootha 'poora paid'
+              // kabhi nahi banta.
+              if (cardShort > 0) {
+                return onConfirm('split', undefined, [
+                  ...(cardUse > 0 ? [{ mode: 'wallet' as const, amount: cardUse }] : []),
+                  { mode: 'credit' as const, amount: cardShort },
+                ], usedAmt > 0 ? { useBalance: usedAmt } : undefined, { id: card.id, amount: cardUse });
+              }
+              return onConfirm('wallet', undefined, undefined,
+                usedAmt > 0 ? { useBalance: usedAmt } : undefined, { id: card.id, amount: cardUse });
+            }
             // Cash par kam paise mile → mila hua cash + baaki khata (split ban jata hai)
             if (mode === 'cash' && tendered && shortfall > 0) {
               return onConfirm('split', undefined, [
@@ -485,7 +497,7 @@ export default function PaymentModal({
             <div
               className={cx(
                 'rounded-2xl border p-3 text-xs leading-relaxed',
-                card.balance >= total
+                card.balance >= payable
                   ? 'border-ok/40 bg-ok/10 text-ok'
                   : 'border-warn/40 bg-warn/10 text-warn',
               )}
@@ -493,11 +505,12 @@ export default function PaymentModal({
               <b>{tf('{kind} Card', { kind: card.kind.toUpperCase() })}</b> · {tt('Available Balance')}:{' '}
               <b>{money(card.balance, s.currency)}</b>
               <br />
-              {card.balance >= total
-                ? tf('Full bill covered by card. Remaining balance will be {amount}.', { amount: money(card.balance - total, s.currency) })
-                : tf('Card balance will cover {amount}. Please collect remaining {remaining}.', { amount: money(card.balance, s.currency), remaining: money(total - card.balance, s.currency) })}
+              {card.balance >= payable
+                ? tf('Full bill covered by card. Remaining balance will be {amount}.', { amount: money(card.balance - cardUse, s.currency) })
+                : tf('Card balance will cover {amount}. Remaining {remaining} will go to khata.', { amount: money(cardUse, s.currency), remaining: money(cardShort, s.currency) })}
             </div>
           )}
+          {card && cardShort > 0 && !hasCust && quickAddBox}
         </div>
       )}
 

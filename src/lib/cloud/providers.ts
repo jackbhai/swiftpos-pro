@@ -10,6 +10,11 @@ export interface CloudConfig {
   projectId?: string; apiKey?: string; collectionPrefix?: string;
   /* supabase */
   url?: string; anonKey?: string; schema?: string;
+  /** Dukaan ka GUPT shop-token (sirf Supabase) — sync table ki RLS
+   * policy har request me `x-shop-token` header me yahi mangti hai.
+   * Ye token dukaan ke apne devices + pairing QR me jata hai, GUEST
+   * QR me KABHI NAHI (encodeQrCfg ise jaanboojh kar chhodta hai). */
+  shopToken?: string;
   /* generic rest */
   endpoint?: string; token?: string;
   /* mongodb atlas data api */
@@ -202,8 +207,23 @@ const sbHeaders = (cfg: CloudConfig) => {
   };
   // Bearer me sirf JWT — sb_ key kabhi nahi (upar wala note dekho).
   if (isJwtKey(bearer)) h.Authorization = `Bearer ${bearer}`;
+  // Dukaan ka gupt token — RLS policy (swiftpos_token_ok) har sync
+  // request par yahi jaanchti hai. Guest cfg me ye field hoti hi
+  // nahi, isliye guest ke paas ye header kabhi jata hi nahi.
+  if (cfg.shopToken) h['x-shop-token'] = cfg.shopToken;
   return h;
 };
+
+/** Naya gupt shop-token banao (32 hex — crypto se, andaz nahi). */
+export function generateShopToken(): string {
+  try {
+    const a = new Uint8Array(16);
+    crypto.getRandomValues(a);
+    return [...a].map((b) => b.toString(16).padStart(2, '0')).join('');
+  } catch {
+    return Array.from({ length: 32 }, () => Math.floor(Math.random() * 16).toString(16)).join('');
+  }
+}
 
 /** RLS se likhna band hai — iska pakka chinh (Postgres 42501 /
  * "row-level security" wala PostgREST jawab). */
@@ -246,7 +266,7 @@ async function sbWriteProbe(cfg: CloudConfig, base: string, authMsg: string): Pr
     return { ok: false, message: 'Is URL par Supabase project nahi mila — Project URL dobara check kijiye (Supabase → Settings → API wala).', code: '404' };
   }
   if (sbIsRlsError(pr.status, txt)) {
-    return { ok: false, code: 'WRITE_BLOCKED', message: 'URL, key aur table — teeno sahi hain, aur padhna bhi chal raha hai. Par cloud par LIKHNE ki ijazat band hai (Supabase ki RLS policy nahi lagi — aksar pehle SQL ke beech me ruk jane se aisa hota hai, isiliye sync 0% par atka rehta hai). Ilaaj: neeche diya poora Repair SQL Supabase → SQL Editor me ek baar chalaiye — table bani hui hai, ye sirf ijazat wala hissa jodega/sudharega aur data nahi mitega. Phir "Phir se test karo" dabaiye.' };
+    return { ok: false, code: 'WRITE_BLOCKED', message: 'URL, key aur table — teeno sahi hain, aur padhna bhi chal raha hai. Par cloud par LIKHNE ki ijazat band hai (Supabase ki RLS policy). Do aam wajah hain: (1) policy nahi lagi — aksar pehle SQL ke beech me ruk jane se; ilaaj: neeche diya poora Repair SQL Supabase → SQL Editor me ek baar chalaiye (data nahi mitega). (2) Dukaan ka shop-token DB me set hai par app me dala hua token usse nahi milta — Cloud page par wahi token daliye jo SQL chalate samay set kiya tha. Phir "Phir se test karo" dabaiye.' };
   }
   if (pr.status === 401 || pr.status === 403) {
     if (/secret api key required/i.test(txt)) {
@@ -357,7 +377,120 @@ const supabase: Adapter = {
   },
 };
 
-/** Repair SQL — user Supabase → SQL Editor me ek baar chalata hai
+/* =====================================================================
+ * GUEST ke band raste (Supabase) — suraksha sudhaar (Dec 2026 deep
+ * review). Pehle guest bhi `swiftpos_sync` hi chhoota tha — aur us
+ * table par policy khuli (using true) thi, matlab table-QR scan
+ * karne wala koi bhi graahak publishable key se POORA dukaan-data
+ * (sales, customers, staff PIN hashes) padh/badalsakta tha. Ab:
+ *  - `swiftpos_guest_menu`  — published snapshot; anon sirf SELECT.
+ *  - `swiftpos_guest_orders` — anon sirf INSERT; apna order padhna
+ *    sirf per-order gupt token (x-order-token header) se; POS
+ *    (shop-token) sab padh/badalsakta hai.
+ *  - `swiftpos_guest_feedback` / `swiftpos_guest_views` — anon sirf
+ *    INSERT; padhna sirf shop-token se.
+ *  - `swiftpos_sync` ab shop-token ke bina band hai (policy
+ *    swiftpos_token_ok() par — neeche SQL dekho).
+ * Guest cfg me shopToken HOTA HI NAHI — ye saare guest function
+ * sirf apikey (+ order-token) bhejte hain. POS wale function
+ * shop-token bhejte hain. Purane setup (nayi tables nahi bani) par
+ * 404 mile to caller purane raste par girta hai (migration).
+ * ===================================================================== */
+const sbGuestBase = (cfg: CloudConfig) => sbBase(cfg);
+const sbAnonHeaders = (cfg: CloudConfig) => {
+  const h: Record<string, string> = { 'Content-Type': 'application/json', apikey: sbKey(cfg) };
+  if (isJwtKey(sbKey(cfg))) h.Authorization = `Bearer ${sbKey(cfg)}`;
+  return h;
+};
+const sbShopHeaders = (cfg: CloudConfig) => ({ ...sbAnonHeaders(cfg), ...(cfg.shopToken ? { 'x-shop-token': cfg.shopToken } : {}) });
+
+export interface SbGuestResult { ok: boolean; status: number; rows?: any[] }
+
+async function sbGuestReq(cfg: CloudConfig, table: string, init: RequestInit, headers: Record<string, string>): Promise<SbGuestResult> {
+  try {
+    const r = await fetch(`${sbGuestBase(cfg)}/rest/v1/${table}`, { ...init, headers: { ...headers, ...(init.headers as any) } });
+    if (!r.ok) return { ok: false, status: r.status };
+    const txt = await r.text().catch(() => '');
+    let rows: any[] = [];
+    try { const j = txt ? JSON.parse(txt) : []; rows = Array.isArray(j) ? j : []; } catch { /* khaali jawab */ }
+    return { ok: true, status: r.status, rows };
+  } catch { return { ok: false, status: 0 }; }
+}
+
+/** POS: published menu nayi guest table me (shop-token lazmi). */
+export async function sbGuestPublishMenu(cfg: CloudConfig, snap: any): Promise<SbGuestResult> {
+  return sbGuestReq(cfg, 'swiftpos_guest_menu?on_conflict=id', {
+    method: 'POST',
+    body: JSON.stringify([{ id: 'menu', data: snap, updated_at: snap?.ts || Date.now() }]),
+  }, { ...sbShopHeaders(cfg), Prefer: 'resolution=merge-duplicates,return=minimal' });
+}
+
+/** Guest: published menu padho — sirf apikey, koi token nahi. */
+export async function sbGuestFetchMenu(cfg: CloudConfig): Promise<any | null> {
+  const r = await sbGuestReq(cfg, 'swiftpos_guest_menu?select=data&id=eq.menu&limit=1', { method: 'GET' }, sbAnonHeaders(cfg));
+  if (!r.ok) return null;
+  return r.rows?.[0]?.data ?? null;
+}
+
+/** Guest: order dalna — sirf apikey; order ke saath uska per-order
+ * gupt token bhi bandha jata hai (status padhne ki chaabi). */
+export async function sbGuestSubmitOrder(cfg: CloudConfig, lo: any, orderToken: string): Promise<SbGuestResult> {
+  return sbGuestReq(cfg, 'swiftpos_guest_orders?on_conflict=id', {
+    method: 'POST',
+    body: JSON.stringify([{ id: lo.id, data: lo, updated_at: lo.updatedAt || lo.ts || Date.now(), order_token: orderToken }]),
+  }, { ...sbAnonHeaders(cfg), Prefer: 'resolution=merge-duplicates,return=minimal' });
+}
+
+/** Guest: SIRF apna order — id + apna order-token dono chahiye.
+ * Dusre ke order par token nahi milega to RLS khaali jawab degi. */
+export async function sbGuestFetchOrder(cfg: CloudConfig, orderId: string, orderToken: string): Promise<any | null> {
+  if (!orderToken) return null;
+  const r = await sbGuestReq(cfg, `swiftpos_guest_orders?select=data&id=eq.${encodeURIComponent(orderId)}&limit=1`,
+    { method: 'GET' }, { ...sbAnonHeaders(cfg), 'x-order-token': orderToken });
+  if (!r.ok) return null;
+  return r.rows?.[0]?.data ?? null;
+}
+
+/** POS: saare guest orders (shop-token) — live feed ke liye. */
+export async function sbGuestPullOrders(cfg: CloudConfig, since = 0): Promise<any[]> {
+  const r = await sbGuestReq(cfg, `swiftpos_guest_orders?select=data,updated_at&updated_at=gt.${since}&order=updated_at.asc&limit=500`,
+    { method: 'GET' }, sbShopHeaders(cfg));
+  if (!r.ok) return [];
+  return (r.rows || []).map((x: any) => x.data).filter(Boolean);
+}
+
+/** POS: guest order ki haalat wapas likho (status aadi) — order ka
+ * token barkarar rakha jata hai taaki guest padhta rahe. */
+export async function sbGuestUpdateOrder(cfg: CloudConfig, lo: any): Promise<SbGuestResult> {
+  return sbGuestReq(cfg, 'swiftpos_guest_orders?on_conflict=id', {
+    method: 'POST',
+    body: JSON.stringify([{ id: lo.id, data: lo, updated_at: lo.updatedAt || Date.now(), order_token: lo.guestToken || '' }]),
+  }, { ...sbShopHeaders(cfg), Prefer: 'resolution=merge-duplicates,return=minimal' });
+}
+
+/** Guest: feedback / menu-view ginati — sirf INSERT (apikey). */
+export async function sbGuestInsertRow(cfg: CloudConfig, table: 'swiftpos_guest_feedback' | 'swiftpos_guest_views', row: any): Promise<SbGuestResult> {
+  return sbGuestReq(cfg, `${table}?on_conflict=id`, {
+    method: 'POST', body: JSON.stringify([row]),
+  }, { ...sbAnonHeaders(cfg), Prefer: 'resolution=merge-duplicates,return=minimal' });
+}
+
+/** POS: guest feedback padho (shop-token). */
+export async function sbGuestPullFeedback(cfg: CloudConfig): Promise<any[]> {
+  const r = await sbGuestReq(cfg, 'swiftpos_guest_feedback?select=data&order=updated_at.desc&limit=500', { method: 'GET' }, sbShopHeaders(cfg));
+  if (!r.ok) return [];
+  return (r.rows || []).map((x: any) => x.data).filter(Boolean);
+}
+
+/** POS: guest-order ginati/sehat (shop-token) — kul + taaza samay. */
+export async function sbGuestOrdersHealth(cfg: CloudConfig): Promise<{ count: number; latestTs: number } | null> {
+  const r = await sbGuestReq(cfg, 'swiftpos_guest_orders?select=data', { method: 'GET' }, sbShopHeaders(cfg));
+  if (!r.ok) return null;
+  const rows = (r.rows || []).map((x: any) => x.data).filter(Boolean);
+  return { count: rows.length, latestTs: rows.reduce((m: number, o: any) => Math.max(m, o?.ts || 0), 0) };
+}
+
+/** Setup SQL — user Supabase → SQL Editor me ek baar chalata hai
  * (shown in the UI, copy-paste). Ye sirf setup nahi, ILAaj bhi hai:
  * aadha chala hua purana setup (table ban gaya par policy reh gayi,
  * ya purana dhacha) bhi isse theek ho jata hai.
@@ -365,10 +498,22 @@ const supabase: Adapter = {
  * (tests/supabase-setup.test.ts is drift ko band karta hai). Poora block
  * idempotent hai — dobara chalane par bhi error nahi ayega aur purana
  * data nahi mitega (create/alter dono "if not exists" wale hain).
- * Policy sirf isi ek table par hai aur adapter ke chaaro operations
- * (select / insert / update / delete) ke liye hai — publishable (anon)
- * key se sync chal sake, isiliye isi table par khuli policy zaroori hai;
- * baaki tables par iska koi asar nahi. */
+ *
+ * SURAKSHA (Dec 2026 sudhaar): pehle `swiftpos_sync` par khuli policy
+ * (using true) thi — table-QR me gayi publishable key se koi bhi
+ * graahak POORA data padh/badalsakta tha. Ab teen bandishen hain:
+ *  1) `swiftpos_sync` (dukaan ka asal data — sales/customers/PIN
+ *     hashes) sirf dukaan ke GUPT shop-token (x-shop-token header)
+ *     se khulta hai. Token swiftpos_config me rehta hai; wo table
+ *     khud kisi ke liye padhne yogya nahi (koi policy nahi) — jaanch
+ *     security-definer function swiftpos_token_ok() karta hai.
+ *     MIGRATION SEEMAA: jab tak config me token set nahi hota,
+ *     function purani khuli haalat deta hai (warna purane setup
+ *     bina chetaavni ke toot jate) — token set hote hi bandish
+ *     sakht ho jati hai. App token set karne tak chetaavni deta hai.
+ *  2) Guest ke liye alag tables: menu sirf-padho, orders sirf-dalo
+ *     (+ apna order apne token se padho), feedback/views sirf-dalo.
+ *  3) Guest tables par likhna/badlav sirf shop-token se. */
 export const SUPABASE_SQL = `create table if not exists swiftpos_sync (
   id text primary key,
   table_name text not null,
@@ -387,24 +532,144 @@ alter table swiftpos_sync add column if not exists device_id text;
 alter table swiftpos_sync add column if not exists deleted boolean default false;
 create index if not exists swiftpos_sync_tbl on swiftpos_sync (table_name, updated_at);
 alter table swiftpos_sync enable row level security;
+-- ===== Dukaan ka gupt token: config table + jaanch function =====
+create table if not exists swiftpos_config (
+  key text primary key,
+  value text not null
+);
+alter table swiftpos_config enable row level security;
+-- swiftpos_config par jaanboojh kar KOI policy nahi: publishable key
+-- se wo na padhi ja sakti hai na badli — sirf neeche wala
+-- security-definer function use andar se padhta hai.
+create or replace function public.swiftpos_token_ok()
+returns boolean
+language sql
+security definer
+stable
+set search_path = public
+as $$
+  select
+    -- Token set hi nahi hua (purana setup): migration ki khuli haalat.
+    not exists (select 1 from swiftpos_config where key = 'shop_token')
+    or exists (
+      select 1 from swiftpos_config
+      where key = 'shop_token'
+        and value = ((current_setting('request.headers', true)::json ->> 'x-shop-token'))
+    );
+$$;
+-- Sync table ab token ke bina band hai (khuli policy hatao):
 drop policy if exists "swiftpos all" on swiftpos_sync;
-create policy "swiftpos all" on swiftpos_sync for all using (true) with check (true);
+drop policy if exists "swiftpos token" on swiftpos_sync;
+create policy "swiftpos token" on swiftpos_sync for all
+  using (public.swiftpos_token_ok()) with check (public.swiftpos_token_ok());
+-- ===== Guest ke alag band raste =====
+create table if not exists swiftpos_guest_menu (
+  id text primary key,
+  data jsonb not null,
+  updated_at bigint not null default 0
+);
+alter table swiftpos_guest_menu enable row level security;
+drop policy if exists "guest menu read" on swiftpos_guest_menu;
+create policy "guest menu read" on swiftpos_guest_menu for select using (true);
+drop policy if exists "guest menu write" on swiftpos_guest_menu;
+create policy "guest menu write" on swiftpos_guest_menu for insert
+  with check (public.swiftpos_token_ok());
+drop policy if exists "guest menu update" on swiftpos_guest_menu;
+create policy "guest menu update" on swiftpos_guest_menu for update
+  using (public.swiftpos_token_ok()) with check (public.swiftpos_token_ok());
+drop policy if exists "guest menu delete" on swiftpos_guest_menu;
+create policy "guest menu delete" on swiftpos_guest_menu for delete
+  using (public.swiftpos_token_ok());
+create table if not exists swiftpos_guest_orders (
+  id text primary key,
+  data jsonb not null,
+  updated_at bigint not null default 0,
+  order_token text not null default ''
+);
+alter table swiftpos_guest_orders enable row level security;
+drop policy if exists "guest order insert" on swiftpos_guest_orders;
+create policy "guest order insert" on swiftpos_guest_orders for insert with check (true);
+drop policy if exists "guest order read own" on swiftpos_guest_orders;
+create policy "guest order read own" on swiftpos_guest_orders for select
+  using (order_token <> '' and order_token = ((current_setting('request.headers', true)::json ->> 'x-order-token')));
+drop policy if exists "guest order read shop" on swiftpos_guest_orders;
+create policy "guest order read shop" on swiftpos_guest_orders for select
+  using (public.swiftpos_token_ok());
+drop policy if exists "guest order update shop" on swiftpos_guest_orders;
+create policy "guest order update shop" on swiftpos_guest_orders for update
+  using (public.swiftpos_token_ok()) with check (public.swiftpos_token_ok());
+drop policy if exists "guest order delete shop" on swiftpos_guest_orders;
+create policy "guest order delete shop" on swiftpos_guest_orders for delete
+  using (public.swiftpos_token_ok());
+create table if not exists swiftpos_guest_feedback (
+  id text primary key,
+  data jsonb not null,
+  updated_at bigint not null default 0
+);
+alter table swiftpos_guest_feedback enable row level security;
+drop policy if exists "guest feedback insert" on swiftpos_guest_feedback;
+create policy "guest feedback insert" on swiftpos_guest_feedback for insert with check (true);
+drop policy if exists "guest feedback read shop" on swiftpos_guest_feedback;
+create policy "guest feedback read shop" on swiftpos_guest_feedback for select
+  using (public.swiftpos_token_ok());
+create table if not exists swiftpos_guest_views (
+  id text primary key,
+  data jsonb not null,
+  updated_at bigint not null default 0
+);
+alter table swiftpos_guest_views enable row level security;
+drop policy if exists "guest views insert" on swiftpos_guest_views;
+create policy "guest views insert" on swiftpos_guest_views for insert with check (true);
+drop policy if exists "guest views read shop" on swiftpos_guest_views;
+create policy "guest views read shop" on swiftpos_guest_views for select
+  using (public.swiftpos_token_ok());
 -- Live screens (kitchen / TV board) ke liye realtime on:
 do $$ begin
   alter publication supabase_realtime add table swiftpos_sync;
 exception when duplicate_object then null;
+end $$;
+do $$ begin
+  alter publication supabase_realtime add table swiftpos_guest_orders;
+exception when duplicate_object then null;
 end $$;`;
 
+/** Setup SQL + dukaan ke token ko config me set karne wala kadam —
+ * wizard yahi poora block dikhata hai jab token bana ho. Token SQL
+ * Editor me chalane par hi DB me set hota hai (app publishable key
+ * se config table ko chhu hi nahi sakta — yahi bandish hai). */
+export function supabaseSqlWithToken(token?: string): string {
+  const t = (token || '').trim();
+  if (!t) return SUPABASE_SQL;
+  return SUPABASE_SQL + `
+-- ===== Dukaan ka gupt shop-token set karo (ye token app me bhi yahi hona chahiye) =====
+insert into swiftpos_config (key, value) values ('shop_token', '${t.replace(/'/g, "''")}')
+on conflict (key) do update set value = excluded.value;`;
+}
+
 /** Firestore security rules — user apne Firebase console → Firestore →
- * Rules me paste karta hai. Sirf API-key wale test setup ke liye open
- * rules; production me auth-based rules ki salah tutorial me di hai. */
+ * Rules me paste karta hai. IMAANDAARI: Firebase ka web API key koi
+ * pehchan (auth) nahi deta — bina Firebase Auth ke rules me "dukaan"
+ * aur "graahak" alag principal hain hi nahi. Isliye yahan jo bandish
+ * lag sakti hai wo sirf OPERATION ki hai: guest collections me menu
+ * sirf padha jayega, orders sirf banege (padhna/badlav band), baaki
+ * sync collections pehle jaise khule rahenge. Poori alag-bandish ke
+ * liye Supabase (shop-token) ya Firebase Auth chahiye — app ka
+ * sujhaya rasta Supabase hai. */
 export const FIREBASE_RULES = `rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // SwiftPOS collections (prefix swiftpos_ by default)
+    // Guest menu: koi bhi sirf PADH sakta hai (published menu public hai)
+    match /swiftpos_qrMenu/{doc} {
+      allow read: if true;
+      allow write: if true; // publish POS se hota hai — bina Auth ke
+      // isse alag karna sambhav nahi (upar wala note dekhein)
+    }
+    // Guest orders: banana khula, padhna/badlav is rules-set me band
+    // karne par POS bhi nahi padh payega (bina Auth ke sab ek hi
+    // principal hain) — isliye yahan khula rakha hai; asal bandish
+    // chahiye to Supabase shop-token wala rasta apnayein.
     match /swiftpos_{table}/{doc} {
-      allow read, write: if true; // TEST setup — production me apne
-      // users ke liye Firebase Auth based rules lagayein (tutorial dekhein)
+      allow read, write: if true;
     }
   }
 }`;

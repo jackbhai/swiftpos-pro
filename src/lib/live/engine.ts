@@ -4,7 +4,7 @@
  * baaki providers par 3-second polling. DB na ho to ye file
  * hawa me hai — app bilkul pehle jaisa local chalta hai. */
 import { db } from '@/db/db';
-import { getAdapter } from '@/lib/cloud/providers';
+import { getAdapter, sbGuestPullOrders, sbGuestUpdateOrder } from '@/lib/cloud/providers';
 import { isCloudConnected } from '@/lib/cloud/status';
 import { subscribeSupabaseTable, type RealtimeSub } from '@/lib/cloud/realtime';
 import { useCloud } from '@/store/cloud';
@@ -37,7 +37,15 @@ const adapter = () => {
 export async function publishLiveOrder(lo: LiveOrder): Promise<boolean> {
   const ad = adapter();
   if (!ad) return false;
-  const res = await ad.push(useCloud.getState().cfg, LIVE_TABLE, [lo]);
+  const cfg = useCloud.getState().cfg;
+  const res = await ad.push(cfg, LIVE_TABLE, [lo]);
+  // Supabase par guest (qr_) order ki haalat BAND guest-orders table
+  // me bhi likho — guest apna order wahi se padhta hai (sync table
+  // uske liye band hai). Screens ke liye upar wala sync-push bhi
+  // chalta rehta hai (POS ke paas shop-token hai).
+  if (cfg.provider === 'supabase' && lo.id.startsWith('qr_')) {
+    try { await sbGuestUpdateOrder(cfg, lo); } catch { /* guest mirror best-effort; sync-push asal hai */ }
+  }
   return res.ok;
 }
 
@@ -98,6 +106,26 @@ export async function linkSaleToLiveOrder(saleId: string, now = Date.now()): Pro
 let sub: RealtimeSub | null = null;
 let pollTimer: any = null;
 let sinceCursor = 0;
+let guestSinceCursor = 0;
+
+/** Supabase par guest orders BAND guest-orders table se ate hain
+ * (wo swiftpos_sync me hote hi nahi — guest wahan likh hi nahi
+ * sakta). POS (shop-token) unhe kheench kar apne store me milata
+ * hai; updatedAt ki takraar me jo taaza wahi jeet-ta hai. */
+async function pollGuestOrders(): Promise<void> {
+  const cfg = useCloud.getState().cfg;
+  if (cfg.provider !== 'supabase') return;
+  try {
+    const rows = await sbGuestPullOrders(cfg, guestSinceCursor);
+    const store = useLive.getState();
+    for (const row of rows) {
+      if (!isLiveOrderRowId(row?.id)) continue;
+      if ((row.updatedAt || 0) > guestSinceCursor) guestSinceCursor = row.updatedAt || 0;
+      const cur = store.orders.find((o) => o.id === row.id);
+      if (!cur || (row.updatedAt || 0) >= (cur.updatedAt || 0)) store.upsertOrder(row as LiveOrder);
+    }
+  } catch { /* agla chakkar phir kheenchega */ }
+}
 
 async function pollOnce(): Promise<void> {
   const ad = adapter();
@@ -125,6 +153,7 @@ async function pollOnce(): Promise<void> {
     sinceCursor = typeof res.cursor === 'number' && res.cursor > sinceCursor ? res.cursor : maxRowTime;
     if (!res.hasMore || !res.rows.length || sinceCursor <= prev) break;
   }
+  await pollGuestOrders();
 }
 
 function startPolling() {
@@ -171,6 +200,7 @@ export function startLiveFeed(): void {
   if (sub || pollTimer) return;
   const c = useCloud.getState();
   sinceCursor = 0;
+  guestSinceCursor = 0;
   hookForegroundRecon();
   if (c.cfg.provider === 'supabase') {
     let joined = false;

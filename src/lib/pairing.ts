@@ -44,7 +44,7 @@ export function screenRoute(role: ScreenRole, station?: string): string {
  * (encodeQrCfg wahi purana format). System bina paired device galat
  * stations wali screen khol dega, isliye ye lazmi hai. */
 export function pairLink(baseUrl: string, cfg: CloudConfig, shop: string, systemId?: string): string {
-  return `${baseUrl.split('#')[0]}#/join?cfg=${encodeQrCfg(cfg, shop, systemId)}`;
+  return `${baseUrl.split('#')[0]}#/join?cfg=${encodeQrCfg(cfg, shop, systemId, { trusted: true })}`;
 }
 
 export function decodePairCfg(s: string | null | undefined): { cfg: CloudConfig; shop: string; systemId?: string } | null {

@@ -5,12 +5,10 @@ import { useSettings } from '@/store/settings';
 import { useUI } from '@/store/ui';
 import { cx } from '@/lib/format';
 import { errorSound, successSound, buzz } from '@/lib/sound';
-import { verifyPin, isDefaultPin, hashPin, APP_LOCK_SALT, isLockExemptPath, shouldRelockAfterAway } from '@/lib/pin';
+import { verifyPin, isDefaultPin, hashPin, APP_LOCK_SALT, isLockExemptPath, shouldRelockAfterAway, readPinFailState, recordPinFailure, resetPinFailures, pinCooldownSecForLevel, PIN_MAX_FAILS } from '@/lib/pin';
 import { useT, tf } from '@/lib/i18n';
 
-const MAX_FAILS = 5;
-const COOLDOWN_SEC = 30;
-const COOLDOWN_KEY = 'swiftpos-lock-cooldown-till';
+const COOLDOWN_KEY = 'swiftpos-lock-cooldown-till'; // purana key — sirf migration padhne ke liye
 /* Is page-load me PIN ek baar khul gaya — app ke andar ghumne par
  * baar-baar nahi mangta; par page dobara khule (refresh/naya load)
  * to module state saaf hokar PIN phir mangega. */
@@ -28,9 +26,15 @@ export default function LockScreen() {
   exemptRef.current = exempt;
   const [pin, setPin] = useState('');
   const [shake, setShake] = useState(false);
-  const [fails, setFails] = useState(0);
+  /* Galat-koshish ki ginati aur cooldown ab lib/pin ki STHAYI
+   * (localStorage) haalat se ate hain — reload par saaf nahi hote
+   * aur cooldown har baar badhta hai (30s → 2m → 10m → 30m). */
+  const [fails, setFails] = useState<number>(() => readPinFailState().count);
   const [cooldownTill, setCooldownTill] = useState<number>(() => {
-    try { return Number(localStorage.getItem(COOLDOWN_KEY) || 0); } catch { return 0; }
+    const fromNew = readPinFailState().until;
+    let legacy = 0;
+    try { legacy = Number(localStorage.getItem(COOLDOWN_KEY) || 0); } catch { /* ignore */ }
+    return Math.max(fromNew, legacy);
   });
   const [nowTick, setNowTick] = useState(Date.now());
   const [mustChange, setMustChange] = useState(false);
@@ -90,11 +94,10 @@ export default function LockScreen() {
 
   if (!locked || !s.appLockPin || exempt) return null;
 
-  const startCooldown = () => {
-    const till = Date.now() + COOLDOWN_SEC * 1000;
+  const startCooldown = (sec: number) => {
+    const till = Date.now() + sec * 1000;
     setCooldownTill(till);
     setNowTick(Date.now());
-    try { localStorage.setItem(COOLDOWN_KEY, String(till)); } catch { /* private mode */ }
   };
 
   const tryUnlock = (entered: string) => {
@@ -104,6 +107,8 @@ export default function LockScreen() {
       successSound(); buzz(15);
       sessionUnlocked = true;
       setFails(0);
+      resetPinFailures();
+      try { localStorage.removeItem(COOLDOWN_KEY); } catch { /* ignore */ }
       // Purana plain PIN tha to chup-chaap hash me migrate kar do.
       if (res.legacy) s.set({ appLockPin: hashPin(entered, APP_LOCK_SALT) });
       // Default PIN (1234 jaisa) abhi bhi laga hai to naya rakhna lazmi
@@ -113,9 +118,9 @@ export default function LockScreen() {
       setLocked(false);
     } else {
       errorSound(); buzz([20, 60, 20]); setShake(true);
-      const nf = fails + 1;
-      if (nf >= MAX_FAILS) { setFails(0); startCooldown(); }
-      else setFails(nf);
+      const r = recordPinFailure();
+      setFails(r.state.count);
+      if (r.cooldownSec > 0) startCooldown(r.cooldownSec);
       setTimeout(() => { setShake(false); setPin(''); }, 400);
     }
   };
@@ -171,7 +176,7 @@ export default function LockScreen() {
         {cooling ? (
           <p className="mb-4 text-xs font-bold text-bad">{tf('Bahut galat koshish ho gayi — {s}s ruk kar phir try karo', { s: cooldownLeft })}</p>
         ) : fails > 0 ? (
-          <p className="mb-4 text-xs font-semibold text-warn">{tf('Galat PIN — {n} koshish bachi, phir {s}s ka cooldown lagega', { n: MAX_FAILS - fails, s: COOLDOWN_SEC })}</p>
+          <p className="mb-4 text-xs font-semibold text-warn">{tf('Galat PIN — {n} koshish bachi, phir {s}s ka cooldown lagega (har baar badhta hai)', { n: PIN_MAX_FAILS - fails, s: pinCooldownSecForLevel(readPinFailState().level) })}</p>
         ) : (
           <p className="mb-4 text-xs text-ink3">{tt('4–6 digit PIN, phir ✓ dabao (6 digit par khud khul jayega)')}</p>
         )}

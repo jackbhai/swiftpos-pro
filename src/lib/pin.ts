@@ -138,3 +138,61 @@ export const AWAY_RELOCK_MS = 5 * 60 * 1000;
 export function shouldRelockAfterAway(hiddenAt: number, now: number, hasPin: boolean): boolean {
   return hasPin && hiddenAt > 0 && now - hiddenAt >= AWAY_RELOCK_MS;
 }
+
+/* ------------------------------------------------------------------
+ * Galat PIN par BADHTI HUI rok (throttling) — Dec 2026 sudhaar.
+ * Pehle: 5 galat = hamesha 30 sec, aur fail-ginati sirf memory me
+ * thi (page reload = ginati saaf, hamlaawar ko har baar nayi 5
+ * koshishen). Ab ginati + star (level) localStorage me rehte hain
+ * — reload se nahi mit-te — aur har cooldown pichle se DO-GUNA
+ * lamba hota hai: 30s → 2min → 10min → 30min (adhiktam).
+ * IMAANDAARI: 4-ank ke PIN ke kul 10,000 jod hote hain; ye rok
+ * andaz-lagana dheema karti hai, namumkin nahi. Asal suraksha
+ * lamba PIN (6 ank) rakhne se badhti hai — app use deta hai.
+ * ------------------------------------------------------------------ */
+export const PIN_FAIL_KEY = 'swiftpos-pin-fail-state';
+export const PIN_MAX_FAILS = 5;
+export const PIN_COOLDOWN_LADDER_SEC = [30, 120, 600, 1800];
+export interface PinFailState { count: number; level: number; until: number }
+
+export function readPinFailState(storage: Pick<Storage, 'getItem'> | null = safeStorage()): PinFailState {
+  try {
+    const j = JSON.parse(storage?.getItem(PIN_FAIL_KEY) || 'null');
+    if (j && typeof j.count === 'number') return { count: j.count, level: j.level || 0, until: j.until || 0 };
+  } catch { /* khaali haalat */ }
+  return { count: 0, level: 0, until: 0 };
+}
+
+export function pinCooldownSecForLevel(level: number): number {
+  return PIN_COOLDOWN_LADDER_SEC[Math.min(Math.max(level, 0), PIN_COOLDOWN_LADDER_SEC.length - 1)];
+}
+
+/** Ek galat koshish darj karo. Cooldown laga to uski lambai (sec)
+ * wapas — nahi laga to 0. Haalat storage me rehti hai (reload-safe). */
+export function recordPinFailure(now = Date.now(), storage: Pick<Storage, 'getItem' | 'setItem'> | null = safeStorage()): { cooldownSec: number; failsLeft: number; state: PinFailState } {
+  const st = readPinFailState(storage);
+  const count = st.count + 1;
+  if (count >= PIN_MAX_FAILS) {
+    const cooldownSec = pinCooldownSecForLevel(st.level);
+    const next: PinFailState = { count: 0, level: Math.min(st.level + 1, PIN_COOLDOWN_LADDER_SEC.length - 1 + 99), until: now + cooldownSec * 1000 };
+    try { storage?.setItem(PIN_FAIL_KEY, JSON.stringify(next)); } catch { /* storage band ho to memory-wali rok LockScreen me hai */ }
+    return { cooldownSec, failsLeft: 0, state: next };
+  }
+  const next: PinFailState = { count, level: st.level, until: st.until };
+  try { storage?.setItem(PIN_FAIL_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+  return { cooldownSec: 0, failsLeft: PIN_MAX_FAILS - count, state: next };
+}
+
+/** Sahi PIN par saari rok/ginati saaf. */
+export function resetPinFailures(storage: Pick<Storage, 'removeItem'> | null = safeStorage()): void {
+  try { storage?.removeItem(PIN_FAIL_KEY); } catch { /* ignore */ }
+}
+
+export function pinLockoutRemainingSec(now = Date.now(), storage: Pick<Storage, 'getItem'> | null = safeStorage()): number {
+  const st = readPinFailState(storage);
+  return st.until > now ? Math.ceil((st.until - now) / 1000) : 0;
+}
+
+function safeStorage(): Storage | null {
+  try { return typeof localStorage !== 'undefined' ? localStorage : null; } catch { return null; }
+}

@@ -27,8 +27,31 @@ const stampServiceWorker: Plugin = {
   closeBundle() {
     const swPath = path.resolve(process.cwd(), 'dist/sw.js');
     if (fs.existsSync(swPath)) {
-      const src = fs.readFileSync(swPath, 'utf8');
-      if (src.includes('__SW_VERSION__')) fs.writeFileSync(swPath, src.replaceAll('__SW_VERSION__', buildId));
+      let src = fs.readFileSync(swPath, 'utf8');
+      if (src.includes('__SW_VERSION__')) src = src.replaceAll('__SW_VERSION__', buildId);
+      /* Precache suchi: dist ki saari program files (JS/CSS chunks,
+       * HTML, icons, chhoti data files) — taaki pehli baar offline
+       * khulne par bhi HAR page chale, sirf khule hue nahi.
+       * 2MB se badi files (bada catalogue aadi) chhod do — wo
+       * pehle istemal par runtime-cache ho jati hain. */
+      if (src.includes('/*__PRECACHE__*/')) {
+        const distDir = path.resolve(process.cwd(), 'dist');
+        const files: string[] = [];
+        const walk = (dir: string) => {
+          for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+            const full = path.join(dir, ent.name);
+            if (ent.isDirectory()) { walk(full); continue; }
+            const rel = './' + path.relative(distDir, full).split(path.sep).join('/');
+            if (rel === './sw.js') continue;
+            if (!/\.(js|css|html|png|webmanifest|json|svg|woff2?)$/i.test(rel)) continue;
+            try { if (fs.statSync(full).size > 2_000_000) continue; } catch { continue; }
+            files.push(rel);
+          }
+        };
+        try { walk(distDir); } catch { /* dist na mile to khaali suchi */ }
+        src = src.replace('/*__PRECACHE__*/[]', `/*__PRECACHE__*/${JSON.stringify(files.sort())}`);
+      }
+      fs.writeFileSync(swPath, src);
     }
   },
 };

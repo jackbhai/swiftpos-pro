@@ -15,7 +15,7 @@ import { db, uid } from '@/db/db';
 import { money, cx } from '@/lib/format';
 import { liveOrderStage, ORDER_STAGE_KEYS, ORDER_TYPE_LABEL } from '@/lib/rms';
 import {
-  confirmLivePayment, derivePayState, payMethodLabel, rejectLiveOrder,
+  confirmLivePayment, derivePayState, payMethodLabel, rejectLiveOrder, repriceQrOrder,
   sendToKitchen, serveLiveOrder,
 } from '@/lib/live/stations';
 import { pushLiveOrderUpdate } from '@/lib/live/engine';
@@ -62,13 +62,32 @@ export default function LiveOrderCard({ o, now, actions = false }: { o: LiveOrde
   const canServe = !o.servedAt && (o.status === 'ready' || o.status === 'packed');
   const late = age >= 15 && stage < 3 && o.status !== 'cancelled';
 
+  /* Guest order ki keematein guest ke phone se aati hain — POS
+   * unpar bharosa nahi karta: 'Chef ko bhejo' aur 'Bill banao' se
+   * pehle har line ki keemat apne catalog se dobara lagti hai.
+   * Farak mile to theek ki hui order hi aage jati hai aur card par
+   * repriced wala chinh dikhta hai. */
+  const repriceIfQr = async (ord: LiveOrder): Promise<LiveOrder> => {
+    if (ord.channel !== 'qr') return ord;
+    const prods = await db.products.bulkGet([...new Set(ord.lines.map((l) => l.productId))]).catch(() => []);
+    const byId = new Map(prods.filter(Boolean).map((p) => [p!.id, p!]));
+    const r = repriceQrOrder(ord, byId as any);
+    if (r.changed) {
+      await pushLiveOrderUpdate(r.order);
+      toast(tf('Keemat catalog se theek ki gayi — guest ne {amt} bheja tha', { amt: money(ord.total, s.currency) }));
+      return r.order;
+    }
+    return ord;
+  };
+
   const billIt = async () => {
+    const oo = await repriceIfQr(o);
     // Line ki keemat live order par darj hai; purani rows (bina
     // price) par product ki asal keemat fallback hai. Addons ki
     // keemat price me pehle se judi hai — isliye cart line par
     // addons dobara nahi lagaye (dohra hisaab nahi hoga).
     const lines: CartLine[] = [];
-    for (const l of o.lines) {
+    for (const l of oo.lines) {
       let price = l.price;
       let gst = 0;
       let cost = 0;
@@ -82,14 +101,14 @@ export default function LiveOrderCard({ o, now, actions = false }: { o: LiveOrde
       });
     }
     if (!lines.length) return;
-    useCart.getState().load(lines, undefined, o.customerName);
+    useCart.getState().load(lines, undefined, oo.customerName);
     useCart.getState().setChannel('counter');
     // Bill par table bhi chhape — billMeta ka tableNo wahi hai jo
     // POS haath se bharta hai.
-    if (o.tableLabel) useBillMeta.getState().setField('tableNo', o.tableLabel);
-    useLive.getState().set({ billForOrderId: o.id, billForOrderTs: Date.now() });
+    if (oo.tableLabel) useBillMeta.getState().setField('tableNo', oo.tableLabel);
+    useLive.getState().set({ billForOrderId: oo.id, billForOrderTs: Date.now() });
     nav('/pos');
-    toast(tf('{no} ka bill POS par khul gaya hai', { no: o.orderNo }));
+    toast(tf('{no} ka bill POS par khul gaya hai', { no: oo.orderNo }));
   };
 
   return (
@@ -118,6 +137,7 @@ export default function LiveOrderCard({ o, now, actions = false }: { o: LiveOrde
         <PayBadge o={o} />
         {late && <Badge tone="bad">{tt('Der ho rahi hai')}</Badge>}
         {waitingKitchen && <Badge tone="warn">{tt('Counter par hai — chef ko bhejna baki')}</Badge>}
+        {!!o.meta?.repriced && <Badge tone="warn">{tf('Keemat catalog se theek hui (guest: {amt})', { amt: money(Number(o.meta.guestTotal) || 0, s.currency) })}</Badge>}
         {!!o.saleId && <Badge tone="ok">{tt('Bill ban gaya')}</Badge>}
       </div>
 
@@ -150,7 +170,7 @@ export default function LiveOrderCard({ o, now, actions = false }: { o: LiveOrde
             </button>
           )}
           {waitingKitchen && (
-            <button className="btn-primary flex-1 px-2 py-2.5 text-xs font-bold" onClick={() => pushLiveOrderUpdate(sendToKitchen(o))}>
+            <button className="btn-primary flex-1 px-2 py-2.5 text-xs font-bold" onClick={async () => { const r = await repriceIfQr(o); if (r !== o) { /* repriced push ho chuka */ } pushLiveOrderUpdate(sendToKitchen(r)); }}>
               <Send size={14} /> {tt('Chef ko bhejo')}
             </button>
           )}

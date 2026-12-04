@@ -3,7 +3,13 @@ import { download } from './csv';
 import { useSettings } from '@/store/settings';
 import { INTEGRATIONS, stripSecrets } from '@/lib/integrations';
 
-const TABLES = ['products','sales','customers','vendors','purchaseOrders','expenses','stockLogs','activity','holds','coupons','staff','shifts','restaurantTables','reservations','templates','quotes','ledger','orders','attendance','payroll','recipes','subscriptions','branches','transfers','serviceJobs','appointments','priceLists','giftCards','writeOffs','targets','tasks', 'feedback', 'workerLedger', 'packageAccounts'] as const;
+/* Backup ki suchi DB ke ASAL schema se nikalti hai (db.tables) —
+ * haath se likhi suchi hamesha peeche reh jati thi: customerNotes,
+ * leaveRequests, resources, waitlist jaise tables backup se gayab
+ * the (Dec 2026 review). Ab jo table DB me hai, wahi backup me
+ * hai — naya table judte hi backup me khud aa jayega. */
+export const BACKUP_TABLES: string[] = db.tables.map((t) => t.name);
+const TABLES = BACKUP_TABLES;
 
 async function collect() {
   const state: any = useSettings.getState();
@@ -49,12 +55,24 @@ export async function readBackupFile(file: File): Promise<string> {
   return await file.text();
 }
 
-/** Rolling local snapshot kept inside the browser (survives refresh, no download needed). */
+/** Rolling local snapshot kept inside the browser (survives refresh, no download needed).
+ * PURANI GALTI: JSON ko 4.5M aksharon par KAAT kar rakha jata tha —
+ * kata hua JSON hamesha corrupt hota hai (restore kabhi chal hi
+ * nahi sakta tha). Ab snapshot POORA rakha jata hai; browser ki
+ * seema (quota) par saaf false — chup-chaap kaatna kabhi nahi. */
 export async function autoSnapshot() {
   try {
     const data = await collect();
     const slim = { ...data, stockLogs: [], activity: [] };
-    localStorage.setItem('swiftpos-snapshot', JSON.stringify({ ts: Date.now(), size: 0, data: slim }).slice(0, 4_500_000));
+    const json = JSON.stringify({ ts: Date.now(), size: 0, data: slim });
+    try {
+      localStorage.setItem('swiftpos-snapshot', json);
+    } catch {
+      // Quota khatm — kata hua rakhne se behtar hai bilkul na rakho
+      // aur sach batao (caller chetaavni dikha sakta hai).
+      return false;
+    }
+    try { localStorage.setItem('swiftpos-snapshot-size', String(json.length)); } catch { /* sirf jaankari */ }
     return true;
   } catch { return false; }
 }
@@ -89,12 +107,17 @@ export async function importBackup(json: string, merge = false) {
   const v = validateBackup(json);
   if (!v.ok) throw new Error('Invalid backup: ' + v.errors.join('; '));
   const data = JSON.parse(json);
-  for (const t of TABLES) {
-    const table = (db as any)[t];
-    if (!table || !Array.isArray(data[t])) continue;
-    if (!merge) await table.clear();
-    await table.bulkPut(data[t]);
-  }
+  // Restore ATOMIC hai: saari tables EK transaction me — beech me
+  // crash/bijli jaye to ya poora purana data rahega ya poora naya;
+  // aadha-restore (kuch tables naye, kuch purane) kabhi nahi.
+  await db.transaction('rw', db.tables, async () => {
+    for (const t of TABLES) {
+      const table = (db as any)[t];
+      if (!table || !Array.isArray(data[t])) continue;
+      if (!merge) await table.clear();
+      await table.bulkPut(data[t]);
+    }
+  });
   if (data.settings) {
     const { set, reset, ...rest } = data.settings;
     useSettings.getState().set(rest);

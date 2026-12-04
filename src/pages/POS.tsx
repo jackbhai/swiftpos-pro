@@ -470,7 +470,17 @@ export default function POS() {
     return cheaper.length ? cheaper[0] : null;
   };
 
-  const pay = async (mode: any, tendered?: number, splits?: any, balance?: { depositChange?: boolean; useBalance?: number }) => {
+  const payingRef = useRef(false);
+  const pay = async (mode: any, tendered?: number, splits?: any, balance?: { depositChange?: boolean; useBalance?: number }, giftCard?: { id: string; amount: number }) => {
+    // UI-star ka double-tap lock (lib finalizeSale me bhi dedupe
+    // lock hai — ye dusri parat hai taaki button dabte hi pratikriya
+    // dikhe aur dohra prayas yahi ruk jaye).
+    if (payingRef.current) return;
+    payingRef.current = true;
+    try { await payInner(mode, tendered, splits, balance, giftCard); } finally { payingRef.current = false; }
+  };
+
+  const payInner = async (mode: any, tendered?: number, splits?: any, balance?: { depositChange?: boolean; useBalance?: number }, giftCard?: { id: string; amount: number }) => {
     // Pharmacy Schedule-H/H1 (Phase I): DEFAULT me koi rok nahi — sirf
     // badge. Malik ne Settings me "Rx zaroori" ON kiya ho tabhi doctor +
     // patient bina bill rukta hai.
@@ -500,7 +510,7 @@ export default function POS() {
     }
     const billedTableId = cart.tableId;
     try {
-      const sale = await finalizeSale({ payMode: mode, tendered, splits, balance });
+      const sale = await finalizeSale({ payMode: mode, tendered, splits, balance, giftCard });
       setPayOpen(false);
       setCartOpen(false);
       setReceipt(sale);

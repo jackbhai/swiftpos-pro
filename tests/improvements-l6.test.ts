@@ -36,7 +36,7 @@ describe('L6 — QR order asal me live board tak pahuncha hai', () => {
 
   it('engine ke dono raaste (poll + realtime) wahi helper use karte hain', () => {
     const e = src('lib/live/engine.ts');
-    expect(e.match(/isLiveOrderRowId\(row\?\.id\)/g)?.length).toBe(2);
+    expect(e.match(/isLiveOrderRowId\(row\?\.id\)/g)?.length).toBe(3); // poll + realtime + guest-orders pull — teeno wahi helper
     expect(e).not.toContain("startsWith('lo_')) continue");
     expect(e).not.toContain("startsWith('lo_')) return");
   });

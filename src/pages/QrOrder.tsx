@@ -51,6 +51,7 @@ export default function QrOrder() {
   const [sending, setSending] = useState(false);
   const [order, setOrder] = useState<LiveOrder | null>(null);
   const [orderId, setOrderId] = useState<string | null>(null);
+  const [orderToken, setOrderToken] = useState<string | undefined>(undefined);
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState('');
   const [fbDone, setFbDone] = useState(false);
@@ -90,10 +91,15 @@ export default function QrOrder() {
           setMenu(snap); menuTsRef.current = snap.ts; setState('ready');
           // QR ginati: menu asal me khula — ek view darj (ek baar hi).
           if (!viewCountedRef.current) { viewCountedRef.current = true; recordQrView(decoded.cfg); }
-          // Refresh ke baad bhi wahi order — session me sirf apni order id.
+          // Refresh ke baad bhi wahi order — session me apni order id
+          // + uska gupt token (Supabase par status usi se khulta hai).
           try {
             const saved = sessionStorage.getItem(storeKey);
-            if (saved) { setOrderId(saved); setState('tracking'); }
+            if (saved) {
+              const [sid, stok] = saved.split('::');
+              setOrderId(sid); if (stok) setOrderToken(stok);
+              setState('tracking');
+            }
           } catch { /* private mode */ }
         } else setState('locked');
       })
@@ -121,14 +127,14 @@ export default function QrOrder() {
     return () => clearInterval(iv);
   }, [decoded, viewOnly, state]);
 
-  /* Apne order ki haalat — sirf apni id se, har 8 sec. */
+  /* Apne order ki haalat — sirf apni id + apne token se, har 8 sec. */
   useEffect(() => {
     if (!decoded || !orderId) return;
-    const pull = () => fetchOwnOrder(decoded.cfg, orderId).then((o) => { if (o) setOrder(o); }).catch(() => {});
+    const pull = () => fetchOwnOrder(decoded.cfg, orderId, orderToken).then((o) => { if (o) setOrder(o); }).catch(() => {});
     pull();
     pollRef.current = setInterval(pull, 8000);
     return () => clearInterval(pollRef.current);
-  }, [decoded, orderId]);
+  }, [decoded, orderId, orderToken]);
 
   const chosen = useMemo(() => Object.values(picks).filter((p) => p.qty > 0), [picks]);
   const itemCount = chosen.reduce((t, p) => t + p.qty, 0);
@@ -217,13 +223,13 @@ export default function QrOrder() {
     if (ok) {
       pendingRef.current = null;
       setCartOpen(false);
-      setOrder(lo); setOrderId(lo.id); setState('tracking');
-      try { sessionStorage.setItem(storeKey, lo.id); } catch { /* ignore */ }
+      setOrder(lo); setOrderId(lo.id); setOrderToken(lo.guestToken); setState('tracking');
+      try { sessionStorage.setItem(storeKey, `${lo.id}::${lo.guestToken || ''}`); } catch { /* ignore */ }
     } else setState('error');
   };
 
   const newOrder = () => {
-    setPicks({}); setOrder(null); setOrderId(null); setFbDone(false); setRating(0); setComment('');
+    setPicks({}); setOrder(null); setOrderId(null); setOrderToken(undefined); setFbDone(false); setRating(0); setComment('');
     pendingRef.current = null;
     try { sessionStorage.removeItem(storeKey); } catch { /* ignore */ }
     setState('ready');

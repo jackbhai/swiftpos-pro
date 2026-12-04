@@ -6,7 +6,7 @@ import {
   Stethoscope, CheckCircle2, AlertTriangle, Copy, Trash2, Plug, Activity as ActIcon,
 } from 'lucide-react';
 import { useCloud } from '@/store/cloud';
-import { PROVIDER_INFO, SUPABASE_SQL, FIREBASE_RULES, getAdapter, validateConfig, type ProviderId } from '@/lib/cloud/providers';
+import { PROVIDER_INFO, FIREBASE_RULES, getAdapter, validateConfig, supabaseSqlWithToken, generateShopToken, type ProviderId } from '@/lib/cloud/providers';
 import { guideFor, guideText } from '@/lib/cloud/guide';
 import GuideLangToggle from '@/components/GuideLangToggle';
 import { useGuideLang } from '@/lib/guideLang';
@@ -35,6 +35,8 @@ import { useT, tf } from '@/lib/i18n';
  * policy na hone se likhna mana hota hai aur sync 0% par rukta hai. */
 function SbRepairCard({ reason }: { reason?: string }) {
   const tt = useT();
+  const shopToken = useCloud((x) => x.cfg.shopToken);
+  const sql = supabaseSqlWithToken(shopToken);
   const isRls = /row-level security|42501/i.test(reason || '');
   const d = diagnose('', reason || '');
   return (
@@ -48,8 +50,8 @@ function SbRepairCard({ reason }: { reason?: string }) {
       </p>
       {reason && <p className="mt-2 break-words rounded-lg bg-scrim/30 p-2 font-mono text-[10px] leading-relaxed text-ink3">{tt('Server ka asal jawab:')} {reason.slice(0, 300)}</p>}
       <p className="mb-1 mt-3 text-[11px] uppercase tracking-widest text-ink3">{tt('Ek baar ye SQL Supabase → SQL editor me chalaiye')}</p>
-      <pre className="max-h-48 overflow-auto rounded-xl border border-line bg-black p-3 text-[10px] leading-relaxed text-ink2">{SUPABASE_SQL}</pre>
-      <button className="btn-soft mt-2" onClick={() => { void copyWithToast(SUPABASE_SQL, tt('SQL copied')); }}><Copy size={14} /> {tt('Copy SQL')}</button>
+      <pre className="max-h-48 overflow-auto rounded-xl border border-line bg-black p-3 text-[10px] leading-relaxed text-ink2">{sql}</pre>
+      <button className="btn-soft mt-2" onClick={() => { void copyWithToast(sql, tt('SQL copied')); }}><Copy size={14} /> {tt('Copy SQL')}</button>
     </Card>
   );
 }
@@ -163,10 +165,30 @@ export default function CloudPage() {
               {testMsg && <p className={cx('mt-2 rounded-xl border p-2 text-xs', c.connected ? 'border-ok/30 bg-ok/10 text-ok' : 'border-bad/30 bg-bad/10 text-bad')}>{testMsg}</p>}
 
               {c.cfg.provider === 'supabase' && (
-                <div className="mt-3">
-                  <p className="mb-1 text-[11px] uppercase tracking-widest text-ink3">{tt('Ek baar ye SQL Supabase → SQL editor me chalaiye')}</p>
-                  <pre className="max-h-48 overflow-auto rounded-xl border border-line bg-black p-3 text-[10px] leading-relaxed text-ink2">{SUPABASE_SQL}</pre>
-                  <button className="btn-soft mt-2" onClick={() => { void copyWithToast(SUPABASE_SQL, tt('SQL copied')); }}><Copy size={14} /> {tt('Copy SQL')}</button>
+                <div className="mt-3 space-y-3">
+                  <div className="rounded-xl border border-brand/30 bg-brand/5 p-3">
+                    <p className="text-xs font-bold text-ink">{tt('Dukaan ka gupt shop-token (suraksha ke liye lazmi)')}</p>
+                    <p className="mt-1 text-[11px] leading-relaxed text-ink2">
+                      {tt('Ye token dukaan ke asal data (sales, customers, PIN) ko table-QR wali public key se alag band karta hai. Token ke bina QR scan karne wala bhi poora data padh sakta hai. Kadam: (1) Token banao, (2) neeche wala poora SQL Supabase → SQL Editor me chalao (token usi SQL me set ho jayega), (3) Test dabao. Token guest QR me KABHI nahi jata — sirf aapke devices aur pairing (dusri screen) ke link me jata hai.')}
+                    </p>
+                    {!c.cfg.shopToken && (
+                      <p className="mt-2 rounded-lg border border-bad/40 bg-bad/10 p-2 text-[11px] font-bold text-bad">
+                        {tt('Chetaavni: abhi token set nahi hai — jab tak token set nahi hota, dukaan ka data public key se khula hai.')}
+                      </p>
+                    )}
+                    <div className="mt-2 flex gap-2">
+                      <Input type="password" value={c.cfg.shopToken || ''} placeholder={tt('Shop token')}
+                        onChange={(e) => c.setCfg({ shopToken: e.target.value.trim() })} />
+                      <button className="btn-soft shrink-0" onClick={() => { c.setCfg({ shopToken: generateShopToken() }); toast(tt('Naya token ban gaya — ab neeche wala SQL chalaiye')); }}>
+                        {tt('Token banao')}
+                      </button>
+                    </div>
+                  </div>
+                  <div>
+                    <p className="mb-1 text-[11px] uppercase tracking-widest text-ink3">{tt('Ek baar ye SQL Supabase → SQL editor me chalaiye')}</p>
+                    <pre className="max-h-48 overflow-auto rounded-xl border border-line bg-black p-3 text-[10px] leading-relaxed text-ink2">{supabaseSqlWithToken(c.cfg.shopToken)}</pre>
+                    <button className="btn-soft mt-2" onClick={() => { void copyWithToast(supabaseSqlWithToken(c.cfg.shopToken), tt('SQL copied')); }}><Copy size={14} /> {tt('Copy SQL')}</button>
+                  </div>
                 </div>
               )}
 

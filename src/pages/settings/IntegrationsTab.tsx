@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
 
 import { BrandLogo } from '@/components/icons';
 import { CheckCircle2, XCircle, Plug, Unplug, ChevronRight, ExternalLink, Copy, ShieldCheck, Clock3, Wallet, Sparkles, Loader2, Lock, Wrench } from 'lucide-react';
-import { SUPABASE_SQL } from '@/lib/cloud/providers';
+import { supabaseSqlWithToken } from '@/lib/cloud/providers';
+import { useCloud } from '@/store/cloud';
 import { Card, SectionTitle, Badge, Modal, Toggle, Input } from '@/components/ui';
 import { INTEGRATIONS, MODE_LABEL, integrationState, disconnectIntegration, setIntegrationToggle, prepareIntegrationConfig, validateIntegrationConfig, recordIntegrationTest, isFieldRequired, type IntegrationDef } from '@/lib/integrations';
 import { SHEETS_SCRIPT, GCAL_SCRIPT } from '@/lib/integrations';
@@ -168,8 +169,10 @@ function Wizard({ def, onClose }: { def: IntegrationDef; onClose: () => void }) 
   // isliye teeno par wahi amber ilaaj-card dikhta hai.
   const isSetup = !!result && !result.ok && (result.code === 'SETUP' || result.code === 'WRITE_BLOCKED' || result.code === 'SCHEMA');
   const isWriteBlocked = !!result && !result.ok && result.code === 'WRITE_BLOCKED';
+  const shopToken = useCloud((x) => x.cfg.shopToken);
   const supabaseSteps = [
     lt({ hi: 'Supabase खोलो — supabase.com पर अपने project में जाओ', hinglish: 'Supabase kholo — supabase.com par apne project me jao', en: 'Open Supabase — go to your project on supabase.com' }, lang),
+    lt({ hi: 'Cloud page par dukaan ka gupt shop-token banao — SQL me wahi token set hoga (data ki suraksha isi se hai)', hinglish: 'Cloud page par dukaan ka gupt shop-token banao — SQL me wahi token set hoga (data ki suraksha isi se hai)', en: 'Create the shop secret token on the Cloud page — the SQL sets that same token (this is what protects the data)' }, lang),
     lt({ hi: 'बाएँ मेनू में SQL Editor खोलो → New query दबाओ', hinglish: 'Baayein menu me SQL Editor kholo → New query dabao', en: 'In the left menu, open SQL Editor → press New query' }, lang),
     lt({ hi: 'नीचे दिया पूरा SQL paste करो → Run दबाओ ("Success" आना चाहिए)', hinglish: 'Neeche diya pura SQL paste karo → Run dabao ("Success" aana chahiye)', en: 'Paste the full SQL below → press Run (you should see "Success")' }, lang),
     lt({ hi: 'यहाँ वापस आकर नीचे "फिर से test करो" दबाओ', hinglish: 'Yahan wapas aakar neeche "Phir se test karo" dabao', en: 'Come back here and press "Test again" below' }, lang),
@@ -298,9 +301,9 @@ function Wizard({ def, onClose }: { def: IntegrationDef; onClose: () => void }) 
                     <div className="rounded-xl border border-line bg-surface2 p-3">
                       <div className="mb-2 flex items-center justify-between gap-2">
                         <span className="text-xs font-bold">{lt({ hi: 'पूरा SQL — एक paste में चलेगा', hinglish: 'Pura SQL — ek paste me chalega', en: 'The full SQL — runs in one paste' }, lang)}</span>
-                        <button className="btn-soft px-2.5 py-1.5 text-xs" onClick={() => { void copyWithToast(SUPABASE_SQL, 'SQL copy ho gaya'); }}><Copy size={13} /> {tt('Copy')}</button>
+                        <button className="btn-soft px-2.5 py-1.5 text-xs" onClick={() => { void copyWithToast(supabaseSqlWithToken(shopToken), 'SQL copy ho gaya'); }}><Copy size={13} /> {tt('Copy')}</button>
                       </div>
-                      <pre className="max-h-44 overflow-auto whitespace-pre-wrap rounded-lg bg-scrim/40 p-3 font-mono text-[10.5px] leading-relaxed text-ink2">{SUPABASE_SQL}</pre>
+                      <pre className="max-h-44 overflow-auto whitespace-pre-wrap rounded-lg bg-scrim/40 p-3 font-mono text-[10.5px] leading-relaxed text-ink2">{supabaseSqlWithToken(shopToken)}</pre>
                     </div>
                   </div>
                 ) : def.category === 'Database' ? (
