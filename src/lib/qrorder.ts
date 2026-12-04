@@ -192,7 +192,35 @@ export async function fetchMenuSnapshot(cfg: CloudConfig): Promise<QrMenuSnapsho
  * na mile to false — page imaandaar error dikhayega, jhoothi
  * "mil gaya" kabhi nahi. Dobara koshish par WAHI order (wahi id)
  * bhejna — upsert hai, dohra order nahi banta. */
-export async function submitQrOrder(cfg: CloudConfig, lo: LiveOrder, verifyAttempts = 4): Promise<boolean> {
+/* Guest order ki VALIDATION (Master Prompt, Dec 2026): guest ka
+ * bheja order bharosemand nahi — POS par aane se pehle ye seemayein:
+ * qty > 0 aur per-item max, kul lines ki max ginati, poore payload
+ * ka size, aur dukaan (slug) ka mel. Invalid order submit hi nahi
+ * hota; POS taraf bhi slug-mel na khane wala order board par nahi
+ * aata (engine dekho). Keemat ka bharosa isse alag hai — wo POS
+ * catalog se dobara lagti hai (repriceQrOrder). */
+export const QR_ORDER_LIMITS = { maxLines: 50, maxQtyPerLine: 99, maxPayloadChars: 32768 } as const;
+
+export function validateQrOrder(lo: LiveOrder, expectedSlug?: string): string | null {
+  if (!lo || lo.channel !== 'qr') return 'not-qr-order';
+  if (!lo.guestToken) return 'no-order-token';
+  const lines = lo.lines || [];
+  if (lines.length < 1) return 'empty-order';
+  if (lines.length > QR_ORDER_LIMITS.maxLines) return 'too-many-lines';
+  for (const l of lines) {
+    if (!l.productId || !l.name) return 'bad-line';
+    if (!Number.isFinite(l.qty) || l.qty <= 0 || l.qty > QR_ORDER_LIMITS.maxQtyPerLine) return 'bad-qty';
+    if (!Number.isFinite(l.price) || l.price < 0) return 'bad-price';
+  }
+  if (JSON.stringify(lo).length > QR_ORDER_LIMITS.maxPayloadChars) return 'payload-too-big';
+  const slug = (lo.meta as any)?.slug;
+  if (expectedSlug && slug && slug !== expectedSlug) return 'shop-mismatch';
+  return null;
+}
+
+export async function submitQrOrder(cfg: CloudConfig, lo: LiveOrder, verifyAttempts = 4, expectedSlug?: string): Promise<boolean> {
+  // Validation fail = order jayega hi nahi (network par bhi nahi).
+  if (validateQrOrder(lo, expectedSlug)) return false;
   // Supabase: band guest-orders table (anon sirf INSERT; read-back
   // apne order-token se). Table na ho (purana setup) to purana rasta.
   if (cfg.provider === 'supabase' && lo.guestToken) {

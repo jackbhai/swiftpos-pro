@@ -216,9 +216,10 @@ export default function QrOrder() {
     const lo = pendingRef.current?.sig === sig
       ? pendingRef.current.lo
       : buildQrLiveOrder({ tableLabel: table, name: name.trim(), phone: phone.trim(), payChoice, items: chosen });
+    if (menu?.slug) lo.meta = { ...(lo.meta || {}), slug: menu.slug };
     pendingRef.current = { lo, sig };
     // Safalta = order DB me read-back se pusht — submitQrOrder yahi karta hai.
-    const ok = await submitQrOrder(decoded.cfg, lo);
+    const ok = await submitQrOrder(decoded.cfg, lo, 4, menu?.slug);
     setSending(false);
     if (ok) {
       pendingRef.current = null;

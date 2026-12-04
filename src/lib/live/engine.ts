@@ -9,6 +9,8 @@ import { isCloudConnected } from '@/lib/cloud/status';
 import { subscribeSupabaseTable, type RealtimeSub } from '@/lib/cloud/realtime';
 import { useCloud } from '@/store/cloud';
 import { useLive } from '@/store/live';
+import { useSettings } from '@/store/settings';
+import { shopSlug } from '@/lib/qrorder';
 import { buildLiveOrder, parseCartMirror, type CartMirror } from './stations';
 import type { LiveOrder, Order } from '@/db/types';
 
@@ -118,8 +120,13 @@ async function pollGuestOrders(): Promise<void> {
   try {
     const rows = await sbGuestPullOrders(cfg, guestSinceCursor);
     const store = useLive.getState();
+    const ownSlug = (() => { try { const st = useSettings.getState() as any; return shopSlug(st.qrSlug, st.shopName); } catch { return ''; } })();
     for (const row of rows) {
       if (!isLiveOrderRowId(row?.id)) continue;
+      // Dukaan-mel: order par slug bandha ho aur wo is dukaan ka na
+      // ho to board par nahi aayega (galat/dukh-bhara injection band).
+      const rowSlug = (row as any)?.meta?.slug;
+      if (rowSlug && ownSlug && rowSlug !== ownSlug) continue;
       if ((row.updatedAt || 0) > guestSinceCursor) guestSinceCursor = row.updatedAt || 0;
       const cur = store.orders.find((o) => o.id === row.id);
       if (!cur || (row.updatedAt || 0) >= (cur.updatedAt || 0)) store.upsertOrder(row as LiveOrder);
