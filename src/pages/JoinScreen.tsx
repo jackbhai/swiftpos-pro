@@ -42,8 +42,15 @@ export default function JoinScreen() {
     setJoining(true);
     const st = role === 'kitchen' || role === 'counter' ? (station || undefined) : undefined;
     const deviceName = name.trim() || `${SCREEN_ROLES.find((r) => r.id === role)?.label ?? 'Screen'} — ${decoded.shop}`;
-    // 1) DB cfg is device par bandh do (sirf public keys — link se aayi hai)
-    useCloud.getState().setCfg({ ...decoded.cfg });
+    // 1) DB cfg is device par bandh do. SURAKSHA (two-tier): link me
+    // screen token ho to is device par FULL shop-token rakha hi nahi
+    // jata — screen bina PIN khulti hai, isliye iske paas sirf
+    // live-orders wala screen token rahega (sales/customers/PIN
+    // wale data tak is device se rasta hi nahi).
+    const cfgForScreen = decoded.cfg.screenToken
+      ? { ...decoded.cfg, shopToken: undefined }
+      : decoded.cfg;
+    useCloud.getState().setCfg({ ...cfgForScreen });
     useCloud.getState().set({ enabled: true, connected: true });
     // 1b) Pairing hi is device ka setup hai — pehli-baari wala dukaan
     // wizard (/welcome) is par kabhi na aaye, warna screen judne ke

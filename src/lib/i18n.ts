@@ -3607,6 +3607,10 @@ const HI: Record<string, string> = {
   'Keemat catalog se theek ki gayi — guest ne {amt} bheja tha': 'कीमत catalog से ठीक की गई — guest ने {amt} भेजा था',
   'Keemat catalog se theek hui (guest: {amt})': 'कीमत catalog से ठीक हुई (guest: {amt})',
   'Card balance will cover {amount}. Remaining {remaining} will go to khata.': 'Card balance से {amount} कटेगा। बाकी {remaining} खाते में जाएगा।',
+  'Screen token (doosra darja): kitchen/TV/counter screens bina PIN khulti hain, isliye un par full token nahi rakha jata. Screen token se sirf live orders chalte hain — sales, customers aur staff PIN wala data usse NAHI khulta. Pairing ke baad screen device par sirf yahi token rehta hai.': 'Screen token (दूसरा दर्जा): kitchen/TV/counter screens बिना PIN खुलती हैं, इसलिए उन पर full token नहीं रखा जाता। Screen token से सिर्फ़ live orders चलते हैं — sales, customers और staff PIN वाला data उससे नहीं खुलता। Pairing के बाद screen device पर सिर्फ़ यही token रहता है।',
+  'Screen token': 'Screen token',
+  'Screen token banao': 'Screen token बनाओ',
+  'Naya screen token ban gaya — ab neeche wala SQL chalaiye': 'नया screen token बन गया — अब नीचे वाला SQL चलाइए',
 };
 
 /** Romanised Hindi — the way shopkeepers actually type and talk. */
@@ -7203,6 +7207,10 @@ const HINGLISH: Record<string, string> = {
   'Keemat catalog se theek ki gayi — guest ne {amt} bheja tha': 'Keemat catalog se theek ki gayi — guest ne {amt} bheja tha',
   'Keemat catalog se theek hui (guest: {amt})': 'Keemat catalog se theek hui (guest: {amt})',
   'Card balance will cover {amount}. Remaining {remaining} will go to khata.': 'Card balance se {amount} katega. Baaki {remaining} khata me jayega.',
+  'Screen token (doosra darja): kitchen/TV/counter screens bina PIN khulti hain, isliye un par full token nahi rakha jata. Screen token se sirf live orders chalte hain — sales, customers aur staff PIN wala data usse NAHI khulta. Pairing ke baad screen device par sirf yahi token rehta hai.': 'Screen token (doosra darja): kitchen/TV/counter screens bina PIN khulti hain, isliye un par full token nahi rakha jata. Screen token se sirf live orders chalte hain — sales, customers aur staff PIN wala data usse NAHI khulta. Pairing ke baad screen device par sirf yahi token rehta hai.',
+  'Screen token': 'Screen token',
+  'Screen token banao': 'Screen token banao',
+  'Naya screen token ban gaya — ab neeche wala SQL chalaiye': 'Naya screen token ban gaya — ab neeche wala SQL chalaiye',
 };
 
 const DICTS = { hi: HI, hinglish: HINGLISH } as const;

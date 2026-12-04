@@ -107,6 +107,7 @@ export function encodeQrCfg(cfg: CloudConfig, shop: string, systemId?: string, o
     ep: cfg.endpoint, tk: cfg.token, cp: cfg.collectionPrefix, shop,
     sys: systemId || undefined,
     st: opts?.trusted ? cfg.shopToken || undefined : undefined,
+    sct: opts?.trusted ? cfg.screenToken || undefined : undefined,
   };
   return btoa(unescape(encodeURIComponent(JSON.stringify(slim))))
     .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -126,6 +127,7 @@ export function decodeQrCfg(s: string | null | undefined): { cfg: CloudConfig; s
         // shopToken sirf pairing (trusted) link se ata hai; guest
         // link me ye hota hi nahi (upar encode dekho).
         shopToken: slim.st || undefined,
+        screenToken: slim.sct || undefined,
       } as CloudConfig,
     };
   } catch { return null; }

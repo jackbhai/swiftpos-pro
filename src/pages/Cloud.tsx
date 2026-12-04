@@ -36,7 +36,8 @@ import { useT, tf } from '@/lib/i18n';
 function SbRepairCard({ reason }: { reason?: string }) {
   const tt = useT();
   const shopToken = useCloud((x) => x.cfg.shopToken);
-  const sql = supabaseSqlWithToken(shopToken);
+  const screenToken = useCloud((x) => x.cfg.screenToken);
+  const sql = supabaseSqlWithToken(shopToken, screenToken);
   const isRls = /row-level security|42501/i.test(reason || '');
   const d = diagnose('', reason || '');
   return (
@@ -183,11 +184,21 @@ export default function CloudPage() {
                         {tt('Token banao')}
                       </button>
                     </div>
+                    <p className="mt-3 text-[11px] leading-relaxed text-ink2">
+                      {tt('Screen token (doosra darja): kitchen/TV/counter screens bina PIN khulti hain, isliye un par full token nahi rakha jata. Screen token se sirf live orders chalte hain — sales, customers aur staff PIN wala data usse NAHI khulta. Pairing ke baad screen device par sirf yahi token rehta hai.')}
+                    </p>
+                    <div className="mt-2 flex gap-2">
+                      <Input type="password" value={c.cfg.screenToken || ''} placeholder={tt('Screen token')}
+                        onChange={(e) => c.setCfg({ screenToken: e.target.value.trim() })} />
+                      <button className="btn-soft shrink-0" onClick={() => { c.setCfg({ screenToken: generateShopToken() }); toast(tt('Naya screen token ban gaya — ab neeche wala SQL chalaiye')); }}>
+                        {tt('Screen token banao')}
+                      </button>
+                    </div>
                   </div>
                   <div>
                     <p className="mb-1 text-[11px] uppercase tracking-widest text-ink3">{tt('Ek baar ye SQL Supabase → SQL editor me chalaiye')}</p>
-                    <pre className="max-h-48 overflow-auto rounded-xl border border-line bg-black p-3 text-[10px] leading-relaxed text-ink2">{supabaseSqlWithToken(c.cfg.shopToken)}</pre>
-                    <button className="btn-soft mt-2" onClick={() => { void copyWithToast(supabaseSqlWithToken(c.cfg.shopToken), tt('SQL copied')); }}><Copy size={14} /> {tt('Copy SQL')}</button>
+                    <pre className="max-h-48 overflow-auto rounded-xl border border-line bg-black p-3 text-[10px] leading-relaxed text-ink2">{supabaseSqlWithToken(c.cfg.shopToken, c.cfg.screenToken)}</pre>
+                    <button className="btn-soft mt-2" onClick={() => { void copyWithToast(supabaseSqlWithToken(c.cfg.shopToken, c.cfg.screenToken), tt('SQL copied')); }}><Copy size={14} /> {tt('Copy SQL')}</button>
                   </div>
                 </div>
               )}

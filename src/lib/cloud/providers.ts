@@ -15,6 +15,10 @@ export interface CloudConfig {
    * Ye token dukaan ke apne devices + pairing QR me jata hai, GUEST
    * QR me KABHI NAHI (encodeQrCfg ise jaanboojh kar chhodta hai). */
   shopToken?: string;
+  /** Screen token (doosra darja): sirf live orders (+ screens
+   * registry) — sales/customers/PIN par isse access NAHI milta.
+   * Pairing ke baad screen devices par sirf yahi rakha jata hai. */
+  screenToken?: string;
   /* generic rest */
   endpoint?: string; token?: string;
   /* mongodb atlas data api */
@@ -211,6 +215,7 @@ const sbHeaders = (cfg: CloudConfig) => {
   // request par yahi jaanchti hai. Guest cfg me ye field hoti hi
   // nahi, isliye guest ke paas ye header kabhi jata hi nahi.
   if (cfg.shopToken) h['x-shop-token'] = cfg.shopToken;
+  else if (cfg.screenToken) h['x-screen-token'] = cfg.screenToken;
   return h;
 };
 
@@ -402,7 +407,7 @@ const sbAnonHeaders = (cfg: CloudConfig) => {
   if (isJwtKey(sbKey(cfg))) h.Authorization = `Bearer ${sbKey(cfg)}`;
   return h;
 };
-const sbShopHeaders = (cfg: CloudConfig) => ({ ...sbAnonHeaders(cfg), ...(cfg.shopToken ? { 'x-shop-token': cfg.shopToken } : {}) });
+const sbShopHeaders = (cfg: CloudConfig) => ({ ...sbAnonHeaders(cfg), ...(cfg.shopToken ? { 'x-shop-token': cfg.shopToken } : {}), ...(cfg.screenToken ? { 'x-screen-token': cfg.screenToken } : {}) });
 
 export interface SbGuestResult { ok: boolean; status: number; rows?: any[] }
 
@@ -562,6 +567,37 @@ drop policy if exists "swiftpos all" on swiftpos_sync;
 drop policy if exists "swiftpos token" on swiftpos_sync;
 create policy "swiftpos token" on swiftpos_sync for all
   using (public.swiftpos_token_ok()) with check (public.swiftpos_token_ok());
+-- ===== Doosra darja: SCREEN token (kitchen / TV / counter screens) =====
+-- Screens bina PIN khulti hain, isliye unke paas dukaan ka full token
+-- nahi rakha jata. Screen token se swiftpos_sync me SIRF live orders
+-- (table_name = 'orders') aur screens registry (table_name =
+-- 'screens') padhna/likhna milta hai — sales, customers, staff (PIN
+-- hashes) par isse koi access NAHI. Screen token set na ho to
+-- swiftpos_screen_ok() hamesha false (band darwaza, migration
+-- bridge yahan jaanboojh kar nahi hai).
+create or replace function public.swiftpos_screen_ok()
+returns boolean
+language sql
+security definer
+stable
+set search_path = public
+as $$
+  select exists (
+    select 1 from swiftpos_config
+    where key = 'screen_token'
+      and value = ((current_setting('request.headers', true)::json ->> 'x-screen-token'))
+  );
+$$;
+drop policy if exists "swiftpos screen orders" on swiftpos_sync;
+create policy "swiftpos screen orders" on swiftpos_sync for select
+  using (table_name in ('orders', 'screens') and public.swiftpos_screen_ok());
+drop policy if exists "swiftpos screen orders write" on swiftpos_sync;
+create policy "swiftpos screen orders write" on swiftpos_sync for insert
+  with check (table_name in ('orders', 'screens') and public.swiftpos_screen_ok());
+drop policy if exists "swiftpos screen orders update" on swiftpos_sync;
+create policy "swiftpos screen orders update" on swiftpos_sync for update
+  using (table_name in ('orders', 'screens') and public.swiftpos_screen_ok())
+  with check (table_name in ('orders', 'screens') and public.swiftpos_screen_ok());
 -- ===== Guest ke alag band raste =====
 create table if not exists swiftpos_guest_menu (
   id text primary key,
@@ -601,6 +637,14 @@ create policy "guest order update shop" on swiftpos_guest_orders for update
 drop policy if exists "guest order delete shop" on swiftpos_guest_orders;
 create policy "guest order delete shop" on swiftpos_guest_orders for delete
   using (public.swiftpos_token_ok());
+-- Screen token: guest orders bhi padhna + haalat badalna mile
+-- (kitchen screen wahi se kaam karti hai) — baaki sab band.
+drop policy if exists "guest order read screen" on swiftpos_guest_orders;
+create policy "guest order read screen" on swiftpos_guest_orders for select
+  using (public.swiftpos_screen_ok());
+drop policy if exists "guest order update screen" on swiftpos_guest_orders;
+create policy "guest order update screen" on swiftpos_guest_orders for update
+  using (public.swiftpos_screen_ok()) with check (public.swiftpos_screen_ok());
 create table if not exists swiftpos_guest_feedback (
   id text primary key,
   data jsonb not null,
@@ -637,13 +681,20 @@ end $$;`;
  * wizard yahi poora block dikhata hai jab token bana ho. Token SQL
  * Editor me chalane par hi DB me set hota hai (app publishable key
  * se config table ko chhu hi nahi sakta — yahi bandish hai). */
-export function supabaseSqlWithToken(token?: string): string {
+export function supabaseSqlWithToken(token?: string, screenToken?: string): string {
   const t = (token || '').trim();
-  if (!t) return SUPABASE_SQL;
-  return SUPABASE_SQL + `
+  const st = (screenToken || '').trim();
+  if (!t && !st) return SUPABASE_SQL;
+  let out = SUPABASE_SQL;
+  if (t) out += `
 -- ===== Dukaan ka gupt shop-token set karo (ye token app me bhi yahi hona chahiye) =====
 insert into swiftpos_config (key, value) values ('shop_token', '${t.replace(/'/g, "''")}')
 on conflict (key) do update set value = excluded.value;`;
+  if (st) out += `
+-- ===== Screen token (sirf live orders — kitchen/TV screens ke liye) =====
+insert into swiftpos_config (key, value) values ('screen_token', '${st.replace(/'/g, "''")}')
+on conflict (key) do update set value = excluded.value;`;
+  return out;
 }
 
 /** Firestore security rules — user apne Firebase console → Firestore →
