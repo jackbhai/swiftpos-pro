@@ -7,8 +7,8 @@ import { useSettings } from '@/store/settings';
 import { useCloud } from '@/store/cloud';
 import { liveGate } from '@/lib/live/engine';
 import {
-  encodeQrCfg, shopGuestUrl, shopSlug, isValidSlug, menuFingerprint, checkSlugAvailable,
-  fetchQrStats, viewOnlyMenuUrl, menuLinkFits, countUntypedItems, fetchGuestOrderHealth,
+  encodeQrCfg, platformGuestUrl, GUEST_SITE_BASE, encodeMenuLink, shopSlug, isValidSlug, menuFingerprint, checkSlugAvailable,
+  fetchQrStats, menuLinkFits, countUntypedItems, fetchGuestOrderHealth,
   type QrStats, type GuestOrderHealth,
 } from '@/lib/qrorder';
 import { buildShopSnapshot, publishShopMenu } from '@/lib/qrpublish';
@@ -57,11 +57,14 @@ export default function Menu() {
   const selTable = tables.find((t) => t.id === qrTableId) ?? tables[0];
   /* Dukaan ka apna code (slug) — har guest link me s= bankar jata hai. */
   const slug = shopSlug(s.qrSlug, s.shopName);
+  /* Phase 4: QR ab ALAG platform guest site ke bante hain (POS app ke
+   * pate se koi sambandh nahi) — link me slug dikhta hai, pehchan cfg
+   * me bandhi hai. Purane menu.html wale QR bhi chalte rahenge. */
   const qrUrl = qrMode === 'custom'
     ? customUrl.trim()
     : qrMode === 'table' && selTable
-      ? shopGuestUrl(location.href, slug, cfgParam || undefined, selTable.name)
-      : shopGuestUrl(location.href, slug, cfgParam || undefined);
+      ? platformGuestUrl(slug, cfgParam || undefined, selTable.name)
+      : platformGuestUrl(slug, cfgParam || undefined);
 
   /* ---------- Publish Centre ki haalat ---------- */
   const [publishing, setPublishing] = useState(false);
@@ -128,7 +131,7 @@ export default function Menu() {
   /* Bina-DB view-only link (chhota menu link me sama jaye tabhi) */
   const linkSnap = currentSnap;
   const linkFits = useMemo(() => { try { return menuLinkFits(linkSnap); } catch { return false; } }, [linkSnap]);
-  const viewLink = linkFits ? viewOnlyMenuUrl(location.href, linkSnap) : '';
+  const viewLink = linkFits ? `${GUEST_SITE_BASE}?s=${encodeURIComponent(slug)}&m=${encodeMenuLink(linkSnap)}` : '';
 
   const cats = useMemo(() => [...new Set<string>((products as any[]).map((p) => p.category).filter(Boolean))].sort(), [products]);
 
@@ -167,7 +170,7 @@ export default function Menu() {
     if (tables.length) {
       const cards: string[] = [];
       for (const t of tables) {
-        const img = await QRCode.toDataURL(shopGuestUrl(location.href, slug, cfgParam || undefined, t.name), { width: 260, margin: 1 });
+        const img = await QRCode.toDataURL(platformGuestUrl(slug, cfgParam || undefined, t.name), { width: 260, margin: 1 });
         cards.push(tent(img, title || s.shopName, `${t.name} · ${tt('Scan karke order karein')}`));
       }
       printHTML(`<div style="text-align:center;font-family:system-ui;padding:16px">${cards.join('')}</div>`);
@@ -183,7 +186,7 @@ export default function Menu() {
     (async () => {
       const out: Record<string, string> = {};
       for (const t of tables) {
-        out[t.id] = await QRCode.toDataURL(shopGuestUrl(location.href, slug, cfgParam || undefined, t.name), { width: 220, margin: 1 });
+        out[t.id] = await QRCode.toDataURL(platformGuestUrl(slug, cfgParam || undefined, t.name), { width: 220, margin: 1 });
       }
       setTableQrs(out);
     })();
@@ -465,7 +468,7 @@ ${body}
           <Card>
             <SectionTitle title={tt('Dukaan ka apna code')} sub={tt('Guest link me yahi code dikhta hai — yaad rakhna aur bolna aasan')} />
             <p className="mb-2 break-all rounded-lg border border-line bg-surface2 px-2.5 py-2 font-mono text-[10px] text-ink3">
-              {shopGuestUrl(location.href, slug, cfgParam || undefined)}
+              {platformGuestUrl(slug, cfgParam || undefined)}
             </p>
             <div className="flex flex-wrap items-end gap-2">
               <label className="min-w-52 flex-1 text-xs text-ink3">{tt('Apna code (chhote akshar, ank, -)')}

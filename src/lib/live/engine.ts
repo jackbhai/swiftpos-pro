@@ -99,6 +99,9 @@ export async function linkSaleToLiveOrder(saleId: string, now = Date.now()): Pro
     saleId,
     payState: 'confirmed',
     payConfirmedAt: o.payConfirmedAt ?? now,
+    // Bill ban gaya — guest ke order-token ki grace ghadi yahi se
+    // chalti hai (meta.billedAt); iske 2 ghante baad token band.
+    meta: { ...(o.meta || {}), billedAt: now },
     updatedAt: now,
     ...(o.servedAt ? { status: 'delivered' as const } : {}),
   });

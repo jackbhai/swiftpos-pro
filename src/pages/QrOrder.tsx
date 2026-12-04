@@ -1,11 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Minus, Plus, ShoppingBag, CheckCircle2, Lock, Star, Search, X, Phone, Clock3, MapPin, EyeOff, XCircle } from 'lucide-react';
+import { Minus, Plus, ShoppingBag, CheckCircle2, Lock, Star, Search, X, Phone, Clock3, MapPin, EyeOff, XCircle, Droplets, ReceiptText, Hand, Users } from 'lucide-react';
 import {
-  decodeQrCfg, fetchMenuSnapshot, submitQrOrder, buildQrLiveOrder, fetchOwnOrder, submitQrFeedback,
+  decodeQrCfg, fetchMenuSnapshot, submitQrOrder, buildQrLiveOrder, fetchOwnOrder, submitQrFeedback, submitGuestCall,
   qrLineUnitPrice, decodeMenuLink, recordQrView, foodTypeCounts,
   type QrMenuSnapshot, type QrGuestPick, type QrMenuItem,
 } from '@/lib/qrorder';
+import {
+  guestBillForOrder, splitEqually, WAITER_CALL_KINDS, waiterCallAllowed, motionAllowed,
+  type GuestBill, type WaiterCallKind,
+} from '@/lib/guestbill';
+import { StageScene, AnimatedProp } from '@/components/pos/GuestScene';
+import GuestGames from '@/components/pos/GuestGames';
 import { categoryOpenAt, guestPayChoices, upiPayLink, liveOrderStage, type GuestPayChoice } from '@/lib/rms';
 import { categoryHero, itemPhoto, dishDoodleFor, itemDoodles, menuArtUrl, doodlePatternDataUri } from '@/lib/menuArt';
 import { qrDataUrl } from '@/lib/upi';
@@ -40,7 +46,7 @@ export default function QrOrder() {
   const linkMenu = useMemo(() => decodeMenuLink(params.get('m')), [params]);
   const viewOnly = !!linkMenu && !decoded;
   const [menu, setMenu] = useState<QrMenuSnapshot | null>(null);
-  const [state, setState] = useState<'loading' | 'ready' | 'locked' | 'tracking' | 'error'>('loading');
+  const [state, setState] = useState<'loading' | 'ready' | 'locked' | 'tracking' | 'error' | 'expired'>('loading');
   const [tableInput, setTableInput] = useState('');
   const table = tableFromQr || tableInput.trim();
   const [picks, setPicks] = useState<Record<string, QrGuestPick>>({});
@@ -66,6 +72,19 @@ export default function QrOrder() {
   const [cartOpen, setCartOpen] = useState(false);
   const [detailId, setDetailId] = useState<string | null>(null);
   const [upiQr, setUpiQr] = useState('');
+  /* Phase 4: guest ki apni motion pasand (auto/off — is device par
+   * yaad rehti hai), waiter-call ki haalat, bill split ki ginati. */
+  const [motionPref, setMotionPref] = useState<'auto' | 'off'>(() => {
+    try { return localStorage.getItem('guest_motion') === 'off' ? 'off' : 'auto'; } catch { return 'auto'; }
+  });
+  const reducedMotion = useMemo(
+    () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
+    [],
+  );
+  const motionOn = motionAllowed(motionPref, reducedMotion);
+  const [callBusy, setCallBusy] = useState<WaiterCallKind | null>(null);
+  const [callMsg, setCallMsg] = useState('');
+  const [splitN, setSplitN] = useState(2);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const sectionRefs = useRef<Record<string, HTMLElement | null>>({});
   const pollRef = useRef<any>(null);
@@ -127,10 +146,16 @@ export default function QrOrder() {
     return () => clearInterval(iv);
   }, [decoded, viewOnly, state]);
 
-  /* Apne order ki haalat — sirf apni id + apne token se, har 8 sec. */
+  /* Apne order ki haalat — sirf apni id + apne token se, har 8 sec.
+   * Bill banne ke baad token ki grace ghadi khatm ho to fetchOwnOrder
+   * khaali deta hai — tab page "samay khatm" ki imaandaar haalat
+   * dikhata hai (order POS par hamesha rehta hai). */
   useEffect(() => {
     if (!decoded || !orderId) return;
-    const pull = () => fetchOwnOrder(decoded.cfg, orderId, orderToken).then((o) => { if (o) setOrder(o); }).catch(() => {});
+    const pull = () => fetchOwnOrder(decoded.cfg, orderId, orderToken).then((o) => {
+      if (o) setOrder(o);
+      else setOrder((cur) => { if (cur?.saleId) setState('expired'); return cur; });
+    }).catch(() => {});
     pull();
     pollRef.current = setInterval(pull, 8000);
     return () => clearInterval(pollRef.current);
@@ -247,6 +272,44 @@ export default function QrOrder() {
 
   const rejected = order?.status === 'cancelled';
   const stage = order ? liveOrderStage(order) : 0;
+  /* Payment ki pushti — counter ka 'Payment pakka karo' ya bill judna.
+   * Isi ke hote hi neeche payment QR gayab hokar PAID wala bill khud
+   * dikhta hai — customer ko kuch dabana nahi padta (spec §3). */
+  const paidConfirmed = !!order && (order.payState === 'confirmed' || !!order.saleId);
+  const bill = useMemo(
+    () => (order && menu ? guestBillForOrder(order, menu.items, menu.taxInclusive !== false) : null),
+    [order, menu],
+  );
+  const cartBill = useMemo(
+    () => (menu && chosen.length ? guestBillForOrder({
+      lines: chosen.map((p) => ({
+        productId: p.item.id, name: p.variantName ? `${p.item.name} (${p.variantName})` : p.item.name,
+        qty: p.qty, unit: p.item.unit, station: p.item.station || 'Kitchen', status: 'new' as const, price: qrLineUnitPrice(p),
+      })), total,
+    }, menu.items, menu.taxInclusive !== false) : null),
+    [menu, chosen, total],
+  );
+
+  /* Waiter bulao — paani / bill / waiter. Ek kind par 60 sec ki
+   * thandak (is device par yaad), taaki galti se baadh na aye. */
+  const sendCall = async (kind: WaiterCallKind) => {
+    if (!decoded || callBusy) return;
+    const key = `guest_call_${kind}`;
+    let last = 0;
+    try { last = Number(localStorage.getItem(key) || 0); } catch { /* ignore */ }
+    if (!waiterCallAllowed(last)) { setCallMsg(tt('Ye pukaar abhi-abhi bheji hai — thodi der ruk kar phir bhejein')); return; }
+    setCallBusy(kind);
+    const ok = await submitGuestCall(decoded.cfg, {
+      id: `call_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`,
+      ts: Date.now(), kind, tableLabel: table || undefined, orderNo: order?.orderNo, slug: menu?.slug, status: 'open',
+    });
+    setCallBusy(null);
+    if (ok) {
+      try { localStorage.setItem(key, String(Date.now())); } catch { /* ignore */ }
+      setCallMsg(kind === 'water' ? tt('Paani ki pukaar bhej di — waiter aa raha hai') : kind === 'bill' ? tt('Bill ki pukaar bhej di') : tt('Waiter ko bula liya hai'));
+    } else setCallMsg(tt('Pukaar nahi gayi — counter par bata dein'));
+    setTimeout(() => setCallMsg(''), 6000);
+  };
   const stageText = rejected ? tt('Order mana kar diya gaya') : stage === 0 ? tt('Order dukaan ko mil gaya hai — counter par hai') : stage === 1 ? tt('Order kitchen ko mil gaya hai') : stage === 2 ? tt('Aapka khana ban raha hai') : stage === 3 ? tt('Khana taiyaar hai — serve ho raha hai') : stage === 4 ? tt('Serve ho gaya — enjoy karein!') : tt('Bill ban gaya — dhanyavaad!');
   const upiLink = order ? upiPayLink(menu?.pay, order.total, `Order ${order.orderNo}`) : null;
 
@@ -288,7 +351,7 @@ export default function QrOrder() {
      * nahi, isliye 400-item menu pehle screenful par atka rehta tha aur
      * phone par scroll hota hi nahi tha. Ab ye div KHUD scroll
      * container hai — dono entry (menu.html aur #/order) isi se theek. */
-    <div ref={scrollRef} className="no-scrollbar h-[100dvh] overflow-y-auto overscroll-contain bg-amoled" style={{ color: '#eef4ff', backgroundImage: doodlePatternDataUri('#e8c98a', 0.055) }}>
+    <div ref={scrollRef} className={cx('no-scrollbar h-[100dvh] overflow-y-auto overscroll-contain bg-amoled', !motionOn && 'guest-motion-off')} style={{ color: '#eef4ff', backgroundImage: doodlePatternDataUri('#e8c98a', 0.055) }}>
       <DoodleSprite />
       <div className="mx-auto flex min-h-full w-full max-w-md flex-col gap-4 px-4 py-6">
         <header className="relative overflow-hidden rounded-3xl border border-line shadow-card">
@@ -325,6 +388,16 @@ export default function QrOrder() {
             <Phone size={15} /> {tf('Dukaan ko call karein: {phone}', { phone: menu.phone })}
           </a>
         )}
+
+        <div className="flex justify-end">
+          <button className="chip text-[10px]" onClick={() => {
+            const next = motionPref === 'off' ? 'auto' : 'off';
+            setMotionPref(next);
+            try { localStorage.setItem('guest_motion', next); } catch { /* ignore */ }
+          }}>
+            {motionPref === 'off' ? tt('Animation: band (chaloo karein)') : tt('Animation: chaloo (band karein)')}
+          </button>
+        </div>
 
         {menuUpdated && (
           <p className="rounded-2xl border border-ok/40 bg-ok/10 px-4 py-2.5 text-center text-xs font-bold text-ok">
@@ -395,6 +468,15 @@ export default function QrOrder() {
           </div>
         )}
 
+        {state === 'expired' && (
+          <div className="rounded-2xl border border-line bg-surface p-6 text-center text-ink">
+            <CheckCircle2 className="mx-auto mb-2 text-ok" size={30} />
+            <p className="font-bold">{tt('Is table ka bill ban chuka hai')}</p>
+            <p className="mt-1 text-xs text-ink3">{tt('Purane order ka link samay ke saath band ho jata hai (suraksha ke liye). Naya order karna ho to neeche se shuru karein — bill ki copy counter par milegi.')}</p>
+            <button className="btn-primary mt-3" onClick={newOrder}>{tt('Naya order')}</button>
+          </div>
+        )}
+
         {state === 'tracking' && (
           <div className="space-y-3">
             {rejected ? (
@@ -414,25 +496,72 @@ export default function QrOrder() {
             )}
             {!rejected && (
               <div className="rounded-2xl border border-line bg-surface p-4">
-                <p className="mb-3 text-center text-[11px] font-bold uppercase tracking-widest text-ink3">{tt('Aapka order kahan tak pahuncha')}</p>
+                <p className="mb-1 text-center text-[11px] font-bold uppercase tracking-widest text-ink3">{tt('Aapka order kahan tak pahuncha')}</p>
+                <StageScene stage={stage} motion={motionOn} />
                 <OrderProgress stage={stage} />
                 <p className="mt-3 text-center text-sm font-bold text-ink">{stageText}</p>
               </div>
             )}
-            {order && (
-              <div className="rounded-2xl border border-line bg-surface p-4 text-ink">
-                {order.lines.map((l, i) => (
-                  <div key={i} className="flex justify-between py-1 text-sm">
-                    <span className="min-w-0 truncate">{l.qty} × {l.name}{l.addons?.length ? <span className="text-ink3"> (+ {l.addons.join(', ')})</span> : ''}</span>
+            {order && bill && (
+              <div className="relative rounded-2xl border border-line bg-surface p-4 text-ink">
+                <p className="mb-2 flex items-center gap-2 text-sm font-extrabold">
+                  <ReceiptText size={16} className="text-brand" /> {tt('Aapka bill')}
+                  {menu?.gstin && <span className="ml-auto font-mono text-[10px] font-semibold text-ink3">GSTIN {menu.gstin}</span>}
+                </p>
+                {bill.lines.map((l, i) => (
+                  <div key={i} className="flex justify-between gap-2 py-1 text-sm">
+                    <span className="min-w-0 truncate">{l.qty} × {l.name}</span>
+                    <span className="shrink-0 font-mono">{money(l.amount)}</span>
                   </div>
                 ))}
+                <div className="mt-2 space-y-1 border-t border-line pt-2 text-xs text-ink2">
+                  <div className="flex justify-between"><span>{tt('Subtotal (GST se pehle)')}</span><span className="font-mono">{money(bill.subtotal)}</span></div>
+                  {bill.byRate.filter((r) => r.gst > 0).map((r) => (
+                    <div key={r.rate} className="flex justify-between">
+                      <span>{tf('GST @{rate}% (CGST {half}% + SGST {half}%)', { rate: r.rate, half: r.rate / 2 })}</span>
+                      <span className="font-mono">{money(r.gst)}</span>
+                    </div>
+                  ))}
+                  {bill.gstAmount === 0 && <div className="flex justify-between"><span>{tt('GST')}</span><span className="font-mono">{money(0)}</span></div>}
+                  <p className="text-[10px] text-ink3">{bill.taxInclusive ? tt('Saari keemat GST samet hai') : tt('GST keematon par alag se juda hai')}</p>
+                </div>
                 <div className="mt-2 flex justify-between border-t border-line pt-2 text-sm font-extrabold">
                   <span>{tt('Total')}</span><span className="font-mono">{money(order.total)}</span>
+                </div>
+                {/* Barabar hissa — doston me baantna ho to */}
+                <div className="mt-3 rounded-xl bg-surface2 px-3 py-2.5">
+                  <p className="flex items-center gap-1.5 text-xs font-bold text-ink2"><Users size={13} /> {tt('Bill baantna hai?')}</p>
+                  <div className="mt-2 flex items-center gap-2">
+                    <div className="flex items-center gap-1 rounded-full border border-line bg-surface px-1 py-1">
+                      <button aria-label="kam log" className="rounded-full bg-surface2 p-1.5" onClick={() => setSplitN((n) => Math.max(1, n - 1))}><Minus size={13} /></button>
+                      <span className="w-8 text-center text-sm font-bold">{tf('{n} log', { n: splitN })}</span>
+                      <button aria-label="zyada log" className="rounded-full bg-surface2 p-1.5" onClick={() => setSplitN((n) => Math.min(12, n + 1))}><Plus size={13} /></button>
+                    </div>
+                    <p className="flex-1 text-right text-sm">{tf('Har ek ko: {amount}', { amount: money(splitEqually(order.total, splitN)[0]) })}</p>
+                  </div>
+                  {splitN > 1 && (
+                    <p className="mt-1.5 text-[11px] text-ink3">
+                      {splitEqually(order.total, splitN).map((a, i) => `${tt('Hissa')} ${i + 1}: ${money(a)}`).join(' · ')}
+                    </p>
+                  )}
                 </div>
                 {!rejected && (
                 <div className="mt-3 space-y-1.5 text-xs">
                   <p className="font-bold text-ink3">{tt('Payment')}</p>
-                  {order.meta?.payChoice === 'upi' && upiLink ? (
+                  {paidConfirmed ? (
+                    /* Pushti hote hi QR gayab — PAID wala bill khud
+                     * saamne. Customer ko kuch dabana nahi padta. */
+                    <div className="relative overflow-hidden rounded-xl border border-ok/50 bg-ok/10 px-3 py-3 text-center">
+                      <span className={cx('guest-paid-in inline-block rounded-lg border-2 border-ok px-3 py-1 text-base font-black uppercase tracking-widest text-ok', !motionOn && 'rotate-[-4deg]')}>
+                        {tt('Paid — paisa mil gaya')}
+                      </span>
+                      <p className="mt-2 font-semibold text-ink2">
+                        {order.payMethod ? tf('{method} se payment pakka ho gaya hai.', { method: order.payMethod }) : tt('Payment pakka ho gaya hai.')}
+                        {order.saleId ? ` ${tt('Bill ban gaya hai.')}` : ''}
+                      </p>
+                      <p className="mt-0.5 text-ink3">{tt('Dhanyavaad! Phir zaroor aaiyega.')}</p>
+                    </div>
+                  ) : order.meta?.payChoice === 'upi' && upiLink ? (
                     <div className="space-y-2">
                       {upiQr && (
                         <div className="text-center">
@@ -448,11 +577,26 @@ export default function QrOrder() {
                   ) : (
                     <p className="rounded-xl bg-surface2 px-3 py-2">{tt('Counter par cash de dein.')}</p>
                   )}
-                  {order.meta?.payChoice !== 'counter' && <p className="text-ink3">{tt('Chaaho to counter par cash bhi de sakte hain.')}</p>}
+                  {!paidConfirmed && order.meta?.payChoice !== 'counter' && <p className="text-ink3">{tt('Chaaho to counter par cash bhi de sakte hain.')}</p>}
                 </div>
                 )}
               </div>
             )}
+            {order && !rejected && (
+              <div className="rounded-2xl border border-line bg-surface p-3.5 text-ink">
+                <div className="flex gap-2">
+                  {WAITER_CALL_KINDS.map(({ kind, label }) => (
+                    <button key={kind} disabled={callBusy !== null} onClick={() => sendCall(kind)}
+                      className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-line bg-surface2 px-2 py-2.5 text-xs font-bold disabled:opacity-50">
+                      {kind === 'water' ? <Droplets size={15} className="text-sky-400" /> : kind === 'bill' ? <ReceiptText size={15} className="text-brand" /> : <Hand size={15} className="text-amber-400" />}
+                      {tt(label)}
+                    </button>
+                  ))}
+                </div>
+                {callMsg && <p className="mt-2 text-center text-xs font-semibold text-ok">{callMsg}</p>}
+              </div>
+            )}
+            {order && !rejected && <GuestGames motion={motionOn} />}
             {stage >= 4 && !fbDone && (
               <div className="rounded-2xl border border-line bg-surface p-4 text-ink">
                 <p className="text-center text-sm font-bold">{tt('Khana kaisa laga?')}</p>
@@ -491,7 +635,7 @@ export default function QrOrder() {
                           <span className="relative block">
                             {photo
                               ? <img src={photo} alt="" className="h-24 w-full rounded-2xl object-cover" />
-                              : <span className="flex h-24 items-center justify-center"><ItemDoodleScene item={i} size={88} /></span>}
+                              : <span className="relative flex h-24 items-center justify-center"><ItemDoodleScene item={i} size={88} /><AnimatedProp item={i} size={88} motion={motionOn} /></span>}
                             <span className="absolute left-1.5 top-1.5 rounded-md bg-black/45 p-1"><FoodMark type={i.foodType} size={13} /></span>
                           </span>
                           <span className="mt-2 block truncate text-xs font-bold">{i.name}</span>
@@ -547,7 +691,7 @@ export default function QrOrder() {
                             <button className="shrink-0" onClick={() => setDetailId(i.id)} aria-label={i.name}>
                               {photo
                                 ? <img src={photo} alt="" className="h-20 w-20 rounded-2xl object-cover" />
-                                : <ItemDoodleScene item={i} size={80} />}
+                                : <span className="relative block"><ItemDoodleScene item={i} size={80} /><AnimatedProp item={i} size={80} motion={motionOn} /></span>}
                             </button>
                             <div className="min-w-0 flex-1">
                               <button className="block w-full text-left" onClick={() => setDetailId(i.id)}>
@@ -658,7 +802,7 @@ export default function QrOrder() {
                       <div key={p.item.id} className="flex items-center gap-2.5">
                         {photo
                           ? <img src={photo} alt="" className="h-11 w-11 shrink-0 rounded-lg object-cover" />
-                          : <ItemDoodleScene item={p.item} size={44} />}
+                          : <span className="relative block"><ItemDoodleScene item={p.item} size={44} /><AnimatedProp item={p.item} size={44} motion={motionOn} /></span>}
                         <div className="min-w-0 flex-1">
                           <p className="flex items-center gap-1.5 text-sm font-semibold">
                             <FoodMark type={p.item.foodType} size={12} />
@@ -674,6 +818,12 @@ export default function QrOrder() {
                     );
                   })}
                 </div>
+                {cartBill && (
+                  <div className="space-y-1 border-t border-line pt-2.5 text-xs text-ink2">
+                    <div className="flex justify-between"><span>{tt('Subtotal (GST se pehle)')}</span><span className="font-mono">{money(cartBill.subtotal)}</span></div>
+                    <div className="flex justify-between"><span>{tt('GST')}</span><span className="font-mono">{money(cartBill.gstAmount)}</span></div>
+                  </div>
+                )}
                 <div className="flex justify-between border-t border-line pt-2.5 text-sm font-extrabold">
                   <span>{tt('Total')}</span><span className="font-mono">{money(total)}</span>
                 </div>
@@ -725,7 +875,7 @@ export default function QrOrder() {
                   <div className="relative">
                     {photo
                       ? <img src={photo} alt="" className="h-52 w-full rounded-2xl object-cover" />
-                      : <div className="flex h-52 items-center justify-center rounded-2xl bg-surface2"><ItemDoodleScene item={detail} size={168} /></div>}
+                      : <div className="relative flex h-52 items-center justify-center rounded-2xl bg-surface2"><ItemDoodleScene item={detail} size={168} /><AnimatedProp item={detail} size={168} motion={motionOn} /></div>}
                     <button aria-label="close" className="absolute right-2 top-2 rounded-full bg-black/55 p-1.5 text-white" onClick={() => setDetailId(null)}><X size={16} /></button>
                     {detail.chefSpecial && <span className="menu-float absolute bottom-2 left-2"><Doodle name={dishDoodleFor(detail)} size={26} /></span>}
                   </div>

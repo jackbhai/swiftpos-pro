@@ -5,7 +5,21 @@
  * Doodles sab SVG hain (emoji bilkul nahi — owner ka pakka niyam),
  * premium sketch andaaz: garam syahi ki rekha + 2-3 naram rang. */
 
-export const menuArtUrl = (file: string) => `${import.meta.env.BASE_URL}menu-art/${file}`;
+export const menuArtUrl = (file: string) => {
+  // Alag guest site (Phase 4) apna pata `__artbase` param se deti hai
+  // — tasveerein POS site ke public menu-art se aati hain (sajawati
+  // files hain, koi data nahi). Param search me ya hash-query me —
+  // jahan mile wahi se (guest entry search ko hash me badalta hai).
+  try {
+    const fromSearch = new URLSearchParams(location.search).get('__artbase');
+    const fromHash = location.hash.includes('?')
+      ? new URLSearchParams(location.hash.split('?')[1]).get('__artbase')
+      : null;
+    const base = fromSearch || fromHash;
+    if (base) return `${base.replace(/\/?$/, '/')}menu-art/${file}`;
+  } catch { /* test/SSR — neeche ka sthaniya rasta */ }
+  return `${import.meta.env.BASE_URL}menu-art/${file}`;
+};
 
 /* ---------------- Category hero photos ---------------- */
 

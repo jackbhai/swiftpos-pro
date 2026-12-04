@@ -259,8 +259,51 @@ html[data-density="cozy"] { font-size: 15px; }
 .qr-fade-in { animation: qr-fade-in .2s ease both; }
 .qr-card-in { animation: qr-card-in .35s ease both; }
 
+/* ── Phase 4 — Guest motion graphics: bhaap, chamak, stage drishya.
+ * Saari halchal transform/opacity par — layout ko haath nahi lagta,
+ * isliye saste phone par bhi frame nahi girta. Guest ki motion pasand
+ * band ho to ye classes lagti hi nahi (component faisla karta hai);
+ * system reduced-motion par neeche sab band hai hi. */
+.guest-prop { position: absolute; inset: 0; pointer-events: none; }
+.guest-steam, .guest-sparkle { position: absolute; display: inline-flex; opacity: 0; }
+@keyframes guest-steam-rise {
+  0% { opacity: 0; transform: translate(-50%, 4px) scale(.8); }
+  35% { opacity: .95; }
+  100% { opacity: 0; transform: translate(-50%, -12px) scale(1.08); }
+}
+.guest-steam-on { animation: guest-steam-rise 2.4s ease-in-out infinite; }
+@keyframes guest-sparkle-twinkle {
+  0%, 100% { opacity: .15; transform: scale(.7) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1.12) rotate(18deg); }
+}
+.guest-sparkle-on { animation: guest-sparkle-twinkle 1.8s ease-in-out infinite; }
+
+.guest-scene { position: relative; width: 104px; height: 104px; margin: 0 auto; display: flex; align-items: center; justify-content: center; }
+.guest-scene-main { display: inline-flex; }
+.guest-scene-fx { position: absolute; right: 2px; top: -2px; display: inline-flex; opacity: 0; }
+.guest-scene-fx.guest-steam-on, .guest-scene-fx.guest-sparkle-on { opacity: 1; }
+.guest-scene-ring { position: absolute; inset: 6px; border-radius: 9999px; border: 2px solid rgb(var(--brand) / 0.35); pointer-events: none; }
+@keyframes guest-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+.guest-bob { animation: guest-bob 2.2s ease-in-out infinite; }
+@keyframes guest-tilt { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(6deg); } }
+.guest-tilt { animation: guest-tilt 1.6s ease-in-out infinite; transform-origin: 70% 80%; }
+@keyframes guest-ring-swing { 0%, 100% { transform: rotate(0deg); } 20% { transform: rotate(7deg); } 45% { transform: rotate(-6deg); } 70% { transform: rotate(3deg); } }
+.guest-ring { animation: guest-ring-swing 1.5s ease-in-out infinite; transform-origin: 50% 12%; }
+@keyframes guest-slide-in { from { opacity: 0; transform: translateX(-16px); } to { opacity: 1; transform: none; } }
+.guest-slide-in { animation: guest-slide-in .6s ease-out both; }
+@keyframes guest-pop-in { 0% { opacity: 0; transform: scale(.6); } 70% { transform: scale(1.08); } 100% { opacity: 1; transform: scale(1); } }
+.guest-pop-in { animation: guest-pop-in .5s ease-out both; }
+@keyframes guest-ring-pulse { 0% { transform: scale(.94); opacity: .5; } 50% { transform: scale(1.03); opacity: 1; } 100% { transform: scale(.94); opacity: .5; } }
+.guest-ring-pulse { animation: guest-ring-pulse 2.4s ease-in-out infinite; }
+@keyframes guest-paid-in { 0% { opacity: 0; transform: scale(.7) rotate(-8deg); } 70% { transform: scale(1.1) rotate(2deg); } 100% { opacity: 1; transform: scale(1) rotate(-4deg); } }
+.guest-paid-in { animation: guest-paid-in .55s ease-out both; }
+/* Guest ne animation band chuna ho to sajawati halchal bhi band. */
+.guest-motion-off .menu-float, .guest-motion-off .qr-card-in { animation: none !important; }
+
 @media (prefers-reduced-motion: reduce) {
-  .skeleton, .page-in, .live-dot, .new-order-pop, .menu-float, .qr-sheet-in, .qr-fade-in, .qr-card-in { animation: none !important; }
+  .skeleton, .page-in, .live-dot, .new-order-pop, .menu-float, .qr-sheet-in, .qr-fade-in, .qr-card-in,
+  .guest-steam-on, .guest-sparkle-on, .guest-bob, .guest-tilt, .guest-ring, .guest-slide-in, .guest-pop-in,
+  .guest-ring-pulse, .guest-paid-in { animation: none !important; }
   *, *::before, *::after { transition-duration: 0.01ms !important; }
 }
 

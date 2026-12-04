@@ -11,9 +11,10 @@
  * "ye dukaan abhi QR order nahi leti". */
 import {
   getAdapter, sbGuestPublishMenu, sbGuestFetchMenu, sbGuestSubmitOrder, sbGuestFetchOrder,
-  sbGuestPullFeedback, sbGuestInsertRow, sbGuestOrdersHealth, sbGuestPullOrders,
+  sbGuestPullFeedback, sbGuestInsertRow, sbGuestOrdersHealth, sbGuestPullOrders, sbGuestPullCalls, sbGuestUpdateCall,
   type CloudConfig,
 } from '@/lib/cloud/providers';
+import { guestOrderExpired, type GuestCall } from '@/lib/guestbill';
 import type { LiveOrder, Product } from '@/db/types';
 import type { CategoryHours, GuestPayOptions } from '@/lib/rms';
 
@@ -24,6 +25,9 @@ export const QR_FEEDBACK_TABLE = 'qrFeedback';
 export interface QrMenuItem {
   id: string; name: string; price: number; category: string; unit: string;
   image?: string; station?: string;
+  /** Asal GST rate (%) — guest bill ka hisaab isi se banta hai
+   * (POS ke computeTotals se). Purane snapshot me na ho to 0. */
+  gstRate?: number;
   foodType?: 'veg' | 'nonveg' | 'egg'; spiceLevel?: number; prepMins?: number;
   chefSpecial?: boolean; soldOut?: boolean; comboNote?: string;
   variants?: { name: string; price: number }[];
@@ -41,12 +45,16 @@ export interface QrMenuSnapshot {
   slug?: string;
   /** Guest header ki pehchan: pata, phone, khulne ka samay, tagline. */
   address?: string; phone?: string; openHours?: string; tagline?: string;
+  /** Bill ke liye: keemat GST-samet hai ya alag se judta hai (dukaan
+   * ki asal setting) + dukaan ka GSTIN (bill par dikhane ke liye). */
+  taxInclusive?: boolean; gstin?: string;
 }
 
 export interface QrShopInfo {
   pay?: GuestPayOptions; hours?: CategoryHours[];
   slug?: string; version?: number;
   address?: string; phone?: string; openHours?: string; tagline?: string;
+  taxInclusive?: boolean; gstin?: string;
 }
 
 export function menuSnapshot(products: Product[], shop: string, now = Date.now(),
@@ -54,12 +62,14 @@ export function menuSnapshot(products: Product[], shop: string, now = Date.now()
   return {
     id: 'menu', ts: now, shop, pay: extra?.pay, hours: extra?.hours?.length ? extra.hours : undefined,
     version: extra?.version, slug: extra?.slug || undefined,
+    taxInclusive: extra?.taxInclusive, gstin: extra?.gstin || undefined,
     address: extra?.address || undefined, phone: extra?.phone || undefined,
     openHours: extra?.openHours || undefined, tagline: extra?.tagline || undefined,
     items: products
       .filter((p) => p.active !== false)
       .map((p) => ({
         id: p.id, name: p.name, price: p.price, category: p.category || 'Menu', unit: p.unit || 'pc',
+        gstRate: typeof p.gst === 'number' ? p.gst : undefined,
         image: p.image || undefined, station: (p as any).station || undefined,
         foodType: p.foodType, spiceLevel: p.spiceLevel, prepMins: p.prepMins,
         chefSpecial: p.chefSpecial || undefined, soldOut: p.soldOut || undefined, comboNote: p.comboNote || undefined,
@@ -282,17 +292,25 @@ export async function fetchGuestOrderHealth(cfg: CloudConfig): Promise<GuestOrde
  * (baaki providers) par id se hi padha jata hai. */
 export async function fetchOwnOrder(cfg: CloudConfig, orderId: string, guestToken?: string): Promise<LiveOrder | null> {
   if (!orderId) return null;
+  let found: LiveOrder | null = null;
   if (cfg.provider === 'supabase' && guestToken) {
     const o = await sbGuestFetchOrder(cfg, orderId, guestToken).catch(() => null);
-    if (o) return o as LiveOrder;
+    if (o) found = o as LiveOrder;
     // Token wala order na mile — purani (bina-token) row ho sakti
     // hai migration ke dauraan; neeche ka purana rasta aakhri koshish.
   }
-  const ad = getAdapter(cfg.provider);
-  if (!ad) return null;
-  const res = await ad.pull(cfg, LIVE_ORDERS_TABLE, 0);
-  if (!res.ok) return null;
-  return (res.rows.find((r: any) => r?.id === orderId) as LiveOrder) ?? null;
+  if (!found) {
+    const ad = getAdapter(cfg.provider);
+    if (!ad) return null;
+    const res = await ad.pull(cfg, LIVE_ORDERS_TABLE, 0);
+    if (!res.ok) return null;
+    found = (res.rows.find((r: any) => r?.id === orderId) as LiveOrder) ?? null;
+  }
+  // Table-token expiry: bill banne ke baad grace samay khatm ho to
+  // token band — guest ko ab ye order nahi khulega (POS par asal
+  // record hamesha rehta hai; bandish sirf guest ke token ki hai).
+  if (found && guestOrderExpired(found)) return null;
+  return found;
 }
 
 export interface QrGuestPick { item: QrMenuItem; qty: number; variantName?: string; addons?: { name: string; price: number }[] }
@@ -375,9 +393,10 @@ export function menuFingerprint(snap: QrMenuSnapshot): string {
     i.id, i.name, i.price, i.category, i.soldOut ? 1 : 0,
     (i.variants ?? []).map((v) => `${v.name}:${v.price}`).join(','),
     (i.addons ?? []).map((a) => `${a.name}:${a.price}`).join(','),
-    i.chefSpecial ? 1 : 0, i.foodType ?? '',
+    i.chefSpecial ? 1 : 0, i.foodType ?? '', i.gstRate ?? '',
   ].join('|')).join(';');
   return fnvHash([snap.shop, snap.slug ?? '', snap.address ?? '', snap.phone ?? '', snap.openHours ?? '',
+    snap.taxInclusive ? 'inc' : 'exc', snap.gstin ?? '',
     JSON.stringify(snap.pay ?? {}), JSON.stringify(snap.hours ?? []), items].join('#'));
 }
 
@@ -389,6 +408,42 @@ export function menuFingerprint(snap: QrMenuSnapshot): string {
  * hi nahi, isliye URL ghuma-phira kar bhi wahan POS mil hi nahi
  * sakta. Purane #/order wale QR bhi chalte rehte hain (wo rasta app
  * me barkarar hai) — naye QR ab is naye page ke bante hain. */
+/* =====================================================================
+ * PLATFORM GUEST SITE (Phase 4) — guest menu ab POS app se ALAG site
+ * par hai (alag repo/deployment/origin: jackbhai/swiftpos-guest).
+ * Saari dukaanon ke liye EK hi common site — owner ko koi repo, site,
+ * hosting ya signup nahi banana; Publish Centre ka ek click menu wahan
+ * ke liye taiyaar kar deta hai (asal publish dukaan ke apne DB me hota
+ * hai, site sirf use padhti hai).
+ *
+ * Link ka roop: <site>/<slug>/table-6?cfg=… — slug dikhai ka pata hai,
+ * asal pehchan cfg me bandhi hai (customer ko dikhti nahi). Slug-ONLY
+ * link (bina cfg) tabhi mumkin hai jab licence-server par registry
+ * bane (slug → dukaan ka DB pata) — wo is pass ka hissa NAHI hai
+ * (spec me "baad ka kadam"), isliye yahan uska jhootha dawa nahi.
+ * Site ka 404.html path-wale link ko query roop me badal deta hai
+ * (GitHub Pages par SPA ka jaana-maana jugaad).
+ * ===================================================================== */
+export const GUEST_SITE_BASE = 'https://jackbhai.github.io/swiftpos-guest/';
+
+/** Table label ko path hisse me badlo: "Table 6" → "table-6". */
+export function tablePathPart(tableLabel: string): string {
+  const s = (tableLabel || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  return s || 'table';
+}
+/** Path hisse se table label wapas: "table-6" → "Table 6". */
+export function tableLabelFromPath(part: string): string {
+  const s = (part || '').replace(/-/g, ' ').trim();
+  return s ? s.replace(/\b\w/g, (c) => c.toUpperCase()) : '';
+}
+
+/** Platform site ka guest URL — slug path me, pehchan cfg me. */
+export function platformGuestUrl(slug: string, cfgParam?: string, tableLabel?: string, base = GUEST_SITE_BASE): string {
+  const b = base.replace(/\/?$/, '/');
+  const path = tableLabel ? `${slug}/${tablePathPart(tableLabel)}` : slug;
+  return cfgParam ? `${b}${path}?cfg=${cfgParam}` : `${b}${path}`;
+}
+
 export function shopGuestUrl(baseUrl: string, slug: string, cfgParam?: string, tableLabel?: string): string {
   const base = baseUrl.split('#')[0];
   const q = new URLSearchParams();
@@ -545,6 +600,51 @@ export function viewOnlyMenuUrl(baseUrl: string, snap: QrMenuSnapshot): string {
   if (snap.slug) q.set('s', snap.slug);
   q.set('m', encodeMenuLink(snap));
   return `${base}menu.html?${q.toString()}`;
+}
+
+/* ---------- Waiter call (Phase 4) ---------- */
+export const QR_CALLS_TABLE = 'qrCalls';
+
+/** Guest ki "bulao" pukaar — band guest-calls raste se (Supabase par
+ * anon sirf INSERT; baaki providers par sync table ki apni row). */
+export async function submitGuestCall(cfg: CloudConfig, call: GuestCall): Promise<boolean> {
+  if (cfg.provider === 'supabase') {
+    const r = await sbGuestInsertRow(cfg, 'swiftpos_guest_calls', { id: call.id, data: call, updated_at: call.ts });
+    if (r.ok) return true;
+    if (r.status !== 404) return false;
+    // 404 = nayi table nahi bani (purana setup) — purana rasta neeche.
+  }
+  const ad = getAdapter(cfg.provider);
+  if (!ad) return false;
+  const res = await ad.push(cfg, QR_CALLS_TABLE, [call as any]);
+  return res.ok;
+}
+
+/** POS: khuli hui guest calls (sabse nayi pehle). */
+export async function fetchGuestCalls(cfg: CloudConfig, since = 0): Promise<GuestCall[]> {
+  if (cfg.provider === 'supabase') {
+    const rows = await sbGuestPullCalls(cfg, since).catch(() => [] as any[]);
+    if (rows.length) return (rows as GuestCall[]).filter((c) => c && c.id).sort((a, b) => b.ts - a.ts);
+  }
+  const ad = getAdapter(cfg.provider);
+  if (!ad) return [];
+  const res = await ad.pull(cfg, QR_CALLS_TABLE, 0);
+  if (!res.ok) return [];
+  return (res.rows as unknown as GuestCall[]).filter((c) => c && c.id).sort((a, b) => b.ts - a.ts);
+}
+
+/** POS: call ko "ho gaya" karo. */
+export async function markGuestCallDone(cfg: CloudConfig, call: GuestCall, now = Date.now()): Promise<boolean> {
+  const done: GuestCall = { ...call, status: 'done', doneAt: now };
+  if (cfg.provider === 'supabase') {
+    const r = await sbGuestUpdateCall(cfg, done).catch(() => null);
+    if (r?.ok) return true;
+    if (r && r.status !== 404) return false;
+  }
+  const ad = getAdapter(cfg.provider);
+  if (!ad) return false;
+  const res = await ad.push(cfg, QR_CALLS_TABLE, [done as any]);
+  return res.ok;
 }
 
 /* ---------- Guest feedback (bill ke baad rating) ---------- */

@@ -474,10 +474,27 @@ export async function sbGuestUpdateOrder(cfg: CloudConfig, lo: any): Promise<SbG
 }
 
 /** Guest: feedback / menu-view ginati — sirf INSERT (apikey). */
-export async function sbGuestInsertRow(cfg: CloudConfig, table: 'swiftpos_guest_feedback' | 'swiftpos_guest_views', row: any): Promise<SbGuestResult> {
+export async function sbGuestInsertRow(cfg: CloudConfig, table: 'swiftpos_guest_feedback' | 'swiftpos_guest_views' | 'swiftpos_guest_calls', row: any): Promise<SbGuestResult> {
   return sbGuestReq(cfg, `${table}?on_conflict=id`, {
     method: 'POST', body: JSON.stringify([row]),
   }, { ...sbAnonHeaders(cfg), Prefer: 'resolution=merge-duplicates,return=minimal' });
+}
+
+/** POS: guest waiter-calls padho (shop-token ya screen-token —
+ * counter/kitchen screens bhi dekh sakti hain). */
+export async function sbGuestPullCalls(cfg: CloudConfig, since = 0): Promise<any[]> {
+  const r = await sbGuestReq(cfg, `swiftpos_guest_calls?select=data,updated_at&updated_at=gt.${since}&order=updated_at.asc&limit=200`,
+    { method: 'GET' }, sbShopHeaders(cfg));
+  if (!r.ok) return [];
+  return (r.rows || []).map((x: any) => x.data).filter(Boolean);
+}
+
+/** POS: waiter-call ki haalat badlo (ho gaya) — sirf shop/screen token. */
+export async function sbGuestUpdateCall(cfg: CloudConfig, call: any): Promise<SbGuestResult> {
+  return sbGuestReq(cfg, 'swiftpos_guest_calls?on_conflict=id', {
+    method: 'POST',
+    body: JSON.stringify([{ id: call.id, data: call, updated_at: call.doneAt || call.ts || Date.now() }]),
+  }, { ...sbShopHeaders(cfg), Prefer: 'resolution=merge-duplicates,return=minimal' });
 }
 
 /** POS: guest feedback padho (shop-token). */
@@ -667,6 +684,27 @@ create policy "guest views insert" on swiftpos_guest_views for insert with check
 drop policy if exists "guest views read shop" on swiftpos_guest_views;
 create policy "guest views read shop" on swiftpos_guest_views for select
   using (public.swiftpos_token_ok());
+-- Waiter-calls (Phase 4): guest sirf DAL sakta hai (paani/bill/waiter
+-- bulao); padhna/badlav sirf shop-token ya screen-token se — guest
+-- dusro ki calls na padh sakta hai na badal sakta hai.
+create table if not exists swiftpos_guest_calls (
+  id text primary key,
+  data jsonb not null,
+  updated_at bigint not null default 0
+);
+alter table swiftpos_guest_calls enable row level security;
+drop policy if exists "guest calls insert" on swiftpos_guest_calls;
+create policy "guest calls insert" on swiftpos_guest_calls for insert with check (true);
+drop policy if exists "guest calls read shop" on swiftpos_guest_calls;
+create policy "guest calls read shop" on swiftpos_guest_calls for select
+  using (public.swiftpos_token_ok() or public.swiftpos_screen_ok());
+drop policy if exists "guest calls write shop" on swiftpos_guest_calls;
+create policy "guest calls write shop" on swiftpos_guest_calls for insert
+  with check (public.swiftpos_token_ok() or public.swiftpos_screen_ok());
+drop policy if exists "guest calls update shop" on swiftpos_guest_calls;
+create policy "guest calls update shop" on swiftpos_guest_calls for update
+  using (public.swiftpos_token_ok() or public.swiftpos_screen_ok())
+  with check (public.swiftpos_token_ok() or public.swiftpos_screen_ok());
 -- Live screens (kitchen / TV board) ke liye realtime on:
 do $$ begin
   alter publication supabase_realtime add table swiftpos_sync;

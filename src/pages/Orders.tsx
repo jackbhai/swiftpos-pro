@@ -18,7 +18,8 @@ import { useCloud } from '@/store/cloud';
 import { liveGate } from '@/lib/live/engine';
 import { useLive, openOrders } from '@/store/live';
 import LiveOrderCard from '@/components/pos/LiveOrderCard';
-import { fetchGuestOrderHealth, type GuestOrderHealth } from '@/lib/qrorder';
+import { fetchGuestOrderHealth, fetchGuestCalls, markGuestCallDone, type GuestOrderHealth } from '@/lib/qrorder';
+import type { GuestCall } from '@/lib/guestbill';
 import type { Order } from '@/db/types';
 
 const FLOW: Order['status'][] = ['new', 'preparing', 'ready', 'dispatched', 'delivered'];
@@ -45,6 +46,25 @@ export default function Orders() {
     return () => { on = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  /* Guest waiter-calls (Phase 4): guest page se "paani / bill / waiter
+   * bulao" yahi dikhta hai — har 15 sec taaza. "Ho gaya" dabate hi
+   * call band; guest ko dobara bhejne ki thandak wahi se hat ti hai
+   * nahi — wo uske device par hai, yahan sirf haalat badalti hai. */
+  const [gCalls, setGCalls] = useState<GuestCall[]>([]);
+  useEffect(() => {
+    if (!liveGate()) return;
+    let on = true;
+    const load = () => fetchGuestCalls(cloudCfg).then((rows) => { if (on) setGCalls(rows.filter((c) => c.status !== 'done').slice(0, 20)); }).catch(() => {});
+    load();
+    const iv = setInterval(load, 15000);
+    return () => { on = false; clearInterval(iv); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const doneCall = async (c: GuestCall) => {
+    setGCalls((prev) => prev.filter((x) => x.id !== c.id));
+    const ok = await markGuestCallDone(cloudCfg, c);
+    if (!ok) toast(tt('Call band nahi hua — connection check karein'), 'err');
+  };
   const [tab, setTab] = useState<'board' | 'kds' | 'done'>('board');
   const [open, setOpen] = useState(false);
   const [, setTick] = useState(0);
@@ -124,6 +144,26 @@ export default function Orders() {
               : tf('DB me guest orders: {n} · jaanch: {at}', { n: gHealth.count, at: new Date(gHealth.checkedAt).toLocaleTimeString() })}
           {gHealth.ok && <button className="ml-2 font-bold text-brand underline" onClick={() => nav('/live/board')}>{tt('Live board dekho')}</button>}
         </p>
+      )}
+
+      {gCalls.length > 0 && (
+        <div className="rounded-2xl border border-warn/40 bg-warn/10 px-3 py-2">
+          <p className="text-[11px] font-extrabold text-warn">{tt('Guest ki pukaar — waiter bulao')}</p>
+          <div className="mt-1.5 space-y-1.5">
+            {gCalls.map((c) => (
+              <div key={c.id} className="flex items-center gap-2 text-[12px] text-ink">
+                <span className="font-bold">
+                  {c.kind === 'water' ? tt('Paani lao') : c.kind === 'bill' ? tt('Bill lao') : tt('Waiter bulao')}
+                </span>
+                <span className="text-ink2">
+                  {c.tableLabel ? tf('Table {table}', { table: c.tableLabel }) : ''}
+                  {c.orderNo ? ` · ${c.orderNo}` : ''} · {new Date(c.ts).toLocaleTimeString()}
+                </span>
+                <button className="btn-primary ml-auto px-2.5 py-1 text-[11px]" onClick={() => doneCall(c)}>{tt('Ho gaya')}</button>
+              </div>
+            ))}
+          </div>
+        </div>
       )}
 
       {liveOpen.length > 0 && (
