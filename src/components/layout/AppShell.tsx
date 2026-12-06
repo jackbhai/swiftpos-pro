@@ -648,7 +648,7 @@ function SidebarFooter({ onOpenPwaModal }: { onOpenPwaModal: () => void }) {
       </button>
 
       <div className="flex items-center justify-between px-1 text-[10px] text-ink3 font-mono">
-        <span>SwiftPOS Pro v14.0</span>
+        <span>SwiftPOS Pro v15.0</span>
         <span className="text-ok font-bold">● {tt('Production')}</span>
       </div>
     </div>
