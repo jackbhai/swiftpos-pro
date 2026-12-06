@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { Menu, Search, Calculator as CalcIcon, Sun, Moon, MoonStar, Sunset, Wifi, WifiOff, X, ShoppingCart, Lock, Download, RefreshCw, Cloud, Volume2, VolumeX, Smartphone } from 'lucide-react';
+import { Menu, Search, Calculator as CalcIcon, Sun, Moon, MoonStar, Sunset, Wifi, WifiOff, X, ShoppingCart, Lock, Download, RefreshCw, Cloud, Volume2, VolumeX, Smartphone, Star, ChevronDown } from 'lucide-react';
 import { NAV, BOTTOM_NAV, visibleNav, routeAllowed, LIVE_NAV } from './nav';
 import { TradeIcon, ShopLogo } from '@/components/icons';
 import { isCloudConnected } from '@/lib/cloud/status';
@@ -596,39 +596,104 @@ function NavList() {
   const nav = liveOn ? [...baseNav, ...LIVE_NAV.filter((n) => !enforceRolesNav || !staff || roleCanRoute(staff.role, n.path))] : baseNav;
   const groups = Array.from(new Set(nav.map((n) => n.group)));
 
+  const [pinned, setPinned] = useState<string[]>(() => {
+    try { return JSON.parse(localStorage.getItem('swiftpos-pinned-nav') || '[]'); } catch { return []; }
+  });
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  const togglePin = (path: string) => {
+    setPinned((prev) => {
+      const next = prev.includes(path) ? prev.filter((p) => p !== path) : [...prev, path].slice(-8);
+      try { localStorage.setItem('swiftpos-pinned-nav', JSON.stringify(next)); } catch { /* ignore */ }
+      return next;
+    });
+  };
+  const pinnedItems = nav.filter((n) => pinned.includes(n.path));
+
   return (
-    <div className="flex-1 space-y-4 px-2.5 py-3">
-      {groups.map((g) => (
-        <div key={g}>
-          <p className="px-2.5 pb-1 text-[10px] font-extrabold uppercase tracking-widest text-ink3">{tt(g)}</p>
+    <div className="flex-1 space-y-3 px-2.5 py-3">
+      {pinnedItems.length > 0 && (
+        <div>
+          <p className="px-2.5 pb-1 text-[10px] font-extrabold uppercase tracking-widest text-brand">{tt('Favorites')}</p>
           <div className="space-y-0.5">
-            {nav
-              .filter((n) => n.group === g)
-              .map((n) => {
-                const Icon = n.icon;
-                return (
+            {pinnedItems.map((n) => {
+              const Icon = n.icon;
+              return (
+                <div key={'pin-' + n.path} className="group flex items-center gap-1">
                   <NavLink
-                    key={n.path}
                     to={n.path}
                     end={n.path === '/'}
                     onClick={() => { clickSound(); buzz('light'); }}
                     className={({ isActive }) =>
                       cx(
-                        'flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-xs font-bold transition-all duration-150',
-                        isActive
-                          ? 'bg-brand/15 text-brand border border-brand/40 shadow-sm'
-                          : 'text-ink2 hover:bg-surface2 hover:text-ink',
+                        'flex flex-1 items-center gap-2.5 rounded-xl px-2.5 py-2 text-xs font-bold transition-all duration-150',
+                        isActive ? 'bg-brand/15 text-brand border border-brand/40 shadow-sm' : 'text-ink2 hover:bg-surface2 hover:text-ink',
                       )
                     }
                   >
                     <Icon size={16} />
-                    <span>{tt(n.label)}</span>
+                    <span className="truncate">{tt(n.label)}</span>
                   </NavLink>
-                );
-              })}
+                  <button type="button" onClick={() => togglePin(n.path)} className="rounded-lg p-1 text-warn opacity-70 hover:opacity-100" title={tt('Remove')}>
+                    <Star size={12} className="fill-warn" />
+                  </button>
+                </div>
+              );
+            })}
           </div>
         </div>
-      ))}
+      )}
+      {groups.map((g) => {
+        const isClosed = !!collapsed[g];
+        return (
+          <div key={g}>
+            <button
+              type="button"
+              onClick={() => setCollapsed((c) => ({ ...c, [g]: !c[g] }))}
+              className="flex w-full items-center justify-between px-2.5 pb-1 text-[10px] font-extrabold uppercase tracking-widest text-ink3 hover:text-ink2"
+            >
+              <span>{tt(g)}</span>
+              <ChevronDown size={12} className={cx('transition-transform duration-150', isClosed && '-rotate-90')} />
+            </button>
+            {!isClosed && (
+              <div className="space-y-0.5">
+                {nav
+                  .filter((n) => n.group === g)
+                  .map((n) => {
+                    const Icon = n.icon;
+                    const isPinned = pinned.includes(n.path);
+                    return (
+                      <div key={n.path} className="group flex items-center gap-1">
+                        <NavLink
+                          to={n.path}
+                          end={n.path === '/'}
+                          onClick={() => { clickSound(); buzz('light'); }}
+                          className={({ isActive }) =>
+                            cx(
+                              'flex flex-1 items-center gap-2.5 rounded-xl px-2.5 py-2 text-xs font-bold transition-all duration-150',
+                              isActive
+                                ? 'bg-brand/15 text-brand border border-brand/40 shadow-sm'
+                                : 'text-ink2 hover:bg-surface2 hover:text-ink',
+                            )
+                          }
+                        >
+                          <Icon size={16} />
+                          <span className="truncate">{tt(n.label)}</span>
+                        </NavLink>
+                        <button
+                          type="button"
+                          onClick={() => togglePin(n.path)}
+                          className={cx('rounded-lg p-1 transition', isPinned ? 'text-warn opacity-90' : 'text-ink3 opacity-0 group-hover:opacity-60 hover:!opacity-100')}
+                        >
+                          <Star size={12} className={isPinned ? 'fill-warn' : ''} />
+                        </button>
+                      </div>
+                    );
+                  })}
+              </div>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }

@@ -58,7 +58,7 @@ export const ProductRow = memo(function ProductRow({
         <div className="flex items-center gap-1.5">
           <span className="truncate text-xs sm:text-sm font-bold text-ink">{p.name}</span>
           {inCartQty > 0 && (
-            <span className="shrink-0 rounded-md bg-brand px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-black">
+            <span className="animate-pop shrink-0 rounded-md bg-brand px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-black shadow-sm">
               ×{inCartQty}
             </span>
           )}
@@ -130,12 +130,12 @@ export const ProductCard = memo(function ProductCard({
         onLong?.(p);
       }}
       className={cx(
-        'group relative flex h-full w-full flex-col justify-between overflow-hidden rounded-2xl border p-2.5 text-left transition-all duration-150 active:scale-[.96]',
+        'group relative flex h-full w-full flex-col justify-between overflow-hidden rounded-2xl border p-2.5 text-left transition-[transform,border-color,background-color,box-shadow] duration-200 ease-out active:scale-[.96]',
         st === 'out'
           ? 'border-bad/30 bg-surface/40 opacity-55'
           : inCartQty > 0
-          ? 'border-brand/60 bg-brand/[0.05] hover:border-brand hover:bg-surface2/90 hover:shadow-glow'
-          : 'border-line bg-surface/85 hover:border-brand/70 hover:bg-surface2/90 hover:shadow-glow',
+          ? 'border-brand/60 bg-brand/[0.05] hover:-translate-y-0.5 hover:border-brand hover:bg-surface2/90 hover:shadow-glow'
+          : 'border-line bg-surface/85 hover:-translate-y-0.5 hover:border-brand/70 hover:bg-surface2/90 hover:shadow-glow',
       )}
     >
       {/* Top Header Badge Row */}
@@ -152,7 +152,7 @@ export const ProductCard = memo(function ProductCard({
 
         <div className="flex items-center gap-1">
           {inCartQty > 0 && (
-            <span className="rounded-md bg-brand px-1.5 py-0.5 font-mono text-[9px] font-extrabold text-black leading-none">
+            <span className="animate-pop rounded-md bg-brand px-1.5 py-0.5 font-mono text-[9px] font-extrabold text-black leading-none shadow-sm">
               ×{inCartQty}
             </span>
           )}
@@ -168,7 +168,7 @@ export const ProductCard = memo(function ProductCard({
 
       {/* Image or Icon Container (fixed height) */}
       {s.showImages && (
-        <div className="my-1 flex h-14 sm:h-16 w-full items-center justify-center overflow-hidden rounded-xl bg-surface2/40 shrink-0">
+        <div className="my-1 flex h-14 sm:h-16 w-full items-center justify-center overflow-hidden rounded-xl bg-surface2/40 shrink-0 transition-transform duration-200 group-hover:scale-[1.03]">
           <ProductImage src={p.image} alt={p.name} emojiClassName="text-3xl" />
         </div>
       )}

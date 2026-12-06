@@ -550,7 +550,7 @@ function AppearanceTab() {
       <div>
         <p className="label">{tt('Accent colour')}</p>
         <div className="flex flex-wrap gap-2">
-          {(['cyan', 'mint', 'violet', 'amber', 'rose', 'lime'] as const).map((a) => (
+          {(['cyan', 'mint', 'violet', 'amber', 'rose', 'lime', 'orange', 'purple'] as const).map((a) => (
             <button key={a} onClick={() => s.set({ accent: a })} className={cx('chip capitalize', s.accent === a && 'chip-on')}>{a}</button>
           ))}
         </div>
@@ -562,6 +562,21 @@ function AppearanceTab() {
             <button key={d} onClick={() => s.set({ density: d })} className={cx('chip capitalize', s.density === d && 'chip-on')}>{d}</button>
           ))}
         </div>
+      </div>
+      <div>
+        <div className="flex items-center justify-between">
+          <p className="label">{tt('Font size')}</p>
+          <span className="font-mono text-xs font-bold text-brand">{Math.round((s.fontScale || 1) * 100)}%</span>
+        </div>
+        <input
+          type="range"
+          min="0.85"
+          max="1.2"
+          step="0.05"
+          value={s.fontScale ?? 1}
+          onChange={(e) => s.set({ fontScale: parseFloat(e.target.value) })}
+          className="w-full accent-brand"
+        />
       </div>
       <Toggle checked={s.animations} onChange={(v) => s.set({ animations: v })} label={tt('Interface animations')} />
     </Card>
@@ -577,7 +592,7 @@ function AboutTab() {
     <div className="space-y-3">
     <UpdateCard />
     <Card className="space-y-3">
-      <SectionTitle title="SwiftPOS Pro v7.1" sub={tt('Offline-first point of sale for any business')} right={<Info size={16} className="text-ink3" />} />
+      <SectionTitle title="SwiftPOS Pro v15.0" sub={tt('Offline-first point of sale for any business')} right={<Info size={16} className="text-ink3" />} />
       <div className="grid gap-2 sm:grid-cols-3">
         {[['Shop profile', profile.label], ['Theme', s.theme], ['Templates', tt('21 built-in + custom')],
           ['Storage', 'IndexedDB (offline)'], ['Stack', 'React · TS · Vite · Dexie'], ['Licence', 'MIT']].map(([k, v]) => (

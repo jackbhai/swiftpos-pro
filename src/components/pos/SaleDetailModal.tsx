@@ -9,6 +9,7 @@ import { useSession } from '@/store/session';
 import { permsFor } from '@/lib/roles';
 import { useT, tf } from '@/lib/i18n';
 import { refundSale, voidSale } from '@/lib/sale';
+import { verifyPin } from '@/lib/pin';
 import { khataLinesForSale } from '@/lib/khata';
 import { sectionLang } from '@/lib/billLang';
 import { toast } from '@/store/ui';
@@ -35,6 +36,8 @@ export default function SaleDetailModal({ sale, onClose }: { sale: Sale | null; 
   const [receiptView, setReceiptView] = useState<{ sale: Sale; tpl: string } | null>(null);
   const [refund, setRefund] = useState<Sale | null>(null);
   const [voiding, setVoiding] = useState<Sale | null>(null);
+  const [pinAsk, setPinAsk] = useState<{ kind: 'refund' | 'void'; sale: Sale } | null>(null);
+  const [pinVal, setPinVal] = useState('');
   // L7 — kam-istemal wale actions (A4/Refund/Void) "View more" ke peeche;
   // har bill khulne par band se shuru (saaf UI, owner ki shart).
   const [more, setMore] = useState(false);
@@ -58,12 +61,20 @@ export default function SaleDetailModal({ sale, onClose }: { sale: Sale | null; 
             <div className="flex flex-wrap gap-2">
               <button className="btn-soft flex-1" onClick={() => setReceiptView({ sale, tpl: s.a4Template })}><Printer size={15} /> A4</button>
               {sale.status === 'completed' && (
-                <button className="btn-ghost flex-1 text-warn" onClick={() => { if (!canRefund) { toast('Refund ki ijazat is role ko nahi hai', 'warn'); return; } setRefund(sale); }}>
+                <button className="btn-ghost flex-1 text-warn" onClick={() => {
+                  if (!canRefund) { toast('Refund ki ijazat is role ko nahi hai', 'warn'); return; }
+                  if (s.requirePin && s.appLockPin) { setPinVal(''); setPinAsk({ kind: 'refund', sale }); return; }
+                  setRefund(sale);
+                }}>
                   <RotateCcw size={15} /> {tt('Refund')}
                 </button>
               )}
               {sale.status === 'completed' && (
-                <button className="btn-ghost flex-1 text-bad" onClick={() => { if (!canRefund) { toast('Sale void ki ijazat is role ko nahi hai', 'warn'); return; } setVoiding(sale); }}>
+                <button className="btn-ghost flex-1 text-bad" onClick={() => {
+                  if (!canRefund) { toast('Sale void ki ijazat is role ko nahi hai', 'warn'); return; }
+                  if (s.requirePin && s.appLockPin) { setPinVal(''); setPinAsk({ kind: 'void', sale }); return; }
+                  setVoiding(sale);
+                }}>
                   <Trash2 size={15} /> Void
                 </button>
               )}
@@ -126,6 +137,33 @@ export default function SaleDetailModal({ sale, onClose }: { sale: Sale | null; 
         autoPreview doneLabel={tt('Close')} onClose={() => setReceiptView(null)} />
       <RefundModal sale={refund} onClose={() => setRefund(null)} />
       {voiding && <VoidModal key={voiding.id} sale={voiding} onClose={() => { setVoiding(null); onClose(); }} />}
+      {pinAsk && (
+        <Modal open onClose={() => setPinAsk(null)} title={tt('Enter your PIN to unlock')}
+          footer={
+            <button className="btn-primary w-full py-2.5" onClick={() => {
+              if (!verifyPin(pinVal, s.appLockPin).ok) return toast(tt('Wrong PIN'), 'err');
+              const target = pinAsk;
+              setPinAsk(null);
+              if (target.kind === 'refund') setRefund(target.sale);
+              else setVoiding(target.sale);
+            }}>{tt('Continue')}</button>
+          }>
+          <Field label={tt('Enter your PIN to unlock')}>
+            <Input type="password" inputMode="numeric" maxLength={6} autoFocus value={pinVal}
+              onChange={(e) => setPinVal(e.target.value.replace(/\D/g, ''))}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  if (!verifyPin(pinVal, s.appLockPin).ok) return toast(tt('Wrong PIN'), 'err');
+                  const target = pinAsk;
+                  setPinAsk(null);
+                  if (target.kind === 'refund') setRefund(target.sale);
+                  else setVoiding(target.sale);
+                }
+              }}
+              placeholder="••••" />
+          </Field>
+        </Modal>
+      )}
     </>
   );
 }

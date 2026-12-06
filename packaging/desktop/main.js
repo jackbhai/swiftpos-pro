@@ -1,23 +1,20 @@
 'use strict';
 /**
- * SwiftPOS Pro — Windows desktop shell (Electron).
+ * SwiftPOS Pro — Full Desktop Software (Windows / macOS / Linux Electron).
  *
- * Web app ko file:// par nahi chalata: ek chhota localhost static server
- * (zero-dependency) app/ folder serve karta hai — isse fetch, service
- * worker aur saare relative paths bilkul website jaise chalte hain.
- * Data browser profile (IndexedDB) me rehta hai, bilkul PWA ki tarah.
- *
- * Auto-update: electron-updater GitHub Releases (jackbhai/swiftpos-pro)
- * se check karta hai — naya release ho to download karke user ko
- * "Restart karke update karo" puchta hai.
+ * Key guarantees:
+ * - Deterministic local port (47890..47899) so IndexedDB/localStorage origin NEVER changes across restarts.
+ * - Single-instance lock, System Tray, Multi-Monitor Customer Display (/#/display),
+ *   Silent Native Thermal Printing, and local Documents/SwiftPOS-Backups export.
  */
-const { app, BrowserWindow, dialog, shell } = require('electron');
+const { app, BrowserWindow, dialog, shell, ipcMain, Tray, Menu, screen, nativeImage } = require('electron');
 const { autoUpdater } = require('electron-updater');
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
 
 const APP_DIR = path.join(__dirname, 'app');
+const BASE_PORT = 47890;
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json',
@@ -26,10 +23,15 @@ const MIME = {
   '.md': 'text/markdown; charset=utf-8', '.txt': 'text/plain; charset=utf-8',
 };
 
-function startStaticServer() {
-  return new Promise((resolve) => {
+let serverPort = BASE_PORT;
+let win = null;
+let displayWin = null;
+let tray = null;
+
+function startStaticServer(port = BASE_PORT) {
+  return new Promise((resolve, reject) => {
     const server = http.createServer((req, res) => {
-      const url = new URL(req.url, 'http://x');
+      const url = new URL(req.url, 'http://127.0.0.1');
       let rel = decodeURIComponent(url.pathname).replace(/^\/+/, '') || 'index.html';
       let file = path.normalize(path.join(APP_DIR, rel));
       if (!file.startsWith(APP_DIR)) { res.writeHead(403); return res.end(); }
@@ -44,39 +46,158 @@ function startStaticServer() {
       res.writeHead(200, headers);
       fs.createReadStream(file).pipe(res);
     });
-    server.listen(0, '127.0.0.1', () => resolve(server.address().port));
+    server.once('error', (err) => {
+      if (err.code === 'EADDRINUSE' && port < BASE_PORT + 9) {
+        resolve(startStaticServer(port + 1));
+      } else {
+        reject(err);
+      }
+    });
+    server.listen(port, '127.0.0.1', () => {
+      serverPort = port;
+      resolve(port);
+    });
   });
 }
 
-let win;
+function openCustomerDisplay() {
+  if (displayWin && !displayWin.isDestroyed()) {
+    displayWin.focus();
+    return;
+  }
+  const displays = screen.getAllDisplays();
+  const primary = screen.getPrimaryDisplay();
+  const ext = displays.find((d) => d.id !== primary.id);
+  displayWin = new BrowserWindow({
+    x: ext ? ext.bounds.x + 20 : undefined,
+    y: ext ? ext.bounds.y + 20 : undefined,
+    width: ext ? Math.min(1024, ext.bounds.width) : 960,
+    height: ext ? Math.min(720, ext.bounds.height) : 640,
+    fullscreen: !!ext,
+    title: 'SwiftPOS Pro — Customer Display',
+    autoHideMenuBar: true,
+    icon: path.join(__dirname, 'build', 'icon.png'),
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+    },
+  });
+  displayWin.loadURL(`http://127.0.0.1:${serverPort}/#/display`);
+  displayWin.on('closed', () => { displayWin = null; });
+}
+
+function setupTray() {
+  try {
+    const iconPath = path.join(__dirname, 'build', 'icon.png');
+    const img = nativeImage.createFromPath(iconPath).resize({ width: 16, height: 16 });
+    tray = new Tray(img);
+    tray.setToolTip('SwiftPOS Pro');
+    tray.setContextMenu(Menu.buildFromTemplate([
+      { label: 'Open SwiftPOS Pro', click: () => { if (win) { win.show(); win.focus(); } } },
+      { label: 'Customer Display (2nd Screen)', click: () => openCustomerDisplay() },
+      { type: 'separator' },
+      { label: 'Quit', click: () => { app.isQuitting = true; app.quit(); } },
+    ]));
+    tray.on('double-click', () => { if (win) { win.show(); win.focus(); } });
+  } catch { /* tray optional on headless/unsupported DEs */ }
+}
+
+function registerIpc() {
+  ipcMain.handle('swiftpos:open-display', () => {
+    openCustomerDisplay();
+    return { ok: true };
+  });
+
+  ipcMain.handle('swiftpos:get-printers', async () => {
+    if (!win || win.isDestroyed()) return [];
+    return await win.webContents.getPrintersAsync();
+  });
+
+  ipcMain.handle('swiftpos:save-backup', async (_ev, { filename, json }) => {
+    try {
+      const dir = path.join(app.getPath('documents'), 'SwiftPOS-Backups');
+      fs.mkdirSync(dir, { recursive: true });
+      const safeName = path.basename(filename || `swiftpos-backup-${Date.now()}.json`);
+      const fullPath = path.join(dir, safeName);
+      fs.writeFileSync(fullPath, String(json), 'utf8');
+      return { ok: true, path: fullPath };
+    } catch (e) {
+      return { ok: false, error: String(e?.message || e) };
+    }
+  });
+
+  ipcMain.handle('swiftpos:print-html', async (_ev, { html, silent }) => {
+    const pWin = new BrowserWindow({
+      show: false,
+      webPreferences: { contextIsolation: true, nodeIntegration: false },
+    });
+    try {
+      await pWin.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(String(html || '')));
+      return await new Promise((resolve) => {
+        pWin.webContents.print({ silent: !!silent, printBackground: true }, (success, failureReason) => {
+          pWin.close();
+          resolve(success ? { ok: true } : { ok: false, error: failureReason || 'Print failed' });
+        });
+      });
+    } catch (e) {
+      if (!pWin.isDestroyed()) pWin.close();
+      return { ok: false, error: String(e?.message || e) };
+    }
+  });
+}
+
 async function createWindow() {
   const port = await startStaticServer();
   win = new BrowserWindow({
-    width: 1280, height: 800, minWidth: 1024, minHeight: 640,
+    width: 1320, height: 840, minWidth: 1024, minHeight: 640,
     title: 'SwiftPOS Pro', autoHideMenuBar: true,
     icon: path.join(__dirname, 'build', 'icon.png'),
-    webPreferences: { contextIsolation: true, nodeIntegration: false },
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+    },
   });
-  // Bahar ke links (WhatsApp, payment…) default browser me khulein
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:\/\/(?!127\.0\.0\.1)/.test(url)) { shell.openExternal(url); return { action: 'deny' }; }
     return { action: 'allow' };
   });
   win.loadURL(`http://127.0.0.1:${port}/`);
+  win.on('closed', () => {
+    win = null;
+    if (displayWin && !displayWin.isDestroyed()) displayWin.close();
+  });
 }
 
-app.whenReady().then(() => {
-  createWindow();
-  if (app.isPackaged) {
-    autoUpdater.autoDownload = true;
-    autoUpdater.on('update-downloaded', async () => {
-      const { response } = await dialog.showMessageBox(win, {
-        type: 'info', buttons: ['Abhi restart karke update', 'Baad me'],
-        title: 'SwiftPOS Pro Update', message: 'Naya version download ho gaya hai. Abhi lagana hai?',
+const gotLock = app.requestSingleInstanceLock();
+if (!gotLock) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    if (win) {
+      if (win.isMinimized()) win.restore();
+      win.show();
+      win.focus();
+    }
+  });
+  app.whenReady().then(() => {
+    registerIpc();
+    createWindow();
+    setupTray();
+    if (app.isPackaged) {
+      autoUpdater.autoDownload = true;
+      autoUpdater.on('update-downloaded', async () => {
+        const { response } = await dialog.showMessageBox(win, {
+          type: 'info', buttons: ['Restart & Update', 'Later'],
+          title: 'SwiftPOS Pro Update', message: 'A new version is ready. Restart now to apply?',
+        });
+        if (response === 0) autoUpdater.quitAndInstall();
       });
-      if (response === 0) autoUpdater.quitAndInstall();
-    });
-    autoUpdater.checkForUpdates().catch(() => { /* offline — koi baat nahi */ });
-  }
-});
-app.on('window-all-closed', () => app.quit());
+      autoUpdater.checkForUpdates().catch(() => { /* offline */ });
+    }
+  });
+  app.on('window-all-closed', () => {
+    if (process.platform !== 'darwin' || app.isQuitting) app.quit();
+  });
+}

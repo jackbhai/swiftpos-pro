@@ -2,6 +2,7 @@ import { db } from '@/db/db';
 import { download } from './csv';
 import { useSettings } from '@/store/settings';
 import { INTEGRATIONS, stripSecrets } from '@/lib/integrations';
+import { saveDesktopBackup } from './nativeBridge';
 
 /* Backup ki suchi DB ke ASAL schema se nikalti hai (db.tables) —
  * haath se likhi suchi hamesha peeche reh jati thi: customerNotes,
@@ -29,7 +30,10 @@ export async function exportBackupData() { return collect(); }
 
 export async function exportBackup() {
   const data = await collect();
-  download(`swiftpos-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(data), 'application/json');
+  const filename = `swiftpos-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  const json = JSON.stringify(data);
+  void saveDesktopBackup(filename, json);
+  download(filename, json, 'application/json');
   useSettings.getState().set({ lastBackup: Date.now() });
   return data;
 }

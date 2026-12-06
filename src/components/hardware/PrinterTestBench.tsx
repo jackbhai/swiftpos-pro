@@ -7,6 +7,7 @@ import { useSettings } from '@/store/settings';
 import { dt } from '@/lib/format';
 import { toast } from '@/store/ui';
 import { clickSound, successSound, buzz } from '@/lib/sound';
+import PrintQueueCard from './PrintQueueCard';
 
 export default function PrinterTestBench() {
   const tt = useT();
@@ -139,6 +140,8 @@ export default function PrinterTestBench() {
         sub={tt('Test 58mm, 80mm thermal receipts, A4 GST invoices, and cash drawer kick signals')}
         right={<Badge tone="brand">{tt('Hardware Ready')}</Badge>}
       />
+
+      <PrintQueueCard />
 
       <div className="grid gap-4 lg:grid-cols-2">
         {/* Test Controls Card */}

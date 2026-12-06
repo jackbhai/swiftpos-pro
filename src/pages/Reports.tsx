@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import {
   BarChart, Bar, LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend,
 } from 'recharts';
@@ -21,6 +21,8 @@ import { printHTML } from '@/lib/receipt';
 import { useChartTheme, tooltipStyle } from '@/lib/chartColors';
 import { ABCReport, MixReport, BasketReport, ForecastReport } from '@/components/reports/Advanced';
 import { deadStock } from '@/lib/abc';
+import { db } from '@/db/db';
+import { toast } from '@/store/ui';
 import { useT, tf, t } from '@/lib/i18n';
 
 const TABS = [
@@ -320,9 +322,21 @@ export default function Reports() {
             </div>
             {deadR.items.length === 0
               ? <Empty title={tt('Koi dead stock nahi')} sub={tf('Pichhle {days} din me har stocked item kam se kam ek baar bika hai. Badhai!', { days: deadDays })} />
-              : <Table head={[tt('Product'), tt('Stock'), tt('Cost'), tt('Fasa paisa'), tt('Aakhri bikri')]} rows={deadR.items.slice(0, 100).map((i) => [
+              : <Table head={[tt('Product'), tt('Stock'), tt('Cost'), tt('Fasa paisa'), tt('Aakhri bikri'), tt('Action')]} rows={deadR.items.slice(0, 100).map((i) => [
                   i.product.name, `${i.product.stock} ${i.product.unit}`, money(i.product.cost, s.currency), money(i.stuckValue, s.currency),
                   i.lastSoldTs ? dt(i.lastSoldTs) : tt('Kabhi nahi'),
+                  <button
+                    key={i.product.id}
+                    type="button"
+                    className="chip py-1 text-[11px] text-brand hover:border-brand"
+                    onClick={async () => {
+                      const nextPrice = Math.max(1, +(i.product.price * 0.8).toFixed(2));
+                      await db.products.update(i.product.id, { price: nextPrice, updatedAt: Date.now() });
+                      toast(`${i.product.name} → ${money(nextPrice, s.currency)} (-20%)`);
+                    }}
+                  >
+                    {tt('Clearance -20%')}
+                  </button>,
                 ])} />}
           </Card>
         </>
@@ -440,7 +454,7 @@ export default function Reports() {
   );
 }
 
-function Table({ head, rows }: { head: string[]; rows: (string | number)[][] }) {
+function Table({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
   if (!rows.length) return <Empty title={t('No data for this period')} />;
   return (
     <div className="overflow-x-auto">

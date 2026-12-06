@@ -8,6 +8,7 @@ import { getSystem } from './systems';
 import { useSettings } from '@/store/settings';
 import { khataLinesForSale } from './khata';
 import { sectionLang, billLabels, waGreeting, voidLine } from './billLang';
+import { isDesktopApp, nativePrintHTML } from './nativeBridge';
 
 export { TEMPLATES } from './templates';
 
@@ -86,6 +87,16 @@ export function printHTML(html: string, copies = 1) {
   const doc = copies > 1
     ? html.replace('</body>', Array.from({ length: copies - 1 }, () => '<div style="page-break-before:always"></div>').join('') + '</body>')
     : html;
+  if (isDesktopApp()) {
+    nativePrintHTML(doc, true).then((ok) => {
+      if (!ok) fallbackBrowserPrint(doc);
+    });
+    return;
+  }
+  fallbackBrowserPrint(doc);
+}
+
+function fallbackBrowserPrint(doc: string) {
   const f = document.createElement('iframe');
   f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
   document.body.appendChild(f);

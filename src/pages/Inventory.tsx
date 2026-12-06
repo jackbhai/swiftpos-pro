@@ -248,6 +248,12 @@ export default function Inventory() {
                 onCheck={(v: boolean) => setSelected((prev) => { const n = new Set(prev); v ? n.add(p.id) : n.delete(p.id); return n; })}
                 onEdit={() => setEdit(p)} onAdjust={() => setAdjust(p)}
                 onFav={() => db.products.update(p.id, { favorite: !p.favorite })}
+                onQuickDelta={async (d: number) => {
+                  const next = Math.max(0, +(p.stock + d).toFixed(3));
+                  if (next === p.stock) return;
+                  await db.products.update(p.id, { stock: next, updatedAt: Date.now() });
+                  await addStockLog(p.id, p.name, 'adjust', next - p.stock, p.stock, next, 'quick');
+                }}
                 onDelete={async () => {
                   const backup = await db.products.get(p.id);
                   await db.products.delete(p.id);
@@ -743,7 +749,7 @@ function AdjustModal({ product, onClose }: { product: Product | null; onClose: (
   );
 }
 
-function InvRow({ p, brandText, currency, expiryDays, hideCost, checked, onCheck, onEdit, onAdjust, onFav, onDelete }: any) {
+function InvRow({ p, brandText, currency, expiryDays, hideCost, checked, onCheck, onEdit, onAdjust, onFav, onQuickDelta, onDelete }: any) {
   const tt = useT();
   const st = stockState(p); const ex = expiryState(p, expiryDays);
   const margin = p.price > 0 ? ((p.price - p.cost) / p.price) * 100 : 0;
@@ -763,7 +769,15 @@ function InvRow({ p, brandText, currency, expiryDays, hideCost, checked, onCheck
       {!hideCost && <span className="hidden w-16 shrink-0 text-right font-mono text-xs text-ink3 lg:block">{money(p.cost, currency)}</span>}
       <span className="w-20 shrink-0 text-right font-mono text-sm text-ink">{money(p.price, currency)}</span>
       {!hideCost && <span className={cx('hidden w-12 shrink-0 text-right font-mono text-xs lg:block', margin < 10 ? 'text-bad' : margin < 25 ? 'text-warn' : 'text-ok')}>{margin.toFixed(0)}%</span>}
-      <button onClick={onAdjust} className={cx('w-20 shrink-0 text-right font-mono text-sm font-bold', st === 'out' ? 'text-bad' : st === 'low' ? 'text-warn' : 'text-ink')}>{p.stock} {p.unit}</button>
+      <div className="flex shrink-0 items-center gap-1">
+        {p.trackStock && (
+          <button type="button" onClick={() => onQuickDelta(-1)} className="hidden h-6 w-6 place-items-center rounded-md border border-line text-xs font-bold text-ink3 hover:border-brand hover:text-ink sm:grid">−</button>
+        )}
+        <button onClick={onAdjust} className={cx('w-16 shrink-0 text-center font-mono text-sm font-bold', st === 'out' ? 'text-bad' : st === 'low' ? 'text-warn' : 'text-ink')}>{p.stock} {p.unit}</button>
+        {p.trackStock && (
+          <button type="button" onClick={() => onQuickDelta(1)} className="hidden h-6 w-6 place-items-center rounded-md border border-line text-xs font-bold text-ink3 hover:border-brand hover:text-ink sm:grid">+</button>
+        )}
+      </div>
       <button className="shrink-0 rounded-lg p-1.5 text-ink3 hover:text-brand" onClick={onEdit}><Pencil size={14} /></button>
       <button className="shrink-0 rounded-lg p-1.5 text-ink3 hover:text-bad" onClick={onDelete}><Trash2 size={14} /></button>
     </div>

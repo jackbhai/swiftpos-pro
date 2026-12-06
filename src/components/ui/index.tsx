@@ -48,12 +48,17 @@ export const SectionTitle: React.FC<{ title: string; sub?: string; right?: React
 );
 
 export const Stat: React.FC<{ label: string; value: React.ReactNode; sub?: React.ReactNode; icon?: React.ReactNode; tone?: 'brand' | 'ok' | 'warn' | 'bad' }> = ({ label, value, sub, icon, tone = 'brand' }) => {
-  const tones = { brand: 'text-brand', ok: 'text-ok', warn: 'text-warn', bad: 'text-bad' } as const;
+  const tones = {
+    brand: 'text-brand bg-brand/10 border-brand/25',
+    ok: 'text-ok bg-ok/10 border-ok/25',
+    warn: 'text-warn bg-warn/10 border-warn/25',
+    bad: 'text-bad bg-bad/10 border-bad/25',
+  } as const;
   return (
     <div className="card card-hover p-3.5">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         <span className="text-[11px] font-semibold uppercase tracking-wider text-ink3">{label}</span>
-        <span className={cx('opacity-80', tones[tone])}>{icon}</span>
+        {icon && <span className={cx('grid h-7 w-7 shrink-0 place-items-center rounded-xl border', tones[tone])}>{icon}</span>}
       </div>
       <div className="mt-1.5 text-xl font-extrabold tracking-tight text-ink sm:text-2xl">{value}</div>
       {sub && <div className="mt-0.5 text-[11px] text-ink3">{sub}</div>}
@@ -171,7 +176,7 @@ SearchBar.displayName = 'SearchBar';
 
 export const Empty: React.FC<{ title: string; sub?: string; action?: React.ReactNode; icon?: React.ReactNode }> = ({ title, sub, action, icon }) => (
   <div className="flex flex-col items-center justify-center gap-2 py-14 text-center">
-    <div className="rounded-2xl border border-line bg-surface2 p-4 text-ink3">{icon ?? <Inbox size={26} />}</div>
+    <div className="menu-float rounded-2xl border border-line bg-surface2 p-4 text-ink3 shadow-card">{icon ?? <Inbox size={26} />}</div>
     <p className="text-sm font-bold text-ink">{title}</p>
     {sub && <p className="max-w-xs text-xs text-ink3">{sub}</p>}
     {action}

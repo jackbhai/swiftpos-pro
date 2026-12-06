@@ -23,6 +23,7 @@ import CustomerPicker from '@/components/pos/CustomerPicker';
 import SystemFields from '@/components/pos/SystemFields';
 import { useBillMeta } from '@/store/billMeta';
 import Scanner from '@/components/pos/Scanner';
+import VoiceCartButton from '@/components/pos/VoiceCartButton';
 import SaleDetailModal from '@/components/pos/SaleDetailModal';
 import WeightPicker from '@/components/pos/WeightPicker';
 import { needsWeightPopup, weightPresets } from '@/lib/weight';
@@ -84,6 +85,7 @@ export default function POS() {
   // L7 — bill ke kam-istemal chips (Charges/Note/Exchange/Clear) "View more"
   // ke peeche; roz ke Discount + Hold upar hi rehte hain (owner ki shart).
   const [moreChips, setMoreChips] = useState(false);
+  const [breakdownOpen, setBreakdownOpen] = useState(false);
   const [holdOpen, setHoldOpen] = useState(false);
   const [kotOpenId, setKotOpenId] = useState<string | null>(null);
   const [splitSel, setSplitSel] = useState<Set<string>>(new Set());
@@ -202,6 +204,16 @@ export default function POS() {
     return m;
   }, [cart.lines]);
 
+  const upsellItems = useMemo(() => {
+    if (!cart.lines.length || !products.length) return [];
+    const inCart = new Set(cart.lines.map((l) => l.productId));
+    const cats = new Set(cart.lines.map((l) => products.find((p) => p.id === l.productId)?.category).filter(Boolean));
+    return products
+      .filter((p) => p.active && !inCart.has(p.id) && !p.soldOut && (!p.trackStock || p.stock > 0))
+      .sort((a, b) => (Number(b.favorite) - Number(a.favorite)) + (cats.has(a.category) ? 0 : 1) - (cats.has(b.category) ? 0 : 1))
+      .slice(0, 4);
+  }, [cart.lines, products]);
+
   const cols = vw >= 1536 ? 5 : vw >= 1280 ? 4 : vw >= 768 ? 4 : s.gridCols;
 
   /** Line-scope capture values that live on the product itself — pharmacy
@@ -247,7 +259,7 @@ export default function POS() {
       toast(tf('{name} — Out of Stock', { name: p.name }), 'err');
       return false;
     }
-    if (needsWeightPopup(system.id, profile.id, p.unit)) {
+    if (!s.oneTapAdd && needsWeightPopup(system.id, profile.id, p.unit)) {
       setWeigh(p);
       clickSound();
       return false;
@@ -648,6 +660,29 @@ export default function POS() {
               </span>
             ) : null}
           </button>
+          {cart.customerId && cart.lines.length === 0 && (
+            <button
+              type="button"
+              onClick={async () => {
+                const prev = (await db.sales.where('customerId').equals(cart.customerId!).reverse().toArray())
+                  .find((x) => x.status === 'completed' && x.lines?.length);
+                if (!prev) return toast(tt('No previous bill found'), 'info');
+                let added = 0;
+                for (const l of prev.lines) {
+                  const prod = products.find((p) => p.id === l.productId);
+                  if (prod) {
+                    const r = cart.add(prod, l.qty, l.variant, l.meta);
+                    if (r !== 'out') added++;
+                  }
+                }
+                toast(added ? tf('{count} items added', { count: added }) : tt('Items unavailable'), added ? 'ok' : 'warn');
+              }}
+              className="btn-soft px-2.5 py-2 text-[11px] shrink-0"
+              title={tt('Repeat last bill')}
+            >
+              {tt('Repeat')}
+            </button>
+          )}
           <button
             onClick={() => { clickSound(); setHoldOpen(true); }}
             className="btn-ghost relative px-3 text-xs"
@@ -946,37 +981,52 @@ export default function POS() {
           )}
         </div>
 
-        {/* Calculated Breakdown */}
+        {/* Calculated Breakdown (collapsible so cart items stay visible) */}
         <div className="space-y-1 text-xs">
-          <Row label={tt('Subtotal')} value={money(totals.subTotal, s.currency)} />
-          {totals.itemDiscount > 0 && (
-            <Row label={tt('Item discount')} value={'−' + money(totals.itemDiscount, s.currency)} tone="ok" />
-          )}
-          {totals.billDiscount > 0 && (
-            <Row label={tt('Bill discount')} value={'−' + money(totals.billDiscount, s.currency)} tone="ok" />
-          )}
-          {totals.couponValue > 0 && (
-            <Row
-              label={cart.coupon ? tf('Coupon {code}', { code: cart.coupon.code }) : tt('Points redeemed')}
-              value={'−' + money(totals.couponValue, s.currency)}
-              tone="ok"
-            />
-          )}
-          {totals.exchange > 0 && (
-            <Row
-              label={`${tt('Exchange')}${cart.exchange?.description ? ' · ' + cart.exchange.description : ' ' + tt('(old item)')}`}
-              value={'−' + money(totals.exchange, s.currency)}
-              tone="ok"
-            />
-          )}
-          {totals.serviceCharge > 0 && (
-            <Row label={tt('Service charge')} value={money(totals.serviceCharge, s.currency)} />
-          )}
-          {totals.packagingCharge > 0 && (
-            <Row label={tt('Packaging')} value={money(totals.packagingCharge, s.currency)} />
-          )}
-          {totals.deliveryCharge > 0 && (
-            <Row label={tt('Delivery')} value={money(totals.deliveryCharge, s.currency)} />
+          <button
+            type="button"
+            onClick={() => setBreakdownOpen((v) => !v)}
+            className="flex w-full items-center justify-between text-ink2 hover:text-ink"
+          >
+            <span className="flex items-center gap-1 font-semibold">
+              {tt('Subtotal')} · {money(totals.subTotal, s.currency)}
+              {totals.gstAmount > 0 && <span className="text-ink3">· {tt('Tax')} {money(totals.gstAmount, s.currency)}</span>}
+            </span>
+            <ChevronDown size={13} className={cx('text-ink3 transition-transform', breakdownOpen && 'rotate-180')} />
+          </button>
+          {breakdownOpen && (
+            <div className="space-y-1 pt-1">
+              <Row label={tt('Subtotal')} value={money(totals.subTotal, s.currency)} />
+              {totals.itemDiscount > 0 && (
+                <Row label={tt('Item discount')} value={'−' + money(totals.itemDiscount, s.currency)} tone="ok" />
+              )}
+              {totals.billDiscount > 0 && (
+                <Row label={tt('Bill discount')} value={'−' + money(totals.billDiscount, s.currency)} tone="ok" />
+              )}
+              {totals.couponValue > 0 && (
+                <Row
+                  label={cart.coupon ? tf('Coupon {code}', { code: cart.coupon.code }) : tt('Points redeemed')}
+                  value={'−' + money(totals.couponValue, s.currency)}
+                  tone="ok"
+                />
+              )}
+              {totals.exchange > 0 && (
+                <Row
+                  label={`${tt('Exchange')}${cart.exchange?.description ? ' · ' + cart.exchange.description : ' ' + tt('(old item)')}`}
+                  value={'−' + money(totals.exchange, s.currency)}
+                  tone="ok"
+                />
+              )}
+              {totals.serviceCharge > 0 && (
+                <Row label={tt('Service charge')} value={money(totals.serviceCharge, s.currency)} />
+              )}
+              {totals.packagingCharge > 0 && (
+                <Row label={tt('Packaging')} value={money(totals.packagingCharge, s.currency)} />
+              )}
+              {totals.deliveryCharge > 0 && (
+                <Row label={tt('Delivery')} value={money(totals.deliveryCharge, s.currency)} />
+              )}
+            </div>
           )}
           {totals.tip > 0 && <Row label={tt('Tip')} value={money(totals.tip, s.currency)} />}
           <Row
@@ -1073,6 +1123,12 @@ export default function POS() {
           >
             <ScanLine size={18} />
           </button>
+          <VoiceCartButton products={products} onAdd={(p, qty = 1) => {
+            if (qty === 1) { addProduct(p); return; }
+            const r = cart.add(p, qty);
+            if (r === 'out') return toast(tf('{name} — Out of Stock', { name: p.name }), 'err');
+            toast(tf('✓ {name} added — {qty} {unit} in cart', { name: p.name, qty, unit: p.unit }));
+          }} />
           <button
             onClick={() => { clickSound(); setBillScanOpen(true); }}
             className="btn-ghost px-3"
@@ -1168,10 +1224,31 @@ export default function POS() {
           ))}
         </div>
 
+        {/* Smart Upsell Strip */}
+        {upsellItems.length > 0 && (
+          <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5">
+            <span className="shrink-0 text-[10px] font-extrabold uppercase tracking-wider text-brand">{tt('Pairs well with')}:</span>
+            {upsellItems.map((u) => (
+              <button
+                key={u.id}
+                type="button"
+                onClick={() => addProduct(u)}
+                className="chip shrink-0 py-1 text-[11px] hover:border-brand"
+              >
+                + {u.name} · <span className="font-mono text-brand">{money(u.price, s.currency)}</span>
+              </button>
+            ))}
+          </div>
+        )}
+
         {/* Product Items Area */}
         <div className="flex-1 min-h-0">
           {catLoading ? (
-            <div className="grid h-64 place-items-center text-ink3">{tt('Loading catalogue…')}</div>
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4">
+              {Array.from({ length: 8 }).map((_, i) => (
+                <div key={i} className="skeleton h-32 rounded-2xl" />
+              ))}
+            </div>
           ) : filtered.length === 0 ? (
             <Empty
               title={tf('No {products} found', { products: terms.products.toLowerCase() })}

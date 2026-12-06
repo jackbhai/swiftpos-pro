@@ -186,7 +186,7 @@ export interface Settings {
   notifyLowStock: boolean; notifyExpiry: boolean; notifyDues: boolean; dailySummary: boolean;
 
   /* appearance */
-  theme: ThemeId; accent: 'cyan' | 'mint' | 'violet' | 'amber' | 'rose' | 'lime';
+  theme: ThemeId; accent: 'cyan' | 'mint' | 'violet' | 'amber' | 'rose' | 'lime' | 'orange' | 'purple';
   density: 'compact' | 'normal' | 'cozy'; fontScale: number; animations: boolean;
 
   /* system */

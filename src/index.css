@@ -115,6 +115,27 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+body::before {
+  content: '';
+  position: fixed;
+  inset: -20%;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(600px circle at 12% 8%, rgb(var(--brand) / 0.08), transparent 60%),
+    radial-gradient(520px circle at 88% 92%, rgb(var(--brand2) / 0.06), transparent 60%);
+  animation: swiftpos-ambient 16s ease-in-out infinite alternate;
+  will-change: transform;
+}
+html[data-theme="light"] body::before,
+html[data-theme="warm"] body::before {
+  opacity: 0.45;
+}
+@keyframes swiftpos-ambient {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(2%, -2%, 0) scale(1.04); }
+}
+
 html { font-size: calc(14px * var(--font-scale, 1)); }
 html[data-density="compact"] { font-size: calc(14px * var(--font-scale, 1)); }
 html[data-density="cozy"] { font-size: calc(15px * var(--font-scale, 1)); }
@@ -162,7 +183,19 @@ html[data-anim="off"] *, html[data-anim="off"] *::before, html[data-anim="off"] 
     @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition-[transform,background-color,border-color,box-shadow,filter] duration-150 ease-out select-none active:scale-[.97] disabled:opacity-35 disabled:pointer-events-none;
   }
   .btn-primary {
-    @apply btn bg-brand text-black hover:brightness-110 hover:-translate-y-[0.5px] shadow-glow active:translate-y-0 active:shadow-none font-extrabold;
+    @apply btn relative overflow-hidden bg-brand text-black hover:brightness-110 hover:-translate-y-[0.5px] shadow-glow active:translate-y-0 active:shadow-none font-extrabold;
+  }
+  .btn-primary::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 0.25) 50%, transparent 70%);
+    transform: translateX(-120%);
+    transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+  }
+  .btn-primary:hover::after {
+    transform: translateX(120%);
   }
   .btn-ghost {
     @apply btn border border-line bg-surface2/40 text-ink2 hover:text-ink hover:border-brand/60 hover:bg-surface2;

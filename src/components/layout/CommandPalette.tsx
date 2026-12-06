@@ -7,10 +7,11 @@ import { visibleNav } from './nav';
 import { useUI } from '@/store/ui';
 import { useCustomers } from '@/hooks/useData';
 import { useCart } from '@/store/cart';
-import { useShop, useSettings } from '@/store/settings';
+import { useShop, useSettings, THEME_ORDER } from '@/store/settings';
 import { fuzzyScore } from '@/lib/calc';
 import { useT, tf } from '@/lib/i18n';
 import { money, cx } from '@/lib/format';
+import { exportBackup } from '@/lib/backup';
 
 export default function CommandPalette() {
   const paletteOpen = useUI((x) => x.paletteOpen);
@@ -20,7 +21,7 @@ export default function CommandPalette() {
 
 function CommandPaletteInner() {
   const tt = useT();
-  const { setPalette, toast } = useUI();
+  const { setPalette, setCalc, toast } = useUI();
   const [q, setQ] = useState('');
   const [i, setI] = useState(0);
   const listRef = useRef<HTMLDivElement>(null);
@@ -41,6 +42,16 @@ function CommandPaletteInner() {
   const results = useMemo(() => {
     const items: { id: string; label: string; sub: string; kind: string; run: () => void }[] = [];
     visibleNav(sysScreens, showAllScreens).forEach((n) => items.push({ id: n.path, label: n.label, sub: n.hint ?? tt('Page'), kind: 'Go', run: () => nav(n.path) }));
+    items.push(
+      { id: 'act-calc', label: tt('Open calculator'), sub: 'Ctrl/Cmd+B', kind: 'Action', run: () => setCalc(true) },
+      { id: 'act-theme', label: tt('Toggle theme'), sub: 'AMOLED / Midnight / Light / Warm', kind: 'Action', run: () => {
+        const cur = useSettings.getState().theme;
+        const next = THEME_ORDER[(THEME_ORDER.indexOf(cur) + 1) % THEME_ORDER.length];
+        useSettings.getState().set({ theme: next });
+        toast(next);
+      } },
+      { id: 'act-backup', label: tt('Backup'), sub: 'JSON export', kind: 'Action', run: () => { void exportBackup(); toast(tt('Backup exported')); } },
+    );
     (products || []).forEach((p: any) => items.push({
       id: p.id, label: p.name, sub: tf('{price} · stock {stock}', { price: money(p.price), stock: p.stock }), kind: 'Add',
       run: () => {

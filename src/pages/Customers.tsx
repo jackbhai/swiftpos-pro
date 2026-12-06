@@ -12,6 +12,7 @@ import { useT, tf } from '@/lib/i18n';
 import { useCart } from '@/store/cart';
 import { toast } from '@/store/ui';
 import { waLink } from '@/lib/receipt';
+import { upiLink } from '@/lib/upi';
 import { customerStats } from '@/lib/analytics';
 import CustomerEditor from '@/components/CustomerEditor';
 import CustomerPanel from '@/components/CustomerPanel';
@@ -123,6 +124,13 @@ export default function Customers() {
                   <button className="chip" onClick={() => { cart.setCustomer(c.id, c.name); toast(tt('Attached to bill')); nav('/pos'); }}>{tt('Bill')}</button>
                   <button className="chip" onClick={() => setDetail(c)}>{tt('History')}</button>
                   <button className="chip" onClick={() => window.open(waLink(c.phone, `Hi ${c.name}, thanks for shopping with ${s.shopName}! You have ${c.points} loyalty points.`), '_blank')}><WhatsAppGlyph size={12} className="mr-1 inline" />WA</button>
+                  {c.credit > 0 && c.phone && (
+                    <button className="chip border-warn/40 text-warn" onClick={() => {
+                      const defUpi = s.upiAccounts?.find((u) => u.isDefault) || s.upiAccounts?.[0];
+                      const payStr = defUpi?.vpa ? `\nPay via UPI: ${upiLink(defUpi, c.credit, `Khata ${c.name}`)}` : '';
+                      window.open(waLink(c.phone, `Namaste ${c.name}, ${s.shopName} se — aapka ${money(c.credit, s.currency)} khata due hai.${payStr}`), '_blank');
+                    }}><WhatsAppGlyph size={12} className="mr-1 inline" />{tt('Remind')}</button>
+                  )}
                   <button className="chip" onClick={() => setEdit(c)}><Pencil size={11} /></button>
                   <button className="chip border-bad/40 text-bad" onClick={async () => { await db.customers.delete(c.id); toast(tt('Deleted')); }}><Trash2 size={11} /></button>
                 </div>

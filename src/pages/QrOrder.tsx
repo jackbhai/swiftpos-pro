@@ -324,10 +324,10 @@ export default function QrOrder() {
   }, [order, upiLink]);
 
   const stepper = (item: QrMenuItem, qty: number, big = false) => (
-    <div className={cx('flex items-center gap-1 rounded-full border border-brand/60 bg-brand/10', big ? 'px-1.5 py-1.5' : 'px-1 py-1')}>
-      <button aria-label="kam" className={cx('rounded-full bg-surface2 text-ink', big ? 'p-2' : 'p-1.5')} onClick={(e) => { e.stopPropagation(); setPick(item, { qty: Math.max(0, qty - 1) }); }}><Minus size={big ? 16 : 13} /></button>
+    <div className={cx('flex items-center gap-1 rounded-full border border-brand/60 bg-brand/10', big ? 'px-1.5 py-1' : 'px-1 py-0.5')}>
+      <button type="button" aria-label={tt('Decrease')} className="grid min-h-[38px] min-w-[38px] place-items-center rounded-full bg-surface2 text-ink active:scale-95" onClick={(e) => { e.stopPropagation(); setPick(item, { qty: Math.max(0, qty - 1) }); }}><Minus size={big ? 16 : 13} /></button>
       <span className={cx('text-center font-mono font-bold', big ? 'w-7 text-base' : 'w-5 text-sm')}>{qty}</span>
-      <button aria-label="zyada" className={cx('rounded-full bg-surface2 text-ink', big ? 'p-2' : 'p-1.5')} onClick={(e) => { e.stopPropagation(); setPick(item, { qty: qty + 1 }); }}><Plus size={big ? 16 : 13} /></button>
+      <button type="button" aria-label={tt('Increase')} className="grid min-h-[38px] min-w-[38px] place-items-center rounded-full bg-surface2 text-ink active:scale-95" onClick={(e) => { e.stopPropagation(); setPick(item, { qty: qty + 1 }); }}><Plus size={big ? 16 : 13} /></button>
     </div>
   );
 
@@ -351,7 +351,7 @@ export default function QrOrder() {
      * nahi, isliye 400-item menu pehle screenful par atka rehta tha aur
      * phone par scroll hota hi nahi tha. Ab ye div KHUD scroll
      * container hai — dono entry (menu.html aur #/order) isi se theek. */
-    <div ref={scrollRef} className={cx('no-scrollbar h-[100dvh] overflow-y-auto overscroll-contain bg-amoled', !motionOn && 'guest-motion-off')} style={{ color: '#eef4ff', backgroundImage: doodlePatternDataUri('#e8c98a', 0.055) }}>
+    <div ref={scrollRef} className={cx('no-scrollbar h-[100dvh] overflow-y-auto overscroll-contain bg-amoled', !motionOn && 'guest-motion-off')} style={{ color: '#eef4ff', backgroundImage: doodlePatternDataUri('#e8c98a', 0.055), ['--bg' as any]: '0 0 0', ['--surface' as any]: '14 14 18', ['--surface2' as any]: '24 24 30', ['--surface3' as any]: '34 36 46', ['--ink' as any]: '238 244 255', ['--ink2' as any]: '186 196 218', ['--ink3' as any]: '132 144 170', ['--line' as any]: '42 46 60' }}>
       <DoodleSprite />
       <div className="mx-auto flex min-h-full w-full max-w-md flex-col gap-4 px-4 py-6">
         <header className="relative overflow-hidden rounded-3xl border border-line shadow-card">
@@ -737,9 +737,9 @@ export default function QrOrder() {
         {/* Sthayi neeche ki patti — cart (ready) ya order ki haalat
          * (tracking). Menu ke kisi bhi hisse se ek tap me cart. */}
         {state === 'ready' && menu && !viewOnly && (
-          <div className="sticky bottom-3 z-40 mt-auto">
-            <div role="button" onClick={() => setCartOpen(true)}
-              className="flex w-full cursor-pointer items-center gap-3 rounded-2xl border border-brand/50 px-4 py-3 text-ink shadow-glow"
+          <div className="sticky bottom-3 z-40 mt-auto" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+            <button type="button" onClick={() => setCartOpen(true)}
+              className="flex w-full cursor-pointer items-center gap-3 rounded-2xl border border-brand/50 px-4 py-3 text-left text-ink shadow-glow transition active:scale-[0.99]"
               style={{ background: 'rgba(16,18,24,0.96)', backdropFilter: 'blur(10px)' }}>
               <span className="relative shrink-0">
                 <ShoppingBag size={21} className="text-brand" />
@@ -755,7 +755,7 @@ export default function QrOrder() {
                 </span>
               )}
               <span className="btn-primary shrink-0 rounded-full px-4 py-2 text-xs">{tt('Cart dekho')}</span>
-            </div>
+            </button>
           </div>
         )}
         {state === 'tracking' && order && (
@@ -777,14 +777,14 @@ export default function QrOrder() {
 
       {/* ── Cart sheet — items, naam/phone, payment, order bhejna ── */}
       {cartOpen && state === 'ready' && menu && !viewOnly && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center">
+        <div role="dialog" aria-modal="true" aria-label={tt('Aapka cart')} className="fixed inset-0 z-50 flex items-end justify-center" onKeyDown={(e) => { if (e.key === 'Escape') setCartOpen(false); }}>
           <div className="qr-fade-in absolute inset-0 bg-black/65" onClick={() => setCartOpen(false)} />
           <div className="qr-sheet-in no-scrollbar relative max-h-[88dvh] w-full max-w-md overflow-y-auto rounded-t-3xl border border-line bg-surface p-4 text-ink"
             style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}>
             <div className="mb-3 flex items-center gap-2">
               <ShoppingBag size={18} className="text-brand" />
               <p className="flex-1 text-base font-extrabold">{tt('Aapka cart')}</p>
-              <button aria-label="close" className="rounded-full bg-surface2 p-1.5" onClick={() => setCartOpen(false)}><X size={16} /></button>
+              <button type="button" aria-label={tt('Close')} className="grid min-h-[38px] min-w-[38px] place-items-center rounded-full bg-surface2" onClick={() => setCartOpen(false)}><X size={16} /></button>
             </div>
             {chosen.length === 0 ? (
               <div className="py-8 text-center">
@@ -859,7 +859,7 @@ export default function QrOrder() {
 
       {/* ── Dish detail sheet — bada photo, chinh, variants/addons ── */}
       {detail && menu && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center">
+        <div role="dialog" aria-modal="true" aria-label={detail.name} className="fixed inset-0 z-50 flex items-end justify-center" onKeyDown={(e) => { if (e.key === 'Escape') setDetailId(null); }}>
           <div className="qr-fade-in absolute inset-0 bg-black/65" onClick={() => setDetailId(null)} />
           <div className="qr-sheet-in no-scrollbar relative max-h-[88dvh] w-full max-w-md overflow-y-auto rounded-t-3xl border border-line bg-surface p-4 text-ink"
             style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}>
@@ -876,7 +876,7 @@ export default function QrOrder() {
                     {photo
                       ? <img src={photo} alt="" className="h-52 w-full rounded-2xl object-cover" />
                       : <div className="relative flex h-52 items-center justify-center rounded-2xl bg-surface2"><ItemDoodleScene item={detail} size={168} /><AnimatedProp item={detail} size={168} motion={motionOn} /></div>}
-                    <button aria-label="close" className="absolute right-2 top-2 rounded-full bg-black/55 p-1.5 text-white" onClick={() => setDetailId(null)}><X size={16} /></button>
+                    <button type="button" aria-label={tt('Close')} className="absolute right-2 top-2 grid min-h-[38px] min-w-[38px] place-items-center rounded-full bg-black/55 text-white" onClick={() => setDetailId(null)}><X size={16} /></button>
                     {detail.chefSpecial && <span className="menu-float absolute bottom-2 left-2"><Doodle name={dishDoodleFor(detail)} size={26} /></span>}
                   </div>
                   <p className="mt-3 flex items-center gap-2">
