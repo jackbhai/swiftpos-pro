@@ -28,11 +28,17 @@ export const SYNC_TABLE_NAMES = [
 const pendingTombstones: Tombstone[] = [];
 let tombFlushTimer: any = null;
 let tombDb: SwiftDB | null = null;
+let flushInFlight: Promise<void> | null = null;
 
 export async function flushPendingTombstones(): Promise<void> {
+  if (flushInFlight) await flushInFlight;
   if (!pendingTombstones.length || !tombDb) return;
   const batch = pendingTombstones.splice(0, pendingTombstones.length);
-  try { await tombDb.tombstones.bulkPut(batch); } catch { /* agla sync phir koshish karega — batch wapas queue me */ pendingTombstones.unshift(...batch); }
+  const p = (async () => {
+    try { await tombDb!.tombstones.bulkPut(batch); } catch { /* agla sync phir koshish karega — batch wapas queue me */ pendingTombstones.unshift(...batch); }
+  })().finally(() => { if (flushInFlight === p) flushInFlight = null; });
+  flushInFlight = p;
+  await p;
 }
 function queueTombstone(table: string, rowId: string) {
   pendingTombstones.push({ id: `${table}:${rowId}`, table, rowId, updatedAt: Date.now() });
@@ -193,6 +199,14 @@ export class SwiftDB extends Dexie {
     for (const name of SYNC_TABLE_NAMES) {
       const tbl: any = (this as any)[name];
       if (!tbl || typeof tbl.hook !== 'function') continue;
+      tbl.hook('creating', (_primKey: any, obj: any) => {
+        if (this.suppressTombstones || !obj || typeof obj !== 'object') return;
+        if (!obj.updatedAt) obj.updatedAt = Date.now();
+      });
+      tbl.hook('updating', (mods: any) => {
+        if (this.suppressTombstones || !mods || typeof mods !== 'object') return;
+        if (!('updatedAt' in mods)) return { updatedAt: Date.now() };
+      });
       tbl.hook('deleting', (primKey: any) => {
         if (this.suppressTombstones || primKey == null) return;
         queueTombstone(name, String(primKey));

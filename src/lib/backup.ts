@@ -89,10 +89,13 @@ export function validateBackup(json: string): BackupValidation {
   let data: any;
   try { data = JSON.parse(json); } catch { return { ok: false, errors: ['File is not valid JSON'] }; }
   const errors: string[] = [];
-  if (!data || typeof data !== 'object') errors.push('Backup root is not an object');
+  if (!data || typeof data !== 'object' || Array.isArray(data)) errors.push('Backup root is not an object');
   else {
     if (data.app !== 'SwiftPOS Pro') errors.push('Not a SwiftPOS Pro backup (app tag mismatch)');
-    if (typeof data.version !== 'number') errors.push('Backup version missing');
+    if (typeof data.version !== 'number' || data.version < 1 || data.version > 50) errors.push('Backup version missing or unsupported');
+    if (data.settings !== undefined && (!data.settings || typeof data.settings !== 'object' || Array.isArray(data.settings))) {
+      errors.push('Backup settings is not a plain object');
+    }
     for (const t of TABLES) {
       if (data[t] === undefined) continue;
       if (!Array.isArray(data[t])) { errors.push(`Table "${t}" is not an array`); continue; }
@@ -110,21 +113,39 @@ export async function importBackup(json: string, merge = false) {
   // Restore ATOMIC hai: saari tables EK transaction me — beech me
   // crash/bijli jaye to ya poora purana data rahega ya poora naya;
   // aadha-restore (kuch tables naye, kuch purane) kabhi nahi.
-  await db.transaction('rw', db.tables, async () => {
-    for (const t of TABLES) {
-      const table = (db as any)[t];
-      if (!table || !Array.isArray(data[t])) continue;
-      if (!merge) await table.clear();
-      await table.bulkPut(data[t]);
+  db.suppressTombstones = true;
+  try {
+    await db.transaction('rw', db.tables, async () => {
+      for (const t of TABLES) {
+        const table = (db as any)[t];
+        if (!table || !Array.isArray(data[t])) continue;
+        if (!merge) await table.clear();
+        await table.bulkPut(data[t]);
+      }
+    });
+  } finally {
+    db.suppressTombstones = false;
+  }
+  if (data.settings && typeof data.settings === 'object' && !Array.isArray(data.settings)) {
+    const safe: Record<string, any> = {};
+    const curState: any = useSettings.getState();
+    for (const [k, v] of Object.entries(data.settings)) {
+      if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
+      if (typeof curState[k] === 'function') continue;
+      safe[k] = v;
     }
-  });
-  if (data.settings) {
-    const { set, reset, ...rest } = data.settings;
-    useSettings.getState().set(rest);
+    useSettings.getState().set(safe as any);
   }
   return true;
 }
 
 export async function wipeAll() {
-  for (const t of TABLES) await (db as any)[t].clear();
+  db.suppressTombstones = true;
+  try {
+    await db.transaction('rw', db.tables, async () => {
+      for (const t of TABLES) await (db as any)[t].clear();
+    });
+  } finally {
+    db.suppressTombstones = false;
+  }
 }

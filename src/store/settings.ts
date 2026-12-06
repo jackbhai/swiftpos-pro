@@ -368,12 +368,13 @@ export const useSettings = create<SettingsStore>()(
   ),
 );
 
-export function applyTheme(s: Pick<Settings, 'theme' | 'accent' | 'density' | 'fontScale'>) {
+export function applyTheme(s: Pick<Settings, 'theme' | 'accent' | 'density' | 'fontScale'> & { animations?: boolean }) {
   const el = document.documentElement;
   const theme: ThemeId = isThemeId(s.theme) ? s.theme : 'amoled';
   el.dataset.theme = theme;
   el.dataset.accent = s.accent;
   el.dataset.density = s.density;
+  el.dataset.anim = s.animations === false ? 'off' : 'on';
   el.style.setProperty('--font-scale', String(s.fontScale ?? 1));
   const meta = document.querySelector('meta[name=theme-color]');
   if (meta) meta.setAttribute('content', THEME_META[theme].themeColor);

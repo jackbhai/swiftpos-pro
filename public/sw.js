@@ -23,8 +23,6 @@ const CORE = [
   './icons/icon-384.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
-  './data/catalog-lite.json',
-  './data/catalog-pharmacy.json',
 ];
 
 /* Build ke SAARE chunks/assets — vite plugin har build par is
@@ -75,8 +73,9 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;
 
-  // HTML / Navigation requests: Network first with fast fallback to cached index.html
+  // HTML / Navigation requests: Network first with fast fallback to cached shell
   if (req.mode === 'navigate') {
+    const isMenu = url.pathname.endsWith('/menu.html') || url.pathname === '/menu.html';
     e.respondWith(
       fetch(req)
         .then((r) => {
@@ -86,12 +85,29 @@ self.addEventListener('fetch', (e) => {
           }
           return r;
         })
-        .catch(() => caches.match(req).then((m) => m || caches.match('./index.html') || caches.match('./'))),
+        .catch(() =>
+          caches.match(req, { ignoreSearch: true })
+            .then((m) => m || caches.match(isMenu ? './menu.html' : './index.html') || caches.match('./')),
+        ),
     );
     return;
   }
 
-  // Assets (JS, CSS, fonts, images, JSON): Cache first, refresh in background
+  // Immutable content-hashed Vite assets: cache-first without redundant background refetch
+  if (/\/assets\/[^/]+-[a-zA-Z0-9_-]{6,}\.(js|css|woff2?)$/i.test(url.pathname)) {
+    e.respondWith(
+      caches.match(req).then((hit) => hit || fetch(req).then((r) => {
+        if (r.ok) {
+          const copy = r.clone();
+          caches.open(VERSION).then((c) => c.put(req, copy));
+        }
+        return r;
+      })),
+    );
+    return;
+  }
+
+  // Other assets (icons, images, JSON): Cache first, refresh in background
   e.respondWith(
     caches.match(req).then((hit) => {
       const net = fetch(req)

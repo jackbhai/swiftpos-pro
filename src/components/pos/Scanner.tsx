@@ -22,11 +22,18 @@ export default function Scanner({
   const videoRef = useRef<HTMLVideoElement>(null);
   const [err, setErr] = useState('');
   const [manual, setManual] = useState('');
+  const [continuous, setContinuous] = useState(false);
+  const [scanCount, setScanCount] = useState(0);
+  const continuousRef = useRef(continuous);
+  continuousRef.current = continuous;
+  const lastScanRef = useRef<{ code: string; ts: number }>({ code: '', ts: 0 });
 
   useEffect(() => {
     if (!open) {
       setManual('');
       setErr('');
+      setScanCount(0);
+      lastScanRef.current = { code: '', ts: 0 };
       return;
     }
 
@@ -62,12 +69,25 @@ export default function Scanner({
             if (codes?.length) {
               const raw = codes[0].rawValue.trim();
               if (raw) {
-                stopped = true;
-                beep();
-                buzz('light');
-                onScan(raw);
-                onClose();
-                return;
+                const now = Date.now();
+                if (continuousRef.current) {
+                  if (lastScanRef.current.code === raw && now - lastScanRef.current.ts < 1200) {
+                    if (!stopped) raf = requestAnimationFrame(loop);
+                    return;
+                  }
+                  lastScanRef.current = { code: raw, ts: now };
+                  beep();
+                  buzz('light');
+                  setScanCount((c) => c + 1);
+                  onScan(raw);
+                } else {
+                  stopped = true;
+                  beep();
+                  buzz('light');
+                  onScan(raw);
+                  onClose();
+                  return;
+                }
               }
             }
           } catch {
@@ -94,14 +114,28 @@ export default function Scanner({
       beep();
       buzz('light');
       onScan(manual.trim());
-      onClose();
+      if (continuous) {
+        setScanCount((c) => c + 1);
+        setManual('');
+      } else {
+        onClose();
+      }
     }
   };
 
   return (
     <Modal open={open} onClose={onClose} title={tt(title)}>
       <div className="space-y-3">
-        <p className="text-xs text-ink3">{tt(subtitle)}</p>
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-xs text-ink3">{tt(subtitle)}</p>
+          <button
+            type="button"
+            onClick={() => setContinuous((v) => !v)}
+            className={`chip shrink-0 text-[11px] font-bold ${continuous ? 'chip-on' : ''}`}
+          >
+            {continuous ? `${tt('Continuous')} (${scanCount})` : tt('Continuous')}
+          </button>
+        </div>
 
         {/* Live Camera Viewport */}
         <div className="relative overflow-hidden rounded-2xl border border-line bg-black">

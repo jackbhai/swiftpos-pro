@@ -17,7 +17,7 @@ export interface Perms {
   maxDiscountPct: number;
 }
 
-const CASHIER_ROUTES = ['/', '/pos', '/inventory', '/sales', '/customers', '/orders', '/tables', '/service', '/appointments', '/display', '/labels', '/ledger', '/dayclose', '/live/kitchen', '/live/counter', '/live/board', '/live/worker', '/live/queue', '/settings', '/help'];
+const CASHIER_ROUTES = ['/', '/pos', '/inventory', '/sales', '/customers', '/orders', '/tables', '/service', '/appointments', '/display', '/labels', '/ledger', '/dayclose', '/live/kitchen', '/live/counter', '/live/board', '/live/worker', '/live/queue', '/help'];
 const MANAGER_ROUTES = '*';
 
 export const PERMS: Record<Role, Perms> = {

@@ -18,7 +18,6 @@ import { copyText, copyWithToast } from '@/lib/clipboard';
 import { money } from '@/lib/format';
 import { toast } from '@/store/ui';
 import UpiPay from './UpiPay';
-import { downloadSaleImage } from '@/lib/billImage';
 import ShareBillModal from './ShareBillModal';
 
 export default function ReceiptModal({ sale, onClose, initialTemplate, autoPreview = false, doneLabel = 'Done · New sale' }: {
@@ -111,7 +110,7 @@ export default function ReceiptModal({ sale, onClose, initialTemplate, autoPrevi
             {pnOn && <button className="btn-soft" onClick={async () => { const r = await printNodePrint(`Bill ${sale.invoiceNo}`, text); toast(r.message, r.ok ? 'ok' : 'err'); }}><CloudUpload size={15} /> {tt('Cloud Print')}</button>}
             <button className="btn-soft" disabled={imgBusy === 'dl'} onClick={async () => {
               setImgBusy('dl');
-              try { await downloadSaleImage(sale, s as any, tplId); toast(tt('Bill image saved (PNG)')); }
+              try { const { downloadSaleImage } = await import('@/lib/billImage'); await downloadSaleImage(sale, s as any, tplId); toast(tt('Bill image saved (PNG)')); }
               catch { toast(tt('Image could not be saved'), 'err'); }
               setImgBusy('');
             }}>{imgBusy === 'dl' ? <Loader2 size={15} className="animate-spin" /> : <ImageIcon size={15} />} {tt('Download image')}</button>

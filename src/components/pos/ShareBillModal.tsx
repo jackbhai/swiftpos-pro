@@ -12,7 +12,6 @@ import { razorpayCreateLink, stripeCreateLink, cashfreeCreateLink, paypalCreateL
 import { db } from '@/db/db';
 import { Link2, Mail, Send } from 'lucide-react';
 import type { TemplateDef } from '@/lib/templates';
-import { downloadSaleImage, shareSaleImage, shareSaleText, saleImageDataUrl } from '@/lib/billImage';
 import type { Sale } from '@/db/types';
 import { useT, tf } from '@/lib/i18n';
 
@@ -52,7 +51,7 @@ export default function ShareBillModal({ sale, onClose }: { sale: Sale | null; o
 
   const makePreview = async () => {
     setBusy('prev');
-    try { setPreview(await saleImageDataUrl(sale, s as any, tpl)); }
+    try { const { saleImageDataUrl } = await import('@/lib/billImage'); setPreview(await saleImageDataUrl(sale, s as any, tpl)); }
     catch { toast(tt('Could not make the preview'), 'err'); }
     setBusy('');
   };
@@ -60,6 +59,7 @@ export default function ShareBillModal({ sale, onClose }: { sale: Sale | null; o
   const sendImage = async () => {
     setBusy('img');
     try {
+      const { shareSaleImage } = await import('@/lib/billImage');
       const r = await shareSaleImage(sale, s as any, tpl, phone);
       if (r === 'shared') toast(tt('WhatsApp share sheet opened'));
       else if (r === 'downloaded') toast(tt('Image downloaded — attach it in WhatsApp'), 'info');
@@ -70,7 +70,7 @@ export default function ShareBillModal({ sale, onClose }: { sale: Sale | null; o
 
   const saveImage = async () => {
     setBusy('dl');
-    try { await downloadSaleImage(sale, s as any, tpl); toast(tt('Bill image saved (PNG)')); }
+    try { const { downloadSaleImage } = await import('@/lib/billImage'); await downloadSaleImage(sale, s as any, tpl); toast(tt('Bill image saved (PNG)')); }
     catch { toast(tt('Image could not be saved'), 'err'); }
     setBusy('');
   };
@@ -91,7 +91,7 @@ export default function ShareBillModal({ sale, onClose }: { sale: Sale | null; o
 
       <p className="mt-3 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-ink3"><WhatsAppGlyph size={14} /> {tt('Send on WhatsApp')}</p>
       <div className="mt-1.5 grid gap-2 sm:grid-cols-2">
-        <button className="btn-primary py-3" onClick={() => { shareSaleText(sale, s as any, phone); toast(tt('WhatsApp is opening')); }}>
+        <button className="btn-primary py-3" onClick={async () => { const { shareSaleText } = await import('@/lib/billImage'); shareSaleText(sale, s as any, phone); toast(tt('WhatsApp is opening')); }}>
           <Type size={16} /> {tt('As text')}
         </button>
         <button className="btn-primary py-3" disabled={busy === 'img'} onClick={sendImage}>

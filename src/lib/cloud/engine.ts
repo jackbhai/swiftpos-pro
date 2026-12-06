@@ -50,17 +50,24 @@ async function saveState(t: string, patch: Partial<SyncState>) {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** Push one table with automatic error handling. Returns rows pushed. */
-async function pushTable(t: string, onTick: (msg: string) => void): Promise<number> {
+/** Push one table with automatic error handling. Returns rows pushed + ok status. */
+async function pushTable(t: string, onTick: (msg: string) => void): Promise<{ pushed: number; ok: boolean }> {
   const st = useCloud.getState();
   const ad = getAdapter(st.cfg.provider);
-  if (!ad) return 0;
+  if (!ad) return { pushed: 0, ok: true };
   const tbl = table(t);
-  if (!tbl) return 0;
+  if (!tbl) return { pushed: 0, ok: true };
 
   const state = await db.syncState.get(t);
   const since = state?.lastPush || 0;
-  let rows: any[] = (await tbl.toArray()).filter((r: any) => rowTime(r) > since);
+  let rows: any[];
+  if (since > 0 && tbl.schema?.idxByName?.updatedAt) {
+    rows = await tbl.where('updatedAt').above(since).toArray();
+  } else if (since > 0) {
+    rows = await tbl.filter((r: any) => rowTime(r) > since).toArray();
+  } else {
+    rows = await tbl.toArray();
+  }
   // Delete tombstones bhi isi push me jayenge — dusri devices ko delete
   // ki khabar inhi se milti hai. Safal batch ke baad wale tombstone
   // neeche saaf ho jate hain; fail ho to bache rehte hain, agla push
@@ -69,43 +76,43 @@ async function pushTable(t: string, onTick: (msg: string) => void): Promise<numb
   const tombs = await db.tombstones.where('table').equals(t).toArray().catch(() => []);
   const tombIds = new Set(tombs.map((tb) => tb.rowId));
   if (tombs.length) rows = [...rows, ...tombs.map((tb) => ({ id: tb.rowId, _deleted: true, updatedAt: tb.updatedAt }))];
-  if (!rows.length) return 0;
+  if (!rows.length) return { pushed: 0, ok: true };
 
   let batch = st.batchSize;
   let pushed = 0;
   let attempt = 0;
+  let maxPushedTime = since;
+  let failed = false;
 
   while (rows.length) {
     const slice = rows.slice(0, batch);
     const res = await ad.push(st.cfg, t, slice);
     if (res.ok) {
       pushed += res.count;
+      attempt = 0;
+      for (const r of slice) {
+        const rt = rowTime(r);
+        if (rt > maxPushedTime) maxPushedTime = rt;
+      }
       // Is batch ke tombstone cloud pahunch gaye — local safai.
       const sentTombs = slice.filter((r: any) => r._deleted && tombIds.has(String(r.id))).map((r: any) => `${t}:${r.id}`);
       if (sentTombs.length) { try { await db.tombstones.bulkDelete(sentTombs); } catch { /* agla push dobara bhejega */ } }
       rows = rows.slice(batch);
       onTick(`${t}: ${pushed} rows pushed`);
-      await saveState(t, { lastPush: Date.now(), pushed: (state?.pushed || 0) + pushed, failed: 0, lastError: undefined });
       continue;
     }
     attempt++;
     const d = diagnose(res.code, res.error);
     await logSync(d.autoFixable ? 'warn' : 'error', `${t}: ${d.title} — ${res.error || ''}`, { table: t, code: res.code, attempt });
     if (!st.autoFix || attempt > 3 || !d.retry) {
-      // Failed ginati SET hoti hai, judti nahi: iska matlab hai "is
-      // koshish me kul itni rows nahi ja payin" (fail hua slice + uske
-      // baad ke saare bache rows — loop yahi rukta hai). Purana hisaab
-      // har sync round par purani ginati me slice.length jod deta tha,
-      // isliye 4 asal rows par 8, 12... "failed" phool jata tha aur
-      // owner ko lagta tha data dugna kharab hai. Safal push par
-      // upar wali saveState failed ko 0 kar deti hai.
+      failed = true;
       await saveState(t, { failed: rows.length, lastError: res.error });
       await logSync('error', `${t}: gave up after ${attempt} attempts. ${d.hindi}`, { table: t, code: res.code });
       break;
     }
     // --- auto fixes ---
     const fixes: string[] = [];
-    if (d.shrinkBatch && batch > 5) { batch = Math.max(5, Math.floor(batch / 2)); fixes.push(`batch → ${batch}`); }
+    if (d.shrinkBatch && batch > 1) { batch = Math.max(1, Math.floor(batch / 2)); fixes.push(`batch → ${batch}`); }
     if (d.stripBig) { rows = rows.map((r) => stripHeavy(r)); fixes.push('heavy fields stripped'); }
     if (d.resetCursor) { await saveState(t, { lastPush: 0 }); fixes.push('cursor reset'); }
     if (d.kind === 'schema') { await repairLocalDb(); fixes.push('local db repaired'); }
@@ -113,7 +120,10 @@ async function pushTable(t: string, onTick: (msg: string) => void): Promise<numb
     onTick(`${t}: auto-fixing (${d.title})…`);
     await sleep(d.backoffMs);
   }
-  return pushed;
+  if (!failed && pushed > 0) {
+    await saveState(t, { lastPush: maxPushedTime || Date.now(), pushed: (state?.pushed || 0) + pushed, failed: 0, lastError: undefined });
+  }
+  return { pushed, ok: !failed };
 }
 
 /** Ek page ke rows ko local table me merge karo. Tombstone (_deleted)
@@ -137,7 +147,13 @@ async function mergePage(t: string, tbl: any, rows: any[], conflict: string): Pr
       const local = await tbl.get(row.id);
       if (!local) { await tbl.put(row); merged++; continue; }
       const keepCloud = conflict === 'cloud' || (conflict === 'newest' && rowTime(row) > rowTime(local));
-      if (keepCloud) { await tbl.put({ ...local, ...row }); merged++; }
+      if (keepCloud) {
+        const mergedRow: any = { ...local, ...row };
+        // Preserve local heavy image fields when remote row was stripped to ''
+        if (row.image === '' && typeof local.image === 'string' && local.image.length > 0) mergedRow.image = local.image;
+        await tbl.put(mergedRow);
+        merged++;
+      }
     } catch (e: any) {
       await logSync('warn', `${t}: row ${row.id} merge failed — ${e?.message || e}`, { table: t });
     }
@@ -180,12 +196,12 @@ async function pullPaged(
 }
 
 /** Pull one table and merge into local storage. */
-async function pullTable(t: string, onTick: (msg: string) => void): Promise<number> {
+async function pullTable(t: string, onTick: (msg: string) => void): Promise<{ pulled: number; ok: boolean }> {
   const st = useCloud.getState();
   const ad = getAdapter(st.cfg.provider);
-  if (!ad) return 0;
+  if (!ad) return { pulled: 0, ok: true };
   const tbl = table(t);
-  if (!tbl) return 0;
+  if (!tbl) return { pulled: 0, ok: true };
 
   const state = await db.syncState.get(t);
   let since = state?.lastPull || 0;
@@ -210,10 +226,10 @@ async function pullTable(t: string, onTick: (msg: string) => void): Promise<numb
       if (d.resetCursor) await saveState(t, { lastPull: 0, cursorV: 2 });
       await logSync('fix', `${t} pull: auto-fix — ${d.fix}. ${d.hindi}`, { table: t, fixed: true, fix: d.fix });
     }
-    return merged;
+    return { pulled: merged, ok: false };
   }
   if (merged) onTick(`${t}: ${merged} rows pulled`);
-  return merged;
+  return { pulled: merged, ok: true };
 }
 
 /** Heartbeat so every device shows up in the device list. */
@@ -268,8 +284,16 @@ export async function syncNow(): Promise<{ pushed: number; pulled: number; error
     await logSync('info', `Sync started (${list.length} tables, ${store.direction})`);
     for (const t of list) {
       try {
-        if (store.direction !== 'pull') pushed += await pushTable(t, tick);
-        if (store.direction !== 'push') pulled += await pullTable(t, tick);
+        if (store.direction !== 'pull') {
+          const pr = await pushTable(t, tick);
+          pushed += pr.pushed;
+          if (!pr.ok) errors++;
+        }
+        if (store.direction !== 'push') {
+          const pl = await pullTable(t, tick);
+          pulled += pl.pulled;
+          if (!pl.ok) errors++;
+        }
       } catch (e: any) {
         errors++;
         const d = diagnose('', e?.message);
@@ -284,7 +308,7 @@ export async function syncNow(): Promise<{ pushed: number; pulled: number; error
     }
     await heartbeat(pushed, pulled);
     await pullDevices();
-    useCloud.setState({ lastSync: Date.now(), connected: true });
+    useCloud.setState(errors === 0 ? { lastSync: Date.now(), connected: true } : { connected: false });
     await logSync('info', `Sync finished · ${pushed} pushed · ${pulled} pulled · ${errors} errors`);
   } finally {
     useCloud.setState({ running: false, phase: 'idle', progress });

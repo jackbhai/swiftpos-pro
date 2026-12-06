@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Banknote, Smartphone, CreditCard, Wallet, HandCoins, Split, CheckCircle2, PiggyBank, UserPlus } from 'lucide-react';
+import { Banknote, Smartphone, CreditCard, Wallet, HandCoins, Split, CheckCircle2, PiggyBank, UserPlus, Trash2 } from 'lucide-react';
 import { Modal, Field, Input } from '@/components/ui';
 import UpiPay from './UpiPay';
 import { money, cx } from '@/lib/format';
@@ -176,13 +176,17 @@ export default function PaymentModal({
       .slice(0, 6);
   }, [payable, s.quickCash]);
 
+  const hasCreditSplit = splits.some((x) => x.mode === 'credit' && (+x.amount || 0) > 0);
+  const splitsNonNeg = splits.every((x) => Number.isFinite(+x.amount || 0) && (+x.amount || 0) >= 0);
+  const isTouch = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)')?.matches;
+
   const ready =
     mode === 'split'
-      ? Math.abs(splitSum + usedAmt - total) < 0.5
+      ? splitsNonNeg && Math.abs(splitSum + usedAmt - total) < 0.01 && (!hasCreditSplit || hasCust)
       : mode === 'cash'
-      ? payable === 0 || !tendered || tenderNum >= payable || hasCust
+      ? payable === 0 || !tendered || (tenderNum >= 0 && (tenderNum >= payable || hasCust))
       : mode === 'upi' || mode === 'card'
-      ? !received || recvNum >= payable || hasCust
+      ? !received || (recvNum >= 0 && (recvNum >= payable || hasCust))
       : mode === 'wallet'
       ? !!card && (cardShort <= 0 || hasCust)
       : true;
@@ -205,6 +209,44 @@ export default function PaymentModal({
     </div>
   );
 
+  const submitPayment = async () => {
+    if (!ready) return;
+    if (mode === 'wallet' && card) {
+      if (cardShort > 0) {
+        return onConfirm('split', undefined, [
+          ...(cardUse > 0 ? [{ mode: 'wallet' as const, amount: cardUse }] : []),
+          { mode: 'credit' as const, amount: cardShort },
+        ], usedAmt > 0 ? { useBalance: usedAmt } : undefined, { id: card.id, amount: cardUse });
+      }
+      return onConfirm('wallet', undefined, undefined,
+        usedAmt > 0 ? { useBalance: usedAmt } : undefined, { id: card.id, amount: cardUse });
+    }
+    if (mode === 'cash' && tendered && shortfall > 0) {
+      return onConfirm('split', undefined, [
+        ...(cashDue > 0 ? [{ mode: 'cash' as const, amount: cashDue }] : []),
+        { mode: 'credit' as const, amount: shortfall },
+      ], usedAmt > 0 ? { useBalance: usedAmt } : undefined);
+    }
+    if ((mode === 'upi' || mode === 'card') && received && shortfall2 > 0) {
+      return onConfirm('split', undefined, [
+        ...(recvNum > 0 ? [{ mode, amount: recvNum }] : []),
+        { mode: 'credit' as const, amount: shortfall2 },
+      ], usedAmt > 0 ? { useBalance: usedAmt } : undefined);
+    }
+    if (mode === 'cash') {
+      return onConfirm('cash',
+        tendered ? tenderNum : usedAmt > 0 ? payable : undefined,
+        undefined,
+        { useBalance: usedAmt || undefined, depositChange: depositChange && change > 0 ? true : undefined });
+    }
+    onConfirm(
+      mode,
+      undefined,
+      mode === 'split' ? splits.filter((x) => +x.amount > 0) : undefined,
+      usedAmt > 0 ? { useBalance: usedAmt } : undefined,
+    );
+  };
+
   return (
     <Modal
       open={open}
@@ -214,48 +256,7 @@ export default function PaymentModal({
         <button
           disabled={!ready}
           className="btn-primary w-full py-3.5 text-base flex items-center justify-center gap-2 shadow-glow active:scale-[0.98]"
-          onClick={async () => {
-            if (mode === 'wallet' && card) {
-              // Katauti finalizeSale ke transaction me hogi — yahan
-              // sirf rakam + card ki pehchan bhejni hai. Kam balance
-              // par baaki khata (split) — bill jhootha 'poora paid'
-              // kabhi nahi banta.
-              if (cardShort > 0) {
-                return onConfirm('split', undefined, [
-                  ...(cardUse > 0 ? [{ mode: 'wallet' as const, amount: cardUse }] : []),
-                  { mode: 'credit' as const, amount: cardShort },
-                ], usedAmt > 0 ? { useBalance: usedAmt } : undefined, { id: card.id, amount: cardUse });
-              }
-              return onConfirm('wallet', undefined, undefined,
-                usedAmt > 0 ? { useBalance: usedAmt } : undefined, { id: card.id, amount: cardUse });
-            }
-            // Cash par kam paise mile → mila hua cash + baaki khata (split ban jata hai)
-            if (mode === 'cash' && tendered && shortfall > 0) {
-              return onConfirm('split', undefined, [
-                ...(cashDue > 0 ? [{ mode: 'cash' as const, amount: cashDue }] : []),
-                { mode: 'credit' as const, amount: shortfall },
-              ], usedAmt > 0 ? { useBalance: usedAmt } : undefined);
-            }
-            // UPI/Card par kam mila → mila hua + baaki khata
-            if ((mode === 'upi' || mode === 'card') && received && shortfall2 > 0) {
-              return onConfirm('split', undefined, [
-                ...(recvNum > 0 ? [{ mode, amount: recvNum }] : []),
-                { mode: 'credit' as const, amount: shortfall2 },
-              ], usedAmt > 0 ? { useBalance: usedAmt } : undefined);
-            }
-            if (mode === 'cash') {
-              return onConfirm('cash',
-                tendered ? tenderNum : usedAmt > 0 ? payable : undefined,
-                undefined,
-                { useBalance: usedAmt || undefined, depositChange: depositChange && change > 0 ? true : undefined });
-            }
-            onConfirm(
-              mode,
-              undefined,
-              mode === 'split' ? splits.filter((x) => +x.amount > 0) : undefined,
-              usedAmt > 0 ? { useBalance: usedAmt } : undefined,
-            );
-          }}
+          onClick={submitPayment}
         >
           <CheckCircle2 size={18} />
           <span>{tf('Confirm Payment ({amount})', { amount: money(total, s.currency) })}</span>
@@ -342,15 +343,18 @@ export default function PaymentModal({
       {/* Mode: Cash */}
       {mode === 'cash' && (
         <div className="mt-4 space-y-3">
-          <Field label={tt('Cash Tendered / Received')}>
-            <Input
-              inputMode="decimal"
-              value={tendered}
-              onChange={(e) => setTendered(e.target.value)}
-              placeholder={String(payable)}
-              autoFocus
-            />
-          </Field>
+          {s.askTender !== false && (
+            <Field label={tt('Cash Tendered / Received')}>
+              <Input
+                inputMode="decimal"
+                value={tendered}
+                onChange={(e) => setTendered(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Enter' && ready) submitPayment(); }}
+                placeholder={String(payable)}
+                autoFocus={!isTouch}
+              />
+            </Field>
+          )}
           <div className="flex flex-wrap gap-1.5">
             {quick.map((q) => (
               <button
@@ -398,46 +402,74 @@ export default function PaymentModal({
       {mode === 'split' && (
         <div className="mt-4 space-y-2.5">
           <p className="label">{tt('Split Payment Breakdown')}</p>
-          {splits.map((sp, i) => (
-            <div key={i} className="flex gap-2">
-              <select
-                className="input w-36 font-bold"
-                value={sp.mode}
-                onChange={(e) =>
-                  setSplits(
-                    splits.map((x, j) => (j === i ? { ...x, mode: e.target.value as any } : x)),
-                  )
-                }
-              >
-                {['cash', 'upi', 'card', 'wallet', 'credit'].map((m) => (
-                  <option key={m} value={m}>
-                    {tt(m.toUpperCase())}
-                  </option>
-                ))}
-              </select>
-              <Input
-                inputMode="decimal"
-                value={sp.amount || ''}
-                placeholder="0"
-                onChange={(e) =>
-                  setSplits(
-                    splits.map((x, j) => (j === i ? { ...x, amount: +e.target.value || 0 } : x)),
-                  )
-                }
-              />
-            </div>
-          ))}
+          {splits.map((sp, i) => {
+            const rem = +Math.max(0, total - usedAmt - (splitSum - (+sp.amount || 0))).toFixed(2);
+            return (
+              <div key={i} className="flex items-center gap-2">
+                <select
+                  className="input w-32 shrink-0 font-bold"
+                  value={sp.mode}
+                  onChange={(e) =>
+                    setSplits(
+                      splits.map((x, j) => (j === i ? { ...x, mode: e.target.value as any } : x)),
+                    )
+                  }
+                >
+                  {['cash', 'upi', 'card', 'wallet', 'credit'].map((m) => (
+                    <option key={m} value={m} disabled={m === 'credit' && !hasCust}>
+                      {tt(m.toUpperCase())}
+                    </option>
+                  ))}
+                </select>
+                <Input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  inputMode="decimal"
+                  value={sp.amount || ''}
+                  placeholder="0"
+                  onChange={(e) => {
+                    const v = Math.max(0, parseFloat(e.target.value) || 0);
+                    setSplits(splits.map((x, j) => (j === i ? { ...x, amount: v } : x)));
+                  }}
+                />
+                {rem > 0 && Math.abs((+sp.amount || 0) - rem) >= 0.01 && (
+                  <button
+                    type="button"
+                    className="btn-ghost px-2 py-2 text-[11px] font-mono font-bold text-brand shrink-0"
+                    title={money(rem, s.currency)}
+                    onClick={() => setSplits(splits.map((x, j) => (j === i ? { ...x, amount: rem } : x)))}
+                  >
+                    ={rem}
+                  </button>
+                )}
+                {splits.length > 2 && (
+                  <button
+                    type="button"
+                    className="btn-ghost p-2 text-ink3 hover:text-bad shrink-0"
+                    onClick={() => setSplits(splits.filter((_, j) => j !== i))}
+                    aria-label={tt('Remove')}
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                )}
+              </div>
+            );
+          })}
           <div className="flex items-center justify-between text-xs pt-1">
             <button
               className="text-brand font-bold hover:underline"
-              onClick={() => setSplits([...splits, { mode: 'cash', amount: 0 }])}
+              onClick={() => {
+                const rem = +Math.max(0, total - usedAmt - splitSum).toFixed(2);
+                setSplits([...splits, { mode: 'cash', amount: rem }]);
+              }}
             >
               + {tt('Add Another Split Part')}
             </button>
             <span
               className={cx(
                 'font-mono font-bold',
-                Math.abs(splitSum + usedAmt - total) < 0.5 ? 'text-ok' : 'text-warn',
+                Math.abs(splitSum + usedAmt - total) < 0.01 ? 'text-ok' : 'text-warn',
               )}
             >
               {tf('Split: {sum} / {total}', { sum: money(splitSum + usedAmt, s.currency), total: money(total, s.currency) })}

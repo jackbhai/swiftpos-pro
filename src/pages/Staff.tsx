@@ -12,7 +12,7 @@ import {
   attendanceSummary, recordWorkerEntry, markWorkerPaid,
 } from '@/lib/workers';
 import { fnfStatement } from '@/lib/hr';
-import { hashPin, isHashedPin } from '@/lib/pin';
+import { hashPin, isHashedPin, verifyPin } from '@/lib/pin';
 import { printHTML } from '@/lib/receipt';
 import { useT, tf } from '@/lib/i18n';
 import type { PayrollRule, Shift, Staff, WorkerLedgerEntry } from '@/db/types';
@@ -38,6 +38,8 @@ export default function StaffPage() {
   const term = workerTerm(system.id);
 
   const [editing, setEditing] = useState<Staff | null>(null);
+  const [loginTarget, setLoginTarget] = useState<Staff | null>(null);
+  const [loginPin, setLoginPin] = useState('');
   const [adding, setAdding] = useState(false);
   const [shiftOpen, setShiftOpen] = useState(false);
   const [cash, setCash] = useState('');
@@ -105,7 +107,10 @@ export default function StaffPage() {
             </button>
             {!m.active && <Badge tone="muted">{tt('inactive')}</Badge>}
             {session.staff?.id === m.id ? <Badge tone="ok">{tt('signed in')}</Badge> :
-              <button className="chip" onClick={() => { session.login(m); toast(tf('Signed in as {name}', { name: m.name })); }}>{tt('Sign in')}</button>}
+              <button className="chip" onClick={() => {
+                if (!m.pin) { session.login(m); toast(tf('Signed in as {name}', { name: m.name })); return; }
+                setLoginTarget(m); setLoginPin('');
+              }}>{tt('Sign in')}</button>}
             <button className="text-ink3 hover:text-brand" onClick={() => setEditing(m)} title={tt('Edit profile')}><Pencil size={14} /></button>
             <button className="text-ink3 hover:text-bad" onClick={async () => { await db.staff.delete(m.id); toast(tt('Removed')); }}><Trash2 size={14} /></button>
           </Card>
@@ -200,6 +205,35 @@ export default function StaffPage() {
           term={term}
           onClose={() => setDetailFor(null)}
         />
+      )}
+      {loginTarget && (
+        <Modal open onClose={() => setLoginTarget(null)} title={`${tt('Sign in')} · ${loginTarget.name}`}
+          footer={
+            <button className="btn-primary w-full py-2.5" onClick={() => {
+              const res = verifyPin(loginPin, loginTarget.pin);
+              if (!res.ok) return toast(tt('Wrong PIN'), 'err');
+              if (res.legacy) db.staff.update(loginTarget.id, { pin: hashPin(loginPin, loginTarget.id) }).catch(() => {});
+              session.login(loginTarget);
+              toast(tf('Signed in as {name}', { name: loginTarget.name }));
+              setLoginTarget(null);
+            }}>{tt('Sign in')}</button>
+          }>
+          <Field label={tt('Enter your PIN to unlock')}>
+            <Input type="password" inputMode="numeric" maxLength={6} autoFocus value={loginPin}
+              onChange={(e) => setLoginPin(e.target.value.replace(/\D/g, ''))}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  const res = verifyPin(loginPin, loginTarget.pin);
+                  if (!res.ok) return toast(tt('Wrong PIN'), 'err');
+                  if (res.legacy) db.staff.update(loginTarget.id, { pin: hashPin(loginPin, loginTarget.id) }).catch(() => {});
+                  session.login(loginTarget);
+                  toast(tf('Signed in as {name}', { name: loginTarget.name }));
+                  setLoginTarget(null);
+                }
+              }}
+              placeholder="••••" />
+          </Field>
+        </Modal>
       )}
     </div>
   );

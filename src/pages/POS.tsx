@@ -88,8 +88,10 @@ export default function POS() {
   const [kotOpenId, setKotOpenId] = useState<string | null>(null);
   const [splitSel, setSplitSel] = useState<Set<string>>(new Set());
   const [voidLineId, setVoidLineId] = useState<string | null>(null);
-  const [delAddr, setDelAddr] = useState('');
-  const [riderName, setRiderName] = useState('');
+  const delAddr = cart.deliveryAddr || '';
+  const riderName = cart.riderName || '';
+  const setDelAddr = (v: string) => cart.setDeliveryMeta({ deliveryAddr: v });
+  const setRiderName = (v: string) => cart.setDeliveryMeta({ riderName: v });
   const [discOpen, setDiscOpen] = useState(false);
   const [noteOpen, setNoteOpen] = useState(false);
   const [exchOpen, setExchOpen] = useState(false);
@@ -194,6 +196,12 @@ export default function POS() {
     window.addEventListener('resize', onR);
     return () => window.removeEventListener('resize', onR);
   }, []);
+  const inCartQtyById = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const l of cart.lines) m.set(l.productId, +((m.get(l.productId) || 0) + l.qty).toFixed(3));
+    return m;
+  }, [cart.lines]);
+
   const cols = vw >= 1536 ? 5 : vw >= 1280 ? 4 : vw >= 768 ? 4 : s.gridCols;
 
   /** Line-scope capture values that live on the product itself — pharmacy
@@ -433,6 +441,12 @@ export default function POS() {
     system.capture.filter((f) => f.scope === 'bill' && f.required && !billMeta.values[f.key]);
 
   const openPay = () => {
+    if (s.customerRequired && !cart.customerId) {
+      errorSound();
+      buzz('warning');
+      setCustOpen(true);
+      return toast(tt('Customer required'), 'err');
+    }
     const need = missingBillFields();
     if (need.length) {
       errorSound();
@@ -451,6 +465,12 @@ export default function POS() {
    * bhejta hai, taaki balance adjustment chup-chaap skip na ho jaye. */
   const quickPay = (mode: 'cash' | 'upi') => {
     if (!cart.lines.length) return;
+    if (s.customerRequired && !cart.customerId) {
+      errorSound();
+      buzz('warning');
+      setCustOpen(true);
+      return toast(tt('Customer required'), 'err');
+    }
     if (customer && customer.credit < 0) return openPay();
     const need = missingBillFields();
     if (need.length) {
@@ -531,6 +551,15 @@ export default function POS() {
     }
   };
 
+  const onScanRef = useRef(onScan);
+  onScanRef.current = onScan;
+
+  useEffect(() => {
+    if (s.autoFocusSearch) {
+      setTimeout(() => searchRef.current?.focus(), 60);
+    }
+  }, [s.autoFocusSearch]);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = document.activeElement as HTMLElement;
@@ -542,7 +571,8 @@ export default function POS() {
       b.t = now;
       if (e.key === 'Enter') {
         if (b.text.length >= 4) {
-          onScan(b.text);
+          onScanRef.current(b.text);
+          if (typingInSearch) setQ('');
           b.text = '';
           e.preventDefault();
         }
@@ -552,7 +582,7 @@ export default function POS() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [products]);
+  }, []);
 
   useHotkeys({
     'mod+enter': (e) => {
@@ -1014,7 +1044,17 @@ export default function POS() {
         <LiveChips />
         {/* Search and control bar */}
         <div className="flex gap-2">
-          <div className="flex-1">
+          <div
+            className="flex-1"
+            onKeyDown={(e) => {
+              if (e.key === 'Escape' && q) { e.preventDefault(); setQ(''); }
+              else if (e.key === 'Enter' && q.trim() && filtered.length > 0 && scanBuf.current.text.length < 4) {
+                e.preventDefault();
+                addProduct(filtered[0]);
+                setQ('');
+              }
+            }}
+          >
             <SearchBar
               ref={searchRef}
               value={q}
@@ -1141,14 +1181,14 @@ export default function POS() {
             <VirtualList
               items={filtered}
               columns={layout === 'list' ? 1 : cols}
-              rowHeight={layout === 'list' ? 64 : s.showImages ? 168 : 112}
+              rowHeight={layout === 'list' ? 68 : s.showImages ? 176 : 118}
               gap={10}
               height="100%"
               render={(p: any) =>
                 layout === 'list' ? (
-                  <ProductRow p={p} onPick={addProduct} />
+                  <ProductRow p={p} onPick={addProduct} inCartQty={inCartQtyById.get(p.id) || 0} />
                 ) : (
-                  <ProductCard p={p} onPick={addProduct} />
+                  <ProductCard p={p} onPick={addProduct} inCartQty={inCartQtyById.get(p.id) || 0} />
                 )
               }
             />
@@ -1166,7 +1206,7 @@ export default function POS() {
       {/* Cart — Mobile Floating Bottom Sheet Bar */}
       <button
         onClick={() => { clickSound(); buzz('light'); setCartOpen(true); }}
-        className="no-print safe-b fixed inset-x-3 bottom-[64px] z-30 flex items-center justify-between rounded-2xl bg-brand px-4 py-3 text-black shadow-glow-lg active:scale-98 xl:hidden"
+        className="no-print safe-b fixed inset-x-3 bottom-[64px] z-30 flex items-center justify-between rounded-2xl bg-brand px-4 py-3 text-black shadow-glow-lg active:scale-98 lg:bottom-3 xl:hidden"
       >
         <span className="flex items-center gap-2 text-sm font-extrabold">
           <ShoppingCart size={18} />
@@ -1180,7 +1220,11 @@ export default function POS() {
       {/* Cart — Mobile Full Drawer */}
       {cartOpen && (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={tf('Current {sale}', { sale: terms.sale })}
           className="fixed inset-0 z-[70] xl:hidden"
+          onKeyDown={(e) => { if (e.key === 'Escape') setCartOpen(false); }}
           onMouseDown={(e) => e.target === e.currentTarget && setCartOpen(false)}
         >
           <div className="absolute inset-0 bg-black/80 backdrop-blur-md" />

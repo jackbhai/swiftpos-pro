@@ -5,6 +5,7 @@
  * isi par IRN banta hai; bina GSP ke bhi ye file download hoti hai.
  */
 import type { Sale, PurchaseOrder } from '@/db/types';
+import { lineUnitPrice } from './rms';
 
 export interface Gstr3b {
   outwardTaxable: number; outwardTax: number; exempt: number;
@@ -14,8 +15,9 @@ export interface Gstr3b {
 }
 
 const rateOf = (l: any) => Number(l.gst ?? l.taxRate ?? 0);
+const unitRateOf = (l: any) => (typeof l.price === 'number' ? lineUnitPrice(l) : Number(l.cost ?? 0));
 const lineTaxable = (l: any, taxInclusive = true) => {
-  const gross = (l.price || 0) * (l.qty || 0) - (l.discount || 0);
+  const gross = Math.max(0, unitRateOf(l) * (l.qty || 0) - (l.discount || 0));
   const rate = rateOf(l);
   // Dukaan ki asal setting par nirbhar: inclusive ho to keemat ke
   // andar ka tax alag karo; exclusive ho to gross hi taxable hai.
@@ -69,7 +71,8 @@ export function computeGstr3b(sales: Sale[], purchases: PurchaseOrder[], taxIncl
   let itc = 0, itcTaxable = 0;
   const received = purchases.filter((p: any) => p.status === 'received' || p.status === 'partial');
   for (const p of received) {
-    for (const l of (p as any).lines || []) {
+    const rows = (p as any).lines || (p as any).items || [];
+    for (const l of rows) {
       const taxable = lineTaxable(l, taxInclusive);
       itcTaxable += taxable; itc += taxable * rateOf(l) / 100;
     }
@@ -98,16 +101,19 @@ export function buildEinvoiceJson(sale: Sale, shop: { shopName: string; gstin: s
   const r2 = (n: number) => Math.round(n * 100) / 100;
   const items = (sale.lines as any[]).map((l, i) => {
     const rate = rateOf(l);
+    const unitPrice = unitRateOf(l);
     const taxable = lineTaxable(l, taxInclusive);
-    const tax = taxable * rate / 100;
+    const tax = r2(taxable * rate / 100);
+    const cgst = intra ? r2(tax / 2) : 0;
+    const sgst = intra ? r2(tax - cgst) : 0;
     return {
       SlNo: String(i + 1), PrdDesc: l.name, IsServc: l.kind === 'service' ? 'Y' : 'N',
-      HsnCd: l.hsn || '9997', Qty: l.qty, Unit: 'NOS', UnitPrice: r2(l.price || 0),
-      TotAmt: r2((l.price || 0) * (l.qty || 0)),
+      HsnCd: l.hsn || '9997', Qty: l.qty, Unit: 'NOS', UnitPrice: r2(unitPrice),
+      TotAmt: r2(unitPrice * (l.qty || 0)),
       Discount: r2(l.discount || 0),
       AssAmt: r2(taxable), GstRt: rate,
-      IgstAmt: intra ? 0 : r2(tax),
-      CgstAmt: intra ? r2(tax / 2) : 0, SgstAmt: intra ? r2(tax / 2) : 0,
+      IgstAmt: intra ? 0 : tax,
+      CgstAmt: cgst, SgstAmt: sgst,
       TotItemVal: r2(taxable + tax),
     };
   });

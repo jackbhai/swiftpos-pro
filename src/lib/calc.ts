@@ -20,24 +20,31 @@ export function computeTotals(
 ): Totals {
   const { billDiscountType = 'flat', taxInclusive = true, roundOff: doRound = true } = opts;
   const gross = lines.reduce((s, l) => s + lineUnitPrice(l) * l.qty, 0);
-  const itemDiscount = lines.reduce((s, l) => s + (l.discount || 0), 0);
+  const clampedLineDiscount = (l: CartLine) => Math.max(0, Math.min(l.discount || 0, lineUnitPrice(l) * l.qty));
+  const itemDiscount = lines.reduce((s, l) => s + clampedLineDiscount(l), 0);
   const afterItem = Math.max(0, gross - itemDiscount);
 
   let billDiscount = 0;
   if (opts.billDiscount) {
     billDiscount = billDiscountType === 'percent'
-      ? (afterItem * opts.billDiscount) / 100
-      : opts.billDiscount;
+      ? (afterItem * Math.max(0, opts.billDiscount)) / 100
+      : Math.max(0, opts.billDiscount);
   }
   billDiscount = Math.min(billDiscount, afterItem);
 
   let couponValue = 0;
   const c = opts.coupon;
-  if (c && c.active && afterItem >= c.minBill) {
+  const couponValidExpiry = !c?.expiry || new Date((/^\d{4}-\d{2}-\d{2}$/.test(c.expiry) ? `${c.expiry}T23:59:59` : c.expiry)).getTime() >= Date.now();
+  const couponUnderLimit = !c?.usageLimit || (c.used || 0) < c.usageLimit;
+  if (c && c.active && couponValidExpiry && couponUnderLimit && afterItem >= c.minBill) {
     couponValue = c.type === 'flat' ? c.value : (afterItem * c.value) / 100;
     if (c.maxDiscount) couponValue = Math.min(couponValue, c.maxDiscount);
   }
-  const pointsCut = (opts.pointsRedeemed || 0) * (opts.pointValue ?? 1);
+  couponValue = Math.min(Math.max(0, couponValue), Math.max(0, afterItem - billDiscount));
+  const pointsCut = Math.min(
+    Math.max(0, (opts.pointsRedeemed || 0) * (opts.pointValue ?? 1)),
+    Math.max(0, afterItem - billDiscount - couponValue),
+  );
   // Exchange / buyback: value of an old item taken back against this bill.
   // It behaves like a payment in kind — it reduces what the customer pays
   // (and the shop's margin on this bill) but never below zero.
@@ -55,7 +62,7 @@ export function computeTotals(
   const r2 = (n: number) => Math.round(n * 100) / 100;
   let gstAmount = 0;
   for (const l of lines) {
-    const lineNet = (lineUnitPrice(l) * l.qty - (l.discount || 0)) * ratio;
+    const lineNet = (lineUnitPrice(l) * l.qty - clampedLineDiscount(l)) * ratio;
     gstAmount += r2(taxInclusive ? (lineNet * l.gst) / (100 + l.gst) : (lineNet * l.gst) / 100);
   }
   gstAmount = r2(gstAmount);
@@ -74,7 +81,7 @@ export function computeTotals(
   const total = doRound
     ? (rm === 'up' ? Math.ceil(preRound) : rm === 'down' ? Math.floor(preRound) : Math.round(preRound))
     : +preRound.toFixed(2);
-  const profit = lines.reduce((s, l) => s + (lineUnitPrice(l) - l.cost) * l.qty - (l.discount || 0), 0) - billDiscount - couponValue - pointsCut - exchange + serviceCharge + packagingCharge;
+  const profit = lines.reduce((s, l) => s + (lineUnitPrice(l) - l.cost) * l.qty - clampedLineDiscount(l), 0) - billDiscount - couponValue - pointsCut - exchange + serviceCharge + packagingCharge;
 
   return {
     count: lines.length,
@@ -101,7 +108,8 @@ export const stockState = (p: Product) =>
 
 export function expiryState(p: Product, days = 30) {
   if (!p.expiry) return null;
-  const diff = Math.ceil((new Date(p.expiry).getTime() - Date.now()) / 864e5);
+  const raw = /^\d{4}-\d{2}-\d{2}$/.test(p.expiry) ? `${p.expiry}T23:59:59` : p.expiry;
+  const diff = Math.ceil((new Date(raw).getTime() - Date.now()) / 864e5);
   if (diff < 0) return 'expired';
   if (diff <= days) return 'soon';
   return 'fresh';

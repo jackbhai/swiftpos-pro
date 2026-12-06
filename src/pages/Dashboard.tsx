@@ -24,6 +24,8 @@ import { useUnlocked } from '@/lib/integrations';
 import { useChartTheme, tooltipStyle } from '@/lib/chartColors';
 import { toast } from '@/store/ui';
 import { Send, ShieldAlert } from 'lucide-react';
+import SaleDetailModal from '@/components/pos/SaleDetailModal';
+import type { Sale } from '@/db/types';
 
 export default function Dashboard() {
   const tt = useT();
@@ -33,6 +35,7 @@ export default function Dashboard() {
   const PIE = [ct.brand, ct.brand2, ct.ok, ct.warn, ct.bad, '#a3e635'];
   const sales = useSales() || [];
   const { products } = useCatalog();
+  const [inspectSale, setInspectSale] = useState<Sale | null>(null);
   const customers = useCustomers() || [];
   const expenses = useExpenses() || [];
   const s = useSettings();
@@ -258,7 +261,7 @@ export default function Dashboard() {
           <SectionTitle title={tt('Revenue & profit')} sub={tt('Daily trend')} />
           <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={series} margin={{ left: -22, right: 6, top: 6 }}>
+              <AreaChart data={series} margin={{ left: 0, right: 6, top: 6 }}>
                 <defs>
                   <linearGradient id="g1" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor={ct.brand} stopOpacity={0.5} />
@@ -311,7 +314,7 @@ export default function Dashboard() {
           <SectionTitle title={tt('Hourly heatmap')} sub={tt('Peak billing hours')} />
           <div className="h-40">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={hourly} margin={{ left: -28, right: 4 }}>
+              <BarChart data={hourly} margin={{ left: 0, right: 4 }}>
                 <XAxis dataKey="h" tick={{ fontSize: 9, fill: ct.tick }} axisLine={false} tickLine={false} interval={2} />
                 <YAxis tick={{ fontSize: 9, fill: ct.tick }} axisLine={false} tickLine={false} tickFormatter={(v) => moneyShort(v, '')} />
                 <Tooltip cursor={{ fill: ct.grid }} contentStyle={tooltipStyle(ct)} formatter={(v: any) => money(v as number, s.currency)} />
@@ -359,19 +362,20 @@ export default function Dashboard() {
       <Card>
         <SectionTitle title={tt('Recent invoices')} right={<Link to="/sales" className="text-[11px] font-bold text-brand">{tt('View all →')}</Link>} />
         <div className="divide-y divide-line">
-          {sales.slice(0, 8).map((x: any) => (
-            <div key={x.id} className="flex items-center gap-3 py-2">
+          {sales.slice(0, 8).map((x: Sale) => (
+            <button key={x.id} type="button" onClick={() => setInspectSale(x)} className="flex w-full items-center gap-3 rounded-lg px-1 py-2 text-left transition hover:bg-surface2/60">
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold text-ink">{x.invoiceNo} <span className="text-ink3">· {x.customerName ?? tt('Walk-in')}</span></p>
                 <p className="text-[11px] text-ink3">{ago(x.ts)} · {tf('{n} items', { n: x.lines.length })} · {x.payMode}</p>
               </div>
               {x.status !== 'completed' && <Badge tone="bad">{x.status}</Badge>}
               <span className="font-mono text-sm font-bold text-ink">{money(x.total, s.currency)}</span>
-            </div>
+            </button>
           ))}
           {sales.length === 0 && <Empty title={tt('No sales recorded')} sub={tt('Head to Billing to create your first invoice.')} />}
         </div>
       </Card>
+      <SaleDetailModal sale={inspectSale} onClose={() => setInspectSale(null)} />
     </div>
   );
 }

@@ -150,11 +150,14 @@ export function bankFileRows(rows: { staff: Staff; amount: number }[]): { rows: 
 /** Leave ke din (inclusive), ISO date strings se. */
 export function leaveDays(from: string, to: string): string[] {
   const out: string[] = [];
-  const d = new Date(from + 'T00:00:00');
-  const end = new Date(to + 'T00:00:00');
+  const [fy, fm, fd] = from.split('-').map(Number);
+  const [ty, tm, td] = to.split('-').map(Number);
+  if (!fy || !fm || !fd || !ty || !tm || !td) return out;
+  const d = new Date(Date.UTC(fy, fm - 1, fd));
+  const end = new Date(Date.UTC(ty, tm - 1, td));
   while (d <= end && out.length < 62) {
     out.push(d.toISOString().slice(0, 10));
-    d.setDate(d.getDate() + 1);
+    d.setUTCDate(d.getUTCDate() + 1);
   }
   return out;
 }

@@ -7,7 +7,7 @@ const tones = { ok: 'text-ok border-ok/40', err: 'text-bad border-bad/40', warn:
 export default function Toasts() {
   const { toasts, dismiss } = useUI();
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-[76px] z-[110] flex flex-col items-center gap-2 px-3 lg:bottom-6">
+    <div className="pointer-events-none fixed inset-x-0 top-14 z-[110] flex flex-col items-center gap-2 px-3 sm:top-auto sm:bottom-6">
       {toasts.map((t) => {
         const Icon = icons[t.kind];
         return (

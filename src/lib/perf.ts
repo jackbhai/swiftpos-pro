@@ -23,6 +23,26 @@ export const idle = (fn: () => void, timeout = 500) =>
 export const searchKey = (s: string) =>
   s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
 
+/** Indian phonetic normalisation so common Hinglish spellings match
+ * (cheeni/chini, aata/atta, doodh/dudh, panner/paneer, phool/ful). */
+const phoneticKey = (s: string) =>
+  s.replace(/aa+/g, 'a').replace(/ee+|ii+/g, 'i').replace(/oo+|uu+/g, 'u')
+    .replace(/ph/g, 'f').replace(/sh/g, 's').replace(/(.)\1+/g, '$1');
+
+const edit1Match = (a: string, b: string): boolean => {
+  const la = a.length, lb = b.length;
+  if (Math.abs(la - lb) > 1) return false;
+  let i = 0, j = 0, diffs = 0;
+  while (i < la && j < lb) {
+    if (a[i] === b[j]) { i++; j++; continue; }
+    if (++diffs > 1) return false;
+    if (la > lb) i++;
+    else if (lb > la) j++;
+    else { i++; j++; }
+  }
+  return diffs + (la - i) + (lb - j) <= 1;
+};
+
 /** Rank a query against a pre-normalised haystack — 0 means "no match". */
 export function rank(q: string, key: string, tokens?: string[]): number {
   if (!q) return 1;
@@ -31,6 +51,16 @@ export function rank(q: string, key: string, tokens?: string[]): number {
   const idx = key.indexOf(q);
   if (idx >= 0) return 300 - idx;
   if (tokens) for (const t of tokens) if (t.startsWith(q)) return 200;
+  const pq = phoneticKey(q);
+  if (pq.length >= 2) {
+    const pk = phoneticKey(key);
+    if (pk.includes(pq)) return 140;
+  }
+  if (q.length >= 4 && tokens) {
+    for (const t of tokens) {
+      if (t.length >= 4 && edit1Match(q, t.slice(0, Math.min(t.length, q.length + 1)))) return 110;
+    }
+  }
   // subsequence fallback (typo tolerant-ish)
   let i = 0;
   for (let c = 0; c < key.length && i < q.length; c++) if (key[c] === q[i]) i++;

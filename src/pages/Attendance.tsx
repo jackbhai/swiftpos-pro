@@ -63,9 +63,10 @@ export default function Attendance() {
     const dist = await geoNow();
     const gate = geoGate(dist, s.geoFenceEnabled, s.geoBlockOutside, s.geoRadiusM);
     if (gate === 'block') return toast(tf('{name} dukaan se {dist}m door hai — bahar se punch Settings toggle ki wajah se block hai', { name: st.name, dist }), 'err');
+    const geoFlag: Att['geoFlag'] = gate === 'flag' ? 'outside' : existing?.geoFlag;
     const geoPatch = dir === 'in'
-      ? { geoInM: dist ?? undefined, geoFlag: gate === 'flag' || (existing?.geoFlag ?? false) }
-      : { geoOutM: dist ?? undefined, geoFlag: gate === 'flag' || (existing?.geoFlag ?? false) };
+      ? { geoInM: dist ?? undefined, geoFlag }
+      : { geoOutM: dist ?? undefined, geoFlag };
     if (dir === 'in') {
       if (existing?.inTs) return toast(tt('Already punched in'), 'info');
       const rec: Att = existing

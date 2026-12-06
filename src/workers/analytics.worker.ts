@@ -2,11 +2,12 @@
    Heavy loops run here so the UI thread stays at 60 fps even with 50k+ sale lines. */
 
 type Line = { productId: string; name: string; qty: number; price: number; cost: number; discount: number };
-type Sale = { ts: number; total: number; profit: number; lines: Line[] };
+type Sale = { ts: number; total: number; profit: number; status?: string; lines: Line[] };
 
 function abc(sales: Sale[]) {
   const m = new Map<string, { name: string; qty: number; revenue: number; profit: number }>();
   for (const x of sales) {
+    if (x.status === 'void') continue;
     for (const l of x.lines) {
       const c = m.get(l.productId) || { name: l.name, qty: 0, revenue: 0, profit: 0 };
       c.qty += l.qty;
@@ -28,6 +29,7 @@ function abc(sales: Sale[]) {
 function basket(sales: Sale[], maxItems = 12, limit = 40) {
   const m = new Map<string, { a: string; b: string; n: number }>();
   for (const x of sales) {
+    if (x.status === 'void') continue;
     const names: string[] = [];
     for (const l of x.lines) if (!names.includes(l.name)) names.push(l.name);
     const list = names.slice(0, maxItems);

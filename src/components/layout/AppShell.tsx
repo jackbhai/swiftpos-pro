@@ -13,6 +13,7 @@ import { useCart } from '@/store/cart';
 import { useCustomers } from '@/hooks/useData';
 import { advanceOf } from '@/lib/khata';
 import { expectedBalanceUse, amountDue } from '@/lib/payDue';
+import { listenTabEvents } from '@/lib/broadcast';
 import { canInstall, hasUpdate, applyUpdate, onPwaChange, isStandalone } from '@/lib/pwa';
 import AlertsBell from '@/components/AlertsPanel';
 import { idle } from '@/lib/perf';
@@ -166,7 +167,7 @@ export default function AppShell() {
     // saath pehle hi chali hoti hai; ye sirf crossfade ka pakka bandobast hai).
     if (themeMounted.current) beginThemeTransition();
     themeMounted.current = true;
-  }, [settings.theme, settings.accent, settings.density, settings.fontScale]);
+  }, [settings.theme, settings.accent, settings.density, settings.fontScale, settings.animations]);
 
   useEffect(() => {
     setSidebar(false);
@@ -177,9 +178,18 @@ export default function AppShell() {
     const off = () => setOnline(false);
     window.addEventListener('online', on);
     window.addEventListener('offline', off);
+    const unsubTab = listenTabEvents((ev) => {
+      if (ev.type === 'sale-done' || ev.type === 'settings-sync') {
+        void (useSettings as any).persist?.rehydrate?.();
+      }
+      if (ev.type === 'cart-sync') {
+        void (useCart as any).persist?.rehydrate?.();
+      }
+    });
     return () => {
       window.removeEventListener('online', on);
       window.removeEventListener('offline', off);
+      unsubTab();
     };
   }, []);
 
@@ -239,11 +249,15 @@ export default function AppShell() {
       {/* Drawer (mobile) */}
       {sidebarOpen && (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={tt('Navigation')}
           className="fixed inset-0 z-[90] lg:hidden"
+          onKeyDown={(e) => { if (e.key === 'Escape') setSidebar(false); }}
           onMouseDown={(e) => e.target === e.currentTarget && setSidebar(false)}
         >
           <div className="absolute inset-0 bg-scrim/80 backdrop-blur-md transition-opacity" />
-          <aside className="no-scrollbar absolute inset-y-0 left-0 flex w-72 animate-slideup flex-col overflow-y-auto border-r border-line bg-surface shadow-2xl">
+          <aside className="no-scrollbar absolute inset-y-0 left-0 flex w-72 animate-slideright flex-col overflow-y-auto border-r border-line bg-surface shadow-2xl">
             <div className="flex items-center justify-between border-b border-line pr-3">
               <Brand onOpenSystemModal={() => { setSidebar(false); setSystemModalOpen(true); }} />
               <button
@@ -281,7 +295,7 @@ export default function AppShell() {
               <span className="text-[10px] text-brand/80 font-mono hidden md:inline">▼</span>
             </button>
 
-            <div className="min-w-0 hidden md:block">
+            <div className="min-w-0 max-w-[140px] sm:max-w-xs">
               <h1 className="truncate text-sm font-extrabold tracking-tight text-ink">
                 {current ? tt(current.label) : 'SwiftPOS Pro'}
               </h1>
@@ -442,7 +456,7 @@ export default function AppShell() {
 
         {/* Bottom nav (mobile) */}
         <nav className="no-print safe-b fixed inset-x-0 bottom-0 z-40 flex items-stretch border-t border-line bg-surface/90 backdrop-blur-xl lg:hidden shadow-floating">
-          {BOTTOM_NAV.map((path) => {
+          {BOTTOM_NAV.filter((path) => !enforceRoles || !sessionStaff || roleCanRoute(sessionStaff.role, path)).map((path) => {
             const item = NAV.find((n) => n.path === path)!;
             const Icon = item.icon;
             return (

@@ -27,6 +27,8 @@ interface CartStore {
   /** RMS: table ka naam snapshot (reports/bill ke liye) aur waiter. */
   tableName?: string;
   waiterName?: string;
+  deliveryAddr?: string;
+  riderName?: string;
   serviceChargePct: number;
   deliveryCharge: number;
   packagingCharge: number;
@@ -56,6 +58,7 @@ interface CartStore {
   setChannel: (c: CartStore['channel']) => void;
   setTable: (id?: string, name?: string) => void;
   setWaiter: (name?: string) => void;
+  setDeliveryMeta: (p: Partial<{ deliveryAddr: string; riderName: string }>) => void;
   setCharges: (p: Partial<{ serviceChargePct: number; deliveryCharge: number; packagingCharge: number; tip: number }>) => void;
   /** Zero every mode-specific charge and clear bill metadata anchors (table/channel).
    * Called whenever the business system / shop type changes so a charge that
@@ -90,7 +93,10 @@ export const useCart = create<CartStore>()(
             if (addQty > avail) { addQty = avail; result = 'capped'; }
           }
           const snap = tracked ? { trackStock: true, stockCap: cap } : {};
-          const found = s.lines.find((l) => l.productId === p.id && l.variant === variant);
+          const hasCustomMeta = !!(meta && Object.keys(meta).length);
+          const found = hasCustomMeta
+            ? undefined
+            : s.lines.find((l) => l.productId === p.id && l.variant === variant && !l.addons?.length && !l.note && (!l.meta || !Object.keys(l.meta).length));
           if (found) return { lines: s.lines.map((l) => (l === found ? { ...l, qty: +(l.qty + addQty).toFixed(3), ...snap } : l)) };
           const line: CartLine = {
             id: uid('l_'), productId: p.id, name: p.name + (variant ? ` (${variant})` : ''),
@@ -104,6 +110,7 @@ export const useCart = create<CartStore>()(
         return result;
       },
       setQty: (id, qty) => set((s) => {
+        if (!Number.isFinite(qty)) return s;
         if (qty <= 0) return { lines: s.lines.filter((l) => l.id !== id) };
         return {
           lines: s.lines.map((l) => {
@@ -115,16 +122,16 @@ export const useCart = create<CartStore>()(
               const others = s.lines
                 .filter((x) => x.id !== id && x.productId === l.productId && x.variant === l.variant)
                 .reduce((a, x) => a + x.qty, 0);
-              const capLeft = +(l.stockCap - others).toFixed(3);
-              if (capLeft > 0 && q > capLeft) q = capLeft;
+              const capLeft = Math.max(0, +(l.stockCap - others).toFixed(3));
+              if (q > capLeft) q = capLeft;
             }
             return { ...l, qty: q };
-          }),
+          }).filter((l) => l.qty > 0),
         };
       }),
-      inc: (id, d) => { const l = get().lines.find((x) => x.id === id); if (l) get().setQty(id, l.qty + d); },
-      setPrice: (id, price) => set((s) => ({ lines: s.lines.map((l) => (l.id === id ? { ...l, price } : l)) })),
-      setLineDiscount: (id, amt) => set((s) => ({ lines: s.lines.map((l) => (l.id === id ? { ...l, discount: amt } : l)) })),
+      inc: (id, d) => { const l = get().lines.find((x) => x.id === id); if (l && Number.isFinite(d)) get().setQty(id, l.qty + d); },
+      setPrice: (id, price) => set((s) => Number.isFinite(price) && price >= 0 ? ({ lines: s.lines.map((l) => (l.id === id ? { ...l, price } : l)) }) : s),
+      setLineDiscount: (id, amt) => set((s) => Number.isFinite(amt) && amt >= 0 ? ({ lines: s.lines.map((l) => (l.id === id ? { ...l, discount: amt } : l)) }) : s),
       setLineNote: (id, note) => set((s) => ({ lines: s.lines.map((l) => (l.id === id ? { ...l, note } : l)) })),
       setLineMeta: (id, key, value) => set((s) => ({ lines: s.lines.map((l) => (l.id === id ? { ...l, meta: { ...(l.meta ?? {}), [key]: value } } : l)) })),
       setLineWorker: (id, workerId, workerName) => set((s) => ({ lines: s.lines.map((l) => (l.id === id ? { ...l, workerId, workerName } : l)) })),
@@ -148,18 +155,30 @@ export const useCart = create<CartStore>()(
       })),
       setExchange: (exchange) => set({ exchange }),
       remove: (id) => set((s) => ({ lines: s.lines.filter((l) => l.id !== id) })),
-      clear: () => set({ lines: [], billDiscount: 0, coupon: null, pointsRedeemed: 0, exchange: null, note: '', customerId: undefined, customerName: undefined, tableId: undefined, tableName: undefined, waiterName: undefined, serviceChargePct: 0, deliveryCharge: 0, packagingCharge: 0, tip: 0 }),
+      clear: () => set({ lines: [], billDiscount: 0, coupon: null, pointsRedeemed: 0, exchange: null, note: '', customerId: undefined, customerName: undefined, tableId: undefined, tableName: undefined, waiterName: undefined, deliveryAddr: undefined, riderName: undefined, serviceChargePct: 0, deliveryCharge: 0, packagingCharge: 0, tip: 0 }),
       setCustomer: (customerId, customerName) => set({ customerId, customerName }),
-      setBillDiscount: (billDiscount, billDiscountType) => set({ billDiscount, ...(billDiscountType ? { billDiscountType } : {}) }),
+      setBillDiscount: (billDiscount, billDiscountType) => set((s) => Number.isFinite(billDiscount) && billDiscount >= 0 ? ({ billDiscount, ...(billDiscountType ? { billDiscountType } : {}) }) : s),
       setCoupon: (coupon) => set({ coupon }),
-      setPoints: (pointsRedeemed) => set({ pointsRedeemed }),
+      setPoints: (pointsRedeemed) => set((s) => Number.isFinite(pointsRedeemed) && pointsRedeemed >= 0 ? ({ pointsRedeemed }) : s),
       setNote: (note) => set({ note }),
       setChannel: (channel) => set({ channel }),
       setTable: (tableId, tableName) => set({ tableId, tableName }),
       setWaiter: (waiterName) => set({ waiterName }),
-      setCharges: (p) => set(p as any),
-      resetModeCharges: () => set({ serviceChargePct: 0, deliveryCharge: 0, packagingCharge: 0, tip: 0, tableId: undefined, tableName: undefined, waiterName: undefined, channel: 'counter' }),
-      load: (lines, customerId, customerName) => set({ lines, customerId, customerName }),
+      setDeliveryMeta: (p) => set(p),
+      setCharges: (p) => set((s) => ({
+        serviceChargePct: p.serviceChargePct != null && Number.isFinite(p.serviceChargePct) ? Math.max(0, p.serviceChargePct) : s.serviceChargePct,
+        deliveryCharge: p.deliveryCharge != null && Number.isFinite(p.deliveryCharge) ? Math.max(0, p.deliveryCharge) : s.deliveryCharge,
+        packagingCharge: p.packagingCharge != null && Number.isFinite(p.packagingCharge) ? Math.max(0, p.packagingCharge) : s.packagingCharge,
+        tip: p.tip != null && Number.isFinite(p.tip) ? Math.max(0, p.tip) : s.tip,
+      })),
+      resetModeCharges: () => set({ serviceChargePct: 0, deliveryCharge: 0, packagingCharge: 0, tip: 0, tableId: undefined, tableName: undefined, waiterName: undefined, deliveryAddr: undefined, riderName: undefined, channel: 'counter' }),
+      load: (lines, customerId, customerName) => set({
+        lines, customerId, customerName,
+        billDiscount: 0, coupon: null, pointsRedeemed: 0, exchange: null,
+        serviceChargePct: 0, deliveryCharge: 0, packagingCharge: 0, tip: 0,
+        tableId: undefined, tableName: undefined, waiterName: undefined,
+        deliveryAddr: undefined, riderName: undefined, channel: 'counter',
+      }),
     }),
     { name: 'swiftpos-cart' },
   ),

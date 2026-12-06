@@ -21,10 +21,12 @@ export const ProductRow = memo(function ProductRow({
   p,
   onPick,
   onLong,
+  inCartQty = 0,
 }: {
   p: Product;
   onPick: (p: Product) => void;
   onLong?: (p: Product) => void;
+  inCartQty?: number;
 }) {
   const tt = useT();
   const s = useSettings();
@@ -43,6 +45,8 @@ export const ProductRow = memo(function ProductRow({
         'group flex h-full w-full items-center gap-3 rounded-2xl border px-3 py-2 text-left transition-all duration-150 active:scale-[.98] overflow-hidden',
         st === 'out'
           ? 'border-bad/30 bg-surface/40 opacity-55'
+          : inCartQty > 0
+          ? 'border-brand/60 bg-brand/[0.05] hover:border-brand hover:bg-surface2 hover:shadow-glow'
           : 'border-line bg-surface/90 hover:border-brand/60 hover:bg-surface2 hover:shadow-glow',
       )}
     >
@@ -53,6 +57,11 @@ export const ProductRow = memo(function ProductRow({
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5">
           <span className="truncate text-xs sm:text-sm font-bold text-ink">{p.name}</span>
+          {inCartQty > 0 && (
+            <span className="shrink-0 rounded-md bg-brand px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-black">
+              ×{inCartQty}
+            </span>
+          )}
           {p.favorite && <Star size={11} className="shrink-0 fill-warn text-warn" />}
           {discountPct > 0 && (
             <span className="shrink-0 rounded bg-ok/15 px-1 py-0.2 text-[9px] font-extrabold text-ok">
@@ -100,10 +109,12 @@ export const ProductCard = memo(function ProductCard({
   p,
   onPick,
   onLong,
+  inCartQty = 0,
 }: {
   p: Product;
   onPick: (p: Product) => void;
   onLong?: (p: Product) => void;
+  inCartQty?: number;
 }) {
   const tt = useT();
   const s = useSettings();
@@ -122,6 +133,8 @@ export const ProductCard = memo(function ProductCard({
         'group relative flex h-full w-full flex-col justify-between overflow-hidden rounded-2xl border p-2.5 text-left transition-all duration-150 active:scale-[.96]',
         st === 'out'
           ? 'border-bad/30 bg-surface/40 opacity-55'
+          : inCartQty > 0
+          ? 'border-brand/60 bg-brand/[0.05] hover:border-brand hover:bg-surface2/90 hover:shadow-glow'
           : 'border-line bg-surface/85 hover:border-brand/70 hover:bg-surface2/90 hover:shadow-glow',
       )}
     >
@@ -138,6 +151,11 @@ export const ProductCard = memo(function ProductCard({
         )}
 
         <div className="flex items-center gap-1">
+          {inCartQty > 0 && (
+            <span className="rounded-md bg-brand px-1.5 py-0.5 font-mono text-[9px] font-extrabold text-black leading-none">
+              ×{inCartQty}
+            </span>
+          )}
           {p.favorite && <Star size={11} className="fill-warn text-warn shrink-0" />}
           {st !== 'ok' && (
             <AlertTriangle

@@ -1,5 +1,5 @@
 import { useCatalog } from '@/hooks/useCatalog';
-import { useMemo, useState, useEffect } from 'react';
+import { useMemo, useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { Search, CornerDownLeft } from 'lucide-react';
@@ -13,10 +13,17 @@ import { useT, tf } from '@/lib/i18n';
 import { money, cx } from '@/lib/format';
 
 export default function CommandPalette() {
+  const paletteOpen = useUI((x) => x.paletteOpen);
+  if (!paletteOpen) return null;
+  return <CommandPaletteInner />;
+}
+
+function CommandPaletteInner() {
   const tt = useT();
-  const { paletteOpen, setPalette, toast } = useUI();
+  const { setPalette, toast } = useUI();
   const [q, setQ] = useState('');
   const [i, setI] = useState(0);
+  const listRef = useRef<HTMLDivElement>(null);
   const nav = useNavigate();
   const { products } = useCatalog();
   const customers = useCustomers();
@@ -25,7 +32,11 @@ export default function CommandPalette() {
   const showAllScreens = useSettings((x) => x.showAllScreens);
   const sysScreens = system.screens;
 
-  useEffect(() => { if (paletteOpen) { setQ(''); setI(0); } }, [paletteOpen]);
+  useEffect(() => { setQ(''); setI(0); }, []);
+  useEffect(() => {
+    const el = listRef.current?.children[i] as HTMLElement | undefined;
+    el?.scrollIntoView?.({ block: 'nearest' });
+  }, [i]);
 
   const results = useMemo(() => {
     const items: { id: string; label: string; sub: string; kind: string; run: () => void }[] = [];
@@ -47,9 +58,8 @@ export default function CommandPalette() {
     return items
       .map((it) => ({ it, s: Math.max(fuzzyScore(q, it.label), fuzzyScore(q, it.sub) * 0.4) }))
       .filter((x) => x.s > 0).sort((a, b) => b.s - a.s).slice(0, 20).map((x) => x.it);
-  }, [q, products, customers]);
+  }, [q, products, customers, sysScreens, showAllScreens, tt]);
 
-  if (!paletteOpen) return null;
   return createPortal(
     <div className="fixed inset-0 z-[100] flex items-start justify-center bg-scrim/80 p-3 pt-[10vh] backdrop-blur-sm" onMouseDown={(e) => e.target === e.currentTarget && setPalette(false)}>
       <div className="animate-pop w-full max-w-xl overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl">
@@ -66,7 +76,7 @@ export default function CommandPalette() {
             className="flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-ink3" />
           <kbd className="rounded border border-line px-1.5 py-0.5 text-[10px] text-ink3">ESC</kbd>
         </div>
-        <div className="max-h-[52vh] overflow-y-auto py-1.5">
+        <div ref={listRef} className="max-h-[52vh] overflow-y-auto py-1.5">
           {results.length === 0 && <p className="px-4 py-6 text-center text-sm text-ink3">{tt('No matches')}</p>}
           {results.map((r, idx) => (
             <button key={r.kind + r.id} onMouseEnter={() => setI(idx)} onClick={() => { r.run(); setPalette(false); }}

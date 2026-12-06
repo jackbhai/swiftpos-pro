@@ -17,6 +17,7 @@ import { useCart } from '@/store/cart';
 import { useBillMeta } from '@/store/billMeta';
 import { useSettings } from '@/store/settings';
 import { useSession } from '@/store/session';
+import { broadcastTabEvent } from '@/lib/broadcast';
 
 /** creditPortionOf ab lib/khata.ts me hai (khata ka ek hi ghar);
  * yahan se re-export taaki purane imports na tootein. */
@@ -74,7 +75,14 @@ export function finalizeSale(opts: {
   giftCard?: { id: string; amount: number };
 }): Promise<Sale> {
   if (finalizeInFlight) return finalizeInFlight;
-  const p = finalizeSaleInner(opts).finally(() => { if (finalizeInFlight === p) finalizeInFlight = null; });
+  const run = () => {
+    const locks = typeof navigator !== 'undefined' ? (navigator as any).locks : undefined;
+    if (locks && typeof locks.request === 'function') {
+      return locks.request('swiftpos-finalize-sale', () => finalizeSaleInner(opts));
+    }
+    return finalizeSaleInner(opts);
+  };
+  const p = run().finally(() => { if (finalizeInFlight === p) finalizeInFlight = null; });
   finalizeInFlight = p;
   return p;
 }
@@ -93,6 +101,14 @@ async function finalizeSaleInner(opts: {
   const session = useSession.getState();
   const lines: CartLine[] = cart.lines;
   if (!lines.length) throw new Error('Cart is empty');
+  if (opts.tendered != null && (!Number.isFinite(opts.tendered) || opts.tendered < 0)) {
+    throw new Error('Invalid tendered amount');
+  }
+  if (opts.splits?.length) {
+    for (const sp of opts.splits) {
+      if (!Number.isFinite(sp.amount) || sp.amount < 0) throw new Error('Split payment amount cannot be negative');
+    }
+  }
 
   const t = computeTotals(lines, {
     billDiscount: cart.billDiscount, billDiscountType: cart.billDiscountType,
@@ -146,6 +162,9 @@ async function finalizeSaleInner(opts: {
   };
 
   const creditPortion = creditPortionOf(opts.payMode, t.total, opts.splits);
+  if (creditPortion > 0 && !cart.customerId) {
+    throw new Error('Customer is required for credit / udhaar sale');
+  }
   const order = orderForSale(sale);
 
   // OWNER RULE — stock ek physical limit hai: stock-tracked item
@@ -158,18 +177,33 @@ async function finalizeSaleInner(opts: {
   // do bill ek saath banein to bahar wali jaanch dono ko hari
   // jhandi de sakti hai aur stock minus me ja sakta hai.
   const stockWant = new Map<string, number>();
+  const variantWant = new Map<string, number>();
   {
     const prodRows = await db.products.bulkGet([...new Set(lines.map((l) => l.productId))]);
     const byId = new Map(prodRows.filter(Boolean).map((p) => [p!.id, p!]));
     for (const l of lines) {
       const p = byId.get(l.productId);
       if (!p || !lineMovesStock(p)) continue;
-      stockWant.set(p.id, +((stockWant.get(p.id) ?? 0) + l.qty).toFixed(3));
+      if (l.variant && p.variants?.some((v) => v.name === l.variant && typeof v.stock === 'number')) {
+        const vk = `${p.id}::${l.variant}`;
+        variantWant.set(vk, +((variantWant.get(vk) ?? 0) + l.qty).toFixed(3));
+      } else {
+        stockWant.set(p.id, +((stockWant.get(p.id) ?? 0) + l.qty).toFixed(3));
+      }
     }
     for (const [pid, qty] of stockWant) {
       const p = byId.get(pid)!;
       if (qty > p.stock) {
         throw new Error(`${p.name} — Out of Stock (available: ${p.stock}, bill me: ${qty})`);
+      }
+    }
+    for (const [vk, qty] of variantWant) {
+      const [pid, vname] = vk.split('::');
+      const p = byId.get(pid)!;
+      const v = p.variants?.find((x) => x.name === vname);
+      const avail = v?.stock ?? p.stock;
+      if (qty > avail) {
+        throw new Error(`${p.name} (${vname}) — Out of Stock (available: ${avail}, bill me: ${qty})`);
       }
     }
   }
@@ -216,6 +250,15 @@ async function finalizeSaleInner(opts: {
   }
 
   await db.transaction('rw', [db.sales, db.products, db.customers, db.stockLogs, db.activity, db.coupons, db.ledger, db.orders, db.workerLedger, db.packageAccounts, db.giftCards], async () => {
+    // In-transaction invoiceNo uniqueness check (multi-tab guard)
+    for (let guard = 0; guard < 50; guard++) {
+      const clash = await db.sales.where('invoiceNo').equals(sale.invoiceNo).first();
+      if (!clash) break;
+      chosenNext += 1;
+      sale.invoiceNo = s.invoicePrefix + String(chosenNext).padStart(s.invoicePadding ?? 5, '0') + (s.invoiceSuffix ?? '');
+    }
+    invoiceNo = sale.invoiceNo;
+
     // ASLI stock jaanch — transaction ke ANDAR, katauti se pehle.
     // IndexedDB ke readwrite transaction ek scope par ek-ek karke
     // chalte hain, isliye yahan padha hua stock taaza hota hai:
@@ -226,6 +269,23 @@ async function finalizeSaleInner(opts: {
       if (!p) continue;
       if (qty > p.stock) {
         throw new Error(`${p.name} — Out of Stock (available: ${p.stock}, bill me: ${qty})`);
+      }
+    }
+    for (const [vk, qty] of variantWant) {
+      const [pid, vname] = vk.split('::');
+      const p = await db.products.get(pid);
+      if (!p) continue;
+      const v = p.variants?.find((x) => x.name === vname);
+      const avail = v?.stock ?? p.stock;
+      if (qty > avail) {
+        throw new Error(`${p.name} (${vname}) — Out of Stock (available: ${avail}, bill me: ${qty})`);
+      }
+    }
+    for (const mv of [...consumableMoves, ...recipeMoves]) {
+      const p = await db.products.get(mv.productId);
+      if (!p || !p.trackStock) continue;
+      if (mv.qty > p.stock) {
+        throw new Error(`${p.name} — Out of Stock (available: ${p.stock}, bill me: ${mv.qty})`);
       }
     }
 
@@ -258,7 +318,8 @@ async function finalizeSaleInner(opts: {
       if (c0) {
         const adv = advanceOf(c0.credit);
         const used = Math.max(0, Math.min(+(opts.balance?.useBalance ?? 0).toFixed(2), adv, t.total));
-        const payable = +(t.total - used).toFixed(2);
+        const gcAmt = opts.giftCard?.amount ? +opts.giftCard.amount.toFixed(2) : 0;
+        const payable = Math.max(0, +(t.total - used - gcAmt).toFixed(2));
         const rawChange = opts.tendered != null ? +(opts.tendered - payable).toFixed(2) : undefined;
         const deposit = opts.balance?.depositChange && rawChange !== undefined && rawChange > 0 ? rawChange : 0;
         if (used > 0) sale.balanceUsed = used;
@@ -312,9 +373,16 @@ async function finalizeSaleInner(opts: {
     for (const l of lines) {
       const p = await db.products.get(l.productId);
       if (!p || !lineMovesStock(p)) continue;
-      const after = +(p.stock - l.qty).toFixed(3);
-      await db.products.update(p.id, { stock: after, updatedAt: Date.now() });
-      await addStockLog(p.id, p.name, 'sale', -l.qty, p.stock, after, invoiceNo);
+      if (l.variant && p.variants?.some((v) => v.name === l.variant && typeof v.stock === 'number')) {
+        const nextVars = p.variants!.map((v) => v.name === l.variant ? { ...v, stock: +((v.stock ?? 0) - l.qty).toFixed(3) } : v);
+        const after = +(p.stock - l.qty).toFixed(3);
+        await db.products.update(p.id, { stock: after, variants: nextVars, updatedAt: Date.now() });
+        await addStockLog(p.id, `${p.name} (${l.variant})`, 'sale', -l.qty, p.stock, after, invoiceNo);
+      } else {
+        const after = +(p.stock - l.qty).toFixed(3);
+        await db.products.update(p.id, { stock: after, updatedAt: Date.now() });
+        await addStockLog(p.id, p.name, 'sale', -l.qty, p.stock, after, invoiceNo);
+      }
     }
     // Service consumables (facial → serum, hair spa → oil…): the service
     // itself moves no stock, but what it uses up does.
@@ -337,15 +405,14 @@ async function finalizeSaleInner(opts: {
     if (cart.customerId) {
       const c = await db.customers.get(cart.customerId);
       if (c) {
-        // Khata: khataPlan (tx ki shuruaat me bana) hi final hisaab hai —
-        // usi me creditPortion bhi shamil hai. Plan na ho (customer beech
-        // me hata ho) to purana seedha rasta.
+        const redeemPts = Math.min(cart.pointsRedeemed || 0, c.points);
         const newCredit = khataPlan ? khataPlan.newCredit : +(c.credit + creditPortion).toFixed(2);
         await db.customers.update(c.id, {
           totalSpend: +(c.totalSpend + t.total).toFixed(2),
           visits: c.visits + 1, lastVisit: Date.now(),
-          points: Math.max(0, c.points + pointsEarned - (cart.pointsRedeemed || 0)),
+          points: Math.max(0, c.points + pointsEarned - redeemPts),
           credit: newCredit,
+          updatedAt: Date.now(),
         });
         // Khata sync: har khata-asar ki ledger entry (udhaar / jama /
         // balance-adjust) — Ledger "All entries" hamesha milegi.
@@ -395,6 +462,7 @@ async function finalizeSaleInner(opts: {
     } catch { /* integrations kabhi billing nahi rokti */ }
   })();
   s.set({ invoiceNext: chosenNext + 1 });
+  broadcastTabEvent({ type: 'sale-done', invoiceNo });
   const keepCust = s.keepCustomerAfterSale ? { id: cart.customerId, name: cart.customerName } : null;
   cart.clear();
   useBillMeta.getState().clear();
@@ -403,29 +471,24 @@ async function finalizeSaleInner(opts: {
 }
 
 export async function refundSale(saleId: string, amount?: number, restock = true) {
-  const sale = await db.sales.get(saleId);
-  if (!sale) throw new Error('Sale not found');
-  if (sale.status === 'void') throw new Error('Void sale ka refund nahi ho sakta');
-  /* Review sudhaar (Dec 2026): pehle har refund apne-aap me parkha
-   * jata tha — do aadhe refund milkar bhi status kabhi 'refunded'
-   * nahi hota tha, stock wapas nahi ata tha, aur total se ZYADA
-   * refund bhi ho jata tha; khata/points/card bilkul ulte nahi
-   * hote the. Ab hisaab HAMESHA kul (cumulative) par chalta hai:
-   * rakam bachi hui seema se zyada kabhi nahi, 'refunded' tabhi
-   * jab kul yog total ke barabar ho, aur khata/points/gift-card
-   * aanupaatik (proportional) roop se ulte hote hain — kul par
-   * poora ulta, void ke hisaab se mel khata hua. */
-  const already = +(sale.refundedAmount || 0).toFixed(2);
-  const remaining = +(sale.total - already).toFixed(2);
-  if (remaining <= 0) throw new Error('Is bill ka poora refund pehle hi ho chuka hai');
-  const amt = Math.min(+(amount ?? remaining).toFixed(2), remaining);
-  if (!(amt > 0)) throw new Error('Refund rakam sahi nahi hai');
-  const cumulative = +(already + amt).toFixed(2);
-  const nowFull = cumulative >= sale.total;
-  const ratio = (x: number, upto: number) => (sale.total > 0 ? Math.round(x * upto / sale.total * 100) / 100 : 0);
-  // RMS — recipe wapas-ginati transaction se pehle (recipes tx me nahi).
-  const recipeBack = recipeMovesForLines(sale.lines, await db.recipes.toArray().catch(() => []));
+  const recipes = await db.recipes.toArray().catch(() => []);
+  let refundedInv = '';
+  let refundedAmt = 0;
   await db.transaction('rw', [db.sales, db.products, db.customers, db.stockLogs, db.activity, db.ledger, db.giftCards], async () => {
+    const sale = await db.sales.get(saleId);
+    if (!sale) throw new Error('Sale not found');
+    if (sale.status === 'void') throw new Error('Void sale ka refund nahi ho sakta');
+    const already = +(sale.refundedAmount || 0).toFixed(2);
+    const remaining = +(sale.total - already).toFixed(2);
+    if (remaining <= 0) throw new Error('Is bill ka poora refund pehle hi ho chuka hai');
+    const amt = Math.min(+(amount ?? remaining).toFixed(2), remaining);
+    if (!(amt > 0)) throw new Error('Refund rakam sahi nahi hai');
+    const cumulative = +(already + amt).toFixed(2);
+    const nowFull = cumulative >= sale.total;
+    const ratio = (x: number, upto: number) => (sale.total > 0 ? Math.round(x * upto / sale.total * 100) / 100 : 0);
+    const recipeBack = recipeMovesForLines(sale.lines, recipes);
+    refundedInv = sale.invoiceNo;
+    refundedAmt = amt;
     // Gift card: aanupaatik wapsi — kul yog ke hisaab se lakshya,
     // pehle wapas gaya hissa ghata kar sirf farak hi wapas.
     let cardReturned = sale.giftCardReturned || 0;
@@ -438,6 +501,7 @@ export async function refundSale(saleId: string, amount?: number, restock = true
           await db.giftCards.update(gc.id, {
             balance: +(gc.balance + delta).toFixed(2),
             history: [...(gc.history || []), { ts: Date.now(), type: 'refund' as const, amount: delta, ref: sale.invoiceNo }],
+            updatedAt: Date.now(),
           });
           cardReturned = target;
         }
@@ -447,14 +511,27 @@ export async function refundSale(saleId: string, amount?: number, restock = true
       status: nowFull ? 'refunded' : 'partial-refund',
       refundedAmount: cumulative,
       giftCardReturned: cardReturned,
+      updatedAt: Date.now(),
     });
     if (restock && nowFull) {
       for (const l of sale.lines) {
         const p = await db.products.get(l.productId);
-        if (!p || !lineMovesStock(p)) continue;
-        const after = +(p.stock + l.qty).toFixed(3);
-        await db.products.update(p.id, { stock: after });
-        await addStockLog(p.id, p.name, 'return', l.qty, p.stock, after, sale.invoiceNo);
+        if (!p) continue;
+        if (lineMovesStock(p)) {
+          const after = +(p.stock + l.qty).toFixed(3);
+          const nextVars = (l.variant && p.variants?.some((v) => v.name === l.variant && typeof v.stock === 'number'))
+            ? p.variants!.map((v) => v.name === l.variant ? { ...v, stock: +((v.stock ?? 0) + l.qty).toFixed(3) } : v)
+            : undefined;
+          await db.products.update(p.id, { stock: after, ...(nextVars ? { variants: nextVars } : {}), updatedAt: Date.now() });
+          await addStockLog(p.id, p.name, 'return', l.qty, p.stock, after, sale.invoiceNo);
+        }
+        for (const mv of consumablesForLine(p, l.qty)) {
+          const cp = await db.products.get(mv.productId);
+          if (!cp || !cp.trackStock) continue;
+          const after = +(cp.stock + mv.qty).toFixed(3);
+          await db.products.update(cp.id, { stock: after, updatedAt: Date.now() });
+          await addStockLog(cp.id, cp.name, 'adjust', mv.qty, cp.stock, after, sale.invoiceNo);
+        }
       }
       // RMS — recipe ki samagri bhi wapas (bill bana hi nahi tha).
       for (const mv of recipeBack) {
@@ -518,12 +595,12 @@ export async function refundSale(saleId: string, amount?: number, restock = true
         if (earnedBack > 0 || redeemedBack > 0) {
           upd.points = Math.max(0, c.points - earnedBack + redeemedBack);
         }
-        await db.customers.update(c.id, upd);
+        await db.customers.update(c.id, { ...upd, updatedAt: Date.now() });
         for (const e of entries) await db.ledger.add(e);
       }
     }
   });
-  await logActivity('refund', `Refund ${sale.invoiceNo} · ₹${amt}`);
+  await logActivity('refund', `Refund ${refundedInv} · ₹${refundedAmt}`);
 }
 
 /**
@@ -547,21 +624,24 @@ export async function refundSale(saleId: string, amount?: number, restock = true
  * karna galat ginati dega).
  */
 export async function voidSale(saleId: string, reason?: string): Promise<Sale> {
-  const sale = await db.sales.get(saleId);
-  if (!sale) throw new Error('Sale not found');
-  if (sale.status === 'void') throw new Error('Ye sale pehle se void hai');
-  if (sale.status !== 'completed') throw new Error('Refunded sale void nahi ho sakti — uska hisaab refund se pehle hi ulta ho chuka hai');
-
-  const creditPortion = creditPortionOf(sale.payMode, sale.total, sale.splits);
-  const pkgRedeems = redemptionsForSale(sale);
-  // RMS — recipe wapas-ginati transaction se pehle (recipes tx me nahi).
-  const recipeBack = recipeMovesForLines(sale.lines, await db.recipes.toArray().catch(() => []));
+  const recipes = await db.recipes.toArray().catch(() => []);
+  let outSale!: Sale;
 
   await db.transaction('rw', [db.sales, db.products, db.customers, db.stockLogs, db.ledger, db.workerLedger, db.packageAccounts, db.coupons, db.giftCards], async () => {
+    const sale = await db.sales.get(saleId);
+    if (!sale) throw new Error('Sale not found');
+    if (sale.status === 'void') throw new Error('Ye sale pehle se void hai');
+    if (sale.status !== 'completed') throw new Error('Refunded sale void nahi ho sakti — uska hisaab refund se pehle hi ulta ho chuka hai');
+
+    const creditPortion = creditPortionOf(sale.payMode, sale.total, sale.splits);
+    const pkgRedeems = redemptionsForSale(sale);
+    const recipeBack = recipeMovesForLines(sale.lines, recipes);
+    const now = Date.now();
     await db.sales.update(saleId, {
-      status: 'void', voidedAt: Date.now(),
+      status: 'void', voidedAt: now, updatedAt: now,
       voidReason: reason?.trim() ? reason.trim() : undefined,
     });
+    outSale = { ...sale, status: 'void' as const, voidedAt: now, voidReason: reason?.trim() || undefined };
 
     // 0) Gift card — kata hua poora hissa card me wapas (bill bana
     // hi nahi tha, to katauti bhi nahi honi chahiye thi).
@@ -584,7 +664,10 @@ export async function voidSale(saleId: string, reason?: string): Promise<Sale> {
       if (!p) continue;
       if (lineMovesStock(p)) {
         const after = +(p.stock + l.qty).toFixed(3);
-        await db.products.update(p.id, { stock: after, updatedAt: Date.now() });
+        const nextVars = (l.variant && p.variants?.some((v) => v.name === l.variant && typeof v.stock === 'number'))
+          ? p.variants!.map((v) => v.name === l.variant ? { ...v, stock: +((v.stock ?? 0) + l.qty).toFixed(3) } : v)
+          : undefined;
+        await db.products.update(p.id, { stock: after, ...(nextVars ? { variants: nextVars } : {}), updatedAt: Date.now() });
         await addStockLog(p.id, p.name, 'return', l.qty, p.stock, after, sale.invoiceNo);
       }
       // Service ne jo consumables kharch kiye the, wo bhi wapas —
@@ -665,12 +748,13 @@ export async function voidSale(saleId: string, reason?: string): Promise<Sale> {
           visits: Math.max(0, c.visits - 1),
           credit: running,
           points: Math.max(0, c.points - (sale.pointsEarned || 0) + (sale.pointsRedeemed || 0)),
+          updatedAt: Date.now(),
         });
         for (const e of reversals) await db.ledger.add(e);
       }
     }
   });
 
-  await logActivity('void', `Sale ${sale.invoiceNo} void ki gayi · ₹${sale.total}${reason?.trim() ? ' · ' + reason.trim() : ''}`);
-  return { ...sale, status: 'void' as const, voidedAt: Date.now(), voidReason: reason?.trim() || undefined };
+  await logActivity('void', `Sale ${outSale.invoiceNo} void ki gayi · ₹${outSale.total}${reason?.trim() ? ' · ' + reason.trim() : ''}`);
+  return outSale;
 }

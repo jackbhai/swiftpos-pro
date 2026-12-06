@@ -196,6 +196,7 @@ export interface Sale {
   channel?: 'counter' | 'delivery' | 'takeaway' | 'online';
   meta?: Record<string, any>; // system-specific capture (table, Rx, IMEI, vehicle…)
   synced?: boolean;
+  updatedAt?: number;
 }
 
 export interface Customer {
@@ -216,6 +217,7 @@ export interface Customer {
   visits: number;
   lastVisit?: number;
   createdAt: number;
+  updatedAt?: number;
   blocked?: boolean;
 }
 
@@ -511,12 +513,14 @@ export interface LeaveRequest {
 export interface PriceList {
   id: ID; name: string; kind: 'percent' | 'fixed-margin' | 'manual'; value: number;
   customerTag?: string; items?: { productId: ID; price: number }[]; active: boolean; note?: string;
+  updatedAt?: number;
 }
 
 export interface GiftCard {
   id: ID; code: string; kind: 'gift' | 'wallet' | 'voucher'; issuedTo?: ID; issuedName?: string;
   phone?: string; faceValue: number; balance: number; issuedAt: number; expiry?: string;
   active: boolean; note?: string; history: { ts: number; amount: number; type: 'issue' | 'redeem' | 'topup' | 'expire' | 'refund'; ref?: string }[];
+  updatedAt?: number;
 }
 
 export interface WriteOff {

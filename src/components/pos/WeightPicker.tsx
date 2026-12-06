@@ -27,6 +27,7 @@ export default function WeightPicker({ product, onClose, onConfirm }: Props) {
   const [picked, setPicked] = useState<string | null>(presets[3]?.id ?? null);
   const [custom, setCustom] = useState('');
   const [customUnit, setCustomUnit] = useState(units[0]?.id ?? 'g');
+  const [priceRs, setPriceRs] = useState('');
 
   useEffect(() => {
     if (!product) return;
@@ -34,6 +35,7 @@ export default function WeightPicker({ product, onClose, onConfirm }: Props) {
     const nextUnits = inputUnits(product.unit);
     setPicked(next[3]?.id ?? next[0]?.id ?? null);
     setCustom('');
+    setPriceRs('');
     setCustomUnit(nextUnits[0]?.id ?? 'g');
   }, [product?.id, product?.unit]);
 
@@ -46,20 +48,28 @@ export default function WeightPicker({ product, onClose, onConfirm }: Props) {
 
   if (!product) return null;
 
+  const priceNum = parseFloat(priceRs || '0');
+  const priceQty = priceRs.trim() && priceNum > 0 && product.price > 0 ? +(priceNum / product.price).toFixed(3) : null;
   const customQty = custom.trim() ? parseCustomWeight(`${custom} ${customUnit}`, product.unit) : null;
   const preset = presets.find((p) => p.id === picked);
-  const qty = customQty && customQty > 0 ? customQty : (preset?.qty ?? 0);
-  const amount = +(qty * product.price).toFixed(2);
+  const qty = priceQty && priceQty > 0 ? priceQty : (customQty && customQty > 0 ? customQty : (preset?.qty ?? 0));
+  const amount = priceQty && priceQty > 0 ? +priceNum.toFixed(2) : +(qty * product.price).toFixed(2);
   const perLabel = tt(family === 'volume' ? (product.unit === 'ml' ? 'per ml' : 'per liter') : (product.unit === 'g' ? 'per gram' : 'per kg'));
 
   const applyPreset = (id: string) => {
     setPicked(id);
     setCustom('');
+    setPriceRs('');
   };
 
   const applyManual = (raw: string) => {
     setCustom(raw);
-    if (raw.trim()) setPicked(null);
+    if (raw.trim()) { setPicked(null); setPriceRs(''); }
+  };
+
+  const applyPrice = (raw: string) => {
+    setPriceRs(raw);
+    if (raw.trim()) { setPicked(null); setCustom(''); }
   };
 
   return (
@@ -155,6 +165,16 @@ export default function WeightPicker({ product, onClose, onConfirm }: Props) {
                 </button>
               ))}
             </div>
+          </Field>
+        </div>
+        <div className="mt-2">
+          <Field label={`${tt('Amount')} (${s.currency})`}>
+            <Input
+              inputMode="decimal"
+              value={priceRs}
+              placeholder="e.g. 50"
+              onChange={(e) => applyPrice(e.target.value.replace(/[^0-9.]/g, ''))}
+            />
           </Field>
         </div>
         {custom.trim() && customQty == null && (

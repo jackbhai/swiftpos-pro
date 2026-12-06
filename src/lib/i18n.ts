@@ -3659,6 +3659,9 @@ const HI: Record<string, string> = {
   'Momo pakdo': 'मोमो पकड़ो',
   'Dish jodi': 'डिश जोड़ी',
   'Thali spin': 'थाली स्पिन',
+  'Wrong PIN': 'गलत पिन',
+  'Continuous': 'लगातार स्कैन',
+  'Customer required': 'ग्राहक चुनना ज़रूरी है',
 };
 
 /** Romanised Hindi — the way shopkeepers actually type and talk. */
@@ -7307,6 +7310,9 @@ const HINGLISH: Record<string, string> = {
   'Momo pakdo': 'Momo pakdo',
   'Dish jodi': 'Dish jodi',
   'Thali spin': 'Thali spin',
+  'Wrong PIN': 'Galat PIN',
+  'Continuous': 'Lagataar scan',
+  'Customer required': 'Customer chunna zaroori hai',
 };
 
 const DICTS = { hi: HI, hinglish: HINGLISH } as const;

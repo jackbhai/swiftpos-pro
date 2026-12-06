@@ -1,4 +1,5 @@
-import { defineConfig, type Plugin } from 'vite';
+import { defineConfig } from 'vitest/config';
+import type { Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'node:path';
 import fs from 'node:fs';
@@ -42,8 +43,8 @@ const stampServiceWorker: Plugin = {
             const full = path.join(dir, ent.name);
             if (ent.isDirectory()) { walk(full); continue; }
             const rel = './' + path.relative(distDir, full).split(path.sep).join('/');
-            if (rel === './sw.js') continue;
-            if (!/\.(js|css|html|png|webmanifest|json|svg|woff2?)$/i.test(rel)) continue;
+            if (rel === './sw.js' || rel === './landing.html' || rel.startsWith('./data/catalog-')) continue;
+            if (!/\.(js|css|html|png|webp|webmanifest|json|svg|woff2?)$/i.test(rel)) continue;
             try { if (fs.statSync(full).size > 2_000_000) continue; } catch { continue; }
             files.push(rel);
           }
@@ -87,7 +88,8 @@ export default defineConfig(({ mode }) => ({
           react: ['react', 'react-dom', 'react-router-dom'],
           charts: ['recharts'],
           data: ['dexie', 'dexie-react-hooks', 'zustand'],
-          media: ['qrcode', 'html-to-image'],
+          qr: ['qrcode'],
+          media: ['html-to-image'],
         },
       },
     },
@@ -97,4 +99,4 @@ export default defineConfig(({ mode }) => ({
     include: ['tests/**/*.test.ts'],
     coverage: { reporter: ['text'] },
   },
-} as any));
+}));

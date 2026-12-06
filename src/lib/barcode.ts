@@ -1,4 +1,4 @@
-import QRCode from 'qrcode';
+/* Code128 + lazy-loaded QR encoder */
 
 /*
  * Code128 symbol patterns, value 0..106 (index = symbol value; last wala
@@ -73,6 +73,7 @@ export const code128DataUri = (value: string, opts?: BarcodeOpts): string =>
 /** Generate real QR Code SVG string synchronously */
 export async function qrCodeSvg(value: string, size = 80): Promise<string> {
   try {
+    const { default: QRCode } = await import('qrcode');
     return await QRCode.toString(value, {
       type: 'svg',
       width: size,
@@ -87,6 +88,7 @@ export async function qrCodeSvg(value: string, size = 80): Promise<string> {
 /** Generate QR Code Data URI */
 export async function qrCodeDataUri(value: string, size = 120): Promise<string> {
   try {
+    const { default: QRCode } = await import('qrcode');
     return await QRCode.toDataURL(value, {
       width: size,
       margin: 1,

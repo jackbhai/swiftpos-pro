@@ -30,6 +30,25 @@ export const useHardware = create<HwState>()((set) => ({
   set: (p) => set(p as any),
 }));
 
+export interface PrintJob { id: string; text: string; ts: number; label?: string }
+const PRINT_QUEUE_KEY = 'swiftpos-print-queue';
+
+export function readPrintQueue(): PrintJob[] {
+  try { return JSON.parse(localStorage.getItem(PRINT_QUEUE_KEY) || '[]'); } catch { return []; }
+}
+function savePrintQueue(q: PrintJob[]) {
+  try { localStorage.setItem(PRINT_QUEUE_KEY, JSON.stringify(q.slice(-25))); } catch { /* ignore */ }
+}
+export function enqueuePrintJob(text: string, label?: string): number {
+  const q = readPrintQueue();
+  q.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), text, ts: Date.now(), label });
+  savePrintQueue(q);
+  return q.length;
+}
+export function clearPrintQueue() {
+  savePrintQueue([]);
+}
+
 let btChar: any = null;
 export async function connectBtPrinter(): Promise<{ ok: boolean; message: string }> {
   if (!btSupported()) return { ok: false, message: 'Is browser me Bluetooth nahi hai — Chrome (Android/desktop) me kholo' };
@@ -49,12 +68,19 @@ export async function connectBtPrinter(): Promise<{ ok: boolean; message: string
     btChar = found;
     useHardware.getState().set({ printerName: device.name || 'Bluetooth Printer', printerReady: true });
     device.addEventListener('gattserverdisconnected', () => useHardware.getState().set({ printerReady: false }));
+    void flushPrintQueue();
     return { ok: true, message: `Printer jud gaya: ${device.name || 'Bluetooth Printer'} ` };
   } catch (e: any) { return { ok: false, message: e?.message?.slice(0, 160) || 'Printer nahi juda' }; }
 }
 
-export async function btPrintText(text: string): Promise<{ ok: boolean; message: string }> {
-  if (!btChar) return { ok: false, message: 'Pehle Settings → Printing me Bluetooth printer jodiye' };
+export async function btPrintText(text: string, queueOnFail = true): Promise<{ ok: boolean; message: string; queued?: boolean }> {
+  if (!btChar) {
+    if (queueOnFail) {
+      const n = enqueuePrintJob(text);
+      return { ok: false, queued: true, message: `Printer nahi juda — print queue me rakha gaya (${n} pending)` };
+    }
+    return { ok: false, message: 'Pehle Settings → Printing me Bluetooth printer jodiye' };
+  }
   try {
     const enc = new TextEncoder();
     const bytes = enc.encode(text + '\n\n\n');
@@ -64,7 +90,27 @@ export async function btPrintText(text: string): Promise<{ ok: boolean; message:
       else await btChar.writeValue(chunk);
     }
     return { ok: true, message: 'Print bhej diya ' };
-  } catch (e: any) { return { ok: false, message: e?.message?.slice(0, 160) || 'Print fail — printer paas hai na?' }; }
+  } catch (e: any) {
+    if (queueOnFail) {
+      const n = enqueuePrintJob(text);
+      return { ok: false, queued: true, message: `Print fail — retry queue me rakha gaya (${n} pending)` };
+    }
+    return { ok: false, message: e?.message?.slice(0, 160) || 'Print fail — printer paas hai na?' };
+  }
+}
+
+export async function flushPrintQueue(): Promise<{ printed: number; remaining: number }> {
+  const q = readPrintQueue();
+  if (!q.length || !btChar) return { printed: 0, remaining: q.length };
+  let printed = 0;
+  const rest: PrintJob[] = [];
+  for (let i = 0; i < q.length; i++) {
+    const r = await btPrintText(q[i].text, false);
+    if (r.ok) printed++;
+    else { rest.push(...q.slice(i)); break; }
+  }
+  savePrintQueue(rest);
+  return { printed, remaining: rest.length };
 }
 
 let scaleStop = false;

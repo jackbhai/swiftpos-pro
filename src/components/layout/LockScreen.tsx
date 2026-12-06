@@ -92,6 +92,26 @@ export default function LockScreen() {
   }, [cooling]);
   const cooldownLeft = Math.max(0, Math.ceil((cooldownTill - nowTick) / 1000));
 
+  /* Physical keyboard support on PIN pad (0-9, Backspace, Enter) */
+  useEffect(() => {
+    if (!locked || !s.appLockPin || exempt || mustChange) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (/^[0-9]$/.test(e.key)) {
+        e.preventDefault();
+        press(e.key);
+      } else if (e.key === 'Backspace') {
+        e.preventDefault();
+        setPin((p) => p.slice(0, -1));
+      } else if (e.key === 'Enter' && pinRef.current.length >= 4) {
+        e.preventDefault();
+        tryUnlock(pinRef.current);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
   if (!locked || !s.appLockPin || exempt) return null;
 
   const startCooldown = (sec: number) => {
@@ -105,7 +125,6 @@ export default function LockScreen() {
     const res = verifyPin(entered, s.appLockPin);
     if (res.ok) {
       successSound(); buzz(15);
-      sessionUnlocked = true;
       setFails(0);
       resetPinFailures();
       try { localStorage.removeItem(COOLDOWN_KEY); } catch { /* ignore */ }
@@ -115,6 +134,7 @@ export default function LockScreen() {
       // hai — bina skip ke ek screen. Dukaan ka kaam iske baad turant
       // khul jata hai, ye sirf login ke baad ka ek kadam hai.
       if (isDefaultPin(s.appLockPin)) { setMustChange(true); setPin(''); return; }
+      sessionUnlocked = true;
       setLocked(false);
     } else {
       errorSound(); buzz([20, 60, 20]); setShake(true);

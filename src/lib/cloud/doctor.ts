@@ -46,7 +46,7 @@ export function diagnose(code?: string, message = ''): Diagnosis {
   if (c === '409' || m.includes('conflict') || m.includes('duplicate'))
     return D({ kind: 'conflict', title: 'Record conflict', hindi: 'Do device ne ek hi record badla — naya (last-write-wins) rakh liya.', fix: 'Merged with last-write-wins', backoffMs: 1000 });
 
-  if (c === '400' || m.includes('invalid') || m.includes('malformed') || m.includes('json'))
+  if (c === '400' || c === 'SCHEMA' || m.includes('invalid') || m.includes('malformed') || m.includes('json'))
     return D({ kind: 'schema', title: 'Bad request / schema', hindi: 'Data ka format galat tha — saaf kar ke dobara bheja, cursor reset kiya.', fix: 'Row sanitised, cursor reset, resent', stripBig: true, resetCursor: true });
 
   if (m.includes('quota') || m.includes('storage full') || c === '507')
@@ -87,7 +87,11 @@ export async function repairLocalDb(): Promise<string[]> {
   } catch { try { await db.close(); await db.open(); done.push('Force-reopened local database'); } catch { /* ignore */ } }
   try {
     const bad = await db.sales.filter((s: any) => !s.id || !Array.isArray(s.lines)).toArray();
-    if (bad.length) { await db.sales.bulkDelete(bad.map((b: any) => b.id).filter(Boolean)); done.push(`Removed ${bad.length} corrupt sale rows`); }
+    if (bad.length) {
+      db.suppressTombstones = true;
+      try { await db.sales.bulkDelete(bad.map((b: any) => b.id).filter(Boolean)); } finally { db.suppressTombstones = false; }
+      done.push(`Removed ${bad.length} corrupt sale rows`);
+    }
   } catch { /* ignore */ }
   try {
     const prods = await db.products.filter((p: any) => typeof p.stock !== 'number' || Number.isNaN(p.stock)).toArray();
