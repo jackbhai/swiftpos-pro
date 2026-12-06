@@ -108,8 +108,12 @@ export const stockState = (p: Product) =>
 
 export function expiryState(p: Product, days = 30) {
   if (!p.expiry) return null;
-  const raw = /^\d{4}-\d{2}-\d{2}$/.test(p.expiry) ? `${p.expiry}T23:59:59` : p.expiry;
-  const diff = Math.ceil((new Date(raw).getTime() - Date.now()) / 864e5);
+  // Sirf calendar-date ka hisaab (UTC date strings) — local time/end-of-day par
+  // nirbhar purana hisaab timezone ke hisaab se "kal expired" ko kabhi 'soon'
+  // dikha deta tha aur CI (UTC) me test fail kar deta tha.
+  const d = /^\d{4}-\d{2}-\d{2}$/.test(p.expiry) ? p.expiry : new Date(p.expiry).toISOString().slice(0, 10);
+  const today = new Date().toISOString().slice(0, 10);
+  const diff = Math.round((Date.parse(d) - Date.parse(today)) / 864e5);
   if (diff < 0) return 'expired';
   if (diff <= days) return 'soon';
   return 'fresh';
